@@ -10,3 +10,7 @@
 - The lint runs in CI without network access, so no check may query GitHub.
 
 Write only `start/vite.config.ts`. The check runs with `FU4_TASK_DIR` set to the repository.
+
+## Check
+
+[The task check](../../../src/skill-tasks/lint-github-workflows/lint-github-workflows.test.ts) copies `start/`, writes the solution's `vite.config.ts` into it, runs `fu4` on the three workflows and checks each requirement above. To grade a solution, run `FU4_TASK_DIR=<repository> vp test run src/skill-tasks/lint-github-workflows/lint-github-workflows.test.ts` in the package directory. The expected configuration in [the fixture](../../../src/skill-tasks/lint-github-workflows/lint-github-workflows.test.fixture.ts) passes, and the same configuration with rule ids that leave out their plugin name fails.
