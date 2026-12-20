@@ -124,7 +124,6 @@ const verdictOf =
     };
   };
 
-/** @hime5 fu4-rules.test.zizmor-units-matrix.checked */
 type Checked = Effect.Effect<
   Outcome,
   Fu4Error | Effect.Error<ReturnType<typeof lintText>>,
