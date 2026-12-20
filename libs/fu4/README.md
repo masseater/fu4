@@ -1,132 +1,85 @@
 # @r_masseater/fu4
 
-<img src="logo.svg" alt="fu4 logo" width="256">
+![fu4 logo](logo.svg)
 
-The engine of a GitHub Actions linter, configured from `vite.config.ts`.
+The linter for GitHub Actions workflows, `action.yml` files, Dependabot configs and pre-commit configs, configured in the `fu4` key of the `vite.config.ts` of a [Vite+](https://viteplus.dev) repository and run as a Vite+ task. This package has no rules, so `fu4` fails with "0 enabled rules" until you add the official ones from `@r_masseater/fu4-rules`, which reimplement the checks of [actionlint](https://github.com/rhysd/actionlint) and the audits of [zizmor](https://docs.zizmor.sh), or rules of your own.
 
-fu4 parses workflows, `action.yml` files, the Dependabot config and pre-commit configs in Rust,
-hands the YAML and tree-sitter trees to TypeScript rules without copying them, and runs those
-rules. It ships no rules of its own. Take the official ones from
-the `@r_masseater/fu4/presets` subpath: actionlint's
-checks, zizmor's audits and a few practices of GitHub Actions. A plugin that adds its own rules builds them with the `@r_masseater/fu4/rules` subpath.
+## Usage
+
+Requires Node.js 26.13.1 or later and Vite+ 1.10 or later. The parser is a native addon for `darwin-arm64`, `linux-x64-gnu` and `win32-x64-msvc`.
 
 ```sh
-vp add -D @r_masseater/fu4 effect
+vp add -D @r_masseater/vpa @r_masseater/fu4 @r_masseater/fu4-rules
 ```
 
 ```ts
-import "@r_masseater/fu4/vite";
-import { recommended } from "@r_masseater/fu4/presets";
-import { defineConfig } from "vite-plus";
+import { fu4 } from "@r_masseater/fu4";
+import { recommended } from "@r_masseater/fu4-rules";
+// vite.config.ts
+import { defineConfig } from "@r_masseater/vpa";
 
 export default defineConfig({
   fu4: {
-    extends: [recommended()],
-    rules: { "zizmor/stale-action-refs": "warn" },
-    overrides: [
-      { files: [".github/workflows/vendored-*.yml"], rules: { "actionlint/shellcheck": "off" } },
-    ],
+    extends: [recommended({ zizmor: { online: true } })],
     ignores: [".github/workflows/generated-*.yml"],
+  },
+  run: {
+    tasks: {
+      fu4: fu4.task,
+      verify: { command: [], dependsOn: ["fu4"] },
+    },
   },
 });
 ```
 
-| Key         | Meaning                                                               |
-| ----------- | --------------------------------------------------------------------- |
-| `extends`   | Configs to start from; this config's own keys come after them and win |
-| `plugins`   | Rule plugins by name; a rule is then `<plugin>/<rule>`                |
-| `rules`     | `"error"`, `"warn"` or `"off"` per rule, or `[severity, options]`     |
-| `settings`  | Settings every rule can read, keyed by plugin                         |
-| `overrides` | `files` globs with their own `rules`                                  |
-| `ignores`   | Globs of files the CLI does not lint                                  |
+```sh
+vp run fu4
+vp exec fu4 .github/workflows/verify.yml
+```
 
-Run `fu4` in the repository root. It lints the workflows under `.github/workflows`, the
-`action.yml` files, `.github/dependabot.yml` and the pre-commit configs at the root, prints
-`path:line:column: message [rule]`, and exits with 1 when it reports anything. Pass pathspecs to
-lint other files. From code, `lint({ root, files, config })` returns the diagnostics as an Effect.
+It lints the files Git lists among `.github/workflows/*.yml`, `**/action.yml`, `.github/dependabot.yml` and `.pre-commit-config.yaml` (and their `.yaml` forms), prints the rule, file, line and column of each finding, and exits with 1 when there is any. The key takes `extends`, `plugins`, `rules`, `overrides` and `ignores`, plus `settings` for the plugins that read them. A rule is `"error"`, `"off"` or `["error", options]`, and its id is `<plugin>/<rule>`.
 
-Write your own rules with `defineRule` and group them with `definePlugin`. A rule receives the
-parsed source, can parse a `run:` script with `parseScript`, and reports positions with
-`report`.
+## Rules of your own
 
-## Presets
+A TypeScript rule receives the YAML tree and the tree of each `run` script, and `meta.kinds` picks the kinds of file it sees. A Rust rule receives the same trees as JSON. Both go in `plugins` next to the official ones.
 
-List the presets you want in `extends`, or take all of them with `recommended()`. Every rule of a chosen
-preset is an error. Override one in `rules`, such as `"zizmor/stale-action-refs": "warn"`.
+```ts
+// rules.ts
+import { definePlugin, defineRule } from "@r_masseater/fu4";
 
-| Preset       | Rules                                                                                                                                                                                                                                                                               |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `actionlint` | `actionlint/*`: what [actionlint](https://github.com/rhysd/actionlint) reports, with its shellcheck checks                                                                                                                                                                          |
-| `zizmor`     | `zizmor/*`: the audits of [zizmor](https://github.com/zizmorcore/zizmor), with its findings and positions                                                                                                                                                                           |
-| `practices`  | `practices/*`: `workflow-cancel` (a push-started workflow must not cancel runs), `full-history-checkout` (`fetch-depth: 0` downloads more on every run) and `default-value` (`fail-fast: true`, `cancel-in-progress: false` and a job's `timeout-minutes: 360` repeat the defaults) |
+const actionDescription = defineRule({
+  meta: { description: "An action.yml has a description", kinds: ["action"] },
+  check: (context) => {
+    const described = context.source.yaml?.children.some((child) => child.value === "description");
+    if (described !== true) {
+      context.report({ message: "the action has no description", line: 1, column: 1 });
+    }
+  },
+});
 
-`actionlint()` takes the options of actionlint's `actionlint.yaml`.
+export const ci = definePlugin({ rules: { "action-description": actionDescription } });
+```
 
-`zizmor()` takes these options.
+```ts
+// vite.config.ts
+import { ci } from "./rules.ts";
 
-| Option          | Meaning                                                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------- |
-| `concerns`      | `injection`, `supply-chain`, `references`, `credentials`, `workflow` and `config`; all by default |
-| `persona`       | `regular`, `pedantic` or `auditor`, as zizmor's `--persona`                                       |
-| `minSeverity`   | The lowest severity to report                                                                     |
-| `minConfidence` | The lowest confidence to report                                                                   |
-| `rules`         | The `rules` section of a zizmor config                                                            |
-| `online`        | `false` skips the audits that query GitHub                                                        |
-| `githubHost`    | The GitHub host to query, such as a GitHub Enterprise Server host; `github.com` by default        |
+export default defineConfig({
+  fu4: {
+    extends: [recommended()],
+    plugins: { ci },
+    rules: { "ci/action-description": "error" },
+  },
+});
+```
 
-The audits that query GitHub read a token from `ZIZMOR_GITHUB_TOKEN`, `GH_TOKEN` or
-`GITHUB_TOKEN`, in that order, and are skipped without one. They list a repository's branches and
-tags through git's protocol, and list a public repository anonymously when GitHub rejects the token there.
-Commits found to be reachable are remembered in
-`node_modules/.cache/fu4/zizmor-reachable-commits.txt`, so later runs do not ask GitHub again.
-zizmor's auto-fixes are not included.
+A Rust rule implements `Rule` of the `fu4` crate, which this repository tags as `fu4-v<version>` for each release, and `nativePlugin(import.meta.url)` loads the crate that sits next to the module.
 
-## Comparison
+## Limitations
 
-Measured on 2026-11-19 on linux x64, 4 CPUs with [lint-bench](https://github.com/masseater/ecosystems/tree/main/tools/lint-bench), which keeps the full results in [results.md](https://github.com/masseater/ecosystems/blob/main/tools/lint-bench/results/results.md). Cold runs drop the page cache and the tools' caches first. "Same as ours", "Only ours" and "Only theirs" compare findings by file, line and rule where both tools use the same rules.
+A Rust rule sees the YAML tree and the syntax tree of each file, but not the trees of the `run` scripts, which only TypeScript rules receive.
 
-On the same files in nodejs/node, fu4 reports 74 of the 86 findings of actionlint and zizmor together and none of its own. The other 12 are actionlint 1.7.12 errors on `$/` paths in `uses:`, GitHub's syntax for an action or reusable workflow in the same repository, which actionlint does not accept yet. fu4 is slower, mostly in starting Node and loading the presets.
+## Skills
 
-### masseater.dev
-
-| Tool                | Version                              | Cold    | Warm             | Peak RSS | Findings | Same as ours | Only ours | Only theirs |
-| ------------------- | ------------------------------------ | ------- | ---------------- | -------- | -------- | ------------ | --------- | ----------- |
-| ghalint             | 1.6.0                                | 84 ms   | 32 ms ± 4 ms     | 16 MB    | 35       |              |           |             |
-| actionlint          | 1.7.12                               | 110 ms  | 71 ms ± 3 ms     | 23 MB    | 0        |              |           |             |
-| zizmor              | 1.32.0                               | 140 ms  | 105 ms ± 16 ms   | 31 MB    | 0        |              |           |             |
-| actionlint + zizmor | 1.7.12 + 1.32.0                      | 238 ms  | 170 ms ± 9 ms    | 31 MB    | 0        | 0            | 0         | 0           |
-| poutine             | 1.1.6                                | 672 ms  | 429 ms ± 14 ms   | 55 MB    | 39       |              |           |             |
-| **fu4**             | workspace, fu4-presets recommended() | 1.75 s  | 1.50 s ± 41 ms   | 463 MB   | 0        |              |           |             |
-| sisakulint          | 0.3.8                                | 10.11 s | 10.14 s ± 370 ms | 51 MB    | 46       |              |           |             |
-
-- fu4: Workflows, action.yml files and the Dependabot config, offline, recommended or default rules
-- actionlint + zizmor: Workflows, action.yml files and the Dependabot config, offline, recommended or default rules
-- actionlint: Workflows only, with shellcheck
-- zizmor: Workflows, action.yml files and the Dependabot config, offline, regular persona
-- poutine: Workflows and actions, default rules
-- ghalint: Workflows and actions, default policies
-- sisakulint: Workflows, default rules
-
-### nodejs/node
-
-| Tool                | Version                              | Cold   | Warm            | Peak RSS | Findings | Same as ours | Only ours | Only theirs |
-| ------------------- | ------------------------------------ | ------ | --------------- | -------- | -------- | ------------ | --------- | ----------- |
-| ghalint             | 1.6.0                                | 202 ms | 97 ms ± 5 ms    | 18 MB    | 92       |              |           |             |
-| zizmor              | 1.32.0                               | 240 ms | 188 ms ± 15 ms  | 35 MB    | 18       |              |           |             |
-| actionlint          | 1.7.12                               | 374 ms | 347 ms ± 11 ms  | 28 MB    | 68       |              |           |             |
-| actionlint + zizmor | 1.7.12 + 1.32.0                      | 609 ms | 544 ms ± 6 ms   | 36 MB    | 86       | 74           | 0         | 12          |
-| poutine             | 1.1.6                                | 1.22 s | 778 ms ± 17 ms  | 55 MB    | 43       |              |           |             |
-| **fu4**             | workspace, fu4-presets recommended() | 3.12 s | 2.66 s ± 101 ms | 546 MB   | 74       |              |           |             |
-| sisakulint          | 0.3.8                                | 8.16 s | 8.25 s ± 732 ms | 30 MB    | 31       |              |           |             |
-
-- fu4: Workflows, action.yml files and the Dependabot config, offline, recommended or default rules
-- actionlint + zizmor: Workflows, action.yml files and the Dependabot config, offline, recommended or default rules
-- actionlint: Workflows only, with shellcheck
-- zizmor: Workflows, action.yml files and the Dependabot config, offline, regular persona
-- poutine: Workflows and actions, default rules
-- ghalint: Workflows and actions, default policies
-- sisakulint: Workflows, default rules
-
-## Agent skills
-
-The package ships agent skills in `skills/`. Add `permissions: { "@r_masseater/fu4": { skills: true } }` to `pnpm-workspace.yaml` and `vp install` links them into the skill directories of your agents.
+- [lint-github-workflows](skills/lint-github-workflows/SKILL.md): set up fu4 and turn rules off for some files
+- [write-workflow-rules](skills/write-workflow-rules/SKILL.md): write a rule of your own in TypeScript

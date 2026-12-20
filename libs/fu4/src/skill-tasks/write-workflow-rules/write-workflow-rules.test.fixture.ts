@@ -1,24 +1,24 @@
 /** @hime5 fu4.test.skill-rule.config */
-export const CONFIG = `import { recommended } from "@r_masseater/fu4/presets";
-import type { Fu4Config } from "@r_masseater/fu4/vite";
-import { defineConfig } from "vite-plus";
+export const CONFIG = `import { defineConfig } from "@r_masseater/vpa";
+import { fu4 } from "@r_masseater/fu4";
+import { recommended } from "@r_masseater/fu4-rules";
 
 import { ci } from "./rules.ts";
 
-const fu4: Fu4Config = {
-  extends: [recommended()],
-  plugins: { ci },
-  rules: { "ci/job-timeout": "error", "ci/action-description": "error" },
-  settings: { zizmor: { online: false } },
-};
-
-export default defineConfig({ fu4 });
+export default defineConfig({
+  fu4: {
+    extends: [recommended({ zizmor: { online: false } })],
+    plugins: { ci },
+    rules: { "ci/job-timeout": "error", "ci/action-description": "error" },
+  },
+  run: { tasks: { fu4: fu4.task } },
+});
 `;
 
 /** @hime5 fu4.test.skill-rule.expected-rules */
 export const EXPECTED_RULES = `import { defineRule, definePlugin } from "@r_masseater/fu4";
-import { NOOP, valueAt, workflowRule } from "@r_masseater/fu4/rules";
-import type { Visitor } from "@r_masseater/fu4/rules";
+import { NOOP, valueAt, workflowRule } from "@r_masseater/fu4-rules/rules";
+import type { Visitor } from "@r_masseater/fu4-rules/rules";
 import { Option, pipe } from "effect";
 
 const jobTimeout = workflowRule({
@@ -54,8 +54,8 @@ export const ci = definePlugin({
 
 /** @hime5 fu4.test.skill-rule.mistake-rules */
 export const MISTAKE_RULES = `import { defineRule, definePlugin } from "@r_masseater/fu4";
-import { NOOP, valueAt, workflowRule } from "@r_masseater/fu4/rules";
-import type { Visitor } from "@r_masseater/fu4/rules";
+import { NOOP, valueAt, workflowRule } from "@r_masseater/fu4-rules/rules";
+import type { Visitor } from "@r_masseater/fu4-rules/rules";
 import { Option, pipe } from "effect";
 
 const jobTimeout = workflowRule({

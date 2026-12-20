@@ -1,24 +1,28 @@
-import { Array as Arr, Effect, pipe } from "effect";
+import type { ActiveRule } from "@r_masseater/vpa-lintframe";
+import { Array as Arr, Effect, Order, pipe } from "effect";
 
 import type {
   Diagnostic,
   InputKind,
   Project,
   Report,
+  Rule,
   RuleContext,
   ScriptLanguage,
   Source,
 } from "#/config/index.ts";
 import { failedWith } from "#/errors.ts";
 import type { Fu4Error } from "#/errors.ts";
-import type { ActiveRule } from "#/rule/index.ts";
 
-/** @hime5 fu4.run.file-input */
+/**
+ * @hime5 fu4.run.file-input
+ * @stability experimental
+ */
 export interface FileInput {
   readonly path: string;
   readonly kind: InputKind;
   readonly source: Source;
-  readonly rules: readonly ActiveRule[];
+  readonly rules: readonly ActiveRule<Rule>[];
   readonly settings: Readonly<Record<string, unknown>>;
   readonly project: Project;
   readonly parseScript: (language: ScriptLanguage, text: string) => Source;
@@ -27,24 +31,31 @@ export interface FileInput {
 /** @hime5 fu4.run.concurrent */
 const CONCURRENT = { concurrency: "unbounded" } as const;
 
+/** @hime5 fu4.run.default-phase */
+const DEFAULT_PHASE = 0;
+
+const byPhase: Order.Order<ActiveRule<Rule>> = Order.mapInput(
+  Order.Number,
+  ({ rule }: ActiveRule<Rule>) => rule.meta.phase ?? DEFAULT_PHASE,
+);
+
 const appliesTo =
   (kind: InputKind) =>
-  ({ rule }: ActiveRule): boolean =>
+  ({ rule }: ActiveRule<Rule>): boolean =>
     pipe(
       rule.meta.kinds ?? ["workflow"],
       Arr.some((each) => each === kind),
     );
 
 const diagnosticOf =
-  (input: FileInput, active: ActiveRule) =>
+  (input: FileInput, active: ActiveRule<Rule>) =>
   ({ rule, ...report }: Report): Diagnostic => ({
     path: input.path,
     ...report,
     rule: rule ?? active.id,
-    severity: active.severity,
   });
 
-const checked = (active: ActiveRule, context: RuleContext): Effect.Effect<void> =>
+const checked = (active: ActiveRule<Rule>, context: RuleContext): Effect.Effect<void> =>
   Effect.suspend(() => {
     const result = active.rule.check(context);
     if (Effect.isEffect(result)) {
@@ -55,7 +66,7 @@ const checked = (active: ActiveRule, context: RuleContext): Effect.Effect<void> 
 
 const runRule =
   (input: FileInput) =>
-  (active: ActiveRule): Effect.Effect<readonly Diagnostic[], Fu4Error> => {
+  (active: ActiveRule<Rule>): Effect.Effect<readonly Diagnostic[], Fu4Error> => {
     const reports: Report[] = [];
     const context: RuleContext = {
       filename: input.path,
@@ -80,8 +91,9 @@ const runRule =
     );
   };
 
+/** @stability experimental */
 export const runFile = Effect.fn(function* runFile(input: FileInput) {
-  const active = pipe(input.rules, Arr.filter(appliesTo(input.kind)));
+  const active = pipe(input.rules, Arr.filter(appliesTo(input.kind)), Arr.sortBy(byPhase));
   const results = yield* Effect.forEach(active, runRule(input), CONCURRENT);
   return Arr.flatten(results);
 });

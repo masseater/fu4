@@ -1,4 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { loadConfig, toolFailed } from "@r_masseater/vpa";
+import type { Finding, ToolError, ToolServices } from "@r_masseater/vpa";
 import {
   Array as Arr,
   Config,
@@ -7,16 +9,15 @@ import {
   ManagedRuntime,
   Option,
   Path,
-  Predicate,
   Record as Rec,
+  Schema,
   String as Str,
   pipe,
 } from "effect";
-import type { PlatformError } from "effect/PlatformError";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 
-import { fu4Section, lint } from "#/index.ts";
-import type { Diagnostic, Fu4Error } from "#/index.ts";
+import { linter } from "#/linter.ts";
 
 import { CONFIG, EXPECTED_RULES, MISTAKE_RULES } from "./write-workflow-rules.test.fixture.ts";
 
@@ -32,33 +33,31 @@ const START = new URL("../../../tests/skills/write-workflow-rules/start/", impor
 /** @hime5 fu4.test.skill-rule.package */
 const PACKAGE = new URL("../../../", import.meta.url).pathname;
 
+/** @hime5 fu4.test.skill-rule.rules-package */
+const RULES = new URL("../../../../fu4-rules/", import.meta.url).pathname;
+
 /** @hime5 fu4.test.skill-rule.links */
 const LINKS = {
   "@r_masseater/fu4": PACKAGE,
+  "@r_masseater/fu4-rules": RULES,
+  "@r_masseater/vpa": `${PACKAGE}node_modules/@r_masseater/vpa`,
   "vite-plus": `${PACKAGE}node_modules/vite-plus`,
   effect: `${PACKAGE}node_modules/effect`,
 };
-
-/** @hime5 fu4.test.skill-rule.files */
-const FILES = [
-  ".github/workflows/ci.yml",
-  "actions/setup/action.yml",
-  "actions/cache/action.yml",
-] as const;
 
 /** @hime5 fu4.test.skill-rule.solution-under-test */
 const SOLUTION_UNDER_TEST = Config.option(Config.String("FU4_TASK_DIR"));
 
 /** @hime5 fu4.test.skill-rule.expected */
 const EXPECTED = [
-  ".github/workflows/ci.yml:10:3 error ci/job-timeout",
-  "actions/cache/action.yml:1:1 error ci/action-description",
+  ".github/workflows/ci.yml:10:3 ci/job-timeout",
+  "actions/cache/action.yml:1:1 ci/action-description",
 ];
 
 /** @hime5 fu4.test.skill-rule.outcome */
 interface Outcome {
   readonly team: readonly string[];
-  readonly presetsRun: boolean;
+  readonly officialRulesRan: boolean;
 }
 
 const linkPackages = Effect.fn(function* linkPackages(root: string) {
@@ -74,53 +73,52 @@ const linkPackages = Effect.fn(function* linkPackages(root: string) {
 const repositoryWith = Effect.fn(function* repositoryWith(rules: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: "fu4-skill-rule-" });
   yield* fileSystem.copy(START, root);
   for (const [name, text] of Rec.toEntries({ "vite.config.ts": CONFIG, "rules.ts": rules })) {
     yield* fileSystem.writeFileString(path.join(root, name), text);
   }
   yield* linkPackages(root);
+  yield* spawner.exitCode(ChildProcess.make("git", ["init", "-q"], { cwd: root }));
   return root;
 });
 
-const defaultExport = (loaded: unknown): unknown =>
-  pipe(
-    Option.liftPredicate(loaded, (module) => Predicate.hasProperty(module, "default")),
-    Option.map((module) => module.default),
-    Option.getOrElse((): unknown => ({})),
-  );
-
-const lintIn = Effect.fn(function* lintIn(
-  root: string,
-): Effect.fn.Return<readonly Diagnostic[], Fu4Error> {
-  const loaded = yield* Effect.promise((): Promise<unknown> => import(`${root}/vite.config.ts`));
-  return yield* lint({ root, files: FILES, config: fu4Section(defaultExport(loaded)) });
-});
+const lintIn = (root: string): Effect.Effect<readonly Finding[], ToolError, ToolServices> =>
+  Effect.gen(function* lintRoot() {
+    const loaded = yield* loadConfig(root);
+    const settings = yield* Schema.decodeUnknownEffect(linter.settings)(
+      Rec.get(loaded.values, "fu4").pipe(Option.getOrElse(() => ({}))),
+    ).pipe(Effect.mapError(toolFailed("fu4")));
+    const outcome = yield* linter.check({
+      key: "fu4",
+      root,
+      configFiles: loaded.files,
+      settings,
+      arguments: [],
+    });
+    return outcome.findings;
+  });
 
 const isOfficial = (rule: string): boolean =>
   Str.startsWith("zizmor/")(rule) || Str.startsWith("actionlint/")(rule);
 
-const outcomeOf = (found: readonly Diagnostic[]): Outcome => ({
+const outcomeOf = (found: readonly Finding[]): Outcome => ({
   team: pipe(
     found,
     Arr.filter(({ rule }) => Str.startsWith("ci/")(rule)),
-    Arr.map(
-      ({ path, line, column, rule, severity }) =>
-        `${path}:${String(line)}:${String(column)} ${severity} ${rule}`,
-    ),
+    Arr.map(({ file, line, column, rule }) => `${file}:${String(line)}:${String(column)} ${rule}`),
   ),
-  presetsRun: pipe(
+  officialRulesRan: pipe(
     found,
     Arr.some(({ rule }) => isOfficial(rule)),
   ),
 });
 
-const outcomeIn = (root: string): Effect.Effect<Outcome, Fu4Error> =>
+const outcomeIn = (root: string): Effect.Effect<Outcome, ToolError, ToolServices> =>
   Effect.map(lintIn(root), outcomeOf);
 
-const outcomeWith = (
-  rules: string,
-): Effect.Effect<Outcome, Fu4Error | PlatformError, FileSystem.FileSystem | Path.Path> =>
+const outcomeWith = (rules: string): Effect.Effect<Outcome, ToolError, ToolServices> =>
   repositoryWith(rules).pipe(Effect.flatMap(outcomeIn), Effect.scoped);
 
 describe("skill task: write-workflow-rules", () => {
@@ -128,7 +126,7 @@ describe("skill task: write-workflow-rules", () => {
     Effect.gen(function* expected() {
       const found = yield* outcomeWith(EXPECTED_RULES);
 
-      expect(found).toStrictEqual({ team: EXPECTED, presetsRun: true });
+      expect(found).toStrictEqual({ team: EXPECTED, officialRulesRan: true });
     }).pipe(services.runPromise));
 
   test("a rule without kinds never sees action.yml", () =>
@@ -137,10 +135,10 @@ describe("skill task: write-workflow-rules", () => {
 
       expect(found).toStrictEqual({
         team: [
-          ".github/workflows/ci.yml:1:1 error ci/action-description",
-          ".github/workflows/ci.yml:10:3 error ci/job-timeout",
+          ".github/workflows/ci.yml:1:1 ci/action-description",
+          ".github/workflows/ci.yml:10:3 ci/job-timeout",
         ],
-        presetsRun: true,
+        officialRulesRan: true,
       });
     }).pipe(services.runPromise));
 
@@ -148,10 +146,10 @@ describe("skill task: write-workflow-rules", () => {
     Effect.gen(function* underTest() {
       const root = yield* SOLUTION_UNDER_TEST;
       const found = yield* Option.match(root, {
-        onNone: () => Effect.succeed<Outcome>({ team: EXPECTED, presetsRun: true }),
+        onNone: () => Effect.succeed<Outcome>({ team: EXPECTED, officialRulesRan: true }),
         onSome: outcomeIn,
       });
 
-      expect(found).toStrictEqual({ team: EXPECTED, presetsRun: true });
+      expect(found).toStrictEqual({ team: EXPECTED, officialRulesRan: true });
     }).pipe(services.runPromise));
 });

@@ -1,6 +1,6 @@
 ---
 name: write-workflow-rules
-description: Use when a team needs a GitHub Actions check of its own that actionlint and zizmor do not have, run by @r_masseater/fu4 next to its official rules - for example every job must set timeout-minutes, every action.yml must have a description, a run script must not pipe curl into a shell, or a setting must stay within the team's policy - and when such a rule has to be grouped in a plugin, turned on, given options, shared as a config or tested. Also use when a custom fu4 rule never reports, never runs on action.yml, Dependabot or pre-commit files, or stops the whole lint with "fu4 rule ... failed on ...". For setting up fu4 and tuning its official rules, use lint-github-workflows.
+description: Use when a team needs a GitHub Actions check of its own that actionlint and zizmor do not have, run by @r_masseater/fu4 next to the official rules of @r_masseater/fu4-rules - for example every job must set timeout-minutes, every action.yml must have a description, a run script must not pipe curl into a shell, or a setting must stay within the team's policy - and when such a rule has to be grouped in a plugin, turned on, given options, shared as a config or tested. Also use when a custom fu4 rule never reports, never runs on action.yml, Dependabot or pre-commit files, or stops the whole lint with "fu4 rule ... failed on ...". For setting up fu4 and tuning its official rules, use lint-github-workflows.
 ---
 
 # write-workflow-rules
@@ -11,24 +11,19 @@ A fu4 rule is a plain object with `meta` and `check`, grouped in a plugin. A plu
 
 - <skill:@r_masseater/fu4#lint-github-workflows>
 - [config/types.ts](../../src/config/types.ts)
-- [rule/define.ts](../../src/rule/define.ts)
-- [rule/resolve.ts](../../src/rule/resolve.ts)
+- [fu4.ts](../../src/fu4.ts)
 - [run-rules/run.ts](../../src/run-rules/run.ts)
-- [rules.ts](../../src/rules.ts)
-- [check-workflows/workflow-rule.ts](../../src/presets/check-workflows/workflow-rule.ts)
-- [workflow/job-types.ts](../../src/presets/workflow/job-types.ts)
-- [check-practices](../../src/presets/check-practices/index.ts), the official rules written the same way
 - [lint.test.ts](../../src/lint.test.ts)
 
 ## Setup
 
-Write the plugin in its own module. `defineRule` and `definePlugin` come from `@r_masseater/fu4`; the workflow model and its helpers (`workflowRule`, `NOOP`, `actionOf`, `runOf`, `valueAt`, `pairsOf`, `keysOf` and the `Job`, `Step`, `Workflow` types) come from `@r_masseater/fu4/rules`.
+Write the plugin in its own module. `defineRule` and `definePlugin` come from `@r_masseater/fu4`; the workflow model and its helpers (`workflowRule`, `NOOP`, `actionOf`, `runOf`, `valueAt`, `pairsOf`, `keysOf` and the `Job`, `Step`, `Workflow` types) come from `@r_masseater/fu4-rules/rules`.
 
 ```ts
 // rules.ts
 import { defineRule, definePlugin } from "@r_masseater/fu4";
-import { NOOP, valueAt, workflowRule } from "@r_masseater/fu4/rules";
-import type { Visitor } from "@r_masseater/fu4/rules";
+import { NOOP, valueAt, workflowRule } from "@r_masseater/fu4-rules/rules";
+import type { Visitor } from "@r_masseater/fu4-rules/rules";
 import { Option, pipe } from "effect";
 
 const jobTimeout = workflowRule({
@@ -62,32 +57,33 @@ export const ci = definePlugin({
 });
 ```
 
-Register it and turn its rules on in the `fu4` section, next to the official rules:
+Register it and turn its rules on in the `fu4` key, next to the official rules:
 
 ```ts
-import { recommended } from "@r_masseater/fu4/presets";
-import type { Fu4Config } from "@r_masseater/fu4/vite";
+import { fu4 } from "@r_masseater/fu4";
+import { recommended } from "@r_masseater/fu4-rules";
 // vite.config.ts
-import { defineConfig } from "vite-plus";
+import { defineConfig } from "@r_masseater/vpa";
 
 import { ci } from "./rules.ts";
 
-const fu4: Fu4Config = {
-  extends: [recommended()],
-  plugins: { ci },
-  rules: { "ci/job-timeout": "error", "ci/action-description": "error" },
-};
-
-export default defineConfig({ fu4 });
+export default defineConfig({
+  fu4: {
+    extends: [recommended()],
+    plugins: { ci },
+    rules: { "ci/job-timeout": "error", "ci/action-description": "error" },
+  },
+  run: { tasks: { fu4: fu4.task } },
+});
 ```
 
-`vp exec fu4` then prints `.github/workflows/ci.yml:10:3: job "test" does not set timeout-minutes [ci/job-timeout]`.
+`vp run fu4` then reports `job "test" does not set timeout-minutes` at `.github/workflows/ci.yml:10:3` with the rule `ci/job-timeout`.
 
 ## Core Patterns
 
 ### Check workflows through the parsed model
 
-`workflowRule({ description, docs, visitor })` parses the workflow once and calls the visitor in order: `workflowPre(workflow)`, then for each job `jobPre(job)`, `step(step)` for each of its steps and `jobPost(job)`, then `workflowPost(workflow)`. Spread `NOOP` and override only the callbacks you need. Every value of the model (`job.id`, `step.name`, `workflow.concurrency.cancelInProgress`, ...) carries its `line` and `column`, so pass it straight to `fail(position, message)`. A workflow that does not parse is not visited; `actionlint/syntax-check` already reports it. Read the fields in [job-types.ts](../../src/presets/workflow/job-types.ts).
+`workflowRule({ description, docs, visitor })` parses the workflow once and calls the visitor in order: `workflowPre(workflow)`, then for each job `jobPre(job)`, `step(step)` for each of its steps and `jobPost(job)`, then `workflowPost(workflow)`. Spread `NOOP` and override only the callbacks you need. Every value of the model (`job.id`, `step.name`, `workflow.concurrency.cancelInProgress`, ...) carries its `line` and `column`, so pass it straight to `fail(position, message)`. A workflow that does not parse is not visited; `actionlint/syntax-check` already reports it. Read the fields in the `Job` type that `@r_masseater/fu4-rules/rules` exports.
 
 ### Check action.yml, Dependabot and pre-commit files
 
@@ -99,7 +95,7 @@ export default defineConfig({ fu4 });
 
 ```ts
 import type { SyntaxNode } from "@r_masseater/fu4";
-import { NOOP, runOf, workflowRule } from "@r_masseater/fu4/rules";
+import { NOOP, runOf, workflowRule } from "@r_masseater/fu4-rules/rules";
 import { Option } from "effect";
 
 const pipesCurl = (node: SyntaxNode): boolean =>
@@ -129,7 +125,7 @@ The report lands on the `run:` value. A node's position inside the script is rel
 
 ### Take options and settings
 
-A rule entry `["error", { max: 30 }]` reaches the rule as `context.options` (`{}` when none). `context.settings` is the whole merged `settings` record of the config; read your plugin's own key, such as `context.settings["ci"]`. `context.project.read(path)` and `context.project.exists(path)` read other files of the repository from its root.
+A rule entry `["error", { max: 30 }]` reaches the rule as `context.options` (`{}` when none). `context.settings` is the `settings` record of the key; read your plugin's own entry, such as `context.settings["ci"]`. `context.project.read(path)` and `context.project.exists(path)` read other files of the repository from its root; a rule that calls them sets `meta.readsOtherFiles: true`, because findings are remembered per file and the rule's findings would stay after the other file changes.
 
 ### Share the plugin as a config
 
@@ -146,9 +142,61 @@ export const ciRules = (): Fu4Config => ({
 });
 ```
 
+### Write a rule in Rust
+
+A rule that is too heavy for TypeScript can be a Rust crate that builds to a `cdylib`. Depend on the `fu4` crate of this repository at the tag of the `@r_masseater/fu4` version you use, and implement `Rule` with `type Read = Documents`; `Documents` holds, for each linted file, its path, its kind, its parse errors, the YAML tree and the syntax tree. Rust rules do not see the trees of `run` scripts.
+
+```toml
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+fu4 = { git = "https://github.com/masseater/fu4", tag = "fu4-v0.26.0" }
+```
+
+```rust
+use fu4::{Context, Documents, Finding, InputKind, Rule, plugin};
+
+pub struct WorkflowName;
+
+impl Rule for WorkflowName {
+    type Read = Documents;
+    const NAME: &'static str = "workflow-name";
+    const DESCRIPTION: &'static str = "A workflow sets its name";
+
+    fn check(&self, context: &mut Context<'_, Self::Read>) {
+        let missing: Vec<Finding> = context
+            .read()
+            .documents
+            .iter()
+            .filter(|document| document.kind == InputKind::Workflow)
+            .filter(|document| {
+                document.yaml.as_ref().is_some_and(|yaml| {
+                    yaml.children.iter().step_by(2).all(|key| key.value != "name")
+                })
+            })
+            .map(|document| Finding {
+                file: document.path.clone(),
+                line: Some(1),
+                column: Some(1),
+                message: "the workflow has no name".to_owned(),
+                ..Finding::default()
+            })
+            .collect();
+        for finding in missing {
+            context.report(finding);
+        }
+    }
+}
+
+plugin!(WorkflowName);
+```
+
+Load the crate with `nativePlugin(import.meta.url)` from `@r_masseater/fu4` in a module that sits next to its `Cargo.toml`, register it under `plugins` and turn the rule on as `<plugin>/workflow-name`. The first run builds the crate with Cargo.
+
 ### Test a rule
 
-`lintText` runs a config on one text and returns the diagnostics as an Effect; `kind` sets the input kind when the path does not imply it (the default is a workflow).
+`lintText` runs a config on one text and returns the diagnostics as an Effect that needs Node.js services; `kind` sets the input kind when the path does not imply it (the default is a workflow).
 
 ```ts
 import { lintText } from "@r_masseater/fu4";
@@ -180,16 +228,16 @@ A rule without `meta.kinds` runs on workflows only, so a rule meant for `action.
 
 ### HIGH: registering the plugin without turning its rules on
 
-`plugins: { ci }` alone runs nothing: unlike `recommended()`, a plugin turns no rule on. Each rule needs `"ci/<rule>": "error"` (or `"warn"`) in `rules`, spelled with the plugin's key in `plugins`. A misspelled id is dropped silently. Source: `activeRules` in [resolve.ts](../../src/rule/resolve.ts).
+`plugins: { ci }` alone runs nothing: unlike `recommended()`, a plugin turns no rule on. Each rule needs `"ci/<rule>": "error"` in `rules`, spelled with the plugin's key in `plugins`. A misspelled id fails the run before any file is read, with the id in the message.
 
 ### HIGH: throwing from `check`
 
 An exception or a failed Effect in `check` stops the whole lint with `fu4 rule <plugin>/<rule> failed on <path>`, and no file gets any finding. Treat `context.source.yaml === undefined`, a missing key or an unexpected shape as "nothing to report", and use `context.report` for findings. Source: `runRule` in [run.ts](../../src/run-rules/run.ts) and the `crashes` test in [lint.test.ts](../../src/lint.test.ts).
 
-### MEDIUM: importing the workflow helpers from the package root
+### MEDIUM: importing the workflow helpers from the linter
 
-`workflowRule`, `NOOP`, `runOf`, `actionOf`, `valueAt`, `pairsOf` and `keysOf` are exported by `@r_masseater/fu4/rules`, not by `@r_masseater/fu4`; from the root they are `undefined` and loading the config fails with `workflowRule is not a function`. Source: [index.ts](../../src/index.ts) and [rules.ts](../../src/rules.ts).
+`workflowRule`, `NOOP`, `runOf`, `actionOf`, `valueAt`, `pairsOf` and `keysOf` are exported by `@r_masseater/fu4-rules/rules`, not by `@r_masseater/fu4`; from the linter they are `undefined` and loading the config fails with `workflowRule is not a function`. Source: [index.ts](../../src/index.ts).
 
 ## Completion
 
-Run `vp exec fu4` on a file that breaks each rule and on one that does not. Each rule must report on the first at the expected `line:column` with its `<plugin>/<rule>` id, report nothing on the second, and the findings of the official rules must still appear. If a rule reports nothing anywhere, check its id in `rules` and its `kinds` before its logic.
+Run `vp run fu4` on a file that breaks each rule and on one that does not. Each rule must report on the first at the expected `line:column` with its `<plugin>/<rule>` id, report nothing on the second, and the findings of the official rules must still appear. If a rule reports nothing anywhere, check its id in `rules` and its `kinds` before its logic.

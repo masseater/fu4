@@ -1,4 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { loadConfig, toolFailed } from "@r_masseater/vpa";
+import type { Finding, ToolError, ToolServices } from "@r_masseater/vpa";
 import {
   Array as Arr,
   Config,
@@ -7,16 +9,17 @@ import {
   ManagedRuntime,
   Option,
   Path,
-  Predicate,
   Record as Rec,
+  Schema,
   String as Str,
   pipe,
 } from "effect";
+import { FetchHttpClient } from "effect/http";
 import type { PlatformError } from "effect/PlatformError";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 
-import { fu4Section, lint } from "#/index.ts";
-import type { Diagnostic, Fu4Config, Fu4Error } from "#/index.ts";
+import { linter } from "#/linter.ts";
 
 import { EXPECTED_CONFIG, MISTAKE_CONFIG } from "./lint-github-workflows.test.fixture.ts";
 
@@ -32,9 +35,14 @@ const START = new URL("../../../tests/skills/lint-github-workflows/start/", impo
 /** @hime5 fu4.test.skill-lint.package */
 const PACKAGE = new URL("../../../", import.meta.url).pathname;
 
+/** @hime5 fu4.test.skill-lint.rules-package */
+const RULES = new URL("../../../../fu4-rules/", import.meta.url).pathname;
+
 /** @hime5 fu4.test.skill-lint.links */
 const LINKS = {
   "@r_masseater/fu4": PACKAGE,
+  "@r_masseater/fu4-rules": RULES,
+  "@r_masseater/vpa": `${PACKAGE}node_modules/@r_masseater/vpa`,
   "vite-plus": `${PACKAGE}node_modules/vite-plus`,
   effect: `${PACKAGE}node_modules/effect`,
 };
@@ -45,14 +53,17 @@ const CI = ".github/workflows/ci.yml";
 /** @hime5 fu4.test.skill-lint.release */
 const RELEASE = ".github/workflows/release.yml";
 
-/** @hime5 fu4.test.skill-lint.workflows */
-const WORKFLOWS = [CI, RELEASE, ".github/workflows/vendored-sync.yml"] as const;
-
 /** @hime5 fu4.test.skill-lint.solution-under-test */
 const SOLUTION_UNDER_TEST = Config.option(Config.String("FU4_TASK_DIR"));
 
 /** @hime5 fu4.test.skill-lint.requirement */
 type Requirement = readonly [string, boolean];
+
+/** @hime5 fu4.test.skill-lint.run */
+interface Run {
+  readonly found: readonly Finding[];
+  readonly queried: readonly string[];
+}
 
 const linkPackages = Effect.fn(function* linkPackages(root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -67,66 +78,57 @@ const linkPackages = Effect.fn(function* linkPackages(root: string) {
 const repositoryWith = Effect.fn(function* repositoryWith(config: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: "fu4-skill-lint-" });
   yield* fileSystem.copy(START, root);
   yield* fileSystem.writeFileString(path.join(root, "vite.config.ts"), config);
   yield* linkPackages(root);
+  yield* spawner.exitCode(ChildProcess.make("git", ["init", "-q"], { cwd: root }));
   return root;
 });
 
-const defaultExport = (loaded: unknown): unknown =>
-  pipe(
-    Option.liftPredicate(loaded, (module) => Predicate.hasProperty(module, "default")),
-    Option.map((module) => module.default),
-    Option.getOrElse((): unknown => ({})),
-  );
-
-const configIn = (root: string): Effect.Effect<Fu4Config> =>
-  Effect.promise((): Promise<unknown> => import(`${root}/vite.config.ts`)).pipe(
-    Effect.map((loaded) => fu4Section(defaultExport(loaded))),
-  );
-
-const zizmorOnline = (config: Fu4Config): boolean =>
-  pipe(
-    Rec.get(config.settings ?? {}, "zizmor"),
-    Option.filter(Predicate.isObject),
-    Option.flatMap(Rec.get("online")),
-    Option.match({ onNone: () => true, onSome: (online) => online !== false }),
-  );
+const runIn = (root: string): Effect.Effect<Run, ToolError, ToolServices> =>
+  Effect.gen(function* inRoot() {
+    const queried: string[] = [];
+    const fakeFetch: typeof globalThis.fetch = (input) => {
+      queried.push(new Request(input).url);
+      return Promise.resolve(new Response("", { status: 404 }));
+    };
+    const loaded = yield* loadConfig(root);
+    const settings = yield* Schema.decodeUnknownEffect(linter.settings)(
+      Rec.get(loaded.values, "fu4").pipe(Option.getOrElse(() => ({}))),
+    ).pipe(Effect.mapError(toolFailed("fu4")));
+    const outcome = yield* linter
+      .check({
+        key: "fu4",
+        root,
+        configFiles: loaded.files,
+        settings,
+        arguments: [],
+      })
+      .pipe(Effect.provideService(FetchHttpClient.Fetch, fakeFetch));
+    return { found: outcome.findings, queried };
+  });
 
 const of =
-  (found: readonly Diagnostic[]) =>
-  (path: string, rule: string): readonly Diagnostic[] =>
+  (found: readonly Finding[]) =>
+  (file: string, rule: string): readonly Finding[] =>
     pipe(
       found,
-      Arr.filter((each) => each.path === path && each.rule === rule),
+      Arr.filter((each) => each.file === file && each.rule === rule),
     );
 
-const requirementsOf = (
-  config: Fu4Config,
-  found: readonly Diagnostic[],
-): readonly Requirement[] => {
-  const unpinned = pipe(
-    found,
-    Arr.filter(({ rule }) => rule === "zizmor/unpinned-uses"),
-  );
+const requirementsOf = ({ found, queried }: Run): readonly Requirement[] => {
   const at = of(found);
   return [
     ["actionlint checks run", Arr.isReadonlyArrayNonEmpty(at(CI, "actionlint/expression"))],
-    [
-      "zizmor audits run as errors",
-      pipe(
-        at(CI, "zizmor/template-injection"),
-        Arr.some(({ severity }) => severity === "error"),
-      ),
-    ],
+    ["zizmor audits run", Arr.isReadonlyArrayNonEmpty(at(CI, "zizmor/template-injection"))],
     ["the gpu label is accepted", Arr.isReadonlyArrayEmpty(at(CI, "actionlint/runner-label"))],
-    ["unpinned actions are reported", Arr.isReadonlyArrayNonEmpty(unpinned)],
     [
-      "unpinned actions are warnings",
+      "unpinned actions are not reported",
       pipe(
-        unpinned,
-        Arr.every(({ severity }) => severity === "warn"),
+        found,
+        Arr.every(({ rule }) => rule !== "zizmor/unpinned-uses"),
       ),
     ],
     [
@@ -141,46 +143,45 @@ const requirementsOf = (
       "the vendored workflow is not linted",
       pipe(
         found,
-        Arr.every(({ path }) => !Str.includes("vendored")(path)),
+        Arr.every(({ file }) => !Str.includes("vendored")(file)),
       ),
     ],
-    ["no audit queries GitHub", !zizmorOnline(config)],
+    ["no audit queries GitHub", Arr.isReadonlyArrayEmpty(queried)],
   ];
 };
 
-const failedRequirements = Effect.fn(function* failedRequirements(
+const failedRequirements = (
   root: string,
-): Effect.fn.Return<readonly string[], Fu4Error> {
-  const config = yield* configIn(root);
-  const found = yield* lint({ root, files: WORKFLOWS, config });
-  return pipe(
-    requirementsOf(config, found),
-    Arr.filter(([, passed]) => !passed),
-    Arr.map(([name]) => name),
+): Effect.Effect<readonly string[], ToolError, ToolServices> =>
+  runIn(root).pipe(
+    Effect.map((run) =>
+      pipe(
+        requirementsOf(run),
+        Arr.filter(([, passed]) => !passed),
+        Arr.map(([name]) => name),
+      ),
+    ),
   );
-});
 
-const failedWith = (
+const inRepository = <Value, Failure>(
   config: string,
-): Effect.Effect<readonly string[], Fu4Error | PlatformError, FileSystem.FileSystem | Path.Path> =>
-  repositoryWith(config).pipe(Effect.flatMap(failedRequirements), Effect.scoped);
+  body: (root: string) => Effect.Effect<Value, Failure, ToolServices>,
+): Effect.Effect<Value, Failure | PlatformError, ToolServices> =>
+  repositoryWith(config).pipe(Effect.flatMap(body), Effect.scoped);
 
 describe("skill task: lint-github-workflows", () => {
   test("the expected configuration meets every requirement", () =>
     Effect.gen(function* expected() {
-      const failed = yield* failedWith(EXPECTED_CONFIG);
+      const failed = yield* inRepository(EXPECTED_CONFIG, failedRequirements);
 
       expect(failed).toStrictEqual([]);
     }).pipe(services.runPromise));
 
-  test("rule ids without the plugin name are rejected", () =>
+  test("rule ids without the plugin name fail before any file is read", () =>
     Effect.gen(function* mistake() {
-      const failed = yield* failedWith(MISTAKE_CONFIG);
+      const error = yield* inRepository(MISTAKE_CONFIG, runIn).pipe(Effect.flip);
 
-      expect(failed).toStrictEqual([
-        "unpinned actions are warnings",
-        "full history is allowed in release.yml",
-      ]);
+      expect(error.message).toContain("unpinned-uses");
     }).pipe(services.runPromise));
 
   test("the repository named by FU4_TASK_DIR meets every requirement", () =>

@@ -1,7 +1,7 @@
-import type { Override, RuleEntry, RuleOptions, Severity } from "@r_masseater/lint-host";
+import type { LintSettings, RuleMeta, RuleOptions } from "@r_masseater/vpa-lintframe";
 import type { Effect, Option } from "effect";
 
-export type { Override, RuleEntry, RuleOptions, Severity } from "@r_masseater/lint-host";
+export type { Override, RuleEntry, RuleOptions } from "@r_masseater/vpa-lintframe";
 
 /** @hime5 fu4.config-types.position */
 export interface Position {
@@ -144,10 +144,10 @@ export interface RuleContext {
 }
 
 /** @hime5 fu4.config-types.rule */
-export interface Rule {
-  readonly meta: {
-    readonly description: string;
+export interface Rule extends RuleMeta {
+  readonly meta: RuleMeta["meta"] & {
     readonly kinds?: readonly InputKind[];
+    readonly phase?: number | undefined;
     readonly docs?: string | undefined;
   };
   readonly check: (context: RuleContext) => void | Effect.Effect<void>;
@@ -158,15 +158,13 @@ export interface Plugin {
   readonly rules: Readonly<Record<string, Rule>>;
 }
 
-/** @hime5 fu4.config-types.fu4-config */
-export interface Fu4Config {
-  readonly extends?: readonly Fu4Config[];
-  readonly plugins?: Readonly<Record<string, Plugin>>;
-  readonly rules?: Readonly<Record<string, RuleEntry>>;
+/** @hime5 fu4.config-types.own-settings */
+export interface OwnSettings {
   readonly settings?: Readonly<Record<string, unknown>>;
-  readonly overrides?: readonly Override[];
-  readonly ignores?: readonly string[];
 }
+
+/** @hime5 fu4.config-types.fu4-config */
+export type Fu4Config = LintSettings<Rule, OwnSettings>;
 
 /** @hime5 fu4.config-types.diagnostic */
 export interface Diagnostic {
@@ -177,5 +175,4 @@ export interface Diagnostic {
   readonly rule: string;
   readonly message: string;
   readonly detail?: string;
-  readonly severity: Exclude<Severity, "off">;
 }

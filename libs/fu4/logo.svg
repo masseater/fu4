@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" xmlns:c2pa="http://c2pa.org/manifest">
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 512 512" xmlns:c2pa="http://c2pa.org/manifest">
   <rect width="512" height="512" fill="#2A3F73"/>
   <path d="M186 214 C 160 150, 168 104, 196 98 C 222 94, 232 150, 226 206 Z" fill="#F6F1E4"/>
   <path d="M286 206 C 280 150, 290 94, 316 98 C 344 104, 352 150, 326 214 Z" fill="#F6F1E4"/>

@@ -1,182 +1,127 @@
 ---
 name: lint-github-workflows
-description: Use when a repository must lint its GitHub Actions workflows, action.yml files, Dependabot config or pre-commit configs with @r_masseater/fu4 (actionlint's checks, zizmor's security audits and a few practices in one run), configured in the fu4 section of vite.config.ts, and when that lint has to be tuned - a check made a warning or turned off for some files, a file left out, self-hosted runner labels or configuration variables accepted, the audits kept from querying GitHub in CI, or zizmor's own rule config applied. Also use when fu4 reports nothing although it should, when a rule setting seems to have no effect, or when vite.config.ts fails to load after fu4 was added. For writing a new check, use write-workflow-rules.
+description: Use when a repository must lint its GitHub Actions workflows, action.yml files, Dependabot config or pre-commit configs with @r_masseater/fu4 and the official rules of @r_masseater/fu4-rules (actionlint's checks, zizmor's security audits and a few practices in one run), configured in the fu4 key of vite.config.ts, and when that lint has to be tuned - a check turned off for some files, a file left out, self-hosted runner labels or configuration variables accepted, the audits kept from querying GitHub in CI, or an official rule's options set (see configure-official-rules). Also use when fu4 fails with 0 enabled rules, fails on an unknown rule id, reports nothing although it should, or when vite.config.ts fails to load after fu4 was added. For writing a new check, use write-workflow-rules.
 ---
 
 # lint-github-workflows
 
-fu4 reads its settings from the `fu4` key of `vite.config.ts` in the directory it runs in. Without that key it has no rules, prints nothing and exits with 0, so a missing config looks like a clean repository.
+`fu4` reads its settings from the `fu4` key of `vite.config.ts` in the directory it runs in. The linter has no rules of its own: with no `extends` and no `rules` it fails with `有効なルールが 0 個` (0 enabled rules) rather than passing, and the official rules come only from the functions of `@r_masseater/fu4-rules`.
 
 ## Setup
 
-Install the package and its peers: `vp add -D @r_masseater/fu4 effect @effect/platform-node-shared vite vite-plus`. It needs Node.js 26.13.1 or later and ships its parser as a native addon for `darwin-arm64`, `linux-x64-gnu` and `win32-x64-msvc` only; on another platform every run fails while loading the addon.
-Write the `fu4` section. The official rules come only from `recommended()` of `@r_masseater/fu4/presets`; it turns on every rule of the `actionlint`, `zizmor` and `practices` plugins as errors.
+Install the packages and the peers they need: `vp add -D @r_masseater/vpa @r_masseater/fu4 @r_masseater/fu4-rules`. They need Node.js 26.13.1 or later, and the parser is a native addon for `darwin-arm64`, `linux-x64-gnu` and `win32-x64-msvc` only; on another platform every run fails while loading the addon.
+
+Write the `fu4` key and the task. `recommended()` turns on every rule of the `actionlint`, `zizmor` and `practices` plugins.
 
 ```ts
-import { recommended } from "@r_masseater/fu4/presets";
-import type { Fu4Config } from "@r_masseater/fu4/vite";
-import { defineConfig } from "vite-plus";
+import { fu4 } from "@r_masseater/fu4";
+import { recommended } from "@r_masseater/fu4-rules";
+import { defineConfig } from "@r_masseater/vpa";
 
-const fu4: Fu4Config = {
-  extends: [recommended()],
-};
-
-export default defineConfig({ fu4 });
+export default defineConfig({
+  fu4: { extends: [recommended()] },
+  run: {
+    tasks: {
+      fu4: fu4.task,
+      verify: { command: [], dependsOn: ["fu4"] },
+    },
+  },
+});
 ```
 
-Importing `Fu4Config` from `@r_masseater/fu4/vite` also adds the `fu4` key to the type of `defineConfig`. It must stay a type import: see the first mistake below.
-
-Run `vp exec fu4` in the directory that holds `vite.config.ts`, which must be inside a Git repository. It prints `path:line:column: message [plugin/rule]` and exits with 1 when at least one finding has the severity `error`.
+Run `vp run fu4` in the directory that holds `vite.config.ts`, which must be inside a Git repository. It prints each finding with its rule, file, line and column, and exits with 1 when there is any. Import `fu4` as a value, as above: that import is what gives `defineConfig` the type of the `fu4` key.
 
 ## Core Patterns
 
 ### Know which files are linted
 
-Without arguments fu4 lints the files Git lists (tracked, or untracked and not ignored) among `.github/workflows/*.yml`, `.github/workflows/*.yaml`, `**/action.yml`, `**/action.yaml`, `.github/dependabot.yml`, `.github/dependabot.yaml`, `.pre-commit-config.yaml` and `.pre-commit-hooks.yaml`, minus files with the `linguist-vendored` or `linguist-generated` attribute in `.gitattributes`. Pathspec arguments (`vp exec fu4 .github/workflows/ci.yml`) narrow the list, but a file whose path is not one of those kinds is skipped silently even when named.
+Without arguments `fu4` lints the files Git lists (tracked, or untracked and not ignored) among `.github/workflows/*.yml`, `.github/workflows/*.yaml`, `**/action.yml`, `**/action.yaml`, `.github/dependabot.yml`, `.github/dependabot.yaml`, `.pre-commit-config.yaml` and `.pre-commit-hooks.yaml`, minus the files that match `ignores`. Arguments (`vp exec fu4 .github/workflows/ci.yml`) narrow the list.
 
-### Change one rule, everywhere or for some files
+### Turn one rule off, everywhere or for some files
 
 Every rule id is `<plugin>/<rule>`: `actionlint/<rule>`, `zizmor/<audit>` or `practices/<rule>`. Print the ids that `recommended()` turns on with:
 
 ```sh
-node --input-type=module -e 'import { recommended } from "@r_masseater/fu4/presets"; for (const preset of recommended().extends) console.log(Object.keys(preset.rules).join("\n"));'
+node --input-type=module -e 'import { recommended } from "@r_masseater/fu4-rules"; console.log(Object.keys(recommended().rules ?? {}).join("\n"));'
 ```
 
-The section's own keys come after the configs in `extends` and win. `overrides` apply in order to repository-relative paths that match their `files` globs; `ignores` removes files from the run entirely.
+The key's own `rules` come after the configs in `extends` and win. `overrides` apply in order to the files that match their `files` globs; `ignores` removes files from the run entirely. A rule is `"error"`, `"off"` or `["error", options]`; there is no warning level, so a check the team is still fixing is `"off"`.
 
 ```ts
-import { recommended } from "@r_masseater/fu4/presets";
-import type { Fu4Config } from "@r_masseater/fu4/vite";
-import { defineConfig } from "vite-plus";
+import { fu4 } from "@r_masseater/fu4";
+import { recommended } from "@r_masseater/fu4-rules";
+import { defineConfig } from "@r_masseater/vpa";
 
-const fu4: Fu4Config = {
-  extends: [recommended()],
-  rules: {
-    "zizmor/unpinned-uses": "warn",
-    "practices/workflow-cancel": "off",
-  },
-  overrides: [
-    {
-      files: [".github/workflows/release.yml"],
-      rules: { "practices/full-history-checkout": "off" },
-    },
-  ],
-  ignores: [".github/workflows/vendored-*.yml"],
-};
-
-export default defineConfig({ fu4 });
-```
-
-A value is `"error"`, `"warn"`, `"off"` or `[severity, options]`. `"warn"` findings are printed but do not make the exit code 1, so use it for a check the team is still fixing.
-
-### Pass options to actionlint's checks and zizmor's audits
-
-Preset options go in `settings`, under the plugin's name. `settings.actionlint` takes the keys of actionlint's `actionlint.yaml`; `settings.zizmor` takes zizmor's command-line options and its config file's `rules`.
-
-```ts
-import { recommended } from "@r_masseater/fu4/presets";
-import type { Fu4Config } from "@r_masseater/fu4/vite";
-import { defineConfig } from "vite-plus";
-
-const fu4: Fu4Config = {
-  extends: [recommended()],
-  settings: {
-    actionlint: {
-      "self-hosted-runner": { labels: ["gpu", "linux-arm"] },
-      "config-variables": ["DEPLOY_ENV"],
-    },
-    zizmor: {
-      online: false,
-      persona: "regular",
-      minSeverity: "low",
-      rules: {
-        "unpinned-uses": { config: { policies: { "actions/*": "ref-pin", "*": "hash-pin" } } },
-        "template-injection": { ignore: ["ci.yml:12"] },
+export default defineConfig({
+  fu4: {
+    extends: [recommended()],
+    rules: { "zizmor/unpinned-uses": "off" },
+    overrides: [
+      {
+        files: [".github/workflows/release.yml"],
+        rules: { "practices/full-history-checkout": "off" },
       },
-    },
+    ],
+    ignores: [".github/workflows/vendored-*.yml"],
   },
-};
-
-export default defineConfig({ fu4 });
+  run: { tasks: { fu4: fu4.task } },
+});
 ```
 
-| `settings.zizmor` key | Meaning                                                                                        |
-| --------------------- | ---------------------------------------------------------------------------------------------- |
-| `online`              | `false` skips every audit that queries GitHub; they run by default                             |
-| `persona`             | `"regular"` (default), `"pedantic"` or `"auditor"`, as zizmor's `--persona`                    |
-| `minSeverity`         | Lowest severity reported: `"informational"`, `"low"`, `"medium"` or `"high"`                   |
-| `minConfidence`       | Lowest confidence reported: `"low"`, `"medium"` or `"high"`                                    |
-| `rules`               | The `rules` section of a zizmor config: `disable`, `ignore`, `config` per audit                |
-| `githubHost`          | Host the online audits query, such as a GitHub Enterprise Server host; `github.com` by default |
+### Pass options to the official rules
 
-### Keep the audits deterministic in CI
-
-The audits that query GitHub (such as `zizmor/impostor-commit`, `zizmor/stale-action-refs` and `zizmor/known-vulnerable-actions`) read a token from `ZIZMOR_GITHUB_TOKEN`, `GH_TOKEN` or `GITHUB_TOKEN`, in that order, and are skipped without one. A CI job that exports `GITHUB_TOKEN` therefore queries GitHub on every run, and a failed query is only logged as a warning. Set `settings.zizmor.online` to `false` when the lint must not depend on the network; leave it on where a token is available and those audits are wanted. Commits found reachable are cached in `node_modules/.cache/fu4/zizmor-reachable-commits.txt`.
+Options for actionlint's checks and zizmor's audits, the audits that query GitHub, and the zizmor persona and severity filters are in <skill:@r_masseater/fu4-rules#configure-official-rules>.
 
 ### Lint from code
 
-`lint({ root, files, config })` returns the diagnostics as an Effect; `lintText({ root, path, text, config, kind })` lints one text. `fu4Section(viteConfig)` turns a loaded `vite.config.ts` export into the config the CLI uses.
+`lintText({ root, path, text, config, kind })` lints one text with a config and returns the diagnostics as an Effect; `kind` sets the input kind when the path does not imply it (the default is a workflow).
 
 ```ts
-import { lint } from "@r_masseater/fu4";
-import { recommended } from "@r_masseater/fu4/presets";
+import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { lintText } from "@r_masseater/fu4";
+import { recommended } from "@r_masseater/fu4-rules";
 import { Effect } from "effect";
 
 const diagnostics = await Effect.runPromise(
-  lint({
+  lintText({
     root: process.cwd(),
-    files: [".github/workflows/ci.yml"],
-    config: { extends: [recommended()], settings: { zizmor: { online: false } } },
-  }),
+    path: ".github/workflows/ci.yml",
+    text: "on: push\njobs: {}\n",
+    config: { extends: [recommended()] },
+  }).pipe(Effect.provide(nodeServices)),
 );
-for (const { path, line, column, rule, severity, message } of diagnostics) {
-  console.log(`${path}:${line}:${column} ${severity} ${rule} ${message}`);
+for (const { path, line, column, rule, message } of diagnostics) {
+  console.log(`${path}:${line}:${column} ${rule} ${message}`);
 }
 ```
 
 ## Common Mistakes
 
-### Importing `@r_masseater/fu4/vite` for its side effect
-
-```ts
-import "@r_masseater/fu4/vite";
-```
-
-The `./vite` export has only a `types` condition, so loading `vite.config.ts` fails with `No known conditions for "./vite" specifier` and nothing is linted. Write `import type { Fu4Config } from "@r_masseater/fu4/vite";` and type the section with it, as in Setup; a type import is erased before the config runs. Source: the `exports` of [package.json](../../package.json) and [vite.ts](../../src/vite.ts).
-
 ### HIGH: naming a rule without its plugin
 
 ```ts
-import type { Fu4Config } from "@r_masseater/fu4";
-import { recommended } from "@r_masseater/fu4/presets";
-
-export const fu4: Fu4Config = {
-  extends: [recommended()],
-  rules: { "unpinned-uses": "warn" },
-};
+export default defineConfig({
+  fu4: { extends: [recommended()], rules: { "unpinned-uses": "off" } },
+});
 ```
 
-Only `<plugin>/<rule>` ids reach a rule. An id without a known plugin, or with a misspelled rule, is dropped without any message, so the rule keeps its old severity. Write `"zizmor/unpinned-uses": "warn"`, and copy ids from the command above. Source: `ruleOf` in [resolve.ts](../../src/rule/resolve.ts).
+An id that is not `<plugin>/<rule>` of a plugin the config registers fails the run before any file is read, with the id in the message. Write `"zizmor/unpinned-uses": "off"`, and copy ids from the command above.
 
-### HIGH: passing preset options to a function
+### HIGH: writing `"warn"`
 
-`recommended()` takes no options, and `@r_masseater/fu4/presets` exports no `actionlint` or `zizmor` function. Put preset options in `settings.actionlint` and `settings.zizmor` as above. To leave out a whole group of audits, turn their ids `"off"` in `rules`. Source: [presets/index.ts](../../src/presets/index.ts) and [presets.ts](../../src/presets/presets.ts).
+A rule is `"error"` or `"off"`. `"warn"` fails the decoding of the key, because a finding either fails the check or is not a rule.
 
-### HIGH: replacing settings by accident
+### HIGH: using `fu4` without rules
 
-Each plugin's entry in `settings` is replaced whole by a later layer, not merged. A `settings.zizmor` in the section replaces any `settings.zizmor` from a config in `extends`, so write every zizmor option in one place. Source: `flattenConfig` in [extend.ts](../../src/rule/extend.ts).
-
-### MEDIUM: an invalid zizmor setting
-
-A value outside the table, such as `persona: "strict"`, does not get ignored: the first zizmor rule fails the whole run with `fu4 rule zizmor/<audit> failed on <file>: ... invalid zizmor settings`. Fix the value named in the message. Source: `check` in [audit-workflows/rule.ts](../../src/presets/audit-workflows/rule.ts) and [settings.ts](../../src/presets/audit-workflows/settings.ts).
+`fu4: {}` and `fu4: { plugins: { ... } }` enable no rule, and the run fails with 0 enabled rules. Put `recommended()` in `extends`, or name each rule in `rules`.
 
 ## Completion
 
-Run `vp exec fu4` in the directory with `vite.config.ts` and check that:
+Run `vp run fu4` in the directory with `vite.config.ts` and check that:
 
-- it prints findings of each plugin you expect on a file known to break one of its rules (an empty output with exit code 0 on such a file means the `fu4` section is missing or not loaded);
-- every finding you made a warning or turned off for some files is absent or not counted in the exit code, and ignored files never appear;
-- the exit code is 1 exactly when an `error` finding remains.
+- it prints findings of each plugin you expect on a file known to break one of its rules (a pass on such a file means the rules are not turned on);
+- every rule you turned off for some files is absent from those files, and ignored files never appear;
+- the exit code is 1 exactly when a finding remains.
 
 If the config fails to load, the message names the import that failed.
 
@@ -184,9 +129,7 @@ If the config fails to load, the message names the import that failed.
 
 - [README.md](../../README.md)
 - [config/types.ts](../../src/config/types.ts)
+- [linter.ts](../../src/linter.ts)
 - [lint.ts](../../src/lint.ts)
-- [section.ts](../../src/section.ts)
 - [source/kind.ts](../../src/source/kind.ts)
-- [check-workflows/settings.ts](../../src/presets/check-workflows/settings.ts)
-- [audit-workflows/config-decode.ts](../../src/presets/audit-workflows/config-decode.ts)
 - [lint.test.ts](../../src/lint.test.ts)

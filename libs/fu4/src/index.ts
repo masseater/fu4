@@ -1,14 +1,30 @@
-export { lint, lintText } from "./lint.ts";
-export type { LintInput, LintTextInput } from "./lint.ts";
-export { fu4Section, workflowPathspecs } from "./section.ts";
-export type { PathspecInput } from "./section.ts";
-export { definePlugin, defineRule } from "#/rule/index.ts";
+import type { Fu4Config } from "#/config/index.ts";
+
+declare module "vite" {
+  interface UserConfig {
+    readonly fu4?: Fu4Config;
+  }
+}
+
+export { fu4, definePlugin, defineRule, nativePlugin } from "./fu4.ts";
+export { lintText } from "./lint-text.ts";
+export type { LintTextInput } from "./lint-text.ts";
+export { lineStartsOf } from "#/source/index.ts";
 export { Fu4Error } from "#/errors.ts";
-export { YAML_KIND } from "#/config/index.ts";
+export {
+  INPUT_KIND,
+  INPUT_KINDS,
+  SCRIPT_LANGUAGE,
+  YAML_KIND,
+  YAML_KINDS,
+  YAML_STYLE,
+  YAML_STYLES,
+} from "#/config/index.ts";
 export type {
   Diagnostic,
   Fu4Config,
   InputKind,
+  OwnSettings,
   Override,
   ParseError,
   Plugin,
@@ -20,7 +36,6 @@ export type {
   RuleEntry,
   RuleOptions,
   ScriptLanguage,
-  Severity,
   Source,
   SyntaxNode,
   YamlKind,

@@ -1,7 +1,7 @@
 use napi::bindgen_prelude::{AsyncTask, Result};
 use napi_derive::napi;
 
-use napi_telemetry as telemetry;
+use vpa_lintframe::telemetry;
 
 pub struct Flush;
 

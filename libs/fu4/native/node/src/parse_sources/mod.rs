@@ -5,7 +5,7 @@ use napi_derive::napi;
 use rayon::prelude::*;
 use tracing::info_span;
 
-use napi_telemetry as telemetry;
+use vpa_lintframe::telemetry;
 
 #[napi(object)]
 pub struct ParsedFile {

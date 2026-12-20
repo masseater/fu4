@@ -1,4 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import type { Finding, ToolError, ToolServices } from "@r_masseater/vpa";
+import type { Scope } from "effect";
 import {
   Array as Arr,
   Effect,
@@ -10,25 +12,22 @@ import {
   pipe,
 } from "effect";
 import type { PlatformError } from "effect/PlatformError";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { SCRIPT_LANGUAGE } from "#/config/index.ts";
 
-import { format } from "./format.ts";
-import {
-  definePlugin,
-  defineRule,
-  fu4Section,
-  lint,
-  lintText,
-  workflowPathspecs,
-} from "./index.ts";
-import type { Diagnostic, Fu4Config, Fu4Error, RuleContext } from "./index.ts";
+import { definePlugin, defineRule, lintText, nativePlugin } from "./index.ts";
+import type { Fu4Config, RuleContext } from "./index.ts";
+import { linter } from "./linter.ts";
 
 /** @hime5 fu4.test.lint.services */
 const services = ManagedRuntime.make(nodeServices);
 
 afterAll(() => services.dispose());
+
+/** @hime5 fu4.test.lint.no-rules */
+const NO_RULES = 0;
 
 /** @hime5 fu4.test.lint.workflow-path */
 const WORKFLOW = ".github/workflows/ci.yml";
@@ -66,7 +65,7 @@ const example = definePlugin({
       },
     }),
     "reads-project": defineRule({
-      meta: { description: "Reads another file through the project" },
+      meta: { description: "Reads another file through the project", readsOtherFiles: true },
       check: (context) => {
         const found = pipe(
           context.project.read("notes.txt"),
@@ -108,29 +107,48 @@ const configWith = (rules: NonNullable<Fu4Config["rules"]>, extra: Fu4Config = {
   ...extra,
 });
 
-/** @hime5 fu4.test.lint.linted */
-type Linted = Effect.Effect<
-  readonly Diagnostic[],
-  Fu4Error | PlatformError,
-  FileSystem.FileSystem | Path.Path
->;
+/** @hime5 fu4.test.lint.native-plugin */
+const NATIVE = new URL("../test-plugin/Cargo.toml", import.meta.url).href;
 
-const lintFiles = (files: Readonly<Record<string, string>>, config: Fu4Config): Linted =>
+/** @hime5 fu4.test.lint.native-timeout */
+const NATIVE_TIMEOUT = 600_000;
+
+/** @hime5 fu4.test.lint.checked */
+type Checked = Effect.Effect<readonly Finding[], ToolError, ToolServices>;
+
+const repositoryOf = (
+  files: Readonly<Record<string, string>>,
+): Effect.Effect<
+  string,
+  PlatformError,
+  FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | Scope.Scope
+> =>
   Effect.gen(function* fixture() {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const root = yield* fileSystem.makeTempDirectoryScoped();
     for (const [name, text] of Record.toEntries(files)) {
       const file = path.join(root, name);
       yield* fileSystem.makeDirectory(path.dirname(file), { recursive: true });
       yield* fileSystem.writeFileString(file, text);
     }
-    return yield* lint({ root, files: Record.keys(files), config });
-  }).pipe(Effect.scoped);
+    yield* spawner.exitCode(ChildProcess.make("git", ["init", "-q"], { cwd: root }));
+    return root;
+  });
 
-const messagesOf = (diagnostics: readonly Diagnostic[]): readonly string[] =>
+const lintFiles = (files: Readonly<Record<string, string>>, settings: Fu4Config): Checked =>
+  repositoryOf(files).pipe(
+    Effect.flatMap((root) =>
+      linter.check({ key: "fu4", root, configFiles: [], settings, arguments: [] }),
+    ),
+    Effect.map(({ findings }) => findings),
+    Effect.scoped,
+  );
+
+const messagesOf = (findings: readonly Finding[]): readonly string[] =>
   pipe(
-    diagnostics,
+    findings,
     Arr.map(({ message }) => message),
   );
 
@@ -138,53 +156,64 @@ test("reports a workflow that is not UTF-8 instead of stopping the run", () =>
   Effect.gen(function* notUtf8() {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const root = yield* fileSystem.makeTempDirectoryScoped();
     const file = path.join(root, ".github/workflows/bad.yml");
     yield* fileSystem.makeDirectory(path.dirname(file), { recursive: true });
     yield* fileSystem.writeFile(file, Buffer.from("fffe", "hex"));
-    const diagnostics = yield* lint({ root, files: [".github/workflows/bad.yml"], config: {} });
+    yield* spawner.exitCode(ChildProcess.make("git", ["init", "-q"], { cwd: root }));
+    const { findings } = yield* linter.check({
+      key: "fu4",
+      root,
+      configFiles: [],
+      settings: configWith({ "example/first-key": "error" }),
+      arguments: [],
+    });
 
     expect(
       pipe(
-        diagnostics,
-        Arr.map(({ rule, severity }) => `${severity} ${rule}`),
+        findings,
+        Arr.map(({ rule }) => rule),
       ),
-    ).toStrictEqual(["error utf8"]);
+    ).toStrictEqual(["utf8"]);
   }).pipe(Effect.scoped, services.runPromise));
 
 test("runs enabled plugin rules and names each finding by plugin and rule", () =>
   Effect.gen(function* reports() {
-    const diagnostics = yield* lintFiles(
+    const findings = yield* lintFiles(
       { [WORKFLOW]: SOURCE },
-      configWith({ "example/first-key": "warn" }),
+      configWith({ "example/first-key": "error" }),
     );
 
-    expect(diagnostics).toStrictEqual([
+    expect(findings).toMatchObject([
       {
-        path: WORKFLOW,
+        rule: "example/first-key",
+        file: WORKFLOW,
         line: TOP,
         column: TOP,
         message: "on",
-        rule: "example/first-key",
-        severity: "warn",
       },
     ]);
   }).pipe(services.runPromise));
 
 test("runs a rule only on the input kinds it declares", () =>
   Effect.gen(function* kinds() {
-    const diagnostics = yield* lintFiles(
+    const findings = yield* lintFiles(
       { [WORKFLOW]: SOURCE, [ACTION]: "name: setup\n" },
       configWith({ "example/action-name": "error" }),
     );
 
-    expect(diagnostics).toMatchObject([{ path: ACTION, message: "action" }]);
+    expect(findings).toMatchObject([{ file: ACTION, message: "action" }]);
   }).pipe(services.runPromise));
 
 test("applies overrides and ignores by path", () =>
   Effect.gen(function* overrides() {
-    const diagnostics = yield* lintFiles(
-      { [WORKFLOW]: SOURCE, ".github/workflows/other.yml": SOURCE },
+    const findings = yield* lintFiles(
+      {
+        [WORKFLOW]: SOURCE,
+        ".github/workflows/other.yml": SOURCE,
+        ".github/workflows/vendored-sync.yml": SOURCE,
+      },
       configWith(
         { "example/first-key": "error" },
         {
@@ -194,12 +223,12 @@ test("applies overrides and ignores by path", () =>
       ),
     );
 
-    expect(diagnostics).toMatchObject([{ path: WORKFLOW }]);
+    expect(findings).toMatchObject([{ file: WORKFLOW }]);
   }).pipe(services.runPromise));
 
 test("gives rules the project's files, script parsing and Effect results", () =>
   Effect.gen(function* context() {
-    const diagnostics = yield* lintFiles(
+    const findings = yield* lintFiles(
       { [WORKFLOW]: SOURCE, "notes.txt": "hello" },
       configWith({
         "example/reads-project": "error",
@@ -208,7 +237,7 @@ test("gives rules the project's files, script parsing and Effect results", () =>
       }),
     );
 
-    expect(messagesOf(diagnostics)).toStrictEqual(["from effect", "hello", "program"]);
+    expect(messagesOf(findings)).toStrictEqual(["from effect", "hello", "program"]);
   }).pipe(services.runPromise));
 
 test("fails with the rule and file when a rule throws", () =>
@@ -223,23 +252,35 @@ test("fails with the rule and file when a rule throws", () =>
 
 test("takes the plugins, rules, settings and overrides of the configs a config extends", () =>
   Effect.gen(function* extended() {
-    const base = configWith({ "example/first-key": "warn" });
+    const base = configWith({ "example/first-key": "error" });
     const quiet: Fu4Config = {
       overrides: [
         { files: [".github/workflows/quiet.yml"], rules: { "example/first-key": "off" } },
       ],
     };
-    const diagnostics = yield* lintFiles(
+    const findings = yield* lintFiles(
       { [WORKFLOW]: SOURCE, ".github/workflows/quiet.yml": SOURCE },
       { extends: [base, quiet], rules: { "example/first-key": "error" } },
     );
 
     expect(
       pipe(
-        diagnostics,
-        Arr.map(({ path, severity }) => `${path} ${severity}`),
+        findings,
+        Arr.map(({ file }) => file),
       ),
-    ).toStrictEqual([`${WORKFLOW} error`]);
+    ).toStrictEqual([WORKFLOW]);
+  }).pipe(services.runPromise));
+
+test("enables no rule when the settings name none", () =>
+  Effect.gen(function* none() {
+    const outcome = yield* repositoryOf({ [WORKFLOW]: SOURCE }).pipe(
+      Effect.flatMap((root) =>
+        linter.check({ key: "fu4", root, configFiles: [], settings: {}, arguments: [] }),
+      ),
+      Effect.scoped,
+    );
+
+    expect(outcome.rules).toBe(NO_RULES);
   }).pipe(services.runPromise));
 
 test("lints a text with an explicit input kind", () =>
@@ -252,37 +293,39 @@ test("lints a text with an explicit input kind", () =>
       config: configWith({ "example/first-key": "error" }),
     });
 
-    expect(messagesOf(diagnostics)).toStrictEqual(["on"]);
+    expect(
+      pipe(
+        diagnostics,
+        Arr.map(({ message }) => message),
+      ),
+    ).toStrictEqual(["on"]);
   }).pipe(services.runPromise));
 
-test("formats a diagnostic like actionlint", () => {
-  expect(
-    format({
-      path: WORKFLOW,
-      line: 1,
-      column: 2,
-      rule: "events",
-      message: "bad",
-      severity: "error",
-    }),
-  ).toBe(`${WORKFLOW}:1:2: bad [events]`);
-});
+test(
+  "runs a rule written in Rust next to the TypeScript rules",
+  () =>
+    Effect.gen(function* native() {
+      const findings = yield* lintFiles(
+        {
+          [WORKFLOW]: SOURCE,
+          ".github/workflows/named.yml": "name: named\non: push\n",
+        },
+        {
+          plugins: { example, rs: nativePlugin(NATIVE) },
+          rules: { "example/first-key": "error", "rs/workflow-name": "error" },
+        },
+      );
 
-test("reads the fu4 section and excludes ignored, vendored and generated workflows", () => {
-  const config = fu4Section({ fu4: { ignores: [".github/workflows/vendor-*.yml"] } });
-
-  expect(workflowPathspecs({ config })).toStrictEqual([
-    ".github/workflows/*.yml",
-    ".github/workflows/*.yaml",
-    ":(glob)**/action.yml",
-    ":(glob)**/action.yaml",
-    ".github/dependabot.yml",
-    ".github/dependabot.yaml",
-    ".pre-commit-config.yaml",
-    ".pre-commit-hooks.yaml",
-    ":(exclude,attr:linguist-vendored)",
-    ":(exclude,attr:linguist-generated)",
-    ":(glob,exclude).github/workflows/vendor-*.yml",
-  ]);
-  expect(fu4Section({})).toStrictEqual({});
-});
+      expect(
+        pipe(
+          findings,
+          Arr.map(({ rule, file }) => `${rule} ${file}`),
+        ),
+      ).toStrictEqual([
+        `example/first-key ${WORKFLOW}`,
+        `example/first-key .github/workflows/named.yml`,
+        `rs/workflow-name ${WORKFLOW}`,
+      ]);
+    }).pipe(services.runPromise),
+  NATIVE_TIMEOUT,
+);

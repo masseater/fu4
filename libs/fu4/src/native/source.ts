@@ -6,7 +6,7 @@ import {
   spanText,
   wordAt,
   wordsOf,
-} from "@r_masseater/lint-host";
+} from "@r_masseater/vpa-lintframe/addon";
 import { Option } from "effect";
 
 /** @hime5 fu4.source.source-text-index */
