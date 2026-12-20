@@ -1,0 +1,7 @@
+src/audit-workflows/fixtures/** linguist-vendored
+src/expression-tree/fixtures/** linguist-vendored
+src/expression/fixtures/** linguist-vendored
+src/fixtures/** linguist-vendored
+src/glob/fixtures/** linguist-vendored
+src/shell/fixtures/** linguist-vendored
+src/upstream/** linguist-generated

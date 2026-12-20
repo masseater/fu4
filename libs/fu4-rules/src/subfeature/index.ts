@@ -1,0 +1,81 @@
+import { Array as Arr, Option, String as Str, pipe } from "effect";
+
+/** @hime5 fu4-rules.subfeature.whitespace */
+const WHITESPACE = /\s/u;
+
+/** @hime5 fu4-rules.subfeature.whitespace-runs */
+const RUNS = /\s+/u;
+
+/** @hime5 fu4-rules.subfeature.fragment */
+export type Fragment =
+  | { readonly type: "raw"; readonly text: string }
+  | { readonly type: "pattern"; readonly pattern: RegExp };
+
+/** @hime5 fu4-rules.subfeature.span */
+export interface Span {
+  readonly start: number;
+  readonly end: number;
+}
+
+/** @hime5 fu4-rules.subfeature.subfeature */
+export interface Subfeature {
+  readonly after: number;
+  readonly fragment: Fragment;
+}
+
+export const fragmentOf = (text: string): Fragment => {
+  if (!WHITESPACE.test(text)) {
+    return { type: "raw", text };
+  }
+  return {
+    type: "pattern",
+    pattern: new RegExp(
+      pipe(
+        text,
+        Str.split(RUNS),
+        Arr.map((part) => RegExp.escape(part)),
+        Arr.join(String.raw`\s+`),
+      ),
+      "u",
+    ),
+  };
+};
+
+export const subfeatureOf =
+  (after: number) =>
+  (text: string): Subfeature => ({
+    after,
+    fragment: fragmentOf(text),
+  });
+
+/** @hime5 fu4-rules.subfeature.whole-match */
+const WHOLE = 0;
+
+const found = (fragment: Fragment, focus: string): Option.Option<Span> => {
+  if (fragment.type === "raw") {
+    return pipe(
+      Str.indexOf(fragment.text)(focus),
+      Option.map((start) => ({ start, end: start + fragment.text.length })),
+    );
+  }
+  return pipe(
+    Option.fromNullishOr(fragment.pattern.exec(focus)),
+    Option.map((match) => ({ start: match.index, end: match.index + match[WHOLE].length })),
+  );
+};
+
+export const locateWithin =
+  (subfeature: Subfeature) =>
+  (feature: string): Option.Option<Span> =>
+    pipe(
+      found(subfeature.fragment, Str.slice(subfeature.after)(feature)),
+      Option.map((span) => ({
+        start: span.start + subfeature.after,
+        end: span.end + subfeature.after,
+      })),
+    );
+
+/** @hime5 fu4-rules.subfeature.start */
+const START = 0;
+
+export const subfeature = subfeatureOf(START);

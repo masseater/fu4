@@ -1,0 +1,1 @@
+chroot /mnt /bin/ksh93 -c 'echo $HOME'

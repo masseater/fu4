@@ -1,0 +1,39 @@
+# @r_masseater/fu4-rules
+
+![fu4 logo](logo.svg)
+
+The official rules of [fu4](https://github.com/masseater/fu4), the linter for GitHub Actions workflows: the checks of [actionlint](https://github.com/rhysd/actionlint), the audits of [zizmor](https://docs.zizmor.sh) and a few practices, written as fu4 rules and turned on by configs that go in the `extends` of the `fu4` key in the `vite.config.ts` of a [Vite+](https://viteplus.dev) repository.
+
+## Usage
+
+```sh
+vp add -D @r_masseater/vpa @r_masseater/fu4 @r_masseater/fu4-rules
+```
+
+```ts
+import { fu4 } from "@r_masseater/fu4";
+import { recommended } from "@r_masseater/fu4-rules";
+// vite.config.ts
+import { defineConfig } from "@r_masseater/vpa";
+
+export default defineConfig({
+  fu4: {
+    extends: [
+      recommended({
+        actionlint: { "self-hosted-runner": { labels: ["gpu"] } },
+        zizmor: { online: true },
+      }),
+    ],
+    rules: { "practices/full-history-checkout": "off" },
+  },
+  run: { tasks: { fu4: fu4.task } },
+});
+```
+
+`recommended()` turns on everything. `actionlint()`, `zizmor()` and `practices()` each turn on one of the three plugins, so a repository can extend only the ones it wants. zizmor works offline unless `zizmor: { online: true }` is set.
+
+The helpers for writing a workflow rule of your own, such as `workflowRule`, are in `@r_masseater/fu4-rules/rules`.
+
+## Skills
+
+- [configure-official-rules](skills/configure-official-rules/SKILL.md): choose the official rules and set their options
