@@ -4,6 +4,7 @@ import manifest from "#package.json" with { type: "json" };
 
 import { linter } from "./linter.ts";
 
+/** @hime5 fu4.fu4.tool */
 export const fu4 = defineTool({
   key: "fu4",
   manifest,

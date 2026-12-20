@@ -9,7 +9,10 @@ const OwnSchema = Schema.Struct({
   settings: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
 });
 
-/** @stability experimental */
+/**
+ * @hime5 fu4.linter.linter
+ * @stability experimental
+ */
 export const linter = defineLinter<Rule, typeof OwnSchema.fields>({
   files: [
     ".github/workflows/*.yml",

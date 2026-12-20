@@ -151,7 +151,7 @@ A rule that is too heavy for TypeScript can be a Rust crate that builds to a `cd
 crate-type = ["cdylib"]
 
 [dependencies]
-fu4 = { git = "https://github.com/masseater/fu4", tag = "fu4-v0.26.0" }
+fu4 = { git = "https://github.com/masseater/fu4", tag = "fu4-v<version>" }
 ```
 
 ```rust
