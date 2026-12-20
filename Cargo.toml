@@ -1,0 +1,32 @@
+[workspace]
+resolver = "3"
+members = ["libs/fu4/crate", "libs/fu4/test-plugin", "libs/fu4/native/core", "libs/fu4/native/node"]
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/masseater/fu4"
+rust-version = "1.100"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+cast_possible_truncation = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+cast_possible_wrap = "allow"
+similar_names = "allow"
+many_single_char_names = "allow"
+needless_range_loop = "allow"
+
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.release]
+lto = "thin"
+strip = "symbols"
