@@ -116,10 +116,7 @@ export const flagAt =
   (sink: Sink) =>
   (key: string) =>
   (node: YamlNode): boolean =>
-    Option.match(valueAt(key)(node), {
-      onNone: () => false,
-      onSome: decodeBoolean(sink),
-    });
+    Option.exists(valueAt(key)(node), decodeBoolean(sink));
 
 export const isPresent =
   (sink: Sink) =>

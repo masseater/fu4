@@ -206,10 +206,10 @@ const endsWithDashC = (options: readonly string[]): boolean => {
 };
 
 const isShellInvocation = (words: readonly string[]): boolean =>
-  Option.match(Arr.head(words), {
-    onNone: () => false,
-    onSome: (first) => SHELLS.has(baseName(first)) && endsWithDashC(Arr.drop(words, VALUE)),
-  });
+  Option.exists(
+    Arr.head(words),
+    (first) => SHELLS.has(baseName(first)) && endsWithDashC(Arr.drop(words, VALUE)),
+  );
 
 const anyTail = (words: readonly string[]): boolean =>
   Arr.isReadonlyArrayNonEmpty(words) &&
