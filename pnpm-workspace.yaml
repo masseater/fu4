@@ -13,9 +13,9 @@ catalog:
   publint: 0.3.25
   string-width: 9.0.0
   yaml: 2.9.1
-  "@r_masseater/msch": 0.195.2
-  "@r_masseater/vpa": 0.2.0
-  "@r_masseater/vpa-lintframe": 0.2.1
+  "@r_masseater/msch": 0.195.5
+  "@r_masseater/vpa": 0.2.2
+  "@r_masseater/vpa-lintframe": 0.2.3
   "@types/hast": 3.0.5
   "@types/mdast": 4.0.4
   hast-util-from-html: 2.1.0
@@ -27,8 +27,8 @@ catalog:
   remark-parse: 11.0.0
   unified: 11.0.5
   unist-util-visit: 5.2.0
-  "@r_masseater/node-repo": 0.17.0
-  "@r_masseater/quinvaro": 0.2.0
+  "@r_masseater/node-repo": 0.17.2
+  "@r_masseater/quinvaro": 0.2.1
   "@effect/platform-node": 4.2.1
   "@types/node": 26.6.12
   vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
