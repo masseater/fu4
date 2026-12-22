@@ -53,6 +53,8 @@ permissions:
     skills: true
   "@r_masseater/fu4-rules":
     skills: true
+  "@r_masseater/glossary":
+    skills: true
   "@r_masseater/msch":
     skills: true
   "@r_masseater/node-repo":
