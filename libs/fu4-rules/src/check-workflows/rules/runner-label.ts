@@ -10,8 +10,9 @@ import {
 } from "#/check-workflows/runners.ts";
 import type { Compat } from "#/check-workflows/runners.ts";
 import { settingsOf } from "#/check-workflows/settings.ts";
-import { NOOP, workflowRule } from "#/check-workflows/workflow-rule.ts";
+import { noop, workflowRule } from "#/check-workflows/workflow-rule.ts";
 import type { Fail, Visitor } from "#/check-workflows/workflow-rule.ts";
+import type { Rule } from "#/fu4.ts";
 import { pathMatch } from "#/glob/index.ts";
 import { quote, quotes } from "#/text/index.ts";
 import { containsExpression } from "#/workflow/index.ts";
@@ -185,11 +186,11 @@ const checkJob =
   };
 
 /** @hime5 fu4-rules.check-runner-label.rule */
-export const runnerLabel = workflowRule({
+export const runnerLabel: Rule = workflowRule({
   description: "Reports runs-on labels that no runner provides and labels that cannot run together",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-runner-labels",
   visitor: (fail, context): Visitor => ({
-    ...NOOP,
+    ...noop(),
     jobPre: checkJob(fail, settingsOf(context).runnerLabels),
   }),
 });

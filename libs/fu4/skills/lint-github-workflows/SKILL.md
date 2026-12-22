@@ -22,7 +22,7 @@ export default defineConfig({
   fu4: { extends: [recommended()] },
   run: {
     tasks: {
-      fu4: fu4.task,
+      fu4: fu4().task,
       verify: { command: [], dependsOn: ["fu4"] },
     },
   },
@@ -64,7 +64,7 @@ export default defineConfig({
     ],
     ignores: [".github/workflows/vendored-*.yml"],
   },
-  run: { tasks: { fu4: fu4.task } },
+  run: { tasks: { fu4: fu4().task } },
 });
 ```
 

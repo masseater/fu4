@@ -1,6 +1,6 @@
-import type { YamlNode } from "@r_masseater/fu4";
 import { Array as Arr, Option, pipe } from "effect";
 
+import type { YamlNode } from "#/fu4.ts";
 import { optional } from "#/record/index.ts";
 import type {
   EventFilter,

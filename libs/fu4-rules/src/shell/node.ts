@@ -1,7 +1,7 @@
-import type { SyntaxNode } from "@r_masseater/fu4";
 import { Array as Arr, Option, pipe } from "effect";
 
 import { ancestorsBy } from "#/collections.ts";
+import type { SyntaxNode } from "#/fu4.ts";
 import { anyWithin, fieldTextOf } from "#/syntax/index.ts";
 
 export const parentOf = (node: SyntaxNode): Option.Option<SyntaxNode> =>
@@ -33,7 +33,7 @@ export const hasError = anyWithin(
   (node) => node.isError || (node.isMissing && !isMissingName(node)),
 );
 
-export const ancestors = ancestorsBy(parentOf);
+export const ancestors: (node: SyntaxNode) => readonly SyntaxNode[] = ancestorsBy(parentOf);
 
 export const keywordOf = (node: SyntaxNode): string =>
   pipe(

@@ -1,7 +1,8 @@
 import { Array as Arr, Option, pipe } from "effect";
 
-import { NOOP, workflowRule } from "#/check-workflows/index.ts";
+import { noop, workflowRule } from "#/check-workflows/index.ts";
 import type { Visitor } from "#/check-workflows/index.ts";
+import type { Rule } from "#/fu4.ts";
 import type { Event } from "#/workflow/index.ts";
 
 /** @hime5 fu4-rules.workflow-cancel.push-event */
@@ -11,12 +12,12 @@ const PUSH = "push";
  * @hime5 fu4-rules.workflow-cancel.rule
  * @internal
  */
-export const workflowCancel = workflowRule({
+export const workflowCancel: Rule = workflowRule({
   description:
     "Reports cancel-in-progress on the concurrency of a workflow that a push starts, because a newer push then stops a deploy that is running and leaves it half done",
   docs: "https://docs.github.com/en/actions/using-jobs/using-concurrency",
   visitor: (fail): Visitor => ({
-    ...NOOP,
+    ...noop(),
     workflowPre: (workflow): void => {
       const pushed = pipe(
         Option.fromNullishOr(workflow.on),

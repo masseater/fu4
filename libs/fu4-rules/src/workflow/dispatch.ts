@@ -1,6 +1,6 @@
-import type { Position, YamlNode } from "@r_masseater/fu4";
 import { Option, Record as Rec } from "effect";
 
+import type { Position, YamlNode } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
 import { DISPATCH_INPUT_TYPE } from "#/workflow/types.ts";
 import type {

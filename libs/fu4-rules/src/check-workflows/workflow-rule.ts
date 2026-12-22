@@ -1,7 +1,7 @@
-import type { Position, Rule, RuleContext } from "@r_masseater/fu4";
-import { defineRule } from "@r_masseater/fu4";
 import { Function as Fn, Option, Record as Rec } from "effect";
 
+import { defineRule } from "#/fu4.ts";
+import type { Position, Rule, RuleContext } from "#/fu4.ts";
 import { workflowOf } from "#/workflow/index.ts";
 import type { Job, Step, Workflow, Event } from "#/workflow/index.ts";
 
@@ -15,13 +15,15 @@ export interface Visitor {
 }
 
 /** @hime5 fu4-rules.check-workflows.noop-visitor */
-export const NOOP: Visitor = {
+const NOOP: Visitor = {
   workflowPre: Fn.constVoid,
   jobPre: Fn.constVoid,
   step: Fn.constVoid,
   jobPost: Fn.constVoid,
   workflowPost: Fn.constVoid,
 };
+
+export const noop = (): Visitor => NOOP;
 
 /** @hime5 fu4-rules.check-workflows.fail */
 export type Fail = (at: Position, message: string) => void;

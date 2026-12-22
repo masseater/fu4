@@ -1,6 +1,5 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { defineRule, lintText } from "@r_masseater/fu4";
-import type { Fu4Config, InputKind, RuleContext } from "@r_masseater/fu4";
+import { lintText } from "@r_masseater/fu4";
 import {
   Array as Arr,
   Effect,
@@ -16,6 +15,9 @@ import {
 } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 import { parse } from "yaml";
+
+import { defineRule } from "#/fu4.ts";
+import type { Fu4Config, InputKind, RuleContext } from "#/fu4.ts";
 
 import { AUDITS } from "./concerns/index.ts";
 import { inputOf } from "./input.ts";

@@ -1,5 +1,6 @@
-import type { SyntaxNode } from "@r_masseater/fu4";
 import { Array as Arr, Option, pipe } from "effect";
+
+import type { SyntaxNode } from "#/fu4.ts";
 
 import { scopeOf } from "./scope.ts";
 import type { Scope } from "./scope.ts";

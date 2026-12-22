@@ -1,7 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { lintText } from "@r_masseater/fu4";
-import type { Fu4Config, Fu4Error } from "@r_masseater/fu4";
-import type { ToolError, ToolServices } from "@r_masseater/vpa";
+import type { installAll, defineTool } from "@r_masseater/vpa";
 import {
   Array as Arr,
   ConfigProvider,
@@ -15,7 +14,17 @@ import {
 import { FetchHttpClient } from "effect/http";
 import { afterAll, expect, test } from "vite-plus/test";
 
+import type { Fu4Config } from "#/fu4.ts";
+
 import { actionlint, recommended, zizmor } from "./configs.ts";
+
+type Fu4Error = Effect.Error<ReturnType<typeof lintText>>;
+
+type ToolError = Effect.Error<typeof installAll>;
+
+type ToolServices = Effect.Services<
+  ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>
+>;
 
 /** @hime5 fu4-rules.test.configs.services */
 const services = ManagedRuntime.make(nodeServices);

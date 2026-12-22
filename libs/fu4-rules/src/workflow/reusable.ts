@@ -1,7 +1,7 @@
-import { YAML_KIND } from "@r_masseater/fu4";
-import type { Source, YamlNode } from "@r_masseater/fu4";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
+import { YAML_KIND } from "#/fu4.ts";
+import type { Source, YamlNode } from "#/fu4.ts";
 import { EMPTY_METADATA } from "#/workflow/reusable-model.ts";
 import type { ReusableMetadata } from "#/workflow/reusable-model.ts";
 import type { Sink } from "#/yaml/index.ts";

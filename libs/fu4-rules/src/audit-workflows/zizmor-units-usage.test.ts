@@ -1,8 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { defineRule, lintText } from "@r_masseater/fu4";
-import type { Fu4Config, Fu4Error, InputKind, RuleContext } from "@r_masseater/fu4";
+import { lintText } from "@r_masseater/fu4";
 import {
   Array as Arr,
   Effect,
@@ -14,6 +13,9 @@ import {
   pipe,
 } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
+
+import { defineRule } from "#/fu4.ts";
+import type { Fu4Config, InputKind, RuleContext } from "#/fu4.ts";
 
 import { configurable, fixed, usageOf } from "./coordinate.ts";
 import { inputOf } from "./input.ts";
@@ -130,7 +132,7 @@ const verdictOf =
 
 type Checked = Effect.Effect<
   Outcome,
-  Fu4Error | Effect.Error<ReturnType<typeof lintText>>,
+  Effect.Error<ReturnType<typeof lintText>>,
   Effect.Services<ReturnType<typeof lintText>>
 >;
 

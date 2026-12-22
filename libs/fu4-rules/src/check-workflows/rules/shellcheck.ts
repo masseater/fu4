@@ -1,5 +1,3 @@
-import { SCRIPT_LANGUAGE } from "@r_masseater/fu4";
-import type { Position } from "@r_masseater/fu4";
 import { Option, pipe } from "effect";
 
 import {
@@ -12,8 +10,10 @@ import {
 } from "#/check-workflows/shellcheck.ts";
 import type { Shells } from "#/check-workflows/shellcheck.ts";
 import { runOf } from "#/check-workflows/step.ts";
-import { NOOP, workflowRule } from "#/check-workflows/workflow-rule.ts";
+import { noop, workflowRule } from "#/check-workflows/workflow-rule.ts";
 import type { Visitor } from "#/check-workflows/workflow-rule.ts";
+import { SCRIPT_LANGUAGE } from "#/fu4.ts";
+import type { Position, Rule } from "#/fu4.ts";
 import { checkShell, parseableScript } from "#/shell/index.ts";
 import type { Step } from "#/workflow/index.ts";
 import type { Text } from "#/yaml/index.ts";
@@ -30,13 +30,13 @@ const checkedRun =
     );
 
 /** @hime5 fu4-rules.check-shellcheck.rule */
-export const shellcheck = workflowRule({
+export const shellcheck: Rule = workflowRule({
   description: "Reports shellcheck findings in bash and sh run scripts",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-shellcheck-integ",
   visitor: (fail, context): Visitor => {
     const shells: Shells = { workflow: Option.none(), job: Option.none(), runner: Option.none() };
     return {
-      ...NOOP,
+      ...noop(),
       workflowPre: (workflow): void => {
         shells.workflow = shellOf(workflow.defaults);
       },

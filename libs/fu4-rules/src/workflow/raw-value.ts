@@ -1,8 +1,8 @@
-import type { YamlNode } from "@r_masseater/fu4";
-import { YAML_KIND } from "@r_masseater/fu4";
 import { Array as Arr, Option, pipe } from "effect";
 
 import { sortedRecord } from "#/collections.ts";
+import type { YamlNode } from "#/fu4.ts";
+import { YAML_KIND } from "#/fu4.ts";
 import type { RawValue } from "#/workflow/job-types.ts";
 
 import { parseMapping } from "./mapping.ts";

@@ -1,9 +1,9 @@
-import { INPUT_KIND } from "@r_masseater/fu4";
-import type { InputKind, Source, YamlNode } from "@r_masseater/fu4";
 import { baseName } from "@r_masseater/quinvaro";
 import { Option, Result, pipe } from "effect";
 
 import type { AuditInput } from "#/audit-workflows/input-model.ts";
+import { INPUT_KIND } from "#/fu4.ts";
+import type { InputKind, Source, YamlNode } from "#/fu4.ts";
 import { documentOf } from "#/yamlpath/index.ts";
 import type { Document } from "#/yamlpath/index.ts";
 

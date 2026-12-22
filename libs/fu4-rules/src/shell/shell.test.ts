@@ -1,6 +1,5 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { SCRIPT_LANGUAGE, defineRule, lintText } from "@r_masseater/fu4";
-import type { Fu4Config } from "@r_masseater/fu4";
+import { lintText } from "@r_masseater/fu4";
 import {
   Array as Arr,
   Effect,
@@ -13,6 +12,9 @@ import {
   pipe,
 } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
+
+import { defineRule, SCRIPT_LANGUAGE } from "#/fu4.ts";
+import type { Fu4Config } from "#/fu4.ts";
 
 import { CODES, checkShell, messageOf, parseableScript } from "./index.ts";
 import type { Finding } from "./index.ts";

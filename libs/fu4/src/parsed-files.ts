@@ -1,4 +1,4 @@
-import type { Finding } from "@r_masseater/vpa";
+import type { mergeOutcomes } from "@r_masseater/vpa";
 import { callAddon, traceparent } from "@r_masseater/vpa-lintframe/addon";
 import { Effect, Option, pipe } from "effect";
 
@@ -7,6 +7,8 @@ import type { ReadFile } from "#/native-findings.ts";
 import { native, sourceView } from "#/native/index.ts";
 import type { ParsedFile } from "#/native/index.ts";
 import { kindOf, sourceOf } from "#/source/index.ts";
+
+type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
 
 /** @hime5 fu4.parsed-files.not-utf8-rule */
 const NOT_UTF8 = "utf8";

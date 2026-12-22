@@ -1,8 +1,8 @@
-import type { Position } from "@r_masseater/fu4";
 import { Array as Arr, Option, Result, String as Str } from "effect";
 
 import { checkerOf, parse } from "#/expression/index.ts";
 import type { Checker, ExprType, Expr, ExprError } from "#/expression/index.ts";
+import type { Position } from "#/fu4.ts";
 import type { Text } from "#/yaml/index.ts";
 
 import type { ExprEnv, Typed, Vars } from "./env.ts";

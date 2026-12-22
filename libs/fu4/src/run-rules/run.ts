@@ -1,4 +1,4 @@
-import type { ActiveRule } from "@r_masseater/vpa-lintframe";
+import type { defineLinter } from "@r_masseater/vpa-lintframe";
 import { Array as Arr, Effect, Order, pipe } from "effect";
 
 import type {
@@ -13,6 +13,12 @@ import type {
 } from "#/config/index.ts";
 import { failedWith } from "#/errors.ts";
 import type { Fu4Error } from "#/errors.ts";
+
+type ActiveRule<Given> = Omit<
+  Effect.Success<ReturnType<ReturnType<typeof defineLinter>["resolve"]>>[number],
+  "rule"
+> &
+  Readonly<{ rule: Given }>;
 
 /**
  * @hime5 fu4.run.file-input

@@ -1,7 +1,8 @@
 import { Array as Arr, Option, pipe } from "effect";
 
-import { NOOP, eachEvent, workflowRule } from "#/check-workflows/workflow-rule.ts";
+import { noop, eachEvent, workflowRule } from "#/check-workflows/workflow-rule.ts";
 import type { Fail, Visitor } from "#/check-workflows/workflow-rule.ts";
+import type { Rule } from "#/fu4.ts";
 import { validatePath, validateRef } from "#/glob/index.ts";
 import type { InvalidGlob } from "#/glob/index.ts";
 import type { Event, EventFilter, WebhookEvent } from "#/workflow/index.ts";
@@ -79,11 +80,11 @@ const checkEvent =
   };
 
 /** @hime5 fu4-rules.check-glob.rule */
-export const glob = workflowRule({
+export const glob: Rule = workflowRule({
   description: "Reports invalid branch, tag and path filter patterns",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-glob-pattern",
   visitor: (fail): Visitor => ({
-    ...NOOP,
+    ...noop(),
     workflowPre: eachEvent(checkEvent(fail)),
     jobPre: (job): void => {
       const version = pipe(

@@ -1,9 +1,8 @@
-import type { Source, SyntaxNode } from "@r_masseater/fu4";
-import { lineStartsOf } from "@r_masseater/fu4";
-import type { TreeShape } from "@r_masseater/quinvaro";
 import { pathAt } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
+import { lineStartsOf } from "#/fu4.ts";
+import type { Source, SyntaxNode } from "#/fu4.ts";
 import { anyWithin, descendants } from "#/syntax/index.ts";
 
 import { isAnchor, isComment, isContainer, isContent, namedWhere, parentOf } from "./nodes.ts";
@@ -107,7 +106,7 @@ export const pointOf =
   };
 
 /** @hime5 fu4-rules.yamlpath.syntax-tree */
-const SYNTAX_TREE: TreeShape<SyntaxNode> = {
+const SYNTAX_TREE: Parameters<typeof pathAt<SyntaxNode>>[0] = {
   children: (node) => node.namedChildren,
   span: ({ start, end }) => ({ start, end }),
 };

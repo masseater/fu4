@@ -1,5 +1,6 @@
-import type { Project } from "@r_masseater/fu4";
 import { Option } from "effect";
+
+import type { Project } from "#/fu4.ts";
 
 export interface ProjectCache<Value> {
   readonly get: (project: Project) => (key: string) => Option.Option<Value>;

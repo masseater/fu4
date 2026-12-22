@@ -2,8 +2,9 @@ import { Array as Arr, Option, Order, String as Str, pipe } from "effect";
 
 import { defaultShell } from "#/check-workflows/shellcheck.ts";
 import { runOf } from "#/check-workflows/step.ts";
-import { NOOP, workflowRule } from "#/check-workflows/workflow-rule.ts";
+import { noop, workflowRule } from "#/check-workflows/workflow-rule.ts";
 import type { Fail, Visitor } from "#/check-workflows/workflow-rule.ts";
+import type { Rule } from "#/fu4.ts";
 import { quote, sortedQuotes } from "#/text/index.ts";
 import shells from "#/upstream/shells.json" with { type: "json" };
 import { containsExpression } from "#/workflow/index.ts";
@@ -101,13 +102,13 @@ const check =
   };
 
 /** @hime5 fu4-rules.check-shell-name.rule */
-export const shellName = workflowRule({
+export const shellName: Rule = workflowRule({
   description: "Reports shell names that the runner does not provide",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-shell-names",
   visitor: (fail): Visitor => {
     let platform: Platform = "any";
     return {
-      ...NOOP,
+      ...noop(),
       workflowPre: (workflow): void => {
         defaultShell(workflow.defaults).pipe(Option.getOrUndefined, check(fail, platform));
       },

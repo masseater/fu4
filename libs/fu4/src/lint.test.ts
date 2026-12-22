@@ -1,5 +1,5 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import type { Finding, ToolError, ToolServices } from "@r_masseater/vpa";
+import type { mergeOutcomes, installAll, defineTool } from "@r_masseater/vpa";
 import type { Scope } from "effect";
 import {
   Array as Arr,
@@ -15,11 +15,22 @@ import type { PlatformError } from "effect/PlatformError";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { afterAll, expect, test } from "vite-plus/test";
 
-import { SCRIPT_LANGUAGE } from "#/config/index.ts";
+import { scriptLanguage } from "#/config/index.ts";
+import type { Fu4Config, RuleContext } from "#/config/index.ts";
 
 import { definePlugin, defineRule, lintText, nativePlugin } from "./index.ts";
-import type { Fu4Config, RuleContext } from "./index.ts";
 import { linter } from "./linter.ts";
+
+/** @hime5 fu4.test.lint.bash */
+const BASH = scriptLanguage().bash;
+
+type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
+
+type ToolError = Effect.Error<typeof installAll>;
+
+type ToolServices = Effect.Services<
+  ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>
+>;
 
 /** @hime5 fu4.test.lint.services */
 const services = ManagedRuntime.make(nodeServices);
@@ -78,7 +89,7 @@ const example = definePlugin({
       meta: { description: "Parses a bash script" },
       check: (context) => {
         const root = pipe(
-          Option.fromNullishOr(context.parseScript(SCRIPT_LANGUAGE.bash, "echo hi\n").syntax),
+          Option.fromNullishOr(context.parseScript(BASH, "echo hi\n").syntax),
           Option.map((syntax) => syntax.type),
           Option.getOrElse(() => "none"),
         );

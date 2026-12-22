@@ -1,10 +1,10 @@
-import type { Project } from "@r_masseater/fu4";
 import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Order, Record as Rec, String as Str, pipe } from "effect";
 
 import { cleanJoin, joinPath } from "#/action/index.ts";
 import type { ActionRuns, LocalAction } from "#/action/index.ts";
 import type { Fail } from "#/check-workflows/workflow-rule.ts";
+import type { Project } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
 import data from "#/upstream/action.json" with { type: "json" };
 import type { Text } from "#/yaml/index.ts";

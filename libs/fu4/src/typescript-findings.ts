@@ -1,5 +1,5 @@
-import type { Finding } from "@r_masseater/vpa";
-import type { ActiveRule } from "@r_masseater/vpa-lintframe";
+import type { mergeOutcomes } from "@r_masseater/vpa";
+import type { defineLinter } from "@r_masseater/vpa-lintframe";
 import { Array as Arr, Effect, pipe } from "effect";
 
 import type { Diagnostic, Rule } from "#/config/index.ts";
@@ -8,6 +8,14 @@ import type { ReadFile } from "#/native-findings.ts";
 import { native } from "#/native/index.ts";
 import { projectOf, scriptParser } from "#/project.ts";
 import { ordered, runFile } from "#/run-rules/index.ts";
+
+type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
+
+type ActiveRule<Given> = Omit<
+  Effect.Success<ReturnType<ReturnType<typeof defineLinter>["resolve"]>>[number],
+  "rule"
+> &
+  Readonly<{ rule: Given }>;
 
 /**
  * @hime5 fu4.typescript-findings.input

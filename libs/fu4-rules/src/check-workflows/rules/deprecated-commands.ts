@@ -2,8 +2,9 @@ import { advanceWhile } from "@r_masseater/node-repo/text";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { runOf } from "#/check-workflows/step.ts";
-import { NOOP, workflowRule } from "#/check-workflows/workflow-rule.ts";
+import { noop, workflowRule } from "#/check-workflows/workflow-rule.ts";
 import type { Visitor } from "#/check-workflows/workflow-rule.ts";
+import type { Rule } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
 import type { Step } from "#/workflow/index.ts";
 import type { Text } from "#/yaml/index.ts";
@@ -137,11 +138,11 @@ export const scriptOf = (step: Step): readonly Text[] =>
   );
 
 /** @hime5 fu4-rules.check-deprecated-commands.rule */
-export const deprecatedCommands = workflowRule({
+export const deprecatedCommands: Rule = workflowRule({
   description: "Reports workflow commands GitHub removed, such as set-output",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-deprecated-workflow-commands",
   visitor: (fail): Visitor => ({
-    ...NOOP,
+    ...noop(),
     step: (step): void => {
       for (const script of scriptOf(step)) {
         for (const command of commandsIn(script.value)) {

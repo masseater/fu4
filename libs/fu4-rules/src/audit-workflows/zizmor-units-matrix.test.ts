@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { defineRule, lintText } from "@r_masseater/fu4";
-import type { Fu4Config, Fu4Error, InputKind, RuleContext } from "@r_masseater/fu4";
+import type { fu4 } from "@r_masseater/fu4";
 import {
   Array as Arr,
   Effect,
@@ -23,6 +23,12 @@ import { fencedInRoute } from "./expressions.ts";
 import { inputOf } from "./input.ts";
 import { expandsToStaticValues } from "./matrix.ts";
 import { matrixOf, normalJobsOf } from "./workflow.ts";
+
+type Fu4Config = ReturnType<typeof fu4>["settings"]["Type"];
+
+type RuleContext = Parameters<Parameters<typeof defineRule>[0]["check"]>[0];
+
+type InputKind = RuleContext["kind"];
 
 type AuditInput = Option.Option.Value<ReturnType<ReturnType<ReturnType<typeof inputOf>>>>;
 type WorkflowInput = Extract<AuditInput, { readonly kind: "workflow" }>;
@@ -126,7 +132,7 @@ const verdictOf =
 
 type Checked = Effect.Effect<
   Outcome,
-  Fu4Error | Effect.Error<ReturnType<typeof lintText>>,
+  Effect.Error<ReturnType<typeof lintText>>,
   Effect.Services<ReturnType<typeof lintText>>
 >;
 

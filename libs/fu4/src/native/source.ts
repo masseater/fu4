@@ -1,6 +1,6 @@
 import {
-  STRING_WORDS,
-  WORD,
+  stringWords,
+  wordBytes,
   aligned,
   fieldsOf,
   spanText,
@@ -111,7 +111,7 @@ const layoutOf = (header: Uint32Array): Layout => {
   const childAt = concreteAt + concreteCount * CONCRETE_WORDS;
   const errorAt = childAt + fields.childCount;
   const spanAt = errorAt + errorCount * ERROR_WORDS;
-  const blobAt = (spanAt + fields.stringCount * STRING_WORDS) * WORD;
+  const blobAt = (spanAt + fields.stringCount * stringWords()) * wordBytes();
   return {
     semanticCount,
     concreteCount,
@@ -129,10 +129,10 @@ export const sourceView = (raw: Uint8Array): SourceView => {
   const buffer = aligned(raw);
   const header = wordsOf(buffer)(START, HEADER_WORDS);
   const layout = layoutOf(header);
-  const words = wordsOf(buffer)(START, layout.blobAt / WORD);
+  const words = wordsOf(buffer)(START, layout.blobAt / wordBytes());
   const stringAt = spanText(words)(buffer.subarray(layout.blobAt), UTF16)(
     layout.spanAt,
-    STRING_WORDS,
+    stringWords(),
   );
   return {
     semanticCount: layout.semanticCount,

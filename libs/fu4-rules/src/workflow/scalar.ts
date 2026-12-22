@@ -1,7 +1,7 @@
-import type { YamlNode } from "@r_masseater/fu4";
-import { YAML_KIND } from "@r_masseater/fu4";
 import { Option, Predicate, pipe } from "effect";
 
+import type { YamlNode } from "#/fu4.ts";
+import { YAML_KIND } from "#/fu4.ts";
 import { optional } from "#/record/index.ts";
 import { atoi, goFloat, parseGoFloat, quote } from "#/text/index.ts";
 import type { Bool, Float, Int } from "#/workflow/types.ts";

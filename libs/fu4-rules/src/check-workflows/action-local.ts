@@ -1,8 +1,8 @@
-import type { Project } from "@r_masseater/fu4";
 import { Option, Result } from "effect";
 
 import { findAction } from "#/action/index.ts";
 import type { Fail } from "#/check-workflows/workflow-rule.ts";
+import type { Project } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
 import type { ExecAction } from "#/workflow/index.ts";
 import type { Text } from "#/yaml/index.ts";

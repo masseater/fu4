@@ -1,6 +1,6 @@
-import type { Position, YamlNode } from "@r_masseater/fu4";
 import { Array as Arr, Option, Record as Rec } from "effect";
 
+import type { Position, YamlNode } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
 import { CALL_INPUT_TYPE, DISPATCH_INPUT_TYPE } from "#/workflow/types.ts";
 import type {

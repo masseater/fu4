@@ -1,10 +1,10 @@
-import type { YamlNode } from "@r_masseater/fu4";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { usageOf } from "#/audit-workflows/coordinate.ts";
 import type { NormalJob, WorkflowInput } from "#/audit-workflows/input-model.ts";
 import type { StepView } from "#/audit-workflows/step.ts";
 import { hasEvent } from "#/audit-workflows/workflow.ts";
+import type { YamlNode } from "#/fu4.ts";
 import { valueAt } from "#/yaml/index.ts";
 
 import type { ReleaseTrigger, Scenario } from "./cache-poisoning-control.ts";

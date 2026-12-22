@@ -1,4 +1,4 @@
-import type { Rule } from "@r_masseater/fu4";
+import type { Rule } from "#/fu4.ts";
 
 import { action } from "./action.ts";
 import { shellcheck } from "./shellcheck.ts";

@@ -1,8 +1,8 @@
-import { SCRIPT_LANGUAGE } from "@r_masseater/fu4";
-import type { ScriptLanguage, Source, SyntaxNode } from "@r_masseater/fu4";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { StepView } from "#/audit-workflows/step.ts";
+import { SCRIPT_LANGUAGE } from "#/fu4.ts";
+import type { ScriptLanguage, Source, SyntaxNode } from "#/fu4.ts";
 import { descendants, fieldOf, fieldsOf, isType, ofType } from "#/syntax/index.ts";
 
 import { extractAllFenced } from "./expressions.ts";

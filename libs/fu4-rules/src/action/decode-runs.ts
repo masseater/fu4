@@ -1,9 +1,9 @@
-import { YAML_KIND } from "@r_masseater/fu4";
-import type { YamlNode } from "@r_masseater/fu4";
 import { Option, Record as Rec, pipe } from "effect";
 
 import { EMPTY_RUNS } from "#/action/types.ts";
 import type { ActionRuns, Branding } from "#/action/types.ts";
+import { YAML_KIND } from "#/fu4.ts";
+import type { YamlNode } from "#/fu4.ts";
 import { decodeString, isPresent, valueAt } from "#/yaml/index.ts";
 import type { Sink } from "#/yaml/index.ts";
 

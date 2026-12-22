@@ -1,19 +1,14 @@
 import { defineLinter } from "@r_masseater/vpa-lintframe";
-import { Schema } from "effect";
 
 import type { Rule } from "#/config/index.ts";
 import { lint } from "#/lint.ts";
-
-/** @hime5 fu4.linter.own-settings */
-const OwnSchema = Schema.Struct({
-  settings: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
-});
+import { OwnSchema } from "#/own-settings.ts";
 
 /**
  * @hime5 fu4.linter.linter
  * @stability experimental
  */
-export const linter = defineLinter<Rule, typeof OwnSchema.fields>({
+export const linter: ReturnType<typeof defineLinter<Rule, typeof OwnSchema.fields>> = defineLinter({
   files: [
     ".github/workflows/*.yml",
     ".github/workflows/*.yaml",

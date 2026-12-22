@@ -1,8 +1,8 @@
-import type { Position } from "@r_masseater/fu4";
 import type { Option } from "effect";
 
 import type { Fail } from "#/check-workflows/workflow-rule.ts";
 import type { ExprType, ObjectType } from "#/expression/index.ts";
+import type { Position } from "#/fu4.ts";
 
 /** @hime5 fu4-rules.env.vars */
 export interface Vars {

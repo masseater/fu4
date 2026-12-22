@@ -1,6 +1,6 @@
-import type { YamlNode } from "@r_masseater/fu4";
 import { Option, Predicate } from "effect";
 
+import type { YamlNode } from "#/fu4.ts";
 import type { Strategy } from "#/workflow/job-types.ts";
 
 import { foldEntries, rejecting, setters } from "./fold.ts";

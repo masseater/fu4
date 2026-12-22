@@ -1,4 +1,3 @@
-import { YAML_KIND } from "@r_masseater/fu4";
 import { Result } from "effect";
 
 import type {
@@ -8,6 +7,7 @@ import type {
   Runs,
 } from "#/audit-workflows/action-model.ts";
 import type { EnvValue, LoE } from "#/audit-workflows/common-model.ts";
+import { YAML_KIND } from "#/fu4.ts";
 
 import { env, ifCondition, loe, parseDocker, stepHead, stepUses } from "./common.ts";
 import {

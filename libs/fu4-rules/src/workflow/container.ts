@@ -1,7 +1,7 @@
-import type { Position, YamlNode } from "@r_masseater/fu4";
-import { YAML_KIND } from "@r_masseater/fu4";
 import { Option, Predicate } from "effect";
 
+import type { Position, YamlNode } from "#/fu4.ts";
+import { YAML_KIND } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
 import type { Container, Credentials, Services } from "#/workflow/job-types.ts";
 

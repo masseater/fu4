@@ -1,6 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { fu4 } from "@r_masseater/fu4";
-import type { Finding, ToolError, ToolServices } from "@r_masseater/vpa";
+import type { mergeOutcomes, installAll, defineTool } from "@r_masseater/vpa";
 import { checkTool } from "@r_masseater/vpa/run";
 import {
   Array as Arr,
@@ -19,6 +19,14 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 
 import { EXPECTED_CONFIG, MISTAKE_CONFIG } from "./configure-official-rules.test.fixture.ts";
+
+type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
+
+type ToolError = Effect.Error<typeof installAll>;
+
+type ToolServices = Effect.Services<
+  ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>
+>;
 
 /** @hime5 fu4-rules.test.skill-official.services */
 const services = ManagedRuntime.make(nodeServices);
@@ -88,7 +96,7 @@ const runIn = (root: string): Effect.Effect<Run, ToolError, ToolServices> =>
       queried.push(new Request(input).url);
       return Promise.resolve(new Response("", { status: NOT_FOUND }));
     };
-    const outcome = yield* checkTool(fu4, root).pipe(
+    const outcome = yield* checkTool(fu4(), root).pipe(
       Effect.provideService(FetchHttpClient.Fetch, fakeFetch),
     );
     return { found: outcome.findings, queried };

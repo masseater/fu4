@@ -1,8 +1,9 @@
 import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
 
 import { includedOf } from "#/check-workflows/matrix-labels.ts";
-import { NOOP, workflowRule } from "#/check-workflows/workflow-rule.ts";
+import { noop, workflowRule } from "#/check-workflows/workflow-rule.ts";
 import type { Fail, Visitor } from "#/check-workflows/workflow-rule.ts";
+import type { Rule } from "#/fu4.ts";
 import { quote, sortedQuotes } from "#/text/index.ts";
 import { isSubset, rawDescribe, rawEquals } from "#/workflow/index.ts";
 import type {
@@ -155,11 +156,11 @@ const checkMatrix = (fail: Fail, found: Matrix): void => {
 };
 
 /** @hime5 fu4-rules.check-matrix.rule */
-export const matrix = workflowRule({
+export const matrix: Rule = workflowRule({
   description: "Reports duplicated matrix values and exclude entries that match nothing",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-matrix-values",
   visitor: (fail): Visitor => ({
-    ...NOOP,
+    ...noop(),
     jobPre: (job): void => {
       for (const found of Option.toArray(matrixOf(job.strategy))) {
         checkMatrix(fail, found);
