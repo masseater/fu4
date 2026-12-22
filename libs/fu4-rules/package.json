@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/fu4-rules",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "The official rules of fu4, the GitHub Actions linter: actionlint's checks, zizmor's audits and a few practices, and the configs that turn them on.",
   "keywords": [
     "actionlint",

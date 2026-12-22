@@ -281,7 +281,7 @@ dependencies = [
 
 [[package]]
 name = "fu4"
-version = "0.27.0"
+version = "0.27.1"
 dependencies = [
  "serde",
  "vpa-lintframe",
