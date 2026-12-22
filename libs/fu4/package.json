@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/fu4",
-  "version": "0.25.4",
+  "version": "0.25.5",
   "description": "A GitHub Actions linter that runs from vite.config.ts: Rust parses workflows and action files, and rules written in TypeScript or Rust check them. It ships no rules; @r_masseater/fu4-rules has the official ones.",
   "keywords": [
     "github-actions",
