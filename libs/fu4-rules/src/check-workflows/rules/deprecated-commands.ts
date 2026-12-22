@@ -1,4 +1,3 @@
-import { advanceWhile } from "@r_masseater/node-repo/text";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { runOf } from "#/check-workflows/step.ts";
@@ -56,7 +55,7 @@ const isBare = (char: string): boolean => !SPACE.has(char);
 const lengthWhile =
   (keep: (char: string) => boolean) =>
   (text: string): number =>
-    advanceWhile(text, START, keep);
+    pipe(Str.split("")(text), Arr.takeWhile(keep), Arr.length);
 
 const dataLength = (rest: string): number => lengthWhile(isBare)(rest);
 

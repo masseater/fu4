@@ -10,7 +10,7 @@
   ],
   "homepage": "https://github.com/masseater/fu4/tree/main/libs/fu4#readme",
   "bugs": {
-    "url": "https://github.com/masseater/fu4/issues"
+    "url": "https://github.com/masseater/masseater.dev/issues"
   },
   "license": "MIT",
   "repository": {
@@ -52,6 +52,8 @@
   "dependencies": {},
   "devDependencies": {
     "@effect/platform-node": "catalog:",
+    "@effect/platform-node-shared": "catalog:",
+    "@effect/sql-sqlite-node": "catalog:",
     "@r_masseater/glossary": "catalog:",
     "@r_masseater/node-repo": "catalog:",
     "@r_masseater/quinvaro": "catalog:",
@@ -66,7 +68,9 @@
   },
   "peerDependencies": {
     "@effect/platform-node-shared": "^4.1.0",
+    "@effect/sql-sqlite-node": ">=4.1.5",
     "@r_masseater/glossary": "catalog:",
+    "@r_masseater/node-repo": "catalog:",
     "@r_masseater/quinvaro": "catalog:",
     "@r_masseater/vpa": "catalog:",
     "@r_masseater/vpa-lintframe": "catalog:",

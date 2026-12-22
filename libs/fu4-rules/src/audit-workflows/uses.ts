@@ -1,4 +1,4 @@
-import { groupsOf } from "@r_masseater/node-repo/text";
+import { groupsOf } from "@r_masseater/quinvaro";
 import { Match, Option, Predicate, Result, String as Str, pipe } from "effect";
 
 import type { RepositoryUses, Uses } from "#/audit-workflows/common-model.ts";
