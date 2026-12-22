@@ -1,4 +1,4 @@
-import { groupOf, groupsOf } from "@r_masseater/node-repo/text";
+import { groupOf, groupsOf } from "@r_masseater/quinvaro";
 import { Option, Order, pipe } from "effect";
 
 import type { Comment } from "#/audit-workflows/finding-model.ts";

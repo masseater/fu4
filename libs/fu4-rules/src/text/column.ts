@@ -1,4 +1,4 @@
-import { lineStartAt } from "@r_masseater/node-repo/text";
+import { lineStartAt } from "@r_masseater/quinvaro";
 import { Array as Arr, String as Str } from "effect";
 
 /** @hime5 fu4-rules.column.start */

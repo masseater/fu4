@@ -1,10 +1,5 @@
-import { enableCompileCache } from "node:module";
+import { start } from "@r_masseater/node-repo/command";
 
-enableCompileCache();
+import manifest from "#package.json" with { type: "json" };
 
-const { runMain } = await import("@r_masseater/node-repo/node-main");
-const { generateData } = await import("#/generate-data/index.ts");
-
-/** @hime5 fu4-rules.generate-data.output */
-const output = new URL("../src/upstream", import.meta.url).pathname;
-runMain("generate-data")(generateData(output));
+start(manifest, import("#/generate-data-command.ts"));
