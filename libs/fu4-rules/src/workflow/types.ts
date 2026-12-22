@@ -1,5 +1,4 @@
-import type { Position } from "@r_masseater/fu4";
-
+import type { Position } from "#/fu4.ts";
 import type { Text } from "#/yaml/index.ts";
 
 /** @hime5 fu4-rules.types.bool */

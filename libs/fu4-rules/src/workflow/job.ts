@@ -1,6 +1,6 @@
-import type { YamlNode } from "@r_masseater/fu4";
 import { Predicate } from "effect";
 
+import type { YamlNode } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
 import type { Job } from "#/workflow/job-types.ts";
 

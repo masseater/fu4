@@ -1,9 +1,9 @@
-import type { Project } from "@r_masseater/fu4";
 import { Option, Result, String as Str, pipe } from "effect";
 
 import { checkReusableCall } from "#/check-workflows/reusable-call.ts";
-import { NOOP, workflowRule } from "#/check-workflows/workflow-rule.ts";
+import { noop, workflowRule } from "#/check-workflows/workflow-rule.ts";
 import type { Fail, Visitor } from "#/check-workflows/workflow-rule.ts";
+import type { Project, Rule } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
 import { isSelfReferenceWithRef, localPath, selfReferenceError } from "#/uses/index.ts";
 import { containsExpression, findReusable, skipReusable } from "#/workflow/index.ts";
@@ -97,13 +97,13 @@ const usesOf = (call: WorkflowCall): Option.Option<Text> =>
   );
 
 /** @hime5 fu4-rules.check-workflow-call.rule */
-export const workflowCall = workflowRule({
+export const workflowCall: Rule = workflowRule({
   readsOtherFiles: true,
   description:
     "Reports reusable workflow calls with a malformed uses or inputs and secrets that the callee does not declare",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-workflow-call-syntax",
   visitor: (fail, context): Visitor => ({
-    ...NOOP,
+    ...noop(),
     jobPre: (job): void => {
       for (const call of Option.toArray(Option.fromNullishOr(job.workflowCall))) {
         for (const uses of Option.toArray(usesOf(call))) {

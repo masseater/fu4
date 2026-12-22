@@ -1,5 +1,6 @@
-import type { Position } from "@r_masseater/fu4";
 import { Predicate } from "effect";
+
+import type { Position } from "#/fu4.ts";
 
 /** @hime5 fu4-rules.sink.sink */
 export interface Sink {

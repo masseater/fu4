@@ -1,7 +1,7 @@
-import type { Position, YamlNode } from "@r_masseater/fu4";
-import { YAML_KIND } from "@r_masseater/fu4";
 import { Option } from "effect";
 
+import type { Position, YamlNode } from "#/fu4.ts";
+import { YAML_KIND } from "#/fu4.ts";
 import type { CallValue, Runner, Snapshot } from "#/workflow/job-types.ts";
 import type { Text } from "#/yaml/index.ts";
 

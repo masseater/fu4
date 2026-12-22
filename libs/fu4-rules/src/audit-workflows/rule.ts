@@ -1,11 +1,11 @@
-import { INPUT_KINDS, defineRule } from "@r_masseater/fu4";
-import type { Rule, RuleContext } from "@r_masseater/fu4";
-import { Array as Arr, Effect, Option, Result } from "effect";
+import { Array as Arr, Effect, Option, Record as Rec, Result } from "effect";
 
 import type { Audit } from "#/audit-workflows/audit.ts";
 import type { Finding } from "#/audit-workflows/finding-model.ts";
 import { githubFor } from "#/audit-workflows/github-client/index.ts";
 import type { GitHubClient } from "#/audit-workflows/github.ts";
+import { defineRule, INPUT_KIND } from "#/fu4.ts";
+import type { Rule, RuleContext } from "#/fu4.ts";
 
 import { message, primaryColumn, primaryLocation } from "./finding.ts";
 import { inputOf } from "./input.ts";
@@ -78,7 +78,7 @@ export const auditRule =
       meta: {
         description: audit.desc,
         docs: `https://docs.zizmor.sh/audits/#${audit.ident}`,
-        kinds: INPUT_KINDS,
+        kinds: Rec.values(INPUT_KIND),
         readsOtherFiles: true,
       },
       check: check(settingsOf, audit),

@@ -1,6 +1,6 @@
-import type { SyntaxNode } from "@r_masseater/fu4";
 import { Array as Arr, Option, Predicate, Result, String as Str, pipe } from "effect";
 
+import type { SyntaxNode } from "#/fu4.ts";
 import { fieldOf } from "#/syntax/index.ts";
 
 import { resolveAnchor } from "./document.ts";

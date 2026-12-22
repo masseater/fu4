@@ -1,7 +1,8 @@
 import { Option, Predicate, pipe } from "effect";
 
-import { NOOP, workflowRule } from "#/check-workflows/index.ts";
+import { noop, workflowRule } from "#/check-workflows/index.ts";
 import type { Fail, Visitor } from "#/check-workflows/index.ts";
+import type { Rule } from "#/fu4.ts";
 import type { Bool, Concurrency } from "#/workflow/index.ts";
 
 /** @hime5 fu4-rules.default-value.job-timeout */
@@ -31,12 +32,12 @@ const keepsRunning =
  * @hime5 fu4-rules.default-value.rule
  * @internal
  */
-export const defaultValue = workflowRule({
+export const defaultValue: Rule = workflowRule({
   description:
     "Reports `strategy.fail-fast: true`, `concurrency.cancel-in-progress: false` and a job's `timeout-minutes: 360`, because GitHub Actions already uses these values when they are left out",
   docs: "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax",
   visitor: (fail): Visitor => ({
-    ...NOOP,
+    ...noop(),
     workflowPre: (workflow): void => {
       keepsRunning(fail)(workflow.concurrency);
     },

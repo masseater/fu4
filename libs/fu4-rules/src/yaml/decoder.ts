@@ -1,7 +1,7 @@
-import type { YamlKind, YamlNode } from "@r_masseater/fu4";
-import { YAML_KIND } from "@r_masseater/fu4";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
+import type { YamlKind, YamlNode } from "#/fu4.ts";
+import { YAML_KIND } from "#/fu4.ts";
 import { codePoints } from "#/text/index.ts";
 
 import { isNull, isQuoted, valueAt } from "./node.ts";

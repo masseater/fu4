@@ -1,7 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { lintText } from "@r_masseater/fu4";
-import type { Diagnostic, Fu4Error } from "@r_masseater/fu4";
-import type { ToolError, ToolServices } from "@r_masseater/vpa";
+import type { installAll, defineTool } from "@r_masseater/vpa";
 import {
   Array as Arr,
   ConfigProvider,
@@ -18,6 +17,16 @@ import { afterAll, expect, test } from "vite-plus/test";
 
 import { zizmor } from "./configs.ts";
 import type { ZizmorOptions } from "./configs.ts";
+
+type Diagnostic = Effect.Success<ReturnType<typeof lintText>>[number];
+
+type Fu4Error = Effect.Error<ReturnType<typeof lintText>>;
+
+type ToolError = Effect.Error<typeof installAll>;
+
+type ToolServices = Effect.Services<
+  ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>
+>;
 
 /** @hime5 fu4-rules.test.zizmor-online.tagged-commit */
 const TAGGED = "1111111111111111111111111111111111111111";

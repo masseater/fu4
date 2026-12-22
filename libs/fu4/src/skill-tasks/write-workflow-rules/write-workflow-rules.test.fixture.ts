@@ -11,20 +11,19 @@ export default defineConfig({
     plugins: { ci },
     rules: { "ci/job-timeout": "error", "ci/action-description": "error" },
   },
-  run: { tasks: { fu4: fu4.task } },
+  run: { tasks: { fu4: fu4().task } },
 });
 `;
 
 /** @hime5 fu4.test.skill-rule.expected-rules */
 export const EXPECTED_RULES = `import { defineRule, definePlugin } from "@r_masseater/fu4";
-import { NOOP, valueAt, workflowRule } from "@r_masseater/fu4-rules/rules";
-import type { Visitor } from "@r_masseater/fu4-rules/rules";
+import { noop, valueAt, workflowRule } from "@r_masseater/fu4-rules/rules";
 import { Option, pipe } from "effect";
 
 const jobTimeout = workflowRule({
   description: "Reports jobs without timeout-minutes",
-  visitor: (fail): Visitor => ({
-    ...NOOP,
+  visitor: (fail): ReturnType<typeof noop> => ({
+    ...noop(),
     jobPre: (job): void => {
       if (Option.isNone(Option.fromNullishOr(job.timeoutMinutes))) {
         fail(job.id, "the job does not set timeout-minutes");
@@ -54,14 +53,13 @@ export const ci = definePlugin({
 
 /** @hime5 fu4.test.skill-rule.mistake-rules */
 export const MISTAKE_RULES = `import { defineRule, definePlugin } from "@r_masseater/fu4";
-import { NOOP, valueAt, workflowRule } from "@r_masseater/fu4-rules/rules";
-import type { Visitor } from "@r_masseater/fu4-rules/rules";
+import { noop, valueAt, workflowRule } from "@r_masseater/fu4-rules/rules";
 import { Option, pipe } from "effect";
 
 const jobTimeout = workflowRule({
   description: "Reports jobs without timeout-minutes",
-  visitor: (fail): Visitor => ({
-    ...NOOP,
+  visitor: (fail): ReturnType<typeof noop> => ({
+    ...noop(),
     jobPre: (job): void => {
       if (Option.isNone(Option.fromNullishOr(job.timeoutMinutes))) {
         fail(job.id, "the job does not set timeout-minutes");

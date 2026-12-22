@@ -1,10 +1,10 @@
-import type { Project } from "@r_masseater/fu4";
 import { Array as Arr, Option, Record as Rec, Result, String as Str, pipe } from "effect";
 
 import { findAction, popular } from "#/action/index.ts";
 import type { ActionMetadata } from "#/action/index.ts";
 import { STRING, loose, mapOf, strict } from "#/expression/index.ts";
 import type { ObjectType } from "#/expression/index.ts";
+import type { Project } from "#/fu4.ts";
 import { localPath } from "#/uses/index.ts";
 import { findReusable } from "#/workflow/index.ts";
 import type { Job, Workflow } from "#/workflow/index.ts";

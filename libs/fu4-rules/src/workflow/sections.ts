@@ -1,7 +1,7 @@
-import type { Position, YamlNode } from "@r_masseater/fu4";
-import { YAML_KIND } from "@r_masseater/fu4";
 import { Record as Rec } from "effect";
 
+import type { Position, YamlNode } from "#/fu4.ts";
+import { YAML_KIND } from "#/fu4.ts";
 import { optional } from "#/record/index.ts";
 import type { Env, Job } from "#/workflow/job-types.ts";
 import type {

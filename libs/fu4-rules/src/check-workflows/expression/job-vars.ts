@@ -1,7 +1,7 @@
-import type { Project } from "@r_masseater/fu4";
 import { Option, pipe } from "effect";
 
 import { strict } from "#/expression/index.ts";
+import type { Project } from "#/fu4.ts";
 import type { Job } from "#/workflow/index.ts";
 
 import type { ExprEnv, Vars } from "./env.ts";

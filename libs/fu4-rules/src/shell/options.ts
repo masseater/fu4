@@ -1,6 +1,6 @@
-import type { SyntaxNode } from "@r_masseater/fu4";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
+import type { SyntaxNode } from "#/fu4.ts";
 import { descendants, fieldOf, fieldsOf } from "#/syntax/index.ts";
 
 import { literalOf } from "./command-name.ts";

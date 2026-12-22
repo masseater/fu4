@@ -1,7 +1,13 @@
-import type { LintSettings, RuleMeta, RuleOptions } from "@r_masseater/vpa-lintframe";
+import type { defineLinter } from "@r_masseater/vpa-lintframe";
 import type { Effect, Option } from "effect";
 
-export type { Override, RuleEntry, RuleOptions } from "@r_masseater/vpa-lintframe";
+import type { OwnSchema } from "#/own-settings.ts";
+
+type RuleMeta = Parameters<ReturnType<typeof defineLinter>["defineRule"]>[0];
+
+type RuleOptions = Effect.Success<
+  ReturnType<ReturnType<typeof defineLinter>["resolve"]>
+>[number]["options"];
 
 /** @hime5 fu4.config-types.position */
 export interface Position {
@@ -16,6 +22,8 @@ export const YAML_KIND = {
   mapping: "mapping",
   alias: "alias",
 } as const;
+
+export const yamlKind = (): typeof YAML_KIND => YAML_KIND;
 
 export const YAML_KINDS = [
   YAML_KIND.scalar,
@@ -34,6 +42,8 @@ export const YAML_STYLE = {
   literal: "literal",
   folded: "folded",
 } as const;
+
+export const yamlStyle = (): typeof YAML_STYLE => YAML_STYLE;
 
 export const YAML_STYLES = [
   YAML_STYLE.plain,
@@ -99,6 +109,8 @@ export const INPUT_KIND = {
   "pre-commit": "pre-commit",
 } as const;
 
+export const inputKind = (): typeof INPUT_KIND => INPUT_KIND;
+
 export const INPUT_KINDS = [
   INPUT_KIND.workflow,
   INPUT_KIND.action,
@@ -110,6 +122,8 @@ export type InputKind = (typeof INPUT_KINDS)[number];
 
 /** @hime5 fu4.config-types.script-language-by-name */
 export const SCRIPT_LANGUAGE = { bash: "bash", powershell: "powershell" } as const;
+
+export const scriptLanguage = (): typeof SCRIPT_LANGUAGE => SCRIPT_LANGUAGE;
 
 export type ScriptLanguage = (typeof SCRIPT_LANGUAGE)[keyof typeof SCRIPT_LANGUAGE];
 
@@ -153,18 +167,9 @@ export interface Rule extends RuleMeta {
   readonly check: (context: RuleContext) => void | Effect.Effect<void>;
 }
 
-/** @hime5 fu4.config-types.plugin */
-export interface Plugin {
-  readonly rules: Readonly<Record<string, Rule>>;
-}
-
-/** @hime5 fu4.config-types.own-settings */
-export interface OwnSettings {
-  readonly settings?: Readonly<Record<string, unknown>>;
-}
-
-/** @hime5 fu4.config-types.fu4-config */
-export type Fu4Config = LintSettings<Rule, OwnSettings>;
+export type Fu4Config = ReturnType<
+  typeof defineLinter<Rule, typeof OwnSchema.fields>
+>["settings"]["Type"];
 
 /** @hime5 fu4.config-types.diagnostic */
 export interface Diagnostic {

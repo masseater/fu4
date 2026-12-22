@@ -1,5 +1,3 @@
-import type { YamlNode } from "@r_masseater/fu4";
-import { YAML_KIND } from "@r_masseater/fu4";
 import { Array as Arr, Result, String as Str, pipe, Option, identity } from "effect";
 
 import type { LoE } from "#/audit-workflows/common-model.ts";
@@ -11,6 +9,8 @@ import type {
   NormalJobModel,
   Strategy,
 } from "#/audit-workflows/workflow-model.ts";
+import type { YamlNode } from "#/fu4.ts";
+import { YAML_KIND } from "#/fu4.ts";
 import { isNull } from "#/yaml/index.ts";
 
 import { env, loe, parseDocker } from "./common.ts";

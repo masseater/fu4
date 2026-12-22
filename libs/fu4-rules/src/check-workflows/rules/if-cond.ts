@@ -1,9 +1,9 @@
-import type { Position } from "@r_masseater/fu4";
 import { Option, Result, String as Str, pipe } from "effect";
 
-import { NOOP, workflowRule } from "#/check-workflows/workflow-rule.ts";
+import { noop, workflowRule } from "#/check-workflows/workflow-rule.ts";
 import type { Fail, Visitor } from "#/check-workflows/workflow-rule.ts";
 import { isConstant, parse } from "#/expression/index.ts";
+import type { Position, Rule } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
 import type { Text } from "#/yaml/index.ts";
 
@@ -65,11 +65,11 @@ const checkCondition =
   };
 
 /** @hime5 fu4-rules.check-if-cond.rule */
-export const ifCond = workflowRule({
+export const ifCond: Rule = workflowRule({
   description: "Reports if: conditions that are always true or constant",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#if-cond-constant",
   visitor: (fail): Visitor => ({
-    ...NOOP,
+    ...noop(),
     jobPre: (job): void => {
       checkCondition(fail)(job.condition);
       for (const snapshot of Option.toArray(Option.fromNullishOr(job.snapshot))) {

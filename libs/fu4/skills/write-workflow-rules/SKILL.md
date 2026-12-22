@@ -17,19 +17,18 @@ A fu4 rule is a plain object with `meta` and `check`, grouped in a plugin. A plu
 
 ## Setup
 
-Write the plugin in its own module. `defineRule` and `definePlugin` come from `@r_masseater/fu4`; the workflow model and its helpers (`workflowRule`, `NOOP`, `actionOf`, `runOf`, `valueAt`, `pairsOf`, `keysOf` and the `Job`, `Step`, `Workflow` types) come from `@r_masseater/fu4-rules/rules`.
+Write the plugin in its own module. `defineRule` and `definePlugin` come from `@r_masseater/fu4`; the workflow model and its helpers (`workflowRule`, `noop`, `actionOf`, `runOf`, `valueAt`, `pairsOf` and `keysOf`) come from `@r_masseater/fu4-rules/rules`.
 
 ```ts
 // rules.ts
 import { defineRule, definePlugin } from "@r_masseater/fu4";
-import { NOOP, valueAt, workflowRule } from "@r_masseater/fu4-rules/rules";
-import type { Visitor } from "@r_masseater/fu4-rules/rules";
+import { noop, valueAt, workflowRule } from "@r_masseater/fu4-rules/rules";
 import { Option, pipe } from "effect";
 
 const jobTimeout = workflowRule({
   description: "Reports jobs without timeout-minutes",
-  visitor: (fail): Visitor => ({
-    ...NOOP,
+  visitor: (fail) => ({
+    ...noop(),
     jobPre: (job): void => {
       if (Option.isNone(Option.fromNullishOr(job.timeoutMinutes))) {
         fail(job.id, `job "${job.id.value}" does not set timeout-minutes`);
@@ -73,7 +72,7 @@ export default defineConfig({
     plugins: { ci },
     rules: { "ci/job-timeout": "error", "ci/action-description": "error" },
   },
-  run: { tasks: { fu4: fu4.task } },
+  run: { tasks: { fu4: fu4().task } },
 });
 ```
 
@@ -83,20 +82,23 @@ export default defineConfig({
 
 ### Check workflows through the parsed model
 
-`workflowRule({ description, docs, visitor })` parses the workflow once and calls the visitor in order: `workflowPre(workflow)`, then for each job `jobPre(job)`, `step(step)` for each of its steps and `jobPost(job)`, then `workflowPost(workflow)`. Spread `NOOP` and override only the callbacks you need. Every value of the model (`job.id`, `step.name`, `workflow.concurrency.cancelInProgress`, ...) carries its `line` and `column`, so pass it straight to `fail(position, message)`. A workflow that does not parse is not visited; `actionlint/syntax-check` already reports it. Read the fields in the `Job` type that `@r_masseater/fu4-rules/rules` exports.
+`workflowRule({ description, docs, visitor })` parses the workflow once and calls the visitor in order: `workflowPre(workflow)`, then for each job `jobPre(job)`, `step(step)` for each of its steps and `jobPost(job)`, then `workflowPost(workflow)`. Spread `noop` and override only the callbacks you need. Every value of the model (`job.id`, `step.name`, `workflow.concurrency.cancelInProgress`, ...) carries its `line` and `column`, so pass it straight to `fail(position, message)`. A workflow that does not parse is not visited; `actionlint/syntax-check` already reports it. The callback parameters of `visitor` carry the types of the model, so the editor lists the fields of `job` and `step`.
 
 ### Check action.yml, Dependabot and pre-commit files
 
-`defineRule` runs only on the kinds in `meta.kinds`: `"workflow"`, `"action"`, `"dependabot"` and `"pre-commit"`. Without `kinds` a rule runs on workflows only. `context.kind` tells which one is being checked. `context.source.yaml` is the root `YamlNode` (a mapping for a normal file), or `undefined` when the file does not parse; walk it with `valueAt(key)`, `pairsOf` and `keysOf`. Lines and columns of `YamlNode` and of the reports are 1-based.
+`defineRule` runs only on the kinds in `meta.kinds`: `"workflow"`, `"action"`, `"dependabot"` and `"pre-commit"`. Without `kinds` a rule runs on workflows only. `context.kind` tells which one is being checked. `context.source.yaml` is the root node (a mapping for a normal file), or `undefined` when the file does not parse; walk it with `valueAt(key)`, `pairsOf` and `keysOf`. Lines and columns of the nodes and of the reports are 1-based.
 
 ### Look inside run scripts
 
-`runOf(step)` and `actionOf(step)` return the step's `run` or `uses` part as an `Option`. `context.parseScript("bash" | "powershell", text)` returns a `Source` whose `syntax` is the tree-sitter tree of the script (`type`, `text`, `namedChildren`, ...).
+`runOf(step)` and `actionOf(step)` return the step's `run` or `uses` part as an `Option`. `context.parseScript("bash" | "powershell", text)` returns a parsed source whose `syntax` is the tree-sitter tree of the script (`type`, `text`, `namedChildren`, ...).
 
 ```ts
-import type { SyntaxNode } from "@r_masseater/fu4";
-import { NOOP, runOf, workflowRule } from "@r_masseater/fu4-rules/rules";
+import type { defineRule } from "@r_masseater/fu4";
+import { noop, runOf, workflowRule } from "@r_masseater/fu4-rules/rules";
 import { Option } from "effect";
+
+type RuleContext = Parameters<Parameters<typeof defineRule>[0]["check"]>[0];
+type SyntaxNode = NonNullable<RuleContext["source"]["syntax"]>;
 
 const pipesCurl = (node: SyntaxNode): boolean =>
   (node.type === "pipeline" &&
@@ -107,7 +109,7 @@ const pipesCurl = (node: SyntaxNode): boolean =>
 export const noCurlPipe = workflowRule({
   description: "Reports run scripts that pipe curl into a shell",
   visitor: (fail, context) => ({
-    ...NOOP,
+    ...noop(),
     step: (step): void => {
       for (const exec of Option.toArray(runOf(step))) {
         const script =
@@ -132,9 +134,11 @@ A rule entry `["error", { max: 30 }]` reaches the rule as `context.options` (`{}
 To let other repositories turn everything on at once, export a function that returns a config, as `recommended()` does, and let them put it in `extends`:
 
 ```ts
-import type { Fu4Config } from "@r_masseater/fu4";
+import type { fu4 } from "@r_masseater/fu4";
 
 import { ci } from "./rules.ts";
+
+type Fu4Config = ReturnType<typeof fu4>["settings"]["Type"];
 
 export const ciRules = (): Fu4Config => ({
   plugins: { ci },
@@ -236,7 +240,7 @@ An exception or a failed Effect in `check` stops the whole lint with `fu4 rule <
 
 ### MEDIUM: importing the workflow helpers from the linter
 
-`workflowRule`, `NOOP`, `runOf`, `actionOf`, `valueAt`, `pairsOf` and `keysOf` are exported by `@r_masseater/fu4-rules/rules`, not by `@r_masseater/fu4`; from the linter they are `undefined` and loading the config fails with `workflowRule is not a function`. Source: [index.ts](../../src/index.ts).
+`workflowRule`, `noop`, `runOf`, `actionOf`, `valueAt`, `pairsOf` and `keysOf` are exported by `@r_masseater/fu4-rules/rules`, not by `@r_masseater/fu4`; from the linter they are `undefined` and loading the config fails with `workflowRule is not a function`. Source: [index.ts](../../src/index.ts).
 
 ## Completion
 

@@ -1,6 +1,5 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { lintText } from "@r_masseater/fu4";
-import type { Diagnostic } from "@r_masseater/fu4";
 import {
   Array as Arr,
   Effect,
@@ -17,6 +16,8 @@ import { afterAll, expect, test } from "vite-plus/test";
 
 import { actionlintPlugin } from "./check-workflows/index.ts";
 import { actionlint } from "./configs.ts";
+
+type Diagnostic = Effect.Success<ReturnType<typeof lintText>>[number];
 
 /** @hime5 fu4-rules.test.actionlint-lint-calls.backslash */
 const BACKSLASH = "\\";

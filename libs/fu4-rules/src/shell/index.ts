@@ -1,5 +1,6 @@
-import type { Source, SyntaxNode } from "@r_masseater/fu4";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+
+import type { Source, SyntaxNode } from "#/fu4.ts";
 
 import { checkCommand } from "./commands.ts";
 import { sortedFindings } from "./finding.ts";

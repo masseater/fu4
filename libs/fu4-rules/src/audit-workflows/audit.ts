@@ -1,7 +1,7 @@
-import type { Project } from "@r_masseater/fu4";
 import type { Effect, Option } from "effect";
 
 import type { ScriptParser } from "#/audit-workflows/script.ts";
+import type { Project } from "#/fu4.ts";
 
 import type { Config } from "./config-model.ts";
 import type { FindingDraft } from "./finding-model.ts";

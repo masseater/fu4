@@ -1,7 +1,7 @@
-import type { YamlNode } from "@r_masseater/fu4";
-import { YAML_KIND } from "@r_masseater/fu4";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
+import type { YamlNode } from "#/fu4.ts";
+import { YAML_KIND } from "#/fu4.ts";
 import { isNull, pairsOf } from "#/yaml/index.ts";
 
 export type Decoder<Value> = (node: YamlNode) => Result.Result<Value, string>;

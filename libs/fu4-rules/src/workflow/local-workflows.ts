@@ -1,6 +1,6 @@
-import type { Project } from "@r_masseater/fu4";
 import { Option, Result, String as Str, pipe } from "effect";
 
+import type { Project } from "#/fu4.ts";
 import { projectCache } from "#/project-cache/index.ts";
 import { quote } from "#/text/index.ts";
 import { localPath } from "#/uses/index.ts";

@@ -1,4 +1,3 @@
-import type { SyntaxNode } from "@r_masseater/fu4";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { Audit, AuditContext, Drafts } from "#/audit-workflows/audit.ts";
@@ -9,6 +8,7 @@ import { dialectOf, maskedTreeOf, originalOf, treeOf } from "#/audit-workflows/s
 import type { Dialect, ScriptParser } from "#/audit-workflows/script.ts";
 import type { StepView } from "#/audit-workflows/step.ts";
 import { hasEvent } from "#/audit-workflows/workflow.ts";
+import type { SyntaxNode } from "#/fu4.ts";
 import {
   descendantsOfType,
   fieldOf,

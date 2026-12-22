@@ -1,5 +1,4 @@
-import type { Position, Source } from "@r_masseater/fu4";
-
+import type { Position, Source } from "#/fu4.ts";
 import { optional } from "#/record/index.ts";
 import { parseWorkflow } from "#/workflow/parse.ts";
 

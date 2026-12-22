@@ -1,7 +1,7 @@
-import { YAML_KIND } from "@r_masseater/fu4";
-import type { YamlNode } from "@r_masseater/fu4";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
+import { YAML_KIND } from "#/fu4.ts";
+import type { YamlNode } from "#/fu4.ts";
 import { CALL_INPUT_KIND } from "#/workflow/reusable-model.ts";
 import type { CallInput, CallInputKind, CallSecret } from "#/workflow/reusable-model.ts";
 import { DISPATCH_INPUT_TYPE } from "#/workflow/types.ts";

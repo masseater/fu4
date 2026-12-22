@@ -1,11 +1,12 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { defineRule, lintText } from "@r_masseater/fu4";
-import type { RuleContext } from "@r_masseater/fu4";
+import { lintText } from "@r_masseater/fu4";
 import { Array as Arr, Effect, ManagedRuntime, Option, Result, Schema, pipe } from "effect";
 import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test";
 
 import RAW_CASES from "#/audit-workflows/fixtures/script-cases.json" with { type: "json" };
 import type { Dialect, ScriptParser } from "#/audit-workflows/script.ts";
+import { defineRule } from "#/fu4.ts";
+import type { RuleContext } from "#/fu4.ts";
 
 import { installCommands, isAdhocInstall } from "./adhoc-packages.ts";
 import { environmentWrites } from "./github-env.ts";

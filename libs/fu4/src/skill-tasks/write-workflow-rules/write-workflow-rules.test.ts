@@ -1,6 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { loadConfig, toolFailed } from "@r_masseater/vpa";
-import type { Finding, ToolError, ToolServices } from "@r_masseater/vpa";
+import type { mergeOutcomes, installAll, defineTool } from "@r_masseater/vpa";
 import {
   Array as Arr,
   Config,
@@ -20,6 +20,14 @@ import { afterAll, describe, expect, test } from "vite-plus/test";
 import { linter } from "#/linter.ts";
 
 import { CONFIG, EXPECTED_RULES, MISTAKE_RULES } from "./write-workflow-rules.test.fixture.ts";
+
+type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
+
+type ToolError = Effect.Error<typeof installAll>;
+
+type ToolServices = Effect.Services<
+  ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>
+>;
 
 /** @hime5 fu4.test.skill-rule.services */
 const services = ManagedRuntime.make(nodeServices);

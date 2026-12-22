@@ -1,10 +1,10 @@
-import type { Position } from "@r_masseater/fu4";
 import { Array as Arr, Option, Order, String as Str, pipe } from "effect";
 
 import { findCycle } from "#/check-workflows/cycle.ts";
 import type { Cycle } from "#/check-workflows/cycle.ts";
-import { NOOP, workflowRule } from "#/check-workflows/workflow-rule.ts";
+import { noop, workflowRule } from "#/check-workflows/workflow-rule.ts";
 import type { Fail, Visitor } from "#/check-workflows/workflow-rule.ts";
+import type { Position, Rule } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
 import type { Job } from "#/workflow/index.ts";
 import { describePosition } from "#/yaml/index.ts";
@@ -96,14 +96,14 @@ const resolve = (
 };
 
 /** @hime5 fu4-rules.check-job-needs.rule */
-export const jobNeeds = workflowRule({
+export const jobNeeds: Rule = workflowRule({
   description: "Reports duplicated, missing and cyclic job dependencies in needs",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-job-deps",
   visitor: (fail): Visitor => {
     const nodes: Node[] = [];
     const index = new Map<string, number>();
     return {
-      ...NOOP,
+      ...noop(),
       jobPre: (job): void => {
         const needs = uniqueNeeds(fail, job);
         const id = Str.toLowerCase(job.id.value);

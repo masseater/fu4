@@ -1,4 +1,4 @@
-import type { Rule } from "@r_masseater/fu4";
+import type { Rule } from "#/fu4.ts";
 
 import { deprecatedCommands } from "./deprecated-commands.ts";
 import { envVar } from "./env-var.ts";

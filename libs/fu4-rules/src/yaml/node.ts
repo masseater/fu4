@@ -1,6 +1,7 @@
-import type { Position, Source, YamlNode } from "@r_masseater/fu4";
-import { YAML_KIND, YAML_STYLE } from "@r_masseater/fu4";
 import { Array as Arr, Option, Result, pipe } from "effect";
+
+import type { Position, Source, YamlNode } from "#/fu4.ts";
+import { YAML_KIND, YAML_STYLE } from "#/fu4.ts";
 
 /** @hime5 fu4-rules.yaml-node.entry-width */
 const PAIR = 2;

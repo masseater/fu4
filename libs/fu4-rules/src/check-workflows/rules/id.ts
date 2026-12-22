@@ -1,8 +1,8 @@
-import type { Position } from "@r_masseater/fu4";
 import { Option, String as Str } from "effect";
 
-import { NOOP, workflowRule } from "#/check-workflows/workflow-rule.ts";
+import { noop, workflowRule } from "#/check-workflows/workflow-rule.ts";
 import type { Fail, Visitor } from "#/check-workflows/workflow-rule.ts";
+import type { Position, Rule } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
 import { containsExpression } from "#/workflow/index.ts";
 import { describePosition } from "#/yaml/index.ts";
@@ -24,13 +24,13 @@ const validate =
   };
 
 /** @hime5 fu4-rules.check-id.rule */
-export const id = workflowRule({
+export const id: Rule = workflowRule({
   description: "Reports invalid job and step IDs and step IDs duplicated within a job",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#id-naming-convention",
   visitor: (fail): Visitor => {
     const seen = new Map<string, Position>();
     return {
-      ...NOOP,
+      ...noop(),
       jobPre: (job): void => {
         seen.clear();
         validate(fail)(job.id, "job");

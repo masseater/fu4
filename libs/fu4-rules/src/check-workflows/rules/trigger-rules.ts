@@ -1,4 +1,4 @@
-import type { Rule } from "@r_masseater/fu4";
+import type { Rule } from "#/fu4.ts";
 
 import { events } from "./events.ts";
 import { workflowCall } from "./workflow-call.ts";

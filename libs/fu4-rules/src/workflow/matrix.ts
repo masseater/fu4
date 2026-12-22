@@ -1,8 +1,8 @@
-import type { Position, YamlNode } from "@r_masseater/fu4";
-import { YAML_KIND } from "@r_masseater/fu4";
 import { Option, Record as Rec } from "effect";
 
 import { sortedRecord } from "#/collections.ts";
+import type { Position, YamlNode } from "#/fu4.ts";
+import { YAML_KIND } from "#/fu4.ts";
 import { optional } from "#/record/index.ts";
 import type { Matrix } from "#/workflow/job-types.ts";
 

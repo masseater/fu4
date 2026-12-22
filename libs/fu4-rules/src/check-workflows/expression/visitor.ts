@@ -1,8 +1,8 @@
-import type { RuleContext } from "@r_masseater/fu4";
 import { Option } from "effect";
 
 import { settingsOf } from "#/check-workflows/settings.ts";
 import type { Fail, Visitor } from "#/check-workflows/workflow-rule.ts";
+import type { RuleContext } from "#/fu4.ts";
 
 import type { ExprEnv, Vars } from "./env.ts";
 import { jobVars } from "./job-vars.ts";

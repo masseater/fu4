@@ -1,7 +1,7 @@
-import type { YamlNode } from "@r_masseater/fu4";
-import { YAML_KIND } from "@r_masseater/fu4";
 import { Array as Arr, Option, pipe } from "effect";
 
+import type { YamlNode } from "#/fu4.ts";
+import { YAML_KIND } from "#/fu4.ts";
 import type { Event } from "#/workflow/types.ts";
 
 import {

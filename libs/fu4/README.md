@@ -31,7 +31,7 @@ export default defineConfig({
   },
   run: {
     tasks: {
-      fu4: fu4.task,
+      fu4: fu4().task,
       verify: { command: [], dependsOn: ["fu4"] },
     },
   },

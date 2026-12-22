@@ -1,5 +1,4 @@
-import { YAML_KIND } from "@r_masseater/fu4";
-
+import { YAML_KIND } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
 import type { Job, WorkflowCall } from "#/workflow/job-types.ts";
 import type { Text } from "#/yaml/index.ts";

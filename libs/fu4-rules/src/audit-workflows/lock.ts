@@ -1,7 +1,7 @@
-import type { Project } from "@r_masseater/fu4";
 import { Option, pipe } from "effect";
 
 import type { Audit } from "#/audit-workflows/audit.ts";
+import type { Project } from "#/fu4.ts";
 import { valueAt } from "#/yaml/index.ts";
 
 /** @hime5 fu4-rules.lock.lockfile-path */

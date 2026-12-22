@@ -6,8 +6,9 @@ import {
   checkSchedule,
   checkWebhook,
 } from "#/check-workflows/events/index.ts";
-import { NOOP, eachEvent, workflowRule } from "#/check-workflows/workflow-rule.ts";
+import { noop, eachEvent, workflowRule } from "#/check-workflows/workflow-rule.ts";
 import type { Fail, Visitor } from "#/check-workflows/workflow-rule.ts";
+import type { Rule } from "#/fu4.ts";
 import type { Event } from "#/workflow/index.ts";
 
 const checkEvent = (fail: Fail): ((event: Event) => void) =>
@@ -23,11 +24,11 @@ const checkEvent = (fail: Fail): ((event: Event) => void) =>
   );
 
 /** @hime5 fu4-rules.check-events.rule */
-export const events = workflowRule({
+export const events: Rule = workflowRule({
   description: "Reports invalid triggers, filters, schedules and inputs in the on section",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-unknown-webhook-event-and-activity-types",
   visitor: (fail): Visitor => ({
-    ...NOOP,
+    ...noop(),
     workflowPre: eachEvent(checkEvent(fail)),
   }),
 });

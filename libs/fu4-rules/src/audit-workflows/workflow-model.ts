@@ -1,6 +1,6 @@
-import type { YamlNode } from "@r_masseater/fu4";
 import type { Option } from "effect";
 
+import type { YamlNode } from "#/fu4.ts";
 import { DISPATCH_INPUT_TYPE } from "#/workflow/index.ts";
 import type { CallValueType } from "#/workflow/index.ts";
 
@@ -210,5 +210,3 @@ export interface WorkflowModel {
   readonly concurrency: Option.Option<Concurrency>;
   readonly jobs: readonly (readonly [string, JobModel])[];
 }
-
-export type { EnvValue } from "./common-model.ts";

@@ -37,7 +37,7 @@ export default defineConfig({
       }),
     ],
   },
-  run: { tasks: { fu4: fu4.task } },
+  run: { tasks: { fu4: fu4().task } },
 });
 ```
 

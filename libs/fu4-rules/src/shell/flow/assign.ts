@@ -1,6 +1,6 @@
-import type { SyntaxNode } from "@r_masseater/fu4";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
+import type { SyntaxNode } from "#/fu4.ts";
 import { isAppending, targetOf } from "#/shell/assignment.ts";
 import type { Target } from "#/shell/assignment.ts";
 import { assignmentNameOf } from "#/shell/node.ts";

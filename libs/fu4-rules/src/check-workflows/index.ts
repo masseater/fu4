@@ -1,5 +1,5 @@
-import { definePlugin } from "@r_masseater/fu4";
-import type { Plugin } from "@r_masseater/fu4";
+import { definePlugin } from "#/fu4.ts";
+import type { Plugin } from "#/fu4.ts";
 
 import {
   expression,
@@ -22,5 +22,5 @@ export const actionlintPlugin: Plugin = definePlugin({
   },
 });
 export { actionOf, runOf } from "./step.ts";
-export { NOOP, workflowRule } from "./workflow-rule.ts";
-export type { Fail, Visitor, WorkflowRule } from "./workflow-rule.ts";
+export { noop, workflowRule } from "./workflow-rule.ts";
+export type { Fail, Visitor } from "./workflow-rule.ts";

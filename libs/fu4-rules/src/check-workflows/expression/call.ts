@@ -1,6 +1,6 @@
-import type { Project } from "@r_masseater/fu4";
 import { Option, Record as Rec, Result, pipe } from "effect";
 
+import type { Project } from "#/fu4.ts";
 import { findReusable } from "#/workflow/index.ts";
 import type { WorkflowCall, CallInput } from "#/workflow/index.ts";
 import type { Text } from "#/yaml/index.ts";

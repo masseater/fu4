@@ -1,7 +1,8 @@
 import { Option, Record as Rec, pipe } from "effect";
 
-import { NOOP, workflowRule } from "#/check-workflows/workflow-rule.ts";
+import { noop, workflowRule } from "#/check-workflows/workflow-rule.ts";
 import type { Fail, Visitor } from "#/check-workflows/workflow-rule.ts";
+import type { Rule } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
 import { isExpressionAssigned } from "#/workflow/index.ts";
 import type { Container, Job, Service } from "#/workflow/index.ts";
@@ -29,11 +30,11 @@ export const servicesOf = (job: Job): readonly Service[] =>
   );
 
 /** @hime5 fu4-rules.check-credentials.rule */
-export const credentials = workflowRule({
+export const credentials: Rule = workflowRule({
   description: "Reports container passwords written directly instead of through secrets",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-hardcoded-credentials",
   visitor: (fail): Visitor => ({
-    ...NOOP,
+    ...noop(),
     jobPre: (job): void => {
       for (const container of Option.toArray(Option.fromNullishOr(job.container))) {
         checkContainer(fail)('"container" section', container);

@@ -1,6 +1,6 @@
-import type { Source, YamlNode } from "@r_masseater/fu4";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
+import type { Source, YamlNode } from "#/fu4.ts";
 import type { Workflow } from "#/workflow/job-types.ts";
 
 import { foldEntries, rejecting, setters } from "./fold.ts";

@@ -1,8 +1,8 @@
-import type { Position, YamlNode } from "@r_masseater/fu4";
-import { YAML_KIND } from "@r_masseater/fu4";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { sortedRecord } from "#/collections.ts";
+import type { Position, YamlNode } from "#/fu4.ts";
+import { YAML_KIND } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
 import { describePosition, pairsOf } from "#/yaml/index.ts";
 import type { Text } from "#/yaml/index.ts";

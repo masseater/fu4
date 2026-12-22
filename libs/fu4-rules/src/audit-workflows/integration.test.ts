@@ -1,6 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { defineRule, lintText } from "@r_masseater/fu4";
-import type { Fu4Config, InputKind, RuleContext } from "@r_masseater/fu4";
+import type { fu4 } from "@r_masseater/fu4";
 import {
   Array as Arr,
   Effect,
@@ -22,6 +22,12 @@ import { AUDITS } from "./concerns/index.ts";
 import { inputOf } from "./input.ts";
 import { findingsOf } from "./run.ts";
 import { settingsOf } from "./settings.ts";
+
+type Fu4Config = ReturnType<typeof fu4>["settings"]["Type"];
+
+type RuleContext = Parameters<Parameters<typeof defineRule>[0]["check"]>[0];
+
+type InputKind = RuleContext["kind"];
 
 /** @hime5 fu4-rules.test.integration.node-runtime */
 const services = ManagedRuntime.make(nodeServices);

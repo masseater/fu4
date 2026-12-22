@@ -1,6 +1,6 @@
-import type { Source } from "@r_masseater/fu4";
 import type { Option } from "effect";
 
+import type { Source } from "#/fu4.ts";
 import type { Document } from "#/yamlpath/index.ts";
 
 import type { ActionModel } from "./action-model.ts";

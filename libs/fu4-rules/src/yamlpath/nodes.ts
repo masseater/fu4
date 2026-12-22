@@ -1,5 +1,6 @@
-import type { SyntaxNode } from "@r_masseater/fu4";
 import { Array as Arr, Option, pipe } from "effect";
+
+import type { SyntaxNode } from "#/fu4.ts";
 
 /** @hime5 fu4-rules.nodes.mappings */
 const MAPPINGS = new Set(["block_mapping", "flow_mapping"]);

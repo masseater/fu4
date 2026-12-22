@@ -1,13 +1,13 @@
-import type { Fu4Config, Plugin } from "@r_masseater/fu4";
 import { Array as Arr, Record as Rec, pipe } from "effect";
 
 import { ZIZMOR_CONCERNS, zizmorPlugin } from "#/audit-workflows/index.ts";
 import type { Concern, Confidence, Persona, Severity } from "#/audit-workflows/index.ts";
 import { practicesPlugin } from "#/check-practices/index.ts";
 import { actionlintPlugin } from "#/check-workflows/index.ts";
+import type { Fu4Config, Plugin } from "#/fu4.ts";
 
 /** @hime5 fu4-rules.configs.actionlint-options */
-export interface ActionlintOptions {
+interface ActionlintOptions {
   readonly "self-hosted-runner"?: { readonly labels?: readonly string[] };
   readonly "config-variables"?: readonly string[] | null;
 }
@@ -68,7 +68,7 @@ export const practices = (): Fu4Config =>
   presetOf("practices", practicesPlugin)(Rec.keys(practicesPlugin.rules));
 
 /** @hime5 fu4-rules.configs.recommended-options */
-export interface RecommendedOptions {
+interface RecommendedOptions {
   readonly actionlint?: ActionlintOptions;
   readonly zizmor?: ZizmorOptions;
 }

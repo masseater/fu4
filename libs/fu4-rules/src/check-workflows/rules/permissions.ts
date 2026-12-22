@@ -1,7 +1,8 @@
 import { Array as Arr, Option, Predicate, Record as Rec } from "effect";
 
-import { NOOP, workflowRule } from "#/check-workflows/workflow-rule.ts";
+import { noop, workflowRule } from "#/check-workflows/workflow-rule.ts";
 import type { Fail, Visitor } from "#/check-workflows/workflow-rule.ts";
+import type { Rule } from "#/fu4.ts";
 import { quote, quotes, sortedQuotes } from "#/text/index.ts";
 import scopes from "#/upstream/permissions.json" with { type: "json" };
 import type { Permissions } from "#/workflow/index.ts";
@@ -46,11 +47,11 @@ const check =
   };
 
 /** @hime5 fu4-rules.check-permissions.rule */
-export const permissions = workflowRule({
+export const permissions: Rule = workflowRule({
   description: "Reports unknown permission scopes and invalid permission values",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#permissions",
   visitor: (fail): Visitor => ({
-    ...NOOP,
+    ...noop(),
     workflowPre: (workflow): void => {
       check(fail)(workflow.permissions);
     },

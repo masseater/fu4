@@ -1,6 +1,7 @@
-import type { Plugin } from "@r_masseater/fu4";
-import { definePlugin } from "@r_masseater/fu4";
 import { Array as Arr, Record as Rec, pipe } from "effect";
+
+import { definePlugin } from "#/fu4.ts";
+import type { Plugin } from "#/fu4.ts";
 
 import type { Audit } from "./audit.ts";
 import { AUDITS, CONCERNS } from "./concerns/index.ts";

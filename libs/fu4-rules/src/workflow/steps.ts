@@ -1,6 +1,6 @@
-import type { YamlNode } from "@r_masseater/fu4";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
+import type { YamlNode } from "#/fu4.ts";
 import type { Exec, Step } from "#/workflow/job-types.ts";
 
 import { execAction, execRun } from "./exec.ts";

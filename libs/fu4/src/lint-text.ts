@@ -1,4 +1,4 @@
-import type { ToolError, ToolServices } from "@r_masseater/vpa";
+import type { installAll, defineTool } from "@r_masseater/vpa";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import { INPUT_KIND } from "#/config/index.ts";
@@ -12,8 +12,14 @@ import { kindOf, sourceOf } from "#/source/index.ts";
 
 import { linter } from "./linter.ts";
 
+type ToolError = Effect.Error<typeof installAll>;
+
+type ToolServices = Effect.Services<
+  ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>
+>;
+
 /** @hime5 fu4.lint-text.input */
-export interface LintTextInput {
+interface LintTextInput {
   readonly root: string;
   readonly path: string;
   readonly text: string;

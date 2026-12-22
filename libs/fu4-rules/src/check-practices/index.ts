@@ -1,5 +1,5 @@
-import { definePlugin } from "@r_masseater/fu4";
-import type { Plugin } from "@r_masseater/fu4";
+import { definePlugin } from "#/fu4.ts";
+import type { Plugin } from "#/fu4.ts";
 
 import { defaultValue } from "./default-value.ts";
 import { fullHistoryCheckout } from "./full-history-checkout.ts";
