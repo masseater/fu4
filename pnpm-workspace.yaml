@@ -24,7 +24,7 @@ catalog:
   hast-util-select: 7.0.0
   liquidjs: 10.31.0
   mdast-util-to-string: 4.0.0
-  minimatch: 11.0.15
+  minimatch: 11.0.19
   remark-gfm: 4.0.1
   remark-parse: 11.0.0
   unified: 11.0.5
@@ -43,7 +43,7 @@ catalogs:
     fallow: 3.59.1
     fallow-type-aware: 3.59.1
     tsrs: 7.1.0
-    typescript: 7.1.0-dev.20261129.1
+    typescript: 7.1.2
     vite-plus: 1.11.1
 overrides:
   vite@*: "catalog:" # exit: unused
