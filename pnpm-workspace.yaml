@@ -15,7 +15,7 @@ catalog:
   publint: 0.3.25
   string-width: 9.0.0
   yaml: 2.9.1
-  "@r_masseater/msch": 0.198.3
+  "@r_masseater/msch": 0.199.1
   "@r_masseater/vpa": 0.5.0
   "@r_masseater/vpa-lintframe": 0.5.0
   "@types/hast": 3.0.5
@@ -48,8 +48,6 @@ catalogs:
 overrides:
   vite@*: "catalog:" # exit: unused
   glob@>=13.0.5 <=14.0.5: ^14.0.6 # exit: unused
-allowBuilds:
-  "@r_masseater/vite-plus-adopt": true
 permissions:
   "@r_masseater/fu4":
     skills: true
@@ -64,8 +62,6 @@ permissions:
   "@r_masseater/node-repo":
     skills: true
   "@r_masseater/quinvaro":
-    skills: true
-  "@r_masseater/vite-plus-adopt":
     skills: true
   fallow:
     skills: true

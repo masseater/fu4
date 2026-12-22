@@ -1,5 +1,5 @@
 import { library } from "@r_masseater/msch/library";
-import { LOCKED } from "@r_masseater/msch/locked-inputs";
+import { lockedCache } from "@r_masseater/msch/locked-inputs";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
@@ -12,11 +12,11 @@ export default defineConfig({
   run: {
     tasks: {
       "generate-data": { command: "node bin/generate-data.ts", cache: false },
-      build: { command: "vp pack", cache: LOCKED },
+      build: { command: "vp pack", cache: lockedCache() },
       test: {
         command: "vp test run",
         dependsOn: [{ task: "native", from: ["devDependencies"] }],
-        cache: LOCKED,
+        cache: lockedCache(),
       },
     },
   },
