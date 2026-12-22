@@ -4,6 +4,12 @@
 
 The official rules of [fu4](https://github.com/masseater/fu4), the linter for GitHub Actions workflows: the checks of [actionlint](https://github.com/rhysd/actionlint), the audits of [zizmor](https://docs.zizmor.sh) and a few practices, written as fu4 rules and turned on by configs that go in the `extends` of the `fu4` key in the `vite.config.ts` of a [Vite+](https://viteplus.dev) repository.
 
+## Core Concepts
+
+- **Plugin**: one of `actionlint`, `zizmor` and `practices`.
+- **Config function**: `recommended()` turns on all three, and `actionlint()`, `zizmor()` and `practices()` turn on one.
+- **Online audit**: a zizmor audit that asks GitHub. It runs only with `zizmor: { online: true }`.
+
 ## Usage
 
 ```sh

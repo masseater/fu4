@@ -4,6 +4,12 @@
 
 The linter for GitHub Actions workflows, `action.yml` files, Dependabot configs and pre-commit configs, configured in the `fu4` key of the `vite.config.ts` of a [Vite+](https://viteplus.dev) repository and run as a Vite+ task. This package has no rules, so `fu4` fails with "0 enabled rules" until you add the official ones from `@r_masseater/fu4-rules`, which reimplement the checks of [actionlint](https://github.com/rhysd/actionlint) and the audits of [zizmor](https://docs.zizmor.sh), or rules of your own.
 
+## Core Concepts
+
+- **Kind**: the sort of file a rule sees, such as a workflow, an action, a Dependabot config or a pre-commit config.
+- **Rule**: a check with the id `<plugin>/<rule>` that reads the YAML tree and the trees of the `run` scripts.
+- **Settings**: values a whole plugin reads, apart from the options of one rule.
+
 ## Usage
 
 Requires Node.js 26.13.1 or later and Vite+ 1.10 or later. The parser is a native addon for `darwin-arm64`, `linux-x64-gnu` and `win32-x64-msvc`.
