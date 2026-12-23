@@ -9,6 +9,7 @@ import { annotated, primary, withinText, withKeys } from "#/audit-workflows/loca
 import { conditionsOf, stepLocation, stepView } from "#/audit-workflows/workflow-steps.ts";
 import { jobLocation, jobLocationWithGrip } from "#/audit-workflows/workflow.ts";
 
+import { withAuthor } from "./bot-conditions-authors.ts";
 import { spoofsIn } from "./bot-conditions-walk.ts";
 import type { Spoof } from "./bot-conditions-walk.ts";
 
@@ -16,6 +17,8 @@ import type { Spoof } from "./bot-conditions-walk.ts";
 const meta = { ident: "bot-conditions", desc: "spoofable bot actor check" } as const;
 
 type Draft = Drafts[number];
+
+type Workflow = Parameters<typeof withAuthor>[0];
 
 /** @hime5 fu4-rules.bot-conditions.condition */
 type Condition = readonly [If, SymbolicLocation, SymbolicLocation];
@@ -29,31 +32,36 @@ const spoofedAt =
     atPath(ifLocation, primary, withinText(raw), annotated("actor context may be spoofable"));
 
 const draftOf =
-  (parent: SymbolicLocation, ifLocation: SymbolicLocation) =>
-  ({ raw, dominating }: Spoof): Draft =>
+  (workflow: Workflow, parent: SymbolicLocation, ifLocation: SymbolicLocation) =>
+  (spoof: Spoof): Draft =>
     pipe(
       finding(meta),
       severity(SEVERITY.high),
-      confidence(confidenceOf(dominating)),
+      confidence(confidenceOf(spoof.dominating)),
       at(parent),
-      spoofedAt(ifLocation)(raw),
+      spoofedAt(ifLocation)(spoof.raw),
+      withAuthor(workflow, ifLocation, spoof),
     );
 
-const conditionDrafts = ([condition, parent, ifLocation]: Condition): Drafts => {
-  if (condition.type !== "expr") {
-    return [];
-  }
-  return Arr.map(spoofsIn(condition.raw), draftOf(parent, ifLocation));
-};
+const conditionDrafts =
+  (workflow: Workflow) =>
+  ([condition, parent, ifLocation]: Condition): Drafts => {
+    if (condition.type !== "expr") {
+      return [];
+    }
+    return Arr.map(spoofsIn(condition.raw), draftOf(workflow, parent, ifLocation));
+  };
 
-const process = (conditions: readonly Condition[]): Drafts =>
-  pipe(conditions, Arr.flatMap(conditionDrafts));
+const process =
+  (workflow: Workflow) =>
+  (conditions: readonly Condition[]): Drafts =>
+    pipe(conditions, Arr.flatMap(conditionDrafts(workflow)));
 
 /** @hime5 fu4-rules.bot-conditions.audit */
 export const botConditions: Audit = {
   ...meta,
   normalJob: (job) =>
-    process(
+    process(job.workflow)(
       conditionsOf(
         job,
         (condition) =>
@@ -69,6 +77,6 @@ export const botConditions: Audit = {
         (condition) =>
           [condition, jobLocationWithGrip(job), withKeys("if")(jobLocation(job))] as const,
       ),
-      process,
+      process(job.workflow),
     ),
 };

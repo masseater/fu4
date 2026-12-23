@@ -1,12 +1,20 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { actionConditions } from "#/audit-workflows/action.ts";
 import type { Audit, Drafts } from "#/audit-workflows/audit.ts";
 import type { If } from "#/audit-workflows/common-model.ts";
 import { extractFenced } from "#/audit-workflows/expressions.ts";
 import { SEVERITY } from "#/audit-workflows/finding-model.ts";
-import type { SymbolicLocation } from "#/audit-workflows/finding-model.ts";
-import { at, atPath, confidence, finding, severity } from "#/audit-workflows/finding.ts";
+import type { FindingDraft, SymbolicLocation } from "#/audit-workflows/finding-model.ts";
+import {
+  at,
+  atPath,
+  confidence,
+  finding,
+  fixedBy,
+  severity,
+  stripLastLineBreak,
+} from "#/audit-workflows/finding.ts";
 import { annotated, hidden, primary, withKeys } from "#/audit-workflows/location.ts";
 import { jobConditions } from "#/audit-workflows/workflow-steps.ts";
 import { jobLocation } from "#/audit-workflows/workflow.ts";
@@ -24,17 +32,30 @@ const isUnsound = (condition: If): boolean =>
     (found) => condition.raw.length > found.expr.raw.length,
   );
 
+const endsAfterLineBreaks = (condition: If): boolean =>
+  condition.type === "expr" && !isUnsound({ ...condition, raw: Str.trimEnd(condition.raw) });
+
+const withFix =
+  (condition: If, location: SymbolicLocation) =>
+  (draft: FindingDraft): FindingDraft => {
+    if (!endsAfterLineBreaks(condition)) {
+      return draft;
+    }
+    return fixedBy(stripLastLineBreak(withKeys("if")(location).route))(draft);
+  };
+
 const process = (conditions: readonly (readonly [If, SymbolicLocation])[]): Drafts =>
   pipe(
     conditions,
     Arr.filter(([condition]) => isUnsound(condition)),
-    Arr.map(([, location]) =>
+    Arr.map(([condition, location]) =>
       pipe(
         finding(meta),
         severity(SEVERITY.high),
         confidence(SEVERITY.high),
         at(hidden(location)),
         atPath(location, withKeys("if"), primary, annotated("condition always evaluates to true")),
+        withFix(condition, location),
       ),
     ),
   );

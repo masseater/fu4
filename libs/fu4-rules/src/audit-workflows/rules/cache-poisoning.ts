@@ -3,7 +3,16 @@ import { Array as Arr, Option, pipe } from "effect";
 import type { Audit, Drafts } from "#/audit-workflows/audit.ts";
 import { PERSONA, SEVERITY } from "#/audit-workflows/finding-model.ts";
 import type { SymbolicLocation } from "#/audit-workflows/finding-model.ts";
-import { at, atPath, confidence, finding, persona, severity } from "#/audit-workflows/finding.ts";
+import {
+  at,
+  atPath,
+  confidence,
+  finding,
+  fixedBy,
+  persona,
+  replaceValue,
+  severity,
+} from "#/audit-workflows/finding.ts";
 import type { NormalJob, ReusableJob } from "#/audit-workflows/input-model.ts";
 import { annotated, primary } from "#/audit-workflows/location.ts";
 import { stepView, stepsOf } from "#/audit-workflows/workflow-steps.ts";
@@ -44,6 +53,7 @@ const dangerousWrite = (job: NormalJob | ReusableJob): Drafts => {
       at(jobAt),
       at(annotated("trigger provides elevated access to external actors")(trigger.value)),
       atPath(cache.value, primary, annotated("cache writes enabled here")),
+      fixedBy(replaceValue(cache.value.route, "none")),
     ),
   ];
 };

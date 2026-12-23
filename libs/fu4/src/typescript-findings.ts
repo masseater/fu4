@@ -31,13 +31,14 @@ export interface TypeScriptInput {
 /** @hime5 fu4.typescript-findings.concurrent */
 const CONCURRENT = { concurrency: "unbounded" } as const;
 
-const findingOf = ({ path, line, column, length, rule, message }: Diagnostic): Finding => ({
+const findingOf = ({ path, line, column, length, rule, message, fix }: Diagnostic): Finding => ({
   rule,
   file: path,
   line,
   column,
   length,
   message,
+  fix,
 });
 
 /** @stability experimental */

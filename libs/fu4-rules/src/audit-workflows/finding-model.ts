@@ -1,7 +1,7 @@
 import type { Option } from "effect";
 
 import type { Subfeature } from "#/subfeature/index.ts";
-import type { Point, Route } from "#/yamlpath/index.ts";
+import type { Document, Point, Route } from "#/yamlpath/index.ts";
 
 /** @hime5 fu4-rules.finding-model.persona-by-name */
 export const PERSONA = { auditor: "auditor", pedantic: "pedantic", regular: "regular" } as const;
@@ -70,6 +70,16 @@ export interface Location {
   readonly concrete: ConcreteFeature;
 }
 
+/** @hime5 fu4-rules.finding-model.edit */
+export interface Edit {
+  readonly start: number;
+  readonly end: number;
+  readonly text: string;
+}
+
+/** @hime5 fu4-rules.finding-model.fixer */
+export type Fixer = (document: Document) => Option.Option<Edit>;
+
 /** @hime5 fu4-rules.finding-model.finding-draft */
 export interface FindingDraft {
   readonly ident: string;
@@ -81,6 +91,7 @@ export interface FindingDraft {
   readonly locations: readonly SymbolicLocation[];
   readonly rawLocations: readonly Location[];
   readonly tip: Option.Option<string>;
+  readonly fix: Option.Option<Fixer>;
 }
 
 /** @hime5 fu4-rules.finding-model.finding */
@@ -93,5 +104,6 @@ export interface Finding {
   readonly persona: Persona;
   readonly locations: readonly Location[];
   readonly tip: Option.Option<string>;
+  readonly fix: Option.Option<Edit>;
   readonly ignored: boolean;
 }

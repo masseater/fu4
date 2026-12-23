@@ -1,15 +1,14 @@
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { Array as Arr, pipe } from "effect";
 
-import type { Audit, Drafts } from "#/audit-workflows/audit.ts";
-import { PERSONA, SEVERITY } from "#/audit-workflows/finding-model.ts";
-import type { FindingDraft, Persona } from "#/audit-workflows/finding-model.ts";
+import type { Audit } from "#/audit-workflows/audit.ts";
+import type { FindingDraft } from "#/audit-workflows/finding-model.ts";
 import {
-  at,
-  atPath,
   atRaw,
   confidence,
   finding,
+  fixedBy,
   persona,
+  SEVERITY,
   severity,
 } from "#/audit-workflows/finding.ts";
 import type { AuditInput } from "#/audit-workflows/input-model.ts";
@@ -18,106 +17,13 @@ import {
   primary,
   rootLocation,
   subfeatureLocation,
-  withKeys,
 } from "#/audit-workflows/location.ts";
 import { parsedFenced, supportsTemplates } from "#/audit-workflows/raw.ts";
-import { isRepositoryBody } from "#/audit-workflows/step.ts";
-import type { StepView } from "#/audit-workflows/step.ts";
-import { computedIndices, consteval, constevalSubexprs } from "#/expression-tree/index.ts";
-import type { Evaluation, Origin, Spanned } from "#/expression-tree/index.ts";
 import { subfeatureOf } from "#/subfeature/index.ts";
 
-/** @hime5 fu4-rules.obfuscation.meta */
-const meta = { ident: "obfuscation", desc: "obfuscated usage of GitHub Actions features" } as const;
-
-/** @hime5 fu4-rules.obfuscation.annotation */
-type Annotation = readonly [string, Origin, Persona];
-
-/** @hime5 fu4-rules.obfuscation.template-open */
-const TEMPLATE_OPEN = "${{";
-
-const replaceable = (evaluation: Evaluation): boolean =>
-  evaluation.type !== "array" &&
-  evaluation.type !== "object" &&
-  !(evaluation.type === "string" && pipe(evaluation.value, Str.includes(TEMPLATE_OPEN)));
-
-const componentAnnotation = (component: string): readonly string[] => {
-  if (component === ".") {
-    return ["actions reference contains '.'"];
-  }
-  if (component === "..") {
-    return ["actions reference contains '..'"];
-  }
-  if (Str.isEmpty(component)) {
-    return ["actions reference contains empty component"];
-  }
-  return [];
-};
-
-const repoAnnotations = (subpath: Option.Option<string>): readonly string[] =>
-  pipe(Option.toArray(subpath), Arr.flatMap(Str.split("/")), Arr.flatMap(componentAnnotation));
-
-const reducible = (spanned: Spanned): readonly Annotation[] =>
-  pipe(
-    constevalSubexprs(spanned),
-    Arr.filter(([, evaluation]) => replaceable(evaluation)),
-    Arr.map(([subexpr]): Annotation => ["can be reduced to a constant", subexpr.origin, "regular"]),
-  );
-
-const wholeAnnotations = (spanned: Spanned): readonly Annotation[] => {
-  if (Option.exists(consteval(spanned.expr), replaceable)) {
-    return [["can be replaced by its static evaluation", spanned.origin, "regular"]];
-  }
-  return reducible(spanned);
-};
-
-const exprAnnotations = (spanned: Spanned): readonly Annotation[] => [
-  ...wholeAnnotations(spanned),
-  ...Arr.map(computedIndices(spanned), (index): Annotation => [
-    "index expression is computed",
-    index.origin,
-    "pedantic",
-  ]),
-];
-
-const repoFindings = (view: StepView, annotations: readonly string[]): Drafts => {
-  if (Arr.isReadonlyArrayEmpty(annotations)) {
-    return [];
-  }
-  const uses = withKeys("uses")(primary(view.location));
-  const locations = pipe(
-    annotations,
-    Arr.map((annotation) => annotated(annotation)(uses)),
-  );
-  return [pipe(finding(meta), confidence(SEVERITY.high), severity(SEVERITY.low), at(...locations))];
-};
-
-const opaqueWith = (view: StepView): FindingDraft =>
-  pipe(
-    finding(meta),
-    confidence(SEVERITY.high),
-    severity(SEVERITY.informational),
-    persona(PERSONA.regular),
-    atPath(view.location, withKeys("uses"), annotated("this action")),
-    atPath(
-      view.location,
-      primary,
-      withKeys("with"),
-      annotated("use of an expression for `with:` prevents analysis"),
-    ),
-  );
-
-const step = (view: StepView): Drafts => {
-  const { body } = view;
-  if (!isRepositoryBody(body)) {
-    return [];
-  }
-  const repo = repoFindings(view, repoAnnotations(body.uses.subpath));
-  if (body.with.type !== "expr") {
-    return repo;
-  }
-  return [...repo, opaqueWith(view)];
-};
+import { constantFix, exprAnnotations } from "./obfuscation-expressions.ts";
+import type { Annotation } from "./obfuscation-expressions.ts";
+import { meta, step } from "./obfuscation-uses.ts";
 
 const annotate =
   (input: AuditInput, start: number) =>
@@ -145,7 +51,8 @@ export const obfuscation: Audit = {
         return [];
       }
       const base = pipe(finding(meta), confidence(SEVERITY.high), severity(SEVERITY.low));
-      return [Arr.reduce(annotations, base, annotate(input, span.start))];
+      const found = Arr.reduce(annotations, base, annotate(input, span.start));
+      return [fixedBy(constantFix(span))(found)];
     });
   },
 };

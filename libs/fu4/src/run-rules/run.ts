@@ -1,5 +1,5 @@
 import type { defineLinter } from "@r_masseater/vpa-lintframe";
-import { Array as Arr, Effect, Order, pipe } from "effect";
+import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 
 import type {
   Diagnostic,
@@ -53,11 +53,38 @@ const appliesTo =
       Arr.some((each) => each === kind),
     );
 
+/** @hime5 fu4.run.byte-order-mark */
+const BYTE_ORDER_MARK = "\uFEFF";
+
+/** @hime5 fu4.run.text-start */
+const TEXT_START = 0;
+
+const markLengthOf = (text: string): number => {
+  if (Str.startsWith(BYTE_ORDER_MARK)(text)) {
+    return BYTE_ORDER_MARK.length;
+  }
+  return TEXT_START;
+};
+
+const fixOf = (text: string, fix: Report["fix"]): Pick<Diagnostic, "fix"> => {
+  const mark = markLengthOf(text);
+  return pipe(
+    Option.fromNullishOr(fix),
+    Option.match({
+      onNone: () => ({}),
+      onSome: ({ start, end, text: written }) => ({
+        fix: { range: [start - mark, end - mark], text: written },
+      }),
+    }),
+  );
+};
+
 const diagnosticOf =
   (input: FileInput, active: ActiveRule<Rule>) =>
-  ({ rule, ...report }: Report): Diagnostic => ({
+  ({ rule, fix, ...report }: Report): Diagnostic => ({
     path: input.path,
     ...report,
+    ...fixOf(input.source.text, fix),
     rule: rule ?? active.id,
   });
 

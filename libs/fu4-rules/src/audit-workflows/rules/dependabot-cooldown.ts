@@ -6,7 +6,15 @@ import { updateLocation, updateLocationWithGrip, updatesOf } from "#/audit-workf
 import type { UpdateView } from "#/audit-workflows/dependabot.ts";
 import { SEVERITY } from "#/audit-workflows/finding-model.ts";
 import type { FindingDraft, SymbolicLocation } from "#/audit-workflows/finding-model.ts";
-import { at, confidence, finding, severity } from "#/audit-workflows/finding.ts";
+import {
+  addLines,
+  at,
+  confidence,
+  finding,
+  fixedBy,
+  replaceValue,
+  severity,
+} from "#/audit-workflows/finding.ts";
 import { annotated, primary, withKeys } from "#/audit-workflows/location.ts";
 
 /** @hime5 fu4-rules.dependabot-cooldown.meta */
@@ -67,11 +75,21 @@ const implicit = (minimum: number): string =>
 const draftAt = (location: SymbolicLocation): FindingDraft =>
   pipe(finding(meta), at(location), confidence(SEVERITY.high), severity(SEVERITY.medium));
 
+const raisedTo =
+  (minimum: number): ((location: SymbolicLocation) => (draft: FindingDraft) => FindingDraft) =>
+  (location) =>
+    fixedBy(replaceValue(location.route, String(minimum)));
+
+const defaultDays = (minimum: number): string => `default-days: ${String(minimum)}`;
+
 const semverDrafts = ({ minimum, update, cooldown }: Configured): readonly FindingDraft[] =>
   pipe(
     SEMVER_KEYS,
     Arr.filter(([, days]) => Option.exists(days(cooldown), (value) => value < minimum)),
-    Arr.map(([key]) => pipe(updateLocation(update), withKeys("cooldown", key), primary, draftAt)),
+    Arr.map(([key]) => {
+      const location = pipe(updateLocation(update), withKeys("cooldown", key), primary);
+      return raisedTo(minimum)(location)(draftAt(location));
+    }),
   );
 
 const allSemverSet = (cooldown: Cooldown): boolean =>
@@ -98,7 +116,13 @@ const defaultDraft = (configured: Configured): readonly FindingDraft[] => {
   if (Option.getOrElse(configured.cooldown.defaultDays, () => DEFAULT_DAYS) >= configured.minimum) {
     return [];
   }
-  return [draftAt(defaultLocation(configured))];
+  const { minimum, cooldown } = configured;
+  const location = defaultLocation(configured);
+  const fix = Option.match(cooldown.defaultDays, {
+    onNone: () => fixedBy(addLines(location.route, [defaultDays(minimum)])),
+    onSome: () => raisedTo(minimum)(location),
+  });
+  return [fix(draftAt(location))];
 };
 
 const cooldownDrafts = (model: UpdateModel, configured: Configured): readonly FindingDraft[] => {
@@ -116,7 +140,17 @@ const missingDrafts = (minimum: number, update: UpdateView): readonly FindingDra
   if (minimum <= DEFAULT_DAYS) {
     return [];
   }
-  return [pipe(updateLocationWithGrip(update), primary, annotated(implicit(minimum)), draftAt)];
+  const { route } = updateLocation(update);
+  const lines = ["cooldown:", `  ${defaultDays(minimum)}`];
+  return [
+    pipe(
+      updateLocationWithGrip(update),
+      primary,
+      annotated(implicit(minimum)),
+      draftAt,
+      fixedBy(addLines(route, lines)),
+    ),
+  ];
 };
 
 const draftsOf =

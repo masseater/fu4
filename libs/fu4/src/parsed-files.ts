@@ -50,6 +50,7 @@ export const readableOf = ({ path, source }: ParsedFile): readonly ReadFile[] =>
     Option.toArray,
   );
 
+/** @stability experimental */
 export const unreadableOf = ({ path, source }: ParsedFile): readonly Finding[] =>
   pipe(
     Option.fromUndefinedOr(source),

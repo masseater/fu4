@@ -68,6 +68,14 @@ export default defineConfig({
 });
 ```
 
+### Let the linter correct what it can
+
+```sh
+vp exec fu4 --fix
+```
+
+It writes the corrections that the findings carry and reports what is left. The official rules correct only what zizmor itself treats as a safe fix.
+
 ### Pass options to the official rules
 
 Options for actionlint's checks and zizmor's audits, the audits that query GitHub, and the zizmor persona and severity filters are in <skill:@r_masseater/fu4-rules#configure-official-rules>.

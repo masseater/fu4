@@ -135,6 +135,7 @@ export interface Report {
   readonly length?: number;
   readonly detail?: string;
   readonly rule?: string;
+  readonly fix?: { readonly start: number; readonly end: number; readonly text: string };
 }
 
 /** @hime5 fu4.config-types.project */
@@ -180,4 +181,5 @@ export interface Diagnostic {
   readonly rule: string;
   readonly message: string;
   readonly detail?: string;
+  readonly fix?: { readonly range: readonly [number, number]; readonly text: string };
 }

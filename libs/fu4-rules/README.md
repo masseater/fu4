@@ -38,6 +38,8 @@ export default defineConfig({
 
 `recommended()` turns on everything. `actionlint()`, `zizmor()` and `practices()` each turn on one of the three plugins, so a repository can extend only the ones it wants. zizmor works offline unless `zizmor: { online: true }` is set.
 
+`vp exec fu4 --fix` corrects the findings of `zizmor/bot-conditions`, `zizmor/dependabot-cooldown`, `zizmor/obfuscation` and `zizmor/unsound-condition`, the audits whose fix zizmor marks as safe, and turns the cache off for `zizmor/cache-poisoning` where the action takes a cache mode. The other findings need a decision, and actionlint has no fixes.
+
 The helpers for writing a workflow rule of your own, such as `workflowRule`, are in `@r_masseater/fu4-rules/rules`.
 
 ## Skills
