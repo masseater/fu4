@@ -57,6 +57,7 @@ const reported =
         line: start.row + ONE_BASED,
         column: primaryColumn(context.source.text)(each) + ONE_BASED,
         message: message(each),
+        ...Option.match(each.fix, { onNone: () => ({}), onSome: (fix) => ({ fix }) }),
       });
     }
   };

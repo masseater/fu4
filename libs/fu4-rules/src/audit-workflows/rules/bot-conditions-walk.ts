@@ -141,16 +141,40 @@ const walk: Walker = (dominating) => (spanned) => {
   );
 };
 
+/** @hime5 fu4-rules.bot-conditions-walk.actor */
+export interface Actor {
+  readonly raw: string;
+  readonly named: boolean;
+}
+
+const actorOf = (spanned: Spanned): Option.Option<Actor> =>
+  pipe(
+    contextOf(spanned),
+    Option.filter(anyMatches([...NAME_CONTEXTS, ...ID_CONTEXTS])),
+    Option.map((context) => ({
+      raw: spanned.origin.raw,
+      named: anyMatches(NAME_CONTEXTS)(context),
+    })),
+  );
+
+const comparedActor = ({ expr }: Spanned): Option.Option<Actor> => {
+  if (expr.type !== "binary") {
+    return Option.none();
+  }
+  return Option.orElse(actorOf(expr.lhs), () => actorOf(expr.rhs));
+};
+
 /** @hime5 fu4-rules.bot-conditions-walk.spoof */
 export interface Spoof {
   readonly raw: string;
   readonly dominating: boolean;
+  readonly actor: Option.Option<Actor>;
 }
 
 const spoofsOf = ({ found, dominating }: Walk): readonly Spoof[] =>
   found.pipe(
     Option.toArray,
-    Arr.map((expr) => ({ raw: expr.origin.raw, dominating })),
+    Arr.map((expr) => ({ raw: expr.origin.raw, dominating, actor: comparedActor(expr) })),
   );
 
 export const spoofsIn = (raw: string): readonly Spoof[] =>

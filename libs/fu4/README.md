@@ -41,7 +41,10 @@ export default defineConfig({
 ```sh
 vp run fu4
 vp exec fu4 .github/workflows/verify.yml
+vp exec fu4 --fix
 ```
+
+`--fix` writes the corrections that the findings carry.
 
 It lints the files Git lists among `.github/workflows/*.yml`, `**/action.yml`, `.github/dependabot.yml` and `.pre-commit-config.yaml` (and their `.yaml` forms), prints the rule, file, line and column of each finding, and exits with 1 when there is any. The key takes `extends`, `plugins`, `rules`, `overrides` and `ignores`, plus `settings` for the plugins that read them. A rule is `"error"`, `"off"` or `["error", options]`, and its id is `<plugin>/<rule>`.
 
@@ -78,6 +81,8 @@ export default defineConfig({
   },
 });
 ```
+
+A report may carry `fix: { start, end, text }`, in offsets of `context.source.text`, and `--fix` writes it.
 
 A Rust rule implements `Rule` of the `fu4` crate, which this repository tags as `fu4-v<version>` for each release, and `nativePlugin(import.meta.url)` loads the crate that sits next to the module.
 

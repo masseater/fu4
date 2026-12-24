@@ -16,6 +16,7 @@ import type { Document } from "#/yamlpath/index.ts";
 import { commentIgnores, concretize } from "./location.ts";
 
 export { SEVERITY } from "./finding-model.ts";
+export { addLines, fixedBy, replaceValue, rewriteWithin, stripLastLineBreak } from "./fix.ts";
 
 /** @hime5 fu4-rules.finding.audit-meta */
 export interface AuditMeta {
@@ -33,6 +34,7 @@ export const finding = (meta: AuditMeta): FindingDraft => ({
   locations: [],
   rawLocations: [],
   tip: Option.none(),
+  fix: Option.none(),
 });
 
 export const singleDraft = (
@@ -92,9 +94,13 @@ const asPrimary = (only: Location): Location => ({
 });
 
 const finished =
-  (draft: FindingDraft) =>
+  (document: Document, draft: FindingDraft) =>
   (locations: readonly Location[]): Finding => ({
     ...draft,
+    fix: pipe(
+      draft.fix,
+      Option.flatMap((fix) => fix(document)),
+    ),
     locations,
     ignored: pipe(
       locations,
@@ -129,7 +135,7 @@ export const build =
       Result.all,
       Result.map((locations) => [...locations, ...draft.rawLocations]),
       Result.flatMap(withPrimary),
-      Result.map(finished(draft)),
+      Result.map(finished(document, draft)),
     );
 
 export const primaryLocation = (found: Finding): Location =>

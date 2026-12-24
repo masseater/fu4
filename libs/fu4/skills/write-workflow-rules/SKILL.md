@@ -125,6 +125,34 @@ export const noCurlPipe = workflowRule({
 
 The report lands on the `run:` value. A node's position inside the script is relative to the script text (`script.positionOf(node.start)`), not to the workflow file.
 
+### Correct a finding automatically
+
+Give `context.report` a `fix` when only one correction is right. `vp exec fu4 --fix` writes it.
+
+```ts
+import { defineRule } from "@r_masseater/fu4";
+
+const retired = "ubuntu-20.04";
+
+export const currentRunner = defineRule({
+  meta: { description: "Reports the retired runner image" },
+  check: (context) => {
+    const start = context.source.text.indexOf(retired);
+    if (start !== -1) {
+      const before = context.source.text.slice(0, start).split("\n");
+      context.report({
+        message: "ubuntu-20.04 is retired",
+        line: before.length,
+        column: (before.at(-1) ?? "").length + 1,
+        fix: { start, end: start + retired.length, text: "ubuntu-24.04" },
+      });
+    }
+  },
+});
+```
+
+`start` and `end` are offsets in `context.source.text`. Leave `fix` out when the correction changes what the workflow does or is a choice between several.
+
 ### Take options and settings
 
 A rule entry `["error", { max: 30 }]` reaches the rule as `context.options` (`{}` when none). `context.settings` is the `settings` record of the key; read your plugin's own entry, such as `context.settings["ci"]`. `context.project.read(path)` and `context.project.exists(path)` read other files of the repository from its root; a rule that calls them sets `meta.readsOtherFiles: true`, because findings are remembered per file and the rule's findings would stay after the other file changes.

@@ -1,4 +1,4 @@
-export { asBoolean } from "./evaluation.ts";
+export { asBoolean, display } from "./evaluation.ts";
 export { consteval } from "./consteval.ts";
 export { asPattern, childOf, matchesPattern, singleTail } from "./context.ts";
 export { parseExpression } from "./parser.ts";
