@@ -50,7 +50,7 @@ const base =
 const offline = (target: UsesTarget, found: Squat): Drafts => [
   pipe(
     base(target)(SEVERITY.low, found.annotation),
-    tip("run with a GitHub token to check whether this repository actually exists"),
+    tip("run with `zizmor: { online: true }` to check whether this repository actually exists"),
   ),
 ];
 

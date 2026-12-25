@@ -7,7 +7,6 @@ import {
   Effect,
   FileSystem,
   ManagedRuntime,
-  Option,
   Record as Rec,
   pipe,
 } from "effect";
@@ -51,6 +50,22 @@ const reported = Effect.fn(function* reported(config: Fu4Config) {
   );
 });
 
+const reportedWithToken = Effect.fn(function* reportedWithToken(config: Fu4Config) {
+  const queries: string[] = [];
+  const fakeFetch: typeof globalThis.fetch = (input) => {
+    queries.push(new Request(input).url);
+    return Promise.resolve(new Response("", { status: NOT_FOUND_STATUS }));
+  };
+  const rules = yield* reported(config).pipe(
+    Effect.provideService(FetchHttpClient.Fetch, fakeFetch),
+    Effect.provideService(
+      ConfigProvider.ConfigProvider,
+      ConfigProvider.fromEnv({ env: { GH_TOKEN: "test-token" } }),
+    ),
+  );
+  return { rules, queries };
+});
+
 const inServices =
   (body: Effect.Effect<void, Fu4Error | ToolError, ToolServices>) => (): Promise<void> =>
     services.runPromise(body);
@@ -59,8 +74,8 @@ test(
   "turns on only the audits of the chosen zizmor concerns",
   inServices(
     Effect.gen(function* chosenConcerns() {
-      const references = zizmor({ concerns: ["references"], online: false });
-      const supplyChain = zizmor({ concerns: ["supply-chain"], online: false });
+      const references = zizmor({ concerns: ["references"] });
+      const supplyChain = zizmor({ concerns: ["supply-chain"] });
       const fromReferences = yield* reported(references);
       const fromSupplyChain = yield* reported(supplyChain);
 
@@ -81,7 +96,7 @@ test(
   "turns on every zizmor audit by default",
   inServices(
     Effect.gen(function* everyConcern() {
-      const config = zizmor({ online: false });
+      const config = zizmor();
       const rules = yield* reported(config);
 
       expect(ruleNames(config)).toContain("zizmor/unpinned-uses");
@@ -95,9 +110,7 @@ test(
   "passes zizmor options to the audits as settings",
   inServices(
     Effect.gen(function* zizmorSettings() {
-      const rules = yield* reported(
-        zizmor({ online: false, rules: { "unpinned-uses": { disable: true } } }),
-      );
+      const rules = yield* reported(zizmor({ rules: { "unpinned-uses": { disable: true } } }));
 
       expect(rules).not.toContain("zizmor/unpinned-uses");
     }),
@@ -118,63 +131,48 @@ test(
 );
 
 test(
-  "runs actionlint and zizmor together in the recommended preset offline by default",
+  "runs actionlint and zizmor together in the recommended preset",
   inServices(
     Effect.gen(function* together() {
-      const calls: string[] = [];
-      const fakeFetch: typeof globalThis.fetch = (input) => {
-        calls.push(new Request(input).url);
-        return Promise.resolve(new Response("", { status: NOT_FOUND_STATUS }));
-      };
-      const config = recommended();
-      const rules = yield* reported(config).pipe(
-        Effect.provideService(FetchHttpClient.Fetch, fakeFetch),
-        Effect.provideService(
-          ConfigProvider.ConfigProvider,
-          ConfigProvider.fromEnv({ env: { GH_TOKEN: "test-token" } }),
-        ),
-      );
+      const rules = yield* reported(recommended());
 
-      expect(Rec.get(config.settings ?? {}, "zizmor")).toStrictEqual(
-        Option.some({ online: false }),
-      );
       expect(rules).toContain("actionlint/runner-label");
       expect(rules).toContain("zizmor/unpinned-uses");
-      expect(calls).toStrictEqual([]);
     }),
   ),
 );
 
+test.each([
+  { preset: "zizmor()", config: zizmor(), asks: false },
+  { preset: "recommended()", config: recommended(), asks: false },
+  { preset: "zizmor({ online: true })", config: zizmor({ online: true }), asks: true },
+  {
+    preset: "recommended({ zizmor: { online: true } })",
+    config: recommended({ zizmor: { online: true } }),
+    asks: true,
+  },
+])("queries GitHub only when online is true, as $preset does", ({ config, asks }) =>
+  Effect.gen(function* asked() {
+    const { rules, queries } = yield* reportedWithToken(config);
+
+    expect(rules).toContain("zizmor/unpinned-uses");
+    expect(Arr.isReadonlyArrayNonEmpty(queries)).toBe(asks);
+  }).pipe(services.runPromise),
+);
+
 test(
-  "forwards actionlint and zizmor options through recommended() including online: true",
+  "forwards actionlint and zizmor options through recommended()",
   inServices(
     Effect.gen(function* forwardsOptions() {
-      const calls: string[] = [];
-      const fakeFetch: typeof globalThis.fetch = (input) => {
-        calls.push(new Request(input).url);
-        return Promise.resolve(new Response("", { status: NOT_FOUND_STATUS }));
-      };
-      const config = recommended({
-        actionlint: { "self-hosted-runner": { labels: ["gpu"] } },
-        zizmor: { online: true, rules: { "unpinned-uses": { disable: true } } },
-      });
-      const rules = yield* reported(config).pipe(
-        Effect.provideService(FetchHttpClient.Fetch, fakeFetch),
-        Effect.provideService(
-          ConfigProvider.ConfigProvider,
-          ConfigProvider.fromEnv({ env: { GH_TOKEN: "test-token" } }),
-        ),
-      );
-
-      expect(Rec.get(config.settings ?? {}, "zizmor")).toStrictEqual(
-        Option.some({
-          online: true,
-          rules: { "unpinned-uses": { disable: true } },
+      const rules = yield* reported(
+        recommended({
+          actionlint: { "self-hosted-runner": { labels: ["gpu"] } },
+          zizmor: { rules: { "unpinned-uses": { disable: true } } },
         }),
       );
+
       expect(rules).not.toContain("actionlint/runner-label");
       expect(rules).not.toContain("zizmor/unpinned-uses");
-      expect(Arr.isReadonlyArrayNonEmpty(calls)).toBe(true);
     }),
   ),
 );

@@ -164,11 +164,11 @@ describe("skill task: configure-official-rules", () => {
     }).pipe(services.runPromise),
   );
 
-  test("zizmor() queries GitHub unless it gets online: false", () =>
+  test("the labels of a later layer replace the earlier ones", () =>
     Effect.gen(function* mistake() {
       const failed = yield* inRepository(MISTAKE_CONFIG, failedRequirements);
 
-      expect(failed).toStrictEqual(["no audit queries GitHub"]);
+      expect(failed).toStrictEqual(["the gpu label is accepted"]);
     }).pipe(services.runPromise));
 
   test("the repository named by FU4_TASK_DIR meets every requirement", () =>

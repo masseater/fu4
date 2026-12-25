@@ -83,11 +83,7 @@ const merged = <Value>(
   );
 
 export const recommended = (options: RecommendedOptions = {}): Fu4Config => {
-  const layers = [
-    actionlint(options.actionlint),
-    zizmor({ online: false, ...options.zizmor }),
-    practices(),
-  ];
+  const layers = [actionlint(options.actionlint), zizmor(options.zizmor), practices()];
   return {
     plugins: merged(
       pipe(

@@ -47,7 +47,7 @@ const withConfig =
         persona: raw.persona ?? "regular",
         minSeverity: Option.fromNullishOr(raw.minSeverity),
         minConfidence: Option.fromNullishOr(raw.minConfidence),
-        online: raw.online !== false,
+        online: raw.online === true,
         githubHost: raw.githubHost ?? "github.com",
       })),
     );
