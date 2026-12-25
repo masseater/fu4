@@ -35,7 +35,7 @@ Run `vp run fu4` in the directory that holds `vite.config.ts`, which must be ins
 
 ### Know which files are linted
 
-Without arguments `fu4` lints the files Git lists (tracked, or untracked and not ignored) among `.github/workflows/*.yml`, `.github/workflows/*.yaml`, `**/action.yml`, `**/action.yaml`, `.github/dependabot.yml`, `.github/dependabot.yaml`, `.pre-commit-config.yaml` and `.pre-commit-hooks.yaml`, minus the files that match `ignores`. Arguments (`vp exec fu4 .github/workflows/ci.yml`) narrow the list.
+Without arguments `fu4` lints the files Git lists (tracked, or untracked and not ignored) among `.github/workflows/*.yml`, `.github/workflows/*.yaml`, `**/action.yml`, `**/action.yaml`, `.github/dependabot.yml`, `.github/dependabot.yaml`, `.pre-commit-config.yaml` and `.pre-commit-hooks.yaml`, minus the files that match `ignores`. Arguments (`vp run fu4 .github/workflows/ci.yml`) narrow the list.
 
 The place decides how a file is read, as it does for GitHub: a YAML file directly in `.github/workflows` is a workflow whatever its name, so `.github/workflows/action.yml` is checked as a workflow, and every other `action.yml` is an action.
 
@@ -75,7 +75,7 @@ export default defineConfig({
 ### Let the linter correct what it can
 
 ```sh
-vp exec fu4 --fix
+vp run fu4 --fix
 ```
 
 It writes the corrections that the findings carry and reports what is left. The official rules correct only what zizmor itself treats as a safe fix.
