@@ -1,6 +1,6 @@
 import { Effect, Option, pipe } from "effect";
 
-import type { Audit } from "#/audit-workflows/audit.ts";
+import type { OutsideAudit } from "#/audit-workflows/audit.ts";
 import { SEVERITY } from "#/audit-workflows/finding-model.ts";
 import type { FindingDraft, SymbolicLocation } from "#/audit-workflows/finding-model.ts";
 import { at, confidence, finding, severity } from "#/audit-workflows/finding.ts";
@@ -55,8 +55,9 @@ const check = onlineCheck((target) => Option.all([refSlug(target.ref), commitRef
 const step = stepTargetCheck(check);
 
 /** @hime5 fu4-rules.impostor-commit.audit */
-export const impostorCommit: Audit = {
+export const impostorCommit: OutsideAudit = {
   ...meta,
+  readsOtherFiles: true,
   step: unlessLocked(step),
   compositeStep: step,
   reusableJob: reusableTargetCheck(check),

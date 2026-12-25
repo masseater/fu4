@@ -22,8 +22,12 @@ import type { StepView } from "./step.ts";
 /** @hime5 fu4-rules.audit.audit-context */
 export interface AuditContext {
   readonly config: Config;
-  readonly project: Project;
   readonly parseScript: ScriptParser;
+}
+
+/** @hime5 fu4-rules.audit.outside-context */
+export interface OutsideContext extends AuditContext {
+  readonly project: Project;
   readonly github: Option.Option<GitHubClient>;
 }
 
@@ -40,20 +44,32 @@ export interface RepoView {
   readonly input: PreCommitConfigInput;
 }
 
-/** @hime5 fu4-rules.audit.audit */
-export interface Audit {
+interface AuditOf<Context> {
   readonly ident: string;
   readonly desc: string;
-  readonly workflow?: (workflow: WorkflowInput, context: AuditContext) => Produced;
-  readonly normalJob?: (job: NormalJob, context: AuditContext) => Produced;
-  readonly reusableJob?: (job: ReusableJob, context: AuditContext) => Produced;
-  readonly step?: (step: StepView, context: AuditContext) => Produced;
-  readonly action?: (action: ActionInput, context: AuditContext) => Produced;
-  readonly dockerAction?: (action: ActionInput, context: AuditContext) => Produced;
-  readonly compositeStep?: (step: StepView, context: AuditContext) => Produced;
-  readonly dependabot?: (dependabot: DependabotInput, context: AuditContext) => Produced;
-  readonly preCommitConfig?: (config: PreCommitConfigInput, context: AuditContext) => Produced;
-  readonly preCommitRepo?: (repo: RepoView, context: AuditContext) => Produced;
-  readonly preCommitHooks?: (hooks: PreCommitHooksInput, context: AuditContext) => Produced;
-  readonly raw?: (input: AuditInput, context: AuditContext) => Produced;
+  readonly workflow?: (workflow: WorkflowInput, context: Context) => Produced;
+  readonly normalJob?: (job: NormalJob, context: Context) => Produced;
+  readonly reusableJob?: (job: ReusableJob, context: Context) => Produced;
+  readonly step?: (step: StepView, context: Context) => Produced;
+  readonly action?: (action: ActionInput, context: Context) => Produced;
+  readonly dockerAction?: (action: ActionInput, context: Context) => Produced;
+  readonly compositeStep?: (step: StepView, context: Context) => Produced;
+  readonly dependabot?: (dependabot: DependabotInput, context: Context) => Produced;
+  readonly preCommitConfig?: (config: PreCommitConfigInput, context: Context) => Produced;
+  readonly preCommitRepo?: (repo: RepoView, context: Context) => Produced;
+  readonly preCommitHooks?: (hooks: PreCommitHooksInput, context: Context) => Produced;
+  readonly raw?: (input: AuditInput, context: Context) => Produced;
 }
+
+/** @hime5 fu4-rules.audit.audit */
+export interface Audit extends AuditOf<AuditContext> {
+  readonly readsOtherFiles?: false;
+}
+
+/** @hime5 fu4-rules.audit.outside-audit */
+export interface OutsideAudit extends AuditOf<OutsideContext> {
+  readonly readsOtherFiles: true;
+}
+
+/** @hime5 fu4-rules.audit.any-audit */
+export type AnyAudit = Audit | OutsideAudit;

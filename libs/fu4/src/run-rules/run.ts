@@ -13,6 +13,7 @@ import type {
 } from "#/config/index.ts";
 import { failedWith } from "#/errors.ts";
 import type { Fu4Error } from "#/errors.ts";
+import { CLOSED } from "#/project.ts";
 
 type ActiveRule<Given> = Omit<
   Effect.Success<ReturnType<ReturnType<typeof defineLinter>["resolve"]>>[number],
@@ -88,6 +89,13 @@ const diagnosticOf =
     rule: rule ?? active.id,
   });
 
+const projectFor = ({ project }: FileInput, { rule }: ActiveRule<Rule>): Project => {
+  if (rule.meta.readsOtherFiles === true) {
+    return project;
+  }
+  return CLOSED;
+};
+
 const checked = (active: ActiveRule<Rule>, context: RuleContext): Effect.Effect<void> =>
   Effect.suspend(() => {
     const result = active.rule.check(context);
@@ -107,7 +115,7 @@ const runRule =
       source: input.source,
       options: active.options,
       settings: input.settings,
-      project: input.project,
+      project: projectFor(input, active),
       parseScript: input.parseScript,
       report: (report) => {
         reports.push(report);

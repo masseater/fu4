@@ -1,4 +1,4 @@
-import type { Audit } from "#/audit-workflows/audit.ts";
+import type { AnyAudit } from "#/audit-workflows/audit.ts";
 import {
   adhocPackages,
   archivedUses,
@@ -12,7 +12,7 @@ import {
 } from "#/audit-workflows/rules/index.ts";
 
 /** @hime5 fu4-rules.audit-concerns.supply-chain */
-export const SUPPLY_CHAIN: readonly Audit[] = [
+export const SUPPLY_CHAIN: readonly AnyAudit[] = [
   unpinnedUses,
   unpinnedImages,
   unpinnedTools,

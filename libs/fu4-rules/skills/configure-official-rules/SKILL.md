@@ -41,7 +41,7 @@ export default defineConfig({
 });
 ```
 
-The options go in the key's `settings`, and a later layer's `settings` replaces an earlier one whole. Pass every option to one function, as above, instead of extending `actionlint()` and `zizmor()` separately with options in each.
+The options go in the key's `settings`. The layers of `extends`, and then the key itself, are merged key by key, so options can also come from several configs, such as a shared preset and `actionlint()` after it. A list is not merged: the list of a later layer replaces the earlier one whole.
 
 ### Keep the audits from querying GitHub
 
@@ -53,13 +53,17 @@ The options go in the key's `settings`, and a later layer's `settings` replaces 
 
 ## Common Mistakes
 
-### HIGH: options in separate configs
+### HIGH: `zizmor()` on its own without `online: false`
 
 ```ts
-extends: [actionlint({ "self-hosted-runner": { labels: ["gpu"] } }), zizmor({ online: false })]
+extends: [actionlint({ "self-hosted-runner": { labels: ["gpu"] } }), zizmor({ persona: "pedantic" })]
 ```
 
-Both configs write the `settings` field, and a later layer's `settings` replaces an earlier one whole, so the actionlint options are lost and the `gpu` label is reported. Pass every option to `recommended({ actionlint, zizmor })`.
+Only `recommended()` turns the queries off. This config queries GitHub wherever the environment has a token, such as in CI, so a file can get findings there that it does not get on a machine without one. Pass `online: false` to `zizmor()`, or pass its options through `recommended({ zizmor })`.
+
+### MEDIUM: a list written again in a later layer
+
+`extends: [shared, actionlint({ "self-hosted-runner": { labels: ["gpu"] } })]` accepts only `gpu`, whatever labels `shared` accepts, because the later list replaces the earlier one. Write every label in the later list.
 
 ### MEDIUM: an invalid zizmor option
 

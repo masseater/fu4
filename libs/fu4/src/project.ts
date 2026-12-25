@@ -5,24 +5,40 @@ import { sourceView } from "#/native/index.ts";
 import type { Native } from "#/native/index.ts";
 import { sourceOf } from "#/source/index.ts";
 
-export const projectOf = (root: string, addon: Native): Project => {
+/** @hime5 fu4.project.projects */
+export type Projects = () => Project;
+
+export const projectsOf = (root: string, addon: Native): Projects => {
   const parsed = new Map<string, Option.Option<Source>>();
   const read = (file: string): Option.Option<string> =>
     Option.fromNullishOr(addon.readText(root, file));
-  const parse = (file: string): Option.Option<Source> => {
-    const source = pipe(
+  const parse = (file: string): Option.Option<Source> =>
+    pipe(
       read(file),
       Option.map((text) => sourceOf(sourceView(addon.parseText(text)))),
     );
-    parsed.set(file, source);
-    return source;
-  };
-  return {
+  return () => ({
     root,
     exists: (file) => addon.pathExists(root, file),
     read,
-    parse: (file) => Option.getOrElse(Option.fromNullishOr(parsed.get(file)), () => parse(file)),
-  };
+    parse: (file) => parsed.getOrInsertComputed(file, parse),
+  });
+};
+
+const refuse = (): never => {
+  throw new Error(
+    "the rule reads context.project, so it must set meta.readsOtherFiles: true; fu4 remembers what other rules find until the file itself changes",
+  );
+};
+
+/** @hime5 fu4.project.closed */
+export const CLOSED: Project = {
+  get root(): string {
+    return refuse();
+  },
+  exists: refuse,
+  read: refuse,
+  parse: refuse,
 };
 
 export const scriptParser =

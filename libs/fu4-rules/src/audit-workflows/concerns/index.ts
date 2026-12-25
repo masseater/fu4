@@ -1,6 +1,6 @@
 import { Array as Arr, Record as Rec } from "effect";
 
-import type { Audit } from "#/audit-workflows/audit.ts";
+import type { AnyAudit } from "#/audit-workflows/audit.ts";
 
 import { CONFIG } from "./config.ts";
 import { CREDENTIALS } from "./credentials.ts";
@@ -17,9 +17,9 @@ export const CONCERNS = {
   credentials: CREDENTIALS,
   workflow: WORKFLOW,
   config: CONFIG,
-} as const satisfies Readonly<Record<string, readonly Audit[]>>;
+} as const satisfies Readonly<Record<string, readonly AnyAudit[]>>;
 
 export type Concern = keyof typeof CONCERNS;
 
 /** @hime5 fu4-rules.audit-workflows.audits */
-export const AUDITS: readonly Audit[] = Arr.flatten(Rec.values(CONCERNS));
+export const AUDITS: readonly AnyAudit[] = Arr.flatten(Rec.values(CONCERNS));

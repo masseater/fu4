@@ -37,6 +37,10 @@ Run `vp run fu4` in the directory that holds `vite.config.ts`, which must be ins
 
 Without arguments `fu4` lints the files Git lists (tracked, or untracked and not ignored) among `.github/workflows/*.yml`, `.github/workflows/*.yaml`, `**/action.yml`, `**/action.yaml`, `.github/dependabot.yml`, `.github/dependabot.yaml`, `.pre-commit-config.yaml` and `.pre-commit-hooks.yaml`, minus the files that match `ignores`. Arguments (`vp exec fu4 .github/workflows/ci.yml`) narrow the list.
 
+The place decides how a file is read, as it does for GitHub: a YAML file directly in `.github/workflows` is a workflow whatever its name, so `.github/workflows/action.yml` is checked as a workflow, and every other `action.yml` is an action.
+
+A file gets the same findings when it is linted alone, with the others or again: what a rule finds in one file never changes what it reports for another.
+
 ### Turn one rule off, everywhere or for some files
 
 Every rule id is `<plugin>/<rule>`: `actionlint/<rule>`, `zizmor/<audit>` or `practices/<rule>`. Print the ids that `recommended()` turns on with:
@@ -82,7 +86,7 @@ Options for actionlint's checks and zizmor's audits, the audits that query GitHu
 
 ### Lint from code
 
-`lintText({ root, path, text, config, kind })` lints one text with a config and returns the diagnostics as an Effect; `kind` sets the input kind when the path does not imply it (the default is a workflow).
+`lintText({ root, path, text, config, kind })` returns, as an Effect, the diagnostics that the command has for a file at `path` with that text, rules written in Rust included. It lints every text it is given, also at a path that `ignores` leaves out; `kind` sets the input kind when the path does not imply it (the default is a workflow).
 
 ```ts
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";

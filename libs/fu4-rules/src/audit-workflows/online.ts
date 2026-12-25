@@ -1,6 +1,6 @@
 import { Effect, Option } from "effect";
 
-import type { AuditContext, Drafts, Produced } from "#/audit-workflows/audit.ts";
+import type { Drafts, OutsideContext, Produced } from "#/audit-workflows/audit.ts";
 import type { FindingDraft } from "#/audit-workflows/finding-model.ts";
 import type { GitHubClient, GitHubEffect } from "#/audit-workflows/github.ts";
 
@@ -18,7 +18,7 @@ const warned = (message: string): Effect.Effect<Drafts> => {
 };
 
 export const withGitHub =
-  (context: AuditContext) =>
+  (context: OutsideContext) =>
   (run: (client: GitHubClient) => GitHubEffect<Drafts>): Produced =>
     Option.match(context.github, {
       onNone: (): Produced => [],
@@ -30,13 +30,13 @@ export interface OnlineCall<Found> {
   readonly client: GitHubClient;
   readonly found: Found;
   readonly target: UsesTarget;
-  readonly context: AuditContext;
+  readonly context: OutsideContext;
 }
 
 export const onlineCheck =
   <Found>(gather: (target: UsesTarget) => Option.Option<Found>) =>
   (run: (call: OnlineCall<Found>) => GitHubEffect<Drafts>) =>
-  (target: UsesTarget, context: AuditContext): Produced =>
+  (target: UsesTarget, context: OutsideContext): Produced =>
     Option.match(gather(target), {
       onNone: (): Produced => [],
       onSome: (found) => withGitHub(context)((client) => run({ client, found, target, context })),

@@ -155,7 +155,29 @@ export const currentRunner = defineRule({
 
 ### Take options and settings
 
-A rule entry `["error", { max: 30 }]` reaches the rule as `context.options` (`{}` when none). `context.settings` is the `settings` record of the key; read your plugin's own entry, such as `context.settings["ci"]`. `context.project.read(path)` and `context.project.exists(path)` read other files of the repository from its root; a rule that calls them sets `meta.readsOtherFiles: true`, because findings are remembered per file and the rule's findings would stay after the other file changes.
+A rule entry `["error", { max: 30 }]` reaches the rule as `context.options` (`{}` when none). `context.settings` is the `settings` record of the key, where the layers of `extends` are merged key by key and a later list replaces an earlier one; read your plugin's own entry, such as `context.settings["ci"]`.
+
+### Look at other files
+
+`context.project` reads the rest of the repository from its root: `exists(path)`, `read(path)` for the text and `parse(path)` for the trees. A rule that uses it, the network or the environment sets `meta.readsOtherFiles: true`. fu4 remembers what a rule found until the file itself changes, and only a rule with that flag runs again when something else may have changed.
+
+```ts
+import { defineRule } from "@r_masseater/fu4";
+
+export const documentedWorkflow = defineRule({
+  meta: { description: "The runbook names every workflow", readsOtherFiles: true },
+  check: (context) => {
+    const runbook = context.project.read("docs/runbook.md");
+    if (runbook._tag === "Some" && !runbook.value.includes(context.filename)) {
+      context.report({
+        message: "docs/runbook.md does not name this workflow",
+        line: 1,
+        column: 1,
+      });
+    }
+  },
+});
+```
 
 ### Share the plugin as a config
 
@@ -197,26 +219,19 @@ impl Rule for WorkflowName {
     const DESCRIPTION: &'static str = "A workflow sets its name";
 
     fn check(&self, context: &mut Context<'_, Self::Read>) {
-        let missing: Vec<Finding> = context
-            .read()
-            .documents
-            .iter()
-            .filter(|document| document.kind == InputKind::Workflow)
-            .filter(|document| {
-                document.yaml.as_ref().is_some_and(|yaml| {
-                    yaml.children.iter().step_by(2).all(|key| key.value != "name")
-                })
-            })
-            .map(|document| Finding {
-                file: document.path.clone(),
-                line: Some(1),
-                column: Some(1),
-                message: "the workflow has no name".to_owned(),
-                ..Finding::default()
-            })
-            .collect();
-        for finding in missing {
-            context.report(finding);
+        for document in &context.read().documents {
+            let is_unnamed = document.yaml.as_ref().is_some_and(|yaml| {
+                yaml.children.iter().step_by(2).all(|key| key.value != "name")
+            });
+            if document.kind == InputKind::Workflow && is_unnamed {
+                context.report(Finding {
+                    file: document.path.clone(),
+                    line: Some(1),
+                    column: Some(1),
+                    message: "the workflow has no name".to_owned(),
+                    ..Finding::default()
+                });
+            }
         }
     }
 }
@@ -228,7 +243,7 @@ Load the crate with `nativePlugin(import.meta.url)` from `@r_masseater/fu4` in a
 
 ### Test a rule
 
-`lintText` runs a config on one text and returns the diagnostics as an Effect that needs Node.js services; `kind` sets the input kind when the path does not imply it (the default is a workflow).
+`lintText` returns the diagnostics that the command has for a file with that text, as an Effect that needs Node.js services; `kind` sets the input kind when the path does not imply it (the default is a workflow).
 
 ```ts
 import { lintText } from "@r_masseater/fu4";
@@ -265,6 +280,14 @@ A rule without `meta.kinds` runs on workflows only, so a rule meant for `action.
 ### HIGH: throwing from `check`
 
 An exception or a failed Effect in `check` stops the whole lint with `fu4 rule <plugin>/<rule> failed on <path>`, and no file gets any finding. Treat `context.source.yaml === undefined`, a missing key or an unexpected shape as "nothing to report", and use `context.report` for findings. Source: `runRule` in [run.ts](../../src/run-rules/run.ts) and the `crashes` test in [lint.boundary.test.ts](../../src/lint.boundary.test.ts).
+
+### HIGH: using `context.project` without `readsOtherFiles`
+
+The first use stops the lint with `fu4 rule <plugin>/<rule> failed on <path>` and names the missing `meta.readsOtherFiles: true`. A rule that reads a file with `node:fs`, calls the network or looks at the environment is not caught: without the flag its findings stay as they were until the linted file changes. Source: `projectFor` in [run.ts](../../src/run-rules/run.ts) and [lint.boundary.test.ts](../../src/lint.boundary.test.ts).
+
+### HIGH: carrying something from one file to the next
+
+A rule that reports a problem "only once" with a variable outside `check` reports it for a different file on every run, because the files linted together change with the arguments and with what fu4 remembers. Report for each file as if it were the only one. To keep something while the rules look at one file, key a `WeakMap` by `context.project`, which is a new object for every file.
 
 ### MEDIUM: importing the workflow helpers from the linter
 

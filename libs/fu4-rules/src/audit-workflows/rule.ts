@@ -1,11 +1,11 @@
 import { Array as Arr, Effect, Option, Record as Rec, Result } from "effect";
 
-import type { Audit } from "#/audit-workflows/audit.ts";
+import type { AnyAudit } from "#/audit-workflows/audit.ts";
 import type { Finding } from "#/audit-workflows/finding-model.ts";
 import { githubFor } from "#/audit-workflows/github-client/index.ts";
 import type { GitHubClient } from "#/audit-workflows/github.ts";
 import { defineRule, INPUT_KIND } from "#/fu4.ts";
-import type { Rule, RuleContext } from "#/fu4.ts";
+import type { Project, Rule, RuleContext } from "#/fu4.ts";
 
 import { message, primaryColumn, primaryLocation } from "./finding.ts";
 import { inputOf } from "./input.ts";
@@ -19,20 +19,21 @@ const ONE_BASED = 1;
 const UNBOUNDED = { concurrency: "unbounded" } as const;
 
 const githubOf = (
+  audit: AnyAudit,
   settings: ZizmorSettings,
-  root: string,
+  project: Project,
 ): Effect.Effect<Option.Option<GitHubClient>> => {
-  if (!settings.online) {
-    return Effect.succeedNone;
+  if (audit.readsOtherFiles === true && settings.online) {
+    return githubFor(settings.githubHost)(project.root);
   }
-  return githubFor(settings.githubHost)(root);
+  return Effect.succeedNone;
 };
 
 const audited =
-  (audit: Audit, context: RuleContext) =>
+  (audit: AnyAudit, context: RuleContext) =>
   (settings: ZizmorSettings): Effect.Effect<readonly (readonly Finding[])[]> => {
     const inputs = Option.toArray(inputOf(context.kind)(context.filename)(context.source));
-    return Effect.flatMap(githubOf(settings, context.project.root), (github) =>
+    return Effect.flatMap(githubOf(audit, settings, context.project), (github) =>
       Effect.forEach(
         inputs,
         (input) =>
@@ -63,7 +64,7 @@ const reported =
   };
 
 const check =
-  (settingsOf: SettingsOf, audit: Audit) =>
+  (settingsOf: SettingsOf, audit: AnyAudit) =>
   (context: RuleContext): Effect.Effect<void> => {
     const settings = settingsOf(context.settings);
     if (Result.isFailure(settings)) {
@@ -74,13 +75,13 @@ const check =
 
 export const auditRule =
   (settingsOf: SettingsOf) =>
-  (audit: Audit): Rule =>
+  (audit: AnyAudit): Rule =>
     defineRule({
       meta: {
         description: audit.desc,
         docs: `https://docs.zizmor.sh/audits/#${audit.ident}`,
         kinds: Rec.values(INPUT_KIND),
-        readsOtherFiles: true,
+        readsOtherFiles: audit.readsOtherFiles ?? false,
       },
       check: check(settingsOf, audit),
     });

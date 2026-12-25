@@ -1,6 +1,6 @@
 import { Option, pipe } from "effect";
 
-import type { Audit } from "#/audit-workflows/audit.ts";
+import type { OutsideAudit } from "#/audit-workflows/audit.ts";
 import type { Project } from "#/fu4.ts";
 import { valueAt } from "#/yaml/index.ts";
 
@@ -18,7 +18,7 @@ export const isLocked =
       Option.isSome,
     );
 
-export type StepAudit = NonNullable<Audit["step"]>;
+export type StepAudit = NonNullable<OutsideAudit["step"]>;
 
 export const unlessLocked =
   (step: StepAudit): StepAudit =>

@@ -3,19 +3,19 @@ import { Array as Arr, Record as Rec, pipe } from "effect";
 import { definePlugin } from "#/fu4.ts";
 import type { Plugin } from "#/fu4.ts";
 
-import type { Audit } from "./audit.ts";
+import type { AnyAudit } from "./audit.ts";
 import { AUDITS, CONCERNS } from "./concerns/index.ts";
 import type { Concern } from "./concerns/index.ts";
 import { auditRule } from "./rule.ts";
 import { settingsOf } from "./settings.ts";
 
-const identsOf = (audits: readonly Audit[]): readonly string[] =>
+const identsOf = (audits: readonly AnyAudit[]): readonly string[] =>
   pipe(
     audits,
     Arr.map((audit) => audit.ident),
   );
 
-const rulesOf = (audits: readonly Audit[]): Plugin["rules"] => {
+const rulesOf = (audits: readonly AnyAudit[]): Plugin["rules"] => {
   const ruleOf = auditRule(settingsOf(identsOf(audits)));
   return Rec.fromEntries(
     pipe(

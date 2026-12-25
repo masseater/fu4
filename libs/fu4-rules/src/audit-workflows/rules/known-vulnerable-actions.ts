@@ -1,6 +1,6 @@
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import type { Audit, AuditContext, Drafts } from "#/audit-workflows/audit.ts";
+import type { AuditContext, Drafts, OutsideAudit } from "#/audit-workflows/audit.ts";
 import { SEVERITY } from "#/audit-workflows/finding-model.ts";
 import type { Severity } from "#/audit-workflows/finding-model.ts";
 import { atPath, confidence, severity, singleDraft } from "#/audit-workflows/finding.ts";
@@ -102,8 +102,9 @@ const check = onlineCheck((target) => refSlug(target.ref))(
 const step = stepTargetCheck(check);
 
 /** @hime5 fu4-rules.known-vulnerable-actions.audit */
-export const knownVulnerableActions: Audit = {
+export const knownVulnerableActions: OutsideAudit = {
   ...meta,
+  readsOtherFiles: true,
   step,
   compositeStep: step,
 };

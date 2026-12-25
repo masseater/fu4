@@ -133,7 +133,6 @@ export interface Report {
   readonly line: number;
   readonly column: number;
   readonly length?: number;
-  readonly detail?: string;
   readonly rule?: string;
   readonly fix?: { readonly start: number; readonly end: number; readonly text: string };
 }
@@ -177,9 +176,8 @@ export interface Diagnostic {
   readonly path: string;
   readonly line: number;
   readonly column: number;
-  readonly length?: number;
+  readonly length?: number | undefined;
   readonly rule: string;
   readonly message: string;
-  readonly detail?: string;
-  readonly fix?: { readonly range: readonly [number, number]; readonly text: string };
+  readonly fix?: { readonly range: readonly [number, number]; readonly text: string } | undefined;
 }

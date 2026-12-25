@@ -11,28 +11,22 @@ impl Rule for WorkflowName {
     const DESCRIPTION: &'static str = "A workflow sets its name";
 
     fn check(&self, context: &mut Context<'_, Self::Read>) {
-        let found: Vec<Finding> = context
-            .read()
-            .documents
-            .iter()
-            .filter(|document| document.kind == InputKind::Workflow)
-            .filter_map(|document| document.yaml.as_ref().map(|yaml| (document, yaml)))
-            .filter(|(_, yaml)| {
+        for document in &context.read().documents {
+            let is_unnamed = document.yaml.as_ref().is_some_and(|yaml| {
                 yaml.children
                     .iter()
                     .step_by(2)
                     .all(|key| key.value != "name")
-            })
-            .map(|(document, _)| Finding {
-                file: document.path.clone(),
-                line: Some(1),
-                column: Some(1),
-                message: "the workflow has no name".to_owned(),
-                ..Finding::default()
-            })
-            .collect();
-        for finding in found {
-            context.report(finding);
+            });
+            if document.kind == InputKind::Workflow && is_unnamed {
+                context.report(Finding {
+                    file: document.path.clone(),
+                    line: Some(1),
+                    column: Some(1),
+                    message: "the workflow has no name".to_owned(),
+                    ..Finding::default()
+                });
+            }
         }
     }
 }

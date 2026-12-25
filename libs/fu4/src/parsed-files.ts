@@ -50,6 +50,15 @@ export const readableOf = ({ path, source }: ParsedFile): readonly ReadFile[] =>
     Option.toArray,
   );
 
+export const parsedText = Effect.fn(function* parsedText(
+  text: string,
+  file: Omit<ReadFile, "source">,
+) {
+  const addon = yield* native;
+  const read: ReadFile = { ...file, source: sourceOf(sourceView(addon.parseText(text))) };
+  return read;
+});
+
 /** @stability experimental */
 export const unreadableOf = ({ path, source }: ParsedFile): readonly Finding[] =>
   pipe(
