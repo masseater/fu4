@@ -13,7 +13,7 @@ A fu4 rule is a plain object with `meta` and `check`, grouped in a plugin. A plu
 - [config/types.ts](../../src/config/types.ts)
 - [fu4.ts](../../src/fu4.ts)
 - [run-rules/run.ts](../../src/run-rules/run.ts)
-- [lint.test.ts](../../src/lint.test.ts)
+- [lint.boundary.test.ts](../../src/lint.boundary.test.ts)
 
 ## Setup
 
@@ -264,7 +264,7 @@ A rule without `meta.kinds` runs on workflows only, so a rule meant for `action.
 
 ### HIGH: throwing from `check`
 
-An exception or a failed Effect in `check` stops the whole lint with `fu4 rule <plugin>/<rule> failed on <path>`, and no file gets any finding. Treat `context.source.yaml === undefined`, a missing key or an unexpected shape as "nothing to report", and use `context.report` for findings. Source: `runRule` in [run.ts](../../src/run-rules/run.ts) and the `crashes` test in [lint.test.ts](../../src/lint.test.ts).
+An exception or a failed Effect in `check` stops the whole lint with `fu4 rule <plugin>/<rule> failed on <path>`, and no file gets any finding. Treat `context.source.yaml === undefined`, a missing key or an unexpected shape as "nothing to report", and use `context.report` for findings. Source: `runRule` in [run.ts](../../src/run-rules/run.ts) and the `crashes` test in [lint.boundary.test.ts](../../src/lint.boundary.test.ts).
 
 ### MEDIUM: importing the workflow helpers from the linter
 

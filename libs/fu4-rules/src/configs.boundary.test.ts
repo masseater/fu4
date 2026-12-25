@@ -55,20 +55,41 @@ const inServices =
   (body: Effect.Effect<void, Fu4Error | ToolError, ToolServices>) => (): Promise<void> =>
     services.runPromise(body);
 
-test("turns on only the audits of the chosen zizmor concerns", () => {
-  expect(ruleNames(zizmor({ concerns: ["references"] }))).toStrictEqual([
-    "zizmor/impostor-commit",
-    "zizmor/ref-confusion",
-    "zizmor/ref-version-mismatch",
-    "zizmor/stale-action-refs",
-    "zizmor/known-vulnerable-actions",
-  ]);
-});
+test(
+  "turns on only the audits of the chosen zizmor concerns",
+  inServices(
+    Effect.gen(function* chosenConcerns() {
+      const references = zizmor({ concerns: ["references"], online: false });
+      const supplyChain = zizmor({ concerns: ["supply-chain"], online: false });
+      const fromReferences = yield* reported(references);
+      const fromSupplyChain = yield* reported(supplyChain);
 
-test("turns on every zizmor audit by default", () => {
-  expect(ruleNames(zizmor())).toContain("zizmor/unpinned-uses");
-  expect(ruleNames(zizmor())).toContain("zizmor/template-injection");
-});
+      expect(ruleNames(references)).toStrictEqual([
+        "zizmor/impostor-commit",
+        "zizmor/ref-confusion",
+        "zizmor/ref-version-mismatch",
+        "zizmor/stale-action-refs",
+        "zizmor/known-vulnerable-actions",
+      ]);
+      expect(fromReferences).toStrictEqual([]);
+      expect(fromSupplyChain).toStrictEqual(["zizmor/unpinned-uses"]);
+    }),
+  ),
+);
+
+test(
+  "turns on every zizmor audit by default",
+  inServices(
+    Effect.gen(function* everyConcern() {
+      const config = zizmor({ online: false });
+      const rules = yield* reported(config);
+
+      expect(ruleNames(config)).toContain("zizmor/unpinned-uses");
+      expect(ruleNames(config)).toContain("zizmor/template-injection");
+      expect(rules).toStrictEqual(["zizmor/artipacked", "zizmor/unpinned-uses"]);
+    }),
+  ),
+);
 
 test(
   "passes zizmor options to the audits as settings",

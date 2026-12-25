@@ -76,4 +76,4 @@ Run `vp run fu4` and check that:
 
 - [README.md](../../README.md)
 - [configs.ts](../../src/configs.ts)
-- [configs.test.ts](../../src/configs.test.ts)
+- [configs.boundary.test.ts](../../src/configs.boundary.test.ts)

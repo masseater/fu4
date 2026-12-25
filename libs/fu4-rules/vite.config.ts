@@ -3,6 +3,7 @@ import { lockedCache } from "@r_masseater/msch/locked-inputs";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  msch: { oracles: true, fallow: { dynamicallyLoaded: ["src/generate-data-command.ts"] } },
   pack: await library({ directory: import.meta.dirname }),
   test: {
     include: ["src/**/*.test.ts"],

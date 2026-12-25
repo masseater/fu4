@@ -1,5 +1,8 @@
 use fu4::{Context, Documents, Finding, InputKind, Rule, plugin};
 
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 pub struct WorkflowName;
 
 impl Rule for WorkflowName {

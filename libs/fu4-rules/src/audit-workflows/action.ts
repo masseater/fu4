@@ -96,11 +96,12 @@ export const compositeSteps = (action: ActionInput): Option.Option<readonly Step
 export const actionConditions = (
   action: ActionInput,
 ): readonly (readonly [If, SymbolicLocation])[] =>
-  Arr.flatMap(
-    Option.getOrElse(compositeSteps(action), () => []),
-    (step) =>
+  compositeSteps(action).pipe(
+    Option.getOrElse(() => []),
+    Arr.flatMap((step) =>
       step.if.pipe(
         Option.toArray,
         Arr.map((condition) => [condition, step.location] as const),
       ),
+    ),
   );

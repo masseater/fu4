@@ -29,29 +29,32 @@ const meta = {
 
 const injectable = (text: string, view: StepView): readonly (readonly [Subfeature, Verdict])[] =>
   Arr.flatMap(extractAllFenced(text), (fenced) =>
-    Arr.flatMap(Option.toArray(parseBare(fenced.expr.raw)), (parsed) => {
-      const bad = Arr.flatMap(dataflowContexts(parsed), ({ context, spanned }) =>
-        classify(view)(context).pipe(
-          Option.toArray,
-          Arr.map(
-            (verdict) =>
-              [
-                subfeatureOf(fenced.start + spanned.origin.start)(spanned.origin.raw),
-                verdict,
-              ] as const,
+    parseBare(fenced.expr.raw).pipe(
+      Option.toArray,
+      Arr.flatMap((parsed) => {
+        const bad = Arr.flatMap(dataflowContexts(parsed), ({ context, spanned }) =>
+          classify(view)(context).pipe(
+            Option.toArray,
+            Arr.map(
+              (verdict) =>
+                [
+                  subfeatureOf(fenced.start + spanned.origin.start)(spanned.origin.raw),
+                  verdict,
+                ] as const,
+            ),
           ),
-        ),
-      );
-      if (Arr.isReadonlyArrayEmpty(bad)) {
-        return [
-          [
-            subfeatureOf(fenced.start)(parsed.origin.raw),
-            ["low", SEVERITY.high, "pedantic"] as Verdict,
-          ] as const,
-        ];
-      }
-      return bad;
-    }),
+        );
+        if (Arr.isReadonlyArrayEmpty(bad)) {
+          return [
+            [
+              subfeatureOf(fenced.start)(parsed.origin.raw),
+              ["low", SEVERITY.high, "pedantic"] as Verdict,
+            ] as const,
+          ];
+        }
+        return bad;
+      }),
+    ),
   );
 
 const step = (view: StepView): Drafts =>

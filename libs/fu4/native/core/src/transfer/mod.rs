@@ -86,7 +86,7 @@ impl Buffer {
         (self.semantic.len() - 1) as u32
     }
 
-    pub fn set_semantic_root(&mut self, root: u32) {
+    pub const fn set_semantic_root(&mut self, root: u32) {
         self.semantic_root = Some(root);
     }
 
@@ -99,7 +99,7 @@ impl Buffer {
         &mut self.concrete[id as usize]
     }
 
-    pub fn set_concrete_root(&mut self, root: u32) {
+    pub const fn set_concrete_root(&mut self, root: u32) {
         self.concrete_root = Some(root);
     }
 

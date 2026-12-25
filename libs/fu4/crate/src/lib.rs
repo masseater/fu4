@@ -26,7 +26,7 @@ pub struct YamlNode {
     pub style: String,
     pub line: u32,
     pub column: u32,
-    pub children: Vec<YamlNode>,
+    pub children: Vec<Self>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -45,7 +45,7 @@ pub struct SyntaxNode {
     pub start: usize,
     pub end: usize,
     pub field: Option<String>,
-    pub children: Vec<SyntaxNode>,
+    pub children: Vec<Self>,
 }
 
 #[derive(Debug, Deserialize)]

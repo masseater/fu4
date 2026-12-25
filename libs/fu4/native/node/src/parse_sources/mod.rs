@@ -58,13 +58,13 @@ pub fn parse_paths(
 }
 
 #[napi]
-pub fn parse_text(text: JsString) -> Result<Buffer> {
+pub fn parse_text(text: JsString<'_>) -> Result<Buffer> {
     let text = text.into_utf8()?;
     Ok(encode_document(text.as_str()?).into())
 }
 
 #[napi]
-pub fn parse_script(language: JsString, text: JsString) -> Result<Buffer> {
+pub fn parse_script(language: JsString<'_>, text: JsString<'_>) -> Result<Buffer> {
     let language = language.into_utf8()?;
     let language = language.as_str()?;
     let text = text.into_utf8()?;
