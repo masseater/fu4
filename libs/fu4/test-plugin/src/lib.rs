@@ -11,6 +11,10 @@ impl Rule for WorkflowName {
     const DESCRIPTION: &'static str = "A workflow sets its name";
 
     fn check(&self, context: &mut Context<'_, Self::Read>) {
+        assert!(
+            context.files().iter().all(|file| file.path != "panic.yml"),
+            "a rule that panics"
+        );
         for document in &context.read().documents {
             let is_unnamed = document.yaml.as_ref().is_some_and(|yaml| {
                 yaml.children
