@@ -50,7 +50,7 @@ It lints the files Git lists among `.github/workflows/*.yml`, `**/action.yml` an
 
 ## Rules of your own
 
-A TypeScript rule receives the YAML tree and the tree of each `run` script, and `meta.kinds` picks the kinds of file it sees. A Rust rule receives the same trees as JSON. Both go in `plugins` next to the official ones.
+A TypeScript rule receives the YAML tree and the tree of each `run` script, and `meta.kinds`, which every rule must have, picks the kinds of file it sees. A Rust rule receives the same trees as JSON. Both go in `plugins` next to the official ones.
 
 ```ts
 // rules.ts

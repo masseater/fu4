@@ -1,5 +1,5 @@
 import type { defineLinter } from "@r_masseater/vpa-lintframe";
-import { Array as Arr, Effect, Option, Order, pipe } from "effect";
+import { Array as Arr, Cause, Effect, Option, Order, pipe } from "effect";
 
 import type {
   Diagnostic,
@@ -33,24 +33,27 @@ export interface FileInput {
   readonly settings: Readonly<Record<string, unknown>>;
   readonly project: Project;
   readonly parseScript: (language: ScriptLanguage, text: string) => Source;
+  readonly parseYaml: (text: string) => Source;
 }
 
 /** @hime5 fu4.run.concurrent */
 const CONCURRENT = { concurrency: "unbounded" } as const;
 
+/** @hime5 fu4.run.one-by-one */
+const ONE_BY_ONE = { concurrency: 1 } as const;
+
 /** @hime5 fu4.run.default-phase */
 const DEFAULT_PHASE = 0;
 
-const byPhase: Order.Order<ActiveRule<Rule>> = Order.mapInput(
-  Order.Number,
-  ({ rule }: ActiveRule<Rule>) => rule.meta.phase ?? DEFAULT_PHASE,
-);
+const phaseOf = ({ rule }: ActiveRule<Rule>): number => rule.meta.phase ?? DEFAULT_PHASE;
+
+const byPhase: Order.Order<ActiveRule<Rule>> = Order.mapInput(Order.Number, phaseOf);
 
 const appliesTo =
   (kind: InputKind) =>
   ({ rule }: ActiveRule<Rule>): boolean =>
     pipe(
-      rule.meta.kinds ?? ["workflow"],
+      rule.meta.kinds,
       Arr.some((each) => each === kind),
     );
 
@@ -100,13 +103,18 @@ const runRule =
       settings: input.settings,
       project: projectFor(input, active),
       parseScript: input.parseScript,
+      parseYaml: input.parseYaml,
       report: (report) => {
         reports.push(report);
       },
     };
     return checked(active, context).pipe(
       Effect.catchCause((cause) =>
-        cause.pipe(failedWith(`fu4 rule ${active.id} failed on ${input.path}`), Effect.fail),
+        pipe(
+          Cause.squash(cause),
+          failedWith(`fu4 rule ${active.id} failed on ${input.path}`),
+          Effect.fail,
+        ),
       ),
       Effect.map(() => pipe(reports, Arr.map(diagnosticOf(input, active)))),
       Effect.withSpan("fu4.rule", {
@@ -116,9 +124,22 @@ const runRule =
     );
   };
 
+const runPhase =
+  (input: FileInput, active: readonly ActiveRule<Rule>[]) =>
+  (phase: number): Effect.Effect<readonly (readonly Diagnostic[])[], Fu4Error> =>
+    Effect.forEach(
+      pipe(
+        active,
+        Arr.filter((rule) => phaseOf(rule) === phase),
+      ),
+      runRule(input),
+      CONCURRENT,
+    );
+
 /** @stability experimental */
 export const runFile = Effect.fn(function* runFile(input: FileInput) {
   const active = pipe(input.rules, Arr.filter(appliesTo(input.kind)), Arr.sortBy(byPhase));
-  const results = yield* Effect.forEach(active, runRule(input), CONCURRENT);
-  return Arr.flatten(results);
+  const phases = pipe(active, Arr.map(phaseOf), Arr.dedupe);
+  const results = yield* Effect.forEach(phases, runPhase(input, active), ONE_BY_ONE);
+  return pipe(Arr.flatten(results), Arr.flatten);
 });

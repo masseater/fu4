@@ -7,6 +7,7 @@ export const syntaxCheck: Rule = defineRule({
   meta: {
     description: "Reports workflow files that GitHub Actions cannot load",
     docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-syntax",
+    kinds: ["workflow"],
   },
   check: (context) => {
     for (const problem of workflowOf(context.source).errors) {

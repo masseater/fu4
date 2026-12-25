@@ -6,7 +6,7 @@ import type { Diagnostic, Rule } from "#/config/index.ts";
 import type { Fu4Error } from "#/errors.ts";
 import type { ReadFile } from "#/native-findings.ts";
 import { native } from "#/native/index.ts";
-import { projectsOf, scriptParser } from "#/project.ts";
+import { projectsOf, scriptParser, yamlParser } from "#/project.ts";
 import { runFile } from "#/run-rules/index.ts";
 
 type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
@@ -46,6 +46,7 @@ export const typeScriptFindings = ({
   Effect.gen(function* typeScript() {
     const addon = yield* native;
     const projectForFile = projectsOf(root, addon);
+    const parseYaml = yamlParser(addon);
     const results = yield* Effect.forEach(
       files,
       (file) =>
@@ -57,6 +58,7 @@ export const typeScriptFindings = ({
           settings,
           project: projectForFile(),
           parseScript: scriptParser(addon),
+          parseYaml,
         }),
       CONCURRENT,
     );

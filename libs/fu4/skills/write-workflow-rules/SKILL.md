@@ -86,7 +86,7 @@ export default defineConfig({
 
 ### Check action.yml, Dependabot and pre-commit files
 
-`defineRule` runs only on the kinds in `meta.kinds`: `"workflow"`, `"action"`, `"dependabot"` and `"pre-commit"`. Without `kinds` a rule runs on workflows only. `context.kind` tells which one is being checked. `context.source.yaml` is the root node (a mapping for a normal file), or `undefined` when the file does not parse; walk it with `valueAt(key)`, `pairsOf` and `keysOf`. Lines and columns of the nodes and of the reports are 1-based. A column and the `length` of a report count UTF-16 units, as `positionOf` and JavaScript strings do.
+`meta.kinds` lists the kinds of file a rule runs on, at least one of `"workflow"`, `"action"`, `"dependabot"` and `"pre-commit"`. A registered rule whose `kinds` are left out, empty or unknown fails the run before any file is read, with its id in the message. `context.kind` tells which one is being checked. `context.source.yaml` is the root node (a mapping for a normal file), or `undefined` when the file does not parse; walk it with `valueAt(key)`, `pairsOf` and `keysOf`. Lines and columns of the nodes and of the reports are 1-based. A column and the `length` of a report count UTF-16 units, as `positionOf` and JavaScript strings do.
 
 ### Look inside run scripts
 
@@ -135,7 +135,7 @@ import { defineRule } from "@r_masseater/fu4";
 const retired = "ubuntu-20.04";
 
 export const currentRunner = defineRule({
-  meta: { description: "Reports the retired runner image" },
+  meta: { description: "Reports the retired runner image", kinds: ["workflow"] },
   check: (context) => {
     const start = context.source.text.indexOf(retired);
     if (start !== -1) {
@@ -157,15 +157,37 @@ export const currentRunner = defineRule({
 
 A rule entry `["error", { max: 30 }]` reaches the rule as `context.options` (`{}` when none). `context.settings` is the `settings` record of the key, where the layers of `extends` are merged key by key and a later list replaces an earlier one; read your plugin's own entry, such as `context.settings["ci"]`. An entry whose name is not a key of `plugins` fails the run.
 
+A rule that can report nothing until a setting is written says so in `needs`. It gets the merged settings, and when it returns a text, the run fails before any file is read with the id of the rule and that text:
+
+```ts
+import { defineRule } from "@r_masseater/fu4";
+import { Option } from "effect";
+
+export const header = defineRule({
+  meta: { description: "Every workflow starts with the header of the team", kinds: ["workflow"] },
+  needs: ({ ci }) =>
+    Option.liftPredicate('settings: { ci: "# <header>" }', () => typeof ci !== "string"),
+  check: ({ report, settings: { ci }, source }) => {
+    if (typeof ci === "string" && !source.text.startsWith(ci)) {
+      report({ message: "the workflow does not start with the header", line: 1, column: 1 });
+    }
+  },
+});
+```
+
 ### Look at other files
 
-`context.project` reads the rest of the repository from its root: `exists(path)`, `read(path)` for the text and `parse(path)` for the trees. A rule that uses it, the network or the environment sets `meta.readsOtherFiles: true`. fu4 remembers what a rule found until the file itself changes, and only a rule with that flag runs again when something else may have changed.
+`context.project` reads the rest of the repository from its root: `exists(path)`, `read(path)` for the text and `parse(path)` for the trees. `context.parseYaml(text)` gives the same trees for a text that is not a file of the repository, such as one the rule fetched. A rule that uses `context.project`, the network or the environment sets `meta.readsOtherFiles: true`. fu4 remembers what a rule found until the file itself changes, and only a rule with that flag runs again when something else may have changed.
 
 ```ts
 import { defineRule } from "@r_masseater/fu4";
 
 export const documentedWorkflow = defineRule({
-  meta: { description: "The runbook names every workflow", readsOtherFiles: true },
+  meta: {
+    description: "The runbook names every workflow",
+    kinds: ["workflow"],
+    readsOtherFiles: true,
+  },
   check: (context) => {
     const runbook = context.project.read("docs/runbook.md");
     if (runbook._tag === "Some" && !runbook.value.includes(context.filename)) {
@@ -269,10 +291,6 @@ test("reports a job without timeout-minutes", async () => {
 ```
 
 ## Common Mistakes
-
-### HIGH: leaving out `kinds` for a rule on action.yml
-
-A rule without `meta.kinds` runs on workflows only, so a rule meant for `action.yml` reports nothing there and, if it does not check `context.kind`, reports on every workflow instead. Set `kinds: ["action"]` (or the kinds it handles). Source: `appliesTo` in [run.ts](../../src/run-rules/run.ts).
 
 ### HIGH: registering the plugin without turning its rules on
 

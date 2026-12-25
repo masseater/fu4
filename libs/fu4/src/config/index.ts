@@ -15,6 +15,7 @@ export type {
 } from "./types.ts";
 export {
   INPUT_KIND,
+  INPUT_KINDS,
   YAML_KINDS,
   YAML_STYLES,
   inputKind,

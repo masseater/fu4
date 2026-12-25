@@ -5,17 +5,20 @@ import {
   Array as Arr,
   Effect,
   FileSystem,
+  Function as Fn,
   ManagedRuntime,
   Option,
   Path,
+  Predicate,
   Record,
+  Schema,
   String as Str,
   Struct,
   pipe,
 } from "effect";
 import type { PlatformError } from "effect/PlatformError";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { afterAll, expect, test } from "vite-plus/test";
+import { afterAll, expect, expectTypeOf, test } from "vite-plus/test";
 
 import { scriptLanguage } from "#/config/index.ts";
 import type {
@@ -75,7 +78,7 @@ const firstKey = (context: RuleContext): string =>
 const example = definePlugin({
   rules: {
     "first-key": defineRule({
-      meta: { description: "Reports the first top-level key" },
+      meta: { description: "Reports the first top-level key", kinds: ["workflow"] },
       check: (context) => {
         context.report({ message: firstKey(context), line: TOP, column: TOP });
       },
@@ -87,7 +90,11 @@ const example = definePlugin({
       },
     }),
     "reads-project": defineRule({
-      meta: { description: "Reads another file through the project", readsOtherFiles: true },
+      meta: {
+        description: "Reads another file through the project",
+        kinds: ["workflow"],
+        readsOtherFiles: true,
+      },
       check: (context) => {
         const found = pipe(
           context.project.read("notes.txt"),
@@ -97,7 +104,7 @@ const example = definePlugin({
       },
     }),
     "parses-script": defineRule({
-      meta: { description: "Parses a bash script" },
+      meta: { description: "Parses a bash script", kinds: ["workflow"] },
       check: (context) => {
         const root = pipe(
           Option.fromNullishOr(context.parseScript(BASH, "echo hi\n").syntax),
@@ -107,21 +114,32 @@ const example = definePlugin({
         context.report({ message: root, line: TOP, column: TOP });
       },
     }),
+    "parses-yaml": defineRule({
+      meta: { description: "Parses YAML text that is not a file", kinds: ["workflow"] },
+      check: ({ parseYaml, report }) => {
+        const keys = pipe(
+          Arr.fromNullishOr(parseYaml("fetched: true\n").yaml),
+          Arr.flatMap(({ children }) => children),
+          Arr.map(({ value }) => value),
+        );
+        report({ message: Arr.join(keys, " "), line: TOP, column: TOP });
+      },
+    }),
     "effect-rule": defineRule({
-      meta: { description: "Reports from an Effect" },
+      meta: { description: "Reports from an Effect", kinds: ["workflow"] },
       check: (context) =>
         Effect.sync(() => {
           context.report({ message: "from effect", line: TOP, column: TOP });
         }),
     }),
     "says-hello": defineRule({
-      meta: { description: "Reports what the notes say without reading them" },
+      meta: { description: "Reports what the notes say without reading them", kinds: ["workflow"] },
       check: (context) => {
         context.report({ message: "hello", line: TOP, column: TOP });
       },
     }),
     crashes: defineRule({
-      meta: { description: "Throws" },
+      meta: { description: "Throws", kinds: ["workflow"] },
       check: () => {
         throw new Error("boom");
       },
@@ -144,9 +162,12 @@ const NOTES = "notes.txt";
 /** @hime5 fu4.test.lint.seen */
 const seen = new WeakSet<Project>();
 
+/** @hime5 fu4.test.lint.settled */
+const settled = new WeakSet<Project>();
+
 const undeclared = (ask: (project: Project) => unknown): Rule =>
   defineRule({
-    meta: { description: "Looks outside its file without saying so" },
+    meta: { description: "Looks outside its file without saying so", kinds: ["workflow"] },
     check: (context) => {
       context.report({ message: String(ask(context.project)), line: TOP, column: TOP });
     },
@@ -178,7 +199,7 @@ const offsetPlace = ({ text, positionOf }: Source): Option.Option<Position> =>
 
 const placedBy = (placeOf: (source: Source) => Option.Option<Position>): Rule =>
   defineRule({
-    meta: { description: "Reports where the key is" },
+    meta: { description: "Reports where the key is", kinds: ["workflow"] },
     check: ({ source, report }) => {
       for (const { line, column } of Option.toArray(placeOf(source))) {
         report({ message: KEY, line, column });
@@ -196,19 +217,56 @@ const outside = definePlugin({
       },
     }),
     setting: defineRule({
-      meta: { description: "Reports the names of the settings" },
+      meta: { description: "Reports the names of the settings", kinds: ["workflow"] },
       check: (context) => {
         const names = Arr.join(Record.keys(context.settings), " ");
         context.report({ message: names, line: TOP, column: TOP });
       },
     }),
+    waits: defineRule({
+      meta: { description: "Takes its time", kinds: ["workflow"], readsOtherFiles: true },
+      check: ({ project }) =>
+        Effect.andThen(
+          Effect.sleep("20 millis"),
+          Effect.sync(() => {
+            settled.add(project);
+          }),
+        ),
+    }),
+    "later-phase": defineRule({
+      meta: {
+        description: "Reports whether the rule of the earlier phase is over",
+        kinds: ["workflow"],
+        phase: 1,
+        readsOtherFiles: true,
+      },
+      check: ({ project, report }) => {
+        report({ message: String(settled.has(project)), line: TOP, column: TOP });
+      },
+    }),
     "first-of-project": defineRule({
-      meta: { description: "Reports the first file of a project object", readsOtherFiles: true },
+      meta: {
+        description: "Reports the first file of a project object",
+        kinds: ["workflow"],
+        readsOtherFiles: true,
+      },
       check: (context) => {
         if (!seen.has(context.project)) {
           seen.add(context.project);
           context.report({ message: "first", line: TOP, column: TOP });
         }
+      },
+    }),
+    needy: defineRule({
+      meta: { description: "Reports nothing without names", kinds: ["workflow"] },
+      needs: ({ outside: given }) => {
+        if (Predicate.hasProperty(given, "names")) {
+          return Option.none();
+        }
+        return Option.some("settings: { outside: { names: [...] } }");
+      },
+      check: (context) => {
+        context.report({ message: "needy", line: TOP, column: TOP });
       },
     }),
     "key-by-node": placedBy(nodePlace),
@@ -229,7 +287,7 @@ const syntaxNodesOf = (node: SyntaxNode): readonly SyntaxNode[] => [
 const places = definePlugin({
   rules: {
     scalars: defineRule({
-      meta: { description: "Offers to quote every plain scalar" },
+      meta: { description: "Offers to quote every plain scalar", kinds: ["workflow"] },
       check: (context) => {
         const nodes = pipe(
           Option.toArray(Option.fromNullishOr(context.source.syntax)),
@@ -243,7 +301,7 @@ const places = definePlugin({
       },
     }),
     root: defineRule({
-      meta: { description: "Reports the lines and where the document starts" },
+      meta: { description: "Reports the lines and where the document starts", kinds: ["workflow"] },
       check: (context) => {
         const { line, column } = context.source.yaml ?? { line: TOP, column: TOP };
         context.report({ message: Arr.join(context.source.lines, "|"), line, column });
@@ -385,18 +443,19 @@ test("applies overrides and ignores by path", () =>
     expect(findings).toMatchObject([{ file: WORKFLOW }]);
   }).pipe(services.runPromise));
 
-test("gives rules the project's files, script parsing and Effect results", () =>
+test("gives rules the project's files, script and YAML parsing and Effect results", () =>
   Effect.gen(function* context() {
     const findings = yield* lintFiles(
       { [WORKFLOW]: SOURCE, "notes.txt": "hello" },
       configWith({
         "example/reads-project": "error",
         "example/parses-script": "error",
+        "example/parses-yaml": "error",
         "example/effect-rule": "error",
       }),
     );
 
-    expect(messagesOf(findings)).toStrictEqual(["from effect", "hello", "program"]);
+    expect(messagesOf(findings)).toStrictEqual(["fetched true", "from effect", "hello", "program"]);
   }).pipe(services.runPromise));
 
 test("reports the findings of a later run in the order of the first run", () =>
@@ -556,6 +615,69 @@ test("stops when the settings name a plugin that the config does not have", () =
     expect(text.message).toBe(command.message);
   }).pipe(services.runPromise));
 
+const refusalOf = Effect.fn(function* refusalOf(config: Fu4Config) {
+  const command = yield* lintFiles({}, config).pipe(Effect.flip);
+  const text = yield* lintText({ root: ".", path: WORKFLOW, text: SOURCE, config }).pipe(
+    Effect.flip,
+  );
+
+  expect(text.message).toBe(command.message);
+
+  return command.message;
+});
+
+test.each([
+  { without: "that names no kinds", meta: { description: "Quiet" } },
+  { without: "whose kinds are empty", meta: { description: "Quiet", kinds: [] } },
+  { without: "whose kinds fu4 does not know", meta: { description: "Quiet", kinds: ["actions"] } },
+])("stops at a rule of a JavaScript plugin $without", ({ meta }) =>
+  Effect.gen(function* kindless() {
+    const written = { plugins: { js: { rules: { quiet: { meta, check: Fn.constVoid } } } } };
+    const config = yield* Schema.decodeEffect(linter.settings)(written);
+    const message = yield* refusalOf({ extends: [outsideWith("kind"), config] });
+
+    expectTypeOf<Omit<Rule["meta"], "kinds">>().not.toExtend<Rule["meta"]>();
+
+    expect(message).toBe(
+      "fu4: meta.kinds に workflow、action、dependabot、pre-commit のどれも無いルールがある\n  js/quiet",
+    );
+  }).pipe(services.runPromise),
+);
+
+/** @hime5 fu4.test.lint.needy-refusal */
+const NEEDY_REFUSAL =
+  "fu4: 設定が足りず、何も報告できないルールがある。書いてある設定を足す\n  outside/needy: settings: { outside: { names: [...] } }";
+
+test.each([
+  { written: "for every file", config: outsideWith("needy") },
+  {
+    written: "for some files",
+    config: {
+      plugins: { outside },
+      overrides: [{ files: ["ci.yml"], rules: { "outside/needy": "error" } }],
+    } satisfies Fu4Config,
+  },
+])("stops before linting at a rule turned on $written without what it needs", ({ config }) =>
+  Effect.gen(function* needy() {
+    const message = yield* refusalOf(config);
+
+    expect(message).toBe(NEEDY_REFUSAL);
+  }).pipe(services.runPromise),
+);
+
+test("runs a rule that has what it needs, and lets a rule that is off need anything", () =>
+  Effect.gen(function* satisfied() {
+    const files = { [WORKFLOW]: SOURCE };
+    const needy = outsideWith("needy");
+    const given = yield* lintFiles(files, {
+      extends: [needy, { settings: { outside: { names: ["a"] } } }],
+    });
+    const off = yield* lintFiles(files, { extends: [needy], rules: { "outside/needy": "off" } });
+
+    expect(messagesOf(given)).toStrictEqual(["needy"]);
+    expect(messagesOf(off)).toStrictEqual([]);
+  }).pipe(services.runPromise));
+
 test("reads a file as the kind that its place has for GitHub", () =>
   Effect.gen(function* kinds() {
     const findings = yield* lintFiles(
@@ -582,6 +704,16 @@ test("reads a file as the kind that its place has for GitHub", () =>
       "action.yaml": "action",
       [WORKFLOW]: "workflow",
     });
+  }).pipe(services.runPromise));
+
+test("starts a later phase when every rule of the earlier one is over", () =>
+  Effect.gen(function* phases() {
+    const findings = yield* lintFiles(
+      { [WORKFLOW]: SOURCE },
+      { extends: [outsideWith("later-phase"), outsideWith("waits")] },
+    );
+
+    expect(messagesOf(findings)).toStrictEqual(["true"]);
   }).pipe(services.runPromise));
 
 test("keeps what a rule remembers under the project from reaching another file", () =>

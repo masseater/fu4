@@ -137,17 +137,11 @@ describe("skill task: write-workflow-rules", () => {
       expect(found).toStrictEqual({ team: EXPECTED, officialRulesRan: true });
     }).pipe(services.runPromise));
 
-  test("a rule without kinds never sees action.yml", () =>
+  test("a rule without kinds fails before any file is read", () =>
     Effect.gen(function* mistake() {
-      const found = yield* outcomeWith(MISTAKE_RULES);
+      const error = yield* outcomeWith(MISTAKE_RULES).pipe(Effect.flip);
 
-      expect(found).toStrictEqual({
-        team: [
-          ".github/workflows/ci.yml:1:1 ci/action-description",
-          ".github/workflows/ci.yml:10:3 ci/job-timeout",
-        ],
-        officialRulesRan: true,
-      });
+      expect(error.message).toContain("ci/action-description");
     }).pipe(services.runPromise));
 
   test("the repository named by FU4_TASK_DIR reports the job and the action", () =>

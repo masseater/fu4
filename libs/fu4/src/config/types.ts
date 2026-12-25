@@ -154,16 +154,18 @@ export interface RuleContext {
   readonly settings: Readonly<Record<string, unknown>>;
   readonly project: Project;
   readonly parseScript: (language: ScriptLanguage, text: string) => Source;
+  readonly parseYaml: (text: string) => Source;
   readonly report: (report: Report) => void;
 }
 
 /** @hime5 fu4.config-types.rule */
 export interface Rule extends RuleMeta {
   readonly meta: RuleMeta["meta"] & {
-    readonly kinds?: readonly InputKind[];
+    readonly kinds: readonly InputKind[];
     readonly phase?: number | undefined;
     readonly docs?: string | undefined;
   };
+  readonly needs?: (settings: RuleContext["settings"]) => Option.Option<string>;
   readonly check: (context: RuleContext) => void | Effect.Effect<void>;
 }
 

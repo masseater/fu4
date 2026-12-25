@@ -64,7 +64,10 @@ const scriptIn = (settings: Readonly<Record<string, unknown>>): string =>
 
 /** @hime5 fu4-rules.test.shell.probe */
 const probe = defineRule({
-  meta: { description: "Runs the shell checker on the script in the settings" },
+  meta: {
+    description: "Runs the shell checker on the script in the settings",
+    kinds: ["workflow"],
+  },
   check: (context) => {
     const parsed = context.parseScript(
       SCRIPT_LANGUAGE.bash,
