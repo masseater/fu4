@@ -1,8 +1,9 @@
-import { Option, Predicate, Result, Schema, pipe } from "effect";
+import { Option, Result, Schema, pipe } from "effect";
 
 import type { Config } from "#/audit-workflows/config-model.ts";
 import { PERSONAS, SEVERITIES, SEVERITY } from "#/audit-workflows/finding-model.ts";
 import type { Confidence, Persona, Severity } from "#/audit-workflows/finding-model.ts";
+import { settingsReader } from "#/plugin-settings.ts";
 
 import { loadConfig } from "./config-decode.ts";
 
@@ -28,14 +29,9 @@ const RawSettings = Schema.Struct({
   persona: Schema.optionalKey(Schema.Literals(PERSONAS)),
   minSeverity: Schema.optionalKey(Schema.Literals(SEVERITIES)),
   minConfidence: Schema.optionalKey(Schema.Literals(CONFIDENCES)),
-  online: Schema.optionalKey(Schema.Unknown),
+  online: Schema.optionalKey(Schema.Boolean),
   githubHost: Schema.optionalKey(Schema.String),
 });
-
-const decodeSettings = Schema.decodeUnknownResult(RawSettings);
-
-/** @hime5 fu4-rules.audit-workflows.settings.no-settings */
-const NO_SETTINGS = {};
 
 const withConfig =
   (known: readonly string[]) =>
@@ -47,36 +43,12 @@ const withConfig =
         persona: raw.persona ?? "regular",
         minSeverity: Option.fromNullishOr(raw.minSeverity),
         minConfidence: Option.fromNullishOr(raw.minConfidence),
-        online: raw.online !== false,
+        online: raw.online === true,
         githubHost: raw.githubHost ?? "github.com",
       })),
     );
 
-const parse =
-  (known: readonly string[]) =>
-  (raw: object): ParsedSettings =>
-    pipe(
-      decodeSettings(raw),
-      Result.mapError((issue) => `invalid zizmor setting: ${issue.message}`),
-      Result.flatMap(withConfig(known)),
-    );
-
-/** @hime5 fu4-rules.audit-workflows.settings.settings-of */
-export type SettingsOf = (settings: Readonly<Record<string, unknown>>) => ParsedSettings;
-
-export const settingsOf = (known: readonly string[]): SettingsOf => {
-  const cache = new WeakMap<object, ParsedSettings>();
-  const cached = (value: object): ParsedSettings => {
-    const parsed = parse(known)(value);
-    cache.set(value, parsed);
-    return parsed;
-  };
-  return (settings) => {
-    const value = pipe(
-      Option.fromNullishOr(settings["zizmor"]),
-      Option.filter(Predicate.isObject),
-      Option.getOrElse(() => NO_SETTINGS),
-    );
-    return Option.getOrElse(Option.fromNullishOr(cache.get(value)), () => cached(value));
-  };
-};
+export const settingsOf = (
+  known: readonly string[],
+): ((settings: Readonly<Record<string, unknown>>) => ParsedSettings) =>
+  settingsReader("zizmor", RawSettings)(withConfig(known));

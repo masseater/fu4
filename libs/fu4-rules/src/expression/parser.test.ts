@@ -1,6 +1,15 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation } from "@tanstack/oracles";
-import { Array as Arr, Match, Predicate, Record as Rec, Result, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Match,
+  Option,
+  Predicate,
+  Record as Rec,
+  Result,
+  String as Str,
+  pipe,
+} from "effect";
 import {
   array,
   constant,
@@ -143,12 +152,19 @@ const shapeOf: (tree: Tree) => object = Match.type<Tree>().pipe(
   }),
 );
 
+/** @hime5 fu4-rules.test.parser.token-fields */
+const TOKEN_FIELDS: readonly string[] = ["token", "end"];
+
 const withoutTokens = (value: unknown): unknown => {
   if (Arr.isArray(value)) {
     return pipe(value, Arr.map(withoutTokens));
   }
   if (Predicate.isObject(value)) {
-    return pipe(value, Rec.remove("token"), Rec.map(withoutTokens));
+    return pipe(
+      value,
+      Rec.filter((_field, name) => !Arr.contains(TOKEN_FIELDS, name)),
+      Rec.map(withoutTokens),
+    );
   }
   return value;
 };
@@ -226,6 +242,7 @@ type Fault =
 interface Mistake {
   readonly source: string;
   readonly message: string;
+  readonly marked: string;
 }
 
 const mistakeOf: (fault: Fault) => Mistake = Match.type<Fault>().pipe(
@@ -239,19 +256,23 @@ const mistakeOf: (fault: Fault) => Mistake = Match.type<Fault>().pipe(
       return {
         source: `ab ${Arr.join(rest, " ")} }}`,
         message: `parser did not reach end of input after parsing the expression. ${String(rest.length)} remaining token(s) in the input: ${names}`,
+        marked: Arr.join(rest, " "),
       };
     },
     unfinished: ({ of }) => ({
       source: `${printed(of).text} ==`,
       message: "unexpected EOF while lexing expression",
+      marked: "",
     }),
     overflow: ({ value }) => ({
       source: `${String(value)} }}`,
       message: `parsing invalid integer literal "${String(value)}": strconv.ParseInt: parsing "${String(value)}": value out of range`,
+      marked: String(value),
     }),
     digit: ({ value }) => ({
       source: `ab.${String(value)} }}`,
       message: `unexpected token "INTEGER" while parsing object property dereference like 'a.b' or array element dereference like 'a.*'. expecting "IDENT", "*"`,
+      marked: String(value),
     }),
   }),
 );
@@ -275,19 +296,26 @@ oracleProperty<Fault, readonly Observation[]>({
   owns: ["src/expression/parser.ts#parse"],
   law: {
     statement:
-      "parse names the tokens that are left after the expression, the end of the input before the end marker rather than the token missing there, an integer past 32 bits, and the tokens that can follow a dot.",
+      "parse names and marks the tokens that are left after the expression, the end of the input before the end marker rather than the token missing there, an integer past 32 bits, and a token that cannot follow a dot, naming the ones that can.",
     authority: "ExprParser of actionlint",
     limits: "One mistake in one expression.",
   },
   histories: { arbitrary: faults, runs: RUNS, fixedSeeds: FIXED_SEEDS },
-  model: (fault) => [{ checkpoint: "message", value: mistakeOf(fault).message }],
+  model: (fault) => {
+    const { message, marked } = mistakeOf(fault);
+    return [
+      { checkpoint: "message", value: message },
+      { checkpoint: "marked", value: marked },
+    ];
+  },
   driver: (fault, observe) => {
-    const { result } = parse(mistakeOf(fault).source);
-    observe(
-      "message",
-      Result.match(result, { onFailure: ({ message }) => message, onSuccess: () => "" }),
-    );
+    const { source } = mistakeOf(fault);
+    const mistakes = pipe(parse(source).result, Result.getFailure, Option.toArray);
+    for (const { message, column, length } of mistakes) {
+      observe("message", message);
+      observe("marked", Str.slice(column - ONE, column - ONE + length)(source));
+    }
   },
   check: (_fault, observations, expected) =>
-    differs("message", "wording", observations, expected) ?? pass,
+    differs("message", "wording and mark", observations, expected) ?? pass,
 });

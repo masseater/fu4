@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Option, Record as Rec, Result } from "effect";
+import { Array as Arr, Effect, Option, Record as Rec } from "effect";
 
 import type { AnyAudit } from "#/audit-workflows/audit.ts";
 import type { Finding } from "#/audit-workflows/finding-model.ts";
@@ -7,13 +7,10 @@ import type { GitHubClient } from "#/audit-workflows/github.ts";
 import { defineRule, INPUT_KIND } from "#/fu4.ts";
 import type { Project, Rule, RuleContext } from "#/fu4.ts";
 
-import { message, primaryColumn, primaryLocation } from "./finding.ts";
+import { reportOf } from "./finding.ts";
 import { inputOf } from "./input.ts";
 import { findingsOf } from "./run.ts";
-import type { SettingsOf, ZizmorSettings } from "./settings.ts";
-
-/** @hime5 fu4-rules.audit-workflows.rule.one-based */
-const ONE_BASED = 1;
+import type { ZizmorSettings } from "./settings.ts";
 
 /** @hime5 fu4-rules.audit-workflows.rule.unbounded */
 const UNBOUNDED = { concurrency: "unbounded" } as const;
@@ -53,25 +50,17 @@ const reported =
   (context: RuleContext) =>
   (found: readonly (readonly Finding[])[]): void => {
     for (const each of Arr.flatten(found)) {
-      const { start } = primaryLocation(each).concrete;
-      context.report({
-        line: start.row + ONE_BASED,
-        column: primaryColumn(context.source.text)(each) + ONE_BASED,
-        message: message(each),
-        ...Option.match(each.fix, { onNone: () => ({}), onSome: (fix) => ({ fix }) }),
-      });
+      context.report(reportOf(context.source)(each));
     }
   };
 
+/** @hime5 fu4-rules.audit-workflows.rule.settings-of */
+type SettingsOf = (context: RuleContext) => ZizmorSettings;
+
 const check =
   (settingsOf: SettingsOf, audit: AnyAudit) =>
-  (context: RuleContext): Effect.Effect<void> => {
-    const settings = settingsOf(context.settings);
-    if (Result.isFailure(settings)) {
-      return Effect.die(new Error(`invalid zizmor settings: ${settings.failure}`));
-    }
-    return audited(audit, context)(settings.success).pipe(Effect.map(reported(context)));
-  };
+  (context: RuleContext): Effect.Effect<void> =>
+    audited(audit, context)(settingsOf(context)).pipe(Effect.map(reported(context)));
 
 export const auditRule =
   (settingsOf: SettingsOf) =>

@@ -21,6 +21,7 @@ export type {
 } from "./job-types.ts";
 export type {
   Bool,
+  CacheMode,
   CallEventInput,
   CallValueType,
   Concurrency,
@@ -37,7 +38,7 @@ export type {
   WorkflowCallEvent,
   WorkflowDispatchEvent,
 } from "./types.ts";
-export { CALL_INPUT_TYPE, DISPATCH_INPUT_TYPE } from "./types.ts";
+export { CACHE_MODE, CACHE_MODES, CALL_INPUT_TYPE, DISPATCH_INPUT_TYPE } from "./types.ts";
 export { CALL_INPUT_KIND } from "./reusable-model.ts";
 export type { CallInput, CallInputKind, ReusableMetadata } from "./reusable-model.ts";
 export { isSubset, rawDescribe, rawEquals } from "./raw-compare.ts";

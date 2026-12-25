@@ -1,4 +1,3 @@
-import { ancestors as ancestorsOf } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import type { HttpClient } from "effect/http";
 
@@ -28,9 +27,6 @@ const ROOT = "workflow-root";
 
 /** @hime5 fu4-rules.availability.separator */
 const SEPARATOR = ".";
-
-/** @hime5 fu4-rules.availability.next */
-const NEXT = 1;
 
 /** @hime5 fu4-rules.availability.availability-type */
 export interface Availability {
@@ -188,10 +184,12 @@ const wildcarded = (key: string): string => {
   }
 };
 
-const prefixesOf = (key: string): readonly string[] => [
-  key,
-  ...Arr.dropRight(ancestorsOf(key), NEXT),
-];
+const prefixesOf = (key: string): readonly string[] => {
+  const parts = Str.split(key, SEPARATOR);
+  return Arr.makeBy(parts.length, (dropped) =>
+    pipe(parts, Arr.dropRight(dropped), Arr.join(SEPARATOR)),
+  );
+};
 
 const documentedName =
   (documented: readonly string[]) =>

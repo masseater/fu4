@@ -157,6 +157,23 @@ export interface Permissions {
   readonly scopes: Readonly<Record<string, PermissionScope>>;
 }
 
+/** @hime5 fu4-rules.types.cache-mode-by-name */
+export const CACHE_MODE = {
+  read: "read",
+  write: "write",
+  writeOnly: "write-only",
+  none: "none",
+} as const;
+
+export const CACHE_MODES = [
+  CACHE_MODE.read,
+  CACHE_MODE.write,
+  CACHE_MODE.writeOnly,
+  CACHE_MODE.none,
+] as const;
+
+export type CacheMode = (typeof CACHE_MODES)[number];
+
 /** @hime5 fu4-rules.types.defaults-run */
 export interface DefaultsRun {
   readonly shell?: Text;

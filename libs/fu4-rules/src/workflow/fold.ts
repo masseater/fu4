@@ -36,6 +36,13 @@ export const rejecting =
     return state;
   };
 
+export const checking =
+  <State>(check: (node: Entry["value"]) => void): Handler<State> =>
+  (state, entry) => {
+    check(entry.value);
+    return state;
+  };
+
 export interface Setters<State> {
   readonly set: <Key extends keyof State>(
     key: Key,

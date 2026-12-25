@@ -1,9 +1,12 @@
 import { Function as Fn, Option, Record as Rec } from "effect";
 
 import { defineRule } from "#/fu4.ts";
-import type { Position, Rule, RuleContext } from "#/fu4.ts";
+import type { Rule, RuleContext } from "#/fu4.ts";
+import { optional } from "#/record/index.ts";
 import { workflowOf } from "#/workflow/index.ts";
 import type { Job, Step, Workflow, Event } from "#/workflow/index.ts";
+import { lengthAt } from "#/yamlpath/index.ts";
+import type { Place } from "#/yamlpath/index.ts";
 
 /** @hime5 fu4-rules.check-workflows.visitor */
 export interface Visitor {
@@ -26,7 +29,7 @@ const NOOP: Visitor = {
 export const noop = (): Visitor => NOOP;
 
 /** @hime5 fu4-rules.check-workflows.fail */
-export type Fail = (at: Position, message: string) => void;
+export type Fail = (at: Place, message: string) => void;
 
 export const eachEvent =
   (check: (event: Event) => void) =>
@@ -78,7 +81,12 @@ export const workflowRule = (rule: WorkflowRule): Rule =>
         Option.fromNullishOr(workflowOf(context.source).workflow),
       )) {
         const fail: Fail = (at, message) => {
-          context.report({ line: at.line, column: at.column, message });
+          context.report({
+            line: at.line,
+            column: at.column,
+            message,
+            ...optional("length")(lengthAt(context.source)(at)),
+          });
         };
         visit(rule.visitor(fail, context), workflow);
       }

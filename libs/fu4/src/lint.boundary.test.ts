@@ -9,6 +9,7 @@ import {
   Option,
   Path,
   Record,
+  String as Str,
   pipe,
 } from "effect";
 import type { PlatformError } from "effect/PlatformError";
@@ -16,7 +17,15 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { scriptLanguage } from "#/config/index.ts";
-import type { Fu4Config, Project, Rule, RuleContext } from "#/config/index.ts";
+import type {
+  Fu4Config,
+  Position,
+  Project,
+  Rule,
+  RuleContext,
+  Source,
+  YamlNode,
+} from "#/config/index.ts";
 
 import { definePlugin, defineRule, inputKind, lintText, nativePlugin } from "./index.ts";
 import { linter } from "./linter.ts";
@@ -144,6 +153,37 @@ const undeclared = (ask: (project: Project) => unknown): Rule =>
 /** @hime5 fu4.test.lint.kinds */
 const KINDS = Record.values(inputKind());
 
+/** @hime5 fu4.test.lint.key-after-emoji */
+const KEY = "FOO";
+
+/** @hime5 fu4.test.lint.emoji-source */
+const AFTER_EMOJI = `env: { "😀": "a", ${KEY}: "ubuntu-20.04" }\n`;
+
+const nodesOf = (node: YamlNode): readonly YamlNode[] => [
+  node,
+  ...pipe(node.children, Arr.flatMap(nodesOf)),
+];
+
+const nodePlace = ({ yaml }: Source): Option.Option<Position> =>
+  pipe(
+    Arr.fromNullishOr(yaml),
+    Arr.flatMap(nodesOf),
+    Arr.findFirst(({ value }) => value === KEY),
+  );
+
+const offsetPlace = ({ text, positionOf }: Source): Option.Option<Position> =>
+  Option.map(Str.indexOf(KEY)(text), positionOf);
+
+const placedBy = (placeOf: (source: Source) => Option.Option<Position>): Rule =>
+  defineRule({
+    meta: { description: "Reports where the key is" },
+    check: ({ source, report }) => {
+      for (const { line, column } of Option.toArray(placeOf(source))) {
+        report({ message: KEY, line, column });
+      }
+    },
+  });
+
 /** @hime5 fu4.test.lint.outside-plugin */
 const outside = definePlugin({
   rules: {
@@ -169,6 +209,8 @@ const outside = definePlugin({
         }
       },
     }),
+    "key-by-node": placedBy(nodePlace),
+    "key-by-offset": placedBy(offsetPlace),
     root: undeclared(({ root }) => root),
     exists: undeclared(({ exists }) => exists(NOTES)),
     read: undeclared(({ read }) => read(NOTES)),
@@ -445,6 +487,38 @@ test(
   NATIVE_TIMEOUT,
 );
 
+test("counts the column of a YAML node in the units of positionOf", () =>
+  Effect.gen(function* columns() {
+    const diagnostics = yield* lintText({
+      root: ".",
+      path: WORKFLOW,
+      text: AFTER_EMOJI,
+      config: { extends: [outsideWith("key-by-node"), outsideWith("key-by-offset")] },
+    });
+
+    expect(
+      pipe(
+        diagnostics,
+        Arr.map(({ rule, line, column }) => `${rule} ${line}:${column}`),
+      ),
+    ).toStrictEqual(["outside/key-by-node 1:19", "outside/key-by-offset 1:19"]);
+  }).pipe(services.runPromise));
+
+test("stops when the settings name a plugin that the config does not have", () =>
+  Effect.gen(function* misnamed() {
+    const config: Fu4Config = {
+      extends: [outsideWith("setting"), { settings: { outside: true, outsdie: true } }],
+      settings: { chosen: true },
+    };
+    const command = yield* lintFiles({ [WORKFLOW]: SOURCE }, config).pipe(Effect.flip);
+    const text = yield* lintText({ root: ".", path: WORKFLOW, text: SOURCE, config }).pipe(
+      Effect.flip,
+    );
+
+    expect(command.message).toBe("fu4: settings の名前が plugins に無い\n  outsdie\n  chosen");
+    expect(text.message).toBe(command.message);
+  }).pipe(services.runPromise));
+
 test("reads a file as the kind that its place has for GitHub", () =>
   Effect.gen(function* kinds() {
     const findings = yield* lintFiles(
@@ -505,7 +579,7 @@ test(
   () =>
     Effect.gen(function* alike() {
       const config: Fu4Config = {
-        extends: [outsideWith("kind"), outsideWith("setting"), { settings: { chosen: true } }],
+        extends: [outsideWith("kind"), outsideWith("setting"), { settings: { outside: true } }],
         plugins: { rs: nativePlugin(NATIVE) },
         rules: { "rs/workflow-name": "error" },
       };

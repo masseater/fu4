@@ -1,9 +1,9 @@
 import { Array as Arr, Option, Result, String as Str } from "effect";
 
 import { checkerOf, parse } from "#/expression/index.ts";
-import type { Checker, ExprType, Expr, ExprError } from "#/expression/index.ts";
-import type { Position } from "#/fu4.ts";
+import type { Checker, ExprType, Expr, ExprError, WorkflowKey } from "#/expression/index.ts";
 import type { Text } from "#/yaml/index.ts";
+import type { Place } from "#/yamlpath/index.ts";
 
 import type { ExprEnv, Typed, Vars } from "./env.ts";
 
@@ -16,19 +16,22 @@ const BASE = 1;
 /** @hime5 fu4-rules.scan.zero-offset */
 const NONE = 0;
 
+/** @hime5 fu4-rules.scan.key */
+export type Key = WorkflowKey | "";
+
 /** @hime5 fu4-rules.scan.site */
 export interface Site {
   readonly untrusted: boolean;
-  readonly key: string;
+  readonly key: Key;
 }
 
 export const report =
   (env: ExprEnv) =>
-  (at: Position) =>
-  (error: ExprError): void => {
+  (at: Place) =>
+  ({ message, line, column, length }: ExprError): void => {
     env.fail(
-      { line: error.line + at.line - BASE, column: error.column + at.column - BASE },
-      error.message,
+      { ...at, line: line + at.line - BASE, column: column + at.column - BASE, length },
+      message,
     );
   };
 
@@ -57,10 +60,10 @@ const prepare = (checker: Checker, vars: Vars): void => {
 export const checkNode =
   (env: ExprEnv) =>
   (site: Site) =>
-  (expr: Expr, at: Position): Option.Option<ExprType> => {
+  (expr: Expr, at: Place): Option.Option<ExprType> => {
     const checker = checkerOf({ untrusted: site.untrusted, configVars: env.configVars });
     prepare(checker, env.vars());
-    if (Str.isNonEmpty(site.key)) {
+    if (site.key !== "") {
       checker.setWorkflowKey(site.key);
     }
     const checked = checker.check(expr);
@@ -79,7 +82,7 @@ export interface Semantics {
 export const checkSource =
   (env: ExprEnv) =>
   (site: Site) =>
-  (source: string, at: Position): Semantics => {
+  (source: string, at: Place): Semantics => {
     const parsed = parse(source);
     if (Result.isFailure(parsed.result)) {
       report(env)(at)(parsed.result.failure);
@@ -116,8 +119,8 @@ const START: Cursor = { rest: "", offset: NONE };
 const scanAt = ({ env, site, text }: Scan, cursor: Cursor, start: number): Scanned => {
   const rest = Str.slice(start)(cursor.rest);
   const offset = cursor.offset + start;
-  const column = startColumn(text) + offset;
-  const checked = checkSource(env)(site)(rest, { line: text.line, column });
+  const at: Place = { line: text.line, column: startColumn(text) + offset, within: text };
+  const checked = checkSource(env)(site)(rest, at);
   if (Option.isNone(checked.type)) {
     return { kind: "invalid" };
   }
@@ -126,7 +129,12 @@ const scanAt = ({ env, site, text }: Scan, cursor: Cursor, start: number): Scann
   }
   return {
     kind: "typed",
-    typed: { type: checked.type.value, line: text.line, column: column - OPEN.length },
+    typed: {
+      ...at,
+      type: checked.type.value,
+      column: at.column - OPEN.length,
+      length: OPEN.length + checked.offset,
+    },
     cursor: { rest: Str.slice(checked.offset)(rest), offset: offset + checked.offset },
   };
 };

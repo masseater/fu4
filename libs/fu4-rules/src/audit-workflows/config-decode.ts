@@ -20,6 +20,7 @@ import type {
 } from "#/audit-workflows/config-model.ts";
 import { ACCESS, USES_POLICIES, USES_POLICY } from "#/audit-workflows/config-model.ts";
 import { SEVERITIES } from "#/audit-workflows/finding-model.ts";
+import { strictly } from "#/plugin-settings.ts";
 
 import { parsePattern, patternKey } from "./uses.ts";
 
@@ -51,9 +52,6 @@ const isYamlFile = (filename: string): boolean =>
 
 /** @hime5 fu4-rules.config-decode.positive */
 const POSITIVE = /^[1-9]\d*$/u;
-
-/** @hime5 fu4-rules.config-decode.strict */
-const STRICT = { onExcessProperty: "error" } as const;
 
 /** @hime5 fu4-rules.config-decode.strings */
 const Strings = Schema.Array(Schema.String);
@@ -109,9 +107,15 @@ const Runner = Schema.Struct({
   "allow-groups": Schema.optionalKey(Strings),
 });
 
-type Decode<Value> = (input: unknown) => Result.Result<Value, Schema.SchemaError>;
-
-const messageOf = (issue: Schema.SchemaError): string => issue.message;
+/** @hime5 fu4-rules.config-decode.configured-by */
+const CONFIGURED_BY = {
+  cooldownDays: "dependabot-cooldown",
+  forbiddenUses: "forbidden-uses",
+  secretsAllow: "secrets-outside-env",
+  unpinnedUses: "unpinned-uses",
+  knownVulnerableAllow: "known-vulnerable-actions",
+  runners: "self-hosted-runner",
+} as const;
 
 const positiveOf = (text: Option.Option<string>): ParsedConfig<Option.Option<number>> =>
   Option.match(text, {
@@ -155,15 +159,21 @@ const ruleOf = (raw: typeof RawRule.Type): ParsedConfig<RuleConfig> =>
     })),
   );
 
+const takesConfig =
+  (ident: string) =>
+  ({ config }: RuleConfig): boolean =>
+    Option.isNone(config) || Arr.contains<string>(Rec.values(CONFIGURED_BY), ident);
+
 const ruleEntry = ([ident, raw]: readonly [string, typeof RawRule.Type]): ParsedConfig<
   readonly [string, RuleConfig]
 > =>
   pipe(
     ruleOf(raw),
+    Result.filterOrFail(takesConfig(ident), () => `${ident} takes no config`),
     Result.map((rule) => [ident, rule] as const),
   );
 
-const decodeRules = Schema.decodeUnknownResult(RawRules, STRICT);
+const decodeRules = strictly(RawRules);
 
 const knownRule =
   (known: readonly string[]) =>
@@ -179,7 +189,6 @@ const rulesOf =
   (raw: unknown): ParsedConfig<ReadonlyMap<string, RuleConfig>> =>
     pipe(
       decodeRules(raw),
-      Result.mapError(messageOf),
       Result.map((each) => Rec.toEntries(each ?? {})),
       Result.flatMap((entries) =>
         pipe(
@@ -194,18 +203,18 @@ const rulesOf =
     );
 
 const settingOf =
-  <Raw, Value>(decode: Decode<Raw>, fallback: () => Value) =>
+  <Raw, Value>(decode: (input: unknown) => ParsedConfig<Raw>, fallback: () => Value) =>
   (finish: (decoded: Raw) => ParsedConfig<Value>) =>
   (config: Option.Option<Mapping>): ParsedConfig<Value> =>
     Option.match(config, {
       onNone: () => Result.succeed(fallback()),
-      onSome: (each) => pipe(decode(each), Result.mapError(messageOf), Result.flatMap(finish)),
+      onSome: (each) => pipe(decode(each), Result.flatMap(finish)),
     });
 
 const noStrings = (): readonly string[] => [];
 
 const cooldownOf = settingOf(
-  Schema.decodeUnknownResult(Cooldown, STRICT),
+  strictly(Cooldown),
   () => DEFAULT_COOLDOWN,
 )((each) => Result.succeed(each.days ?? DEFAULT_COOLDOWN));
 
@@ -219,20 +228,16 @@ const patternsOf =
       Result.map((patterns) => Option.some({ type, patterns })),
     );
 
-const forbiddenOf = settingOf(
-  Schema.decodeUnknownResult(Forbidden, STRICT),
-  (): Config["forbiddenUses"] => Option.none(),
-)((each) => {
+const forbiddenOf = settingOf(strictly(Forbidden), (): Config["forbiddenUses"] => Option.none())((
+  each,
+) => {
   if ("allow" in each) {
     return patternsOf(ACCESS.allow)(each.allow);
   }
   return patternsOf(ACCESS.deny)(each.deny);
 });
 
-const allowOf = settingOf(
-  Schema.decodeUnknownResult(Allow, STRICT),
-  noStrings,
-)((each) => Result.succeed(each.allow ?? []));
+const allowOf = settingOf(strictly(Allow), noStrings)((each) => Result.succeed(each.allow ?? []));
 
 const secretsOf = (config: Option.Option<Mapping>): ParsedConfig<ReadonlySet<string>> =>
   pipe(
@@ -247,7 +252,7 @@ const knownVulnerableOf = (config: Option.Option<Mapping>): ParsedConfig<Readonl
   );
 
 const runnersOf = settingOf(
-  Schema.decodeUnknownResult(Runner, STRICT),
+  strictly(Runner),
   (): readonly [ReadonlySet<string>, ReadonlySet<string>] => [new Set(), new Set()],
 )((each) => Result.succeed([new Set(each["deny-runners"]), new Set(each["allow-groups"])]));
 
@@ -292,10 +297,9 @@ const treeOf = (entries: readonly PolicyEntry[]): UnpinnedUsesPolicies["tree"] =
     (each) => new Map(each),
   );
 
-const unpinnedOf = settingOf(
-  Schema.decodeUnknownResult(Unpinned, STRICT),
-  (): Readonly<Record<string, UsesPolicy>> => ({}),
-)((each) => Result.succeed(each.policies ?? {}));
+const unpinnedOf = settingOf(strictly(Unpinned), (): Readonly<Record<string, UsesPolicy>> => ({}))(
+  (each) => Result.succeed(each.policies ?? {}),
+);
 
 const policiesOf = (config: Option.Option<Mapping>): ParsedConfig<UnpinnedUsesPolicies> =>
   pipe(
@@ -315,12 +319,12 @@ const configOf =
 const withRules = (rules: ReadonlyMap<string, RuleConfig>): ParsedConfig<Config> => {
   const of = configOf(rules);
   const settings = {
-    cooldownDays: cooldownOf(of("dependabot-cooldown")),
-    forbiddenUses: forbiddenOf(of("forbidden-uses")),
-    secretsAllow: secretsOf(of("secrets-outside-env")),
-    unpinnedUses: policiesOf(of("unpinned-uses")),
-    knownVulnerableAllow: knownVulnerableOf(of("known-vulnerable-actions")),
-    runners: runnersOf(of("self-hosted-runner")),
+    cooldownDays: cooldownOf(of(CONFIGURED_BY.cooldownDays)),
+    forbiddenUses: forbiddenOf(of(CONFIGURED_BY.forbiddenUses)),
+    secretsAllow: secretsOf(of(CONFIGURED_BY.secretsAllow)),
+    unpinnedUses: policiesOf(of(CONFIGURED_BY.unpinnedUses)),
+    knownVulnerableAllow: knownVulnerableOf(of(CONFIGURED_BY.knownVulnerableAllow)),
+    runners: runnersOf(of(CONFIGURED_BY.runners)),
   };
   return pipe(
     Result.all(settings),

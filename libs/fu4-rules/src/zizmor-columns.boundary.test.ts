@@ -16,7 +16,7 @@ const INPUT = "template-injection/issue-988-repro.yml";
 /** @hime5 fu4-rules.test.zizmor-columns.expected */
 const EXPECTED = ["19:29", "30:57"];
 
-test("reports zizmor findings at character columns, as zizmor prints them", () =>
+test("reports zizmor findings after Japanese text at the columns that zizmor prints", () =>
   Effect.gen(function* columns() {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
@@ -28,7 +28,7 @@ test("reports zizmor findings at character columns, as zizmor prints them", () =
       path: INPUT,
       kind: "workflow",
       text,
-      config: zizmor({ persona: "pedantic", online: false }),
+      config: zizmor({ persona: "pedantic" }),
     });
     const places = pipe(
       found,

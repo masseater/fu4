@@ -114,10 +114,15 @@ const SYNTAX_TREE: Parameters<typeof pathAt<SyntaxNode>>[0] = {
 /** @hime5 fu4-rules.yamlpath.one-node */
 const ONE_NODE = 1;
 
+export const nodesAt =
+  (offset: number) =>
+  (root: SyntaxNode): readonly SyntaxNode[] =>
+    pathAt(SYNTAX_TREE)(root, offset);
+
 const containing =
   (offset: number) =>
-  (node: SyntaxNode): Option.Option<SyntaxNode> =>
-    Arr.last(Arr.drop(pathAt(SYNTAX_TREE)(node, offset), ONE_NODE));
+  (root: SyntaxNode): Option.Option<SyntaxNode> =>
+    Arr.last(Arr.drop(nodesAt(offset)(root), ONE_NODE));
 
 export const offsetInsideComment =
   (document: Document) =>

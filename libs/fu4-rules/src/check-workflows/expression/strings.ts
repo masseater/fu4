@@ -8,6 +8,7 @@ import type { Text } from "#/yaml/index.ts";
 
 import type { ExprEnv, Typed } from "./env.ts";
 import { checkExprsIn } from "./scan.ts";
+import type { Key } from "./scan.ts";
 
 /** @hime5 fu4-rules.check-workflows-strings.single-expression */
 const SINGLE = 1;
@@ -30,7 +31,7 @@ const checkEvaluated = (env: ExprEnv, typed: readonly Typed[]): void => {
 
 const checkTemplate =
   (env: ExprEnv, untrusted: boolean) =>
-  (text: Maybe<Text>, key: string): readonly Typed[] =>
+  (text: Maybe<Text>, key: Key): readonly Typed[] =>
     pipe(
       Option.fromNullishOr(text),
       Option.flatMap(checkExprsIn(env)({ untrusted, key })),
@@ -49,7 +50,7 @@ export const checkScript = (env: ExprEnv): ReturnType<typeof checkTemplate> =>
 
 export const checkStrings =
   (env: ExprEnv) =>
-  (texts: readonly Text[], key: string): void => {
+  (texts: readonly Text[], key: Key): void => {
     for (const text of texts) {
       checkString(env)(text, key);
     }
@@ -57,7 +58,7 @@ export const checkStrings =
 
 export const checkOne =
   (env: ExprEnv) =>
-  (text: Maybe<Text>, what: string, key: string): Option.Option<ExprType> => {
+  (text: Maybe<Text>, what: string, key: Key): Option.Option<ExprType> => {
     const found = Option.fromNullishOr(text);
     if (Option.isNone(found)) {
       return Option.none();
@@ -107,7 +108,7 @@ export const checkObjectType =
 
 const checkTyped =
   (env: ExprEnv, name: string) =>
-  (text: Maybe<Text>, what: string, key: string): Option.Option<ExprType> =>
+  (text: Maybe<Text>, what: string, key: Key): Option.Option<ExprType> =>
     pipe(
       Option.all([checkOne(env)(text, what, key), Option.fromNullishOr(text)]),
       Option.flatMap(([type, found]) => expectType(env)(found)(type, expectedOf(what, name))),
@@ -121,7 +122,7 @@ export const checkArrayExpr = (env: ExprEnv): ReturnType<typeof checkTyped> =>
 
 export const checkBool =
   (env: ExprEnv) =>
-  (value: Maybe<Bool>, key: string): void => {
+  (value: Maybe<Bool>, key: Key): void => {
     const expression = pipe(
       Option.fromNullishOr(value),
       Option.flatMap((found) => Option.fromNullishOr(found.expression)),
@@ -139,7 +140,7 @@ export const checkBool =
 
 export const checkNumber =
   (env: ExprEnv) =>
-  (value: Maybe<Float | Int>, what: string, key: string): void => {
+  (value: Maybe<Float | Int>, what: string, key: Key): void => {
     for (const found of Option.toArray(Option.fromNullishOr(value))) {
       checkTyped(env, "number")(found.expression, what, key);
     }

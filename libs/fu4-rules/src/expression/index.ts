@@ -1,3 +1,4 @@
+export type { WorkflowKey } from "./availability.ts";
 export { checkerOf } from "./checker.ts";
 export type { Checker } from "./checker.ts";
 export { isConstant } from "./functions.ts";

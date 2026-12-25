@@ -7,7 +7,7 @@ import { ci } from "./rules.ts";
 
 export default defineConfig({
   fu4: {
-    extends: [recommended({ zizmor: { online: false } })],
+    extends: [recommended()],
     plugins: { ci },
     rules: { "ci/job-timeout": "error", "ci/action-description": "error" },
   },

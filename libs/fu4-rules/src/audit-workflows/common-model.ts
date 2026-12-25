@@ -1,5 +1,7 @@
 import type { Option } from "effect";
 
+import type { CacheMode } from "#/workflow/index.ts";
+
 export type LoE<Value> =
   | { readonly type: "expr"; readonly raw: string }
   | { readonly type: "literal"; readonly value: Value };
@@ -24,23 +26,6 @@ export type Permission = Exclude<CacheMode, "write-only">;
 export type Permissions =
   | { readonly type: "base"; readonly base: BasePermission }
   | { readonly type: "explicit"; readonly permissions: ReadonlyMap<string, Permission> };
-
-/** @hime5 fu4-rules.common-model.cache-mode-by-name */
-export const CACHE_MODE = {
-  read: "read",
-  write: "write",
-  writeOnly: "write-only",
-  none: "none",
-} as const;
-
-export const CACHE_MODES = [
-  CACHE_MODE.read,
-  CACHE_MODE.write,
-  CACHE_MODE.writeOnly,
-  CACHE_MODE.none,
-] as const;
-
-export type CacheMode = (typeof CACHE_MODES)[number];
 
 /** @hime5 fu4-rules.common-model.repository-uses */
 export interface RepositoryUses {

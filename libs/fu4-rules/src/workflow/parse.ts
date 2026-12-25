@@ -3,11 +3,11 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 import type { Source, YamlNode } from "#/fu4.ts";
 import type { Workflow } from "#/workflow/job-types.ts";
 
-import { foldEntries, rejecting, setters } from "./fold.ts";
+import { checking, foldEntries, rejecting, setters } from "./fold.ts";
 import { parseJob } from "./job.ts";
 import { caselessSection, entryRecord, section } from "./mapping.ts";
 import { parseEvents } from "./on.ts";
-import { parseString } from "./scalar.ts";
+import { checkCacheMode, parseString } from "./scalar.ts";
 import { parseConcurrency, parseDefaults, parseEnv, parsePermissions } from "./sections.ts";
 import { reportMissing } from "./sink.ts";
 import type { Sink } from "./sink.ts";
@@ -21,6 +21,7 @@ const WORKFLOW_KEYS = [
   "env",
   "defaults",
   "concurrency",
+  "cache-mode",
   "jobs",
 ];
 
@@ -47,6 +48,7 @@ const parseRoot =
           "concurrency",
           set("concurrency", (entry) => parseConcurrency(sink)(entry.key, entry.value)),
         ],
+        ["cache-mode", checking(checkCacheMode(sink))],
         [
           "jobs",
           set("jobs", (entry) =>

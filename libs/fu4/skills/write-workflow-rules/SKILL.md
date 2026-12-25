@@ -82,11 +82,11 @@ export default defineConfig({
 
 ### Check workflows through the parsed model
 
-`workflowRule({ description, docs, visitor })` parses the workflow once and calls the visitor in order: `workflowPre(workflow)`, then for each job `jobPre(job)`, `step(step)` for each of its steps and `jobPost(job)`, then `workflowPost(workflow)`. Spread `noop` and override only the callbacks you need. Every value of the model (`job.id`, `step.name`, `workflow.concurrency.cancelInProgress`, ...) carries its `line` and `column`, so pass it straight to `fail(position, message)`. A workflow that does not parse is not visited; `actionlint/syntax-check` already reports it. The callback parameters of `visitor` carry the types of the model, so the editor lists the fields of `job` and `step`.
+`workflowRule({ description, docs, visitor })` parses the workflow once and calls the visitor in order: `workflowPre(workflow)`, then for each job `jobPre(job)`, `step(step)` for each of its steps and `jobPost(job)`, then `workflowPost(workflow)`. Spread `noop()` and override only the callbacks you need. Every value of the model (`job.id`, `step.name`, `workflow.concurrency.cancelInProgress`, ...) carries its `line` and `column`, so pass it straight to `fail(position, message)`, and the finding marks that value. A workflow that does not parse is not visited; `actionlint/syntax-check` already reports it. The callback parameters of `visitor` carry the types of the model, so the editor lists the fields of `job` and `step`.
 
 ### Check action.yml, Dependabot and pre-commit files
 
-`defineRule` runs only on the kinds in `meta.kinds`: `"workflow"`, `"action"`, `"dependabot"` and `"pre-commit"`. Without `kinds` a rule runs on workflows only. `context.kind` tells which one is being checked. `context.source.yaml` is the root node (a mapping for a normal file), or `undefined` when the file does not parse; walk it with `valueAt(key)`, `pairsOf` and `keysOf`. Lines and columns of the nodes and of the reports are 1-based.
+`defineRule` runs only on the kinds in `meta.kinds`: `"workflow"`, `"action"`, `"dependabot"` and `"pre-commit"`. Without `kinds` a rule runs on workflows only. `context.kind` tells which one is being checked. `context.source.yaml` is the root node (a mapping for a normal file), or `undefined` when the file does not parse; walk it with `valueAt(key)`, `pairsOf` and `keysOf`. Lines and columns of the nodes and of the reports are 1-based. A column and the `length` of a report count UTF-16 units, as `positionOf` and JavaScript strings do.
 
 ### Look inside run scripts
 
@@ -127,7 +127,7 @@ The report lands on the `run:` value. A node's position inside the script is rel
 
 ### Correct a finding automatically
 
-Give `context.report` a `fix` when only one correction is right. `vp exec fu4 --fix` writes it.
+Give `context.report` a `fix` when only one correction is right. `vp run fu4 --fix` writes it.
 
 ```ts
 import { defineRule } from "@r_masseater/fu4";
@@ -155,7 +155,7 @@ export const currentRunner = defineRule({
 
 ### Take options and settings
 
-A rule entry `["error", { max: 30 }]` reaches the rule as `context.options` (`{}` when none). `context.settings` is the `settings` record of the key, where the layers of `extends` are merged key by key and a later list replaces an earlier one; read your plugin's own entry, such as `context.settings["ci"]`.
+A rule entry `["error", { max: 30 }]` reaches the rule as `context.options` (`{}` when none). `context.settings` is the `settings` record of the key, where the layers of `extends` are merged key by key and a later list replaces an earlier one; read your plugin's own entry, such as `context.settings["ci"]`. An entry whose name is not a key of `plugins` fails the run.
 
 ### Look at other files
 
@@ -246,9 +246,10 @@ Load the crate with `nativePlugin(import.meta.url)` from `@r_masseater/fu4` in a
 `lintText` returns the diagnostics that the command has for a file with that text, as an Effect that needs Node.js services; `kind` sets the input kind when the path does not imply it (the default is a workflow).
 
 ```ts
+import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { lintText } from "@r_masseater/fu4";
 import { Effect } from "effect";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 
 import { ci } from "./rules.ts";
 
@@ -259,7 +260,7 @@ test("reports a job without timeout-minutes", async () => {
       path: ".github/workflows/ci.yml",
       text: "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n",
       config: { plugins: { ci }, rules: { "ci/job-timeout": "error" } },
-    }),
+    }).pipe(Effect.provide(nodeServices)),
   );
   expect(found.map(({ rule, line, column }) => `${rule}:${line}:${column}`)).toStrictEqual([
     "ci/job-timeout:3:3",

@@ -2,7 +2,6 @@ import { Array as Arr, Result, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/audit-workflows/audit.ts";
 import type { Permissions } from "#/audit-workflows/common-model.ts";
-import { CACHE_MODE } from "#/audit-workflows/common-model.ts";
 import { PERSONA, SEVERITY } from "#/audit-workflows/finding-model.ts";
 import type { SymbolicLocation } from "#/audit-workflows/finding-model.ts";
 import { at, confidence, finding, persona, severity } from "#/audit-workflows/finding.ts";
@@ -14,6 +13,7 @@ import {
   withKeys,
 } from "#/audit-workflows/location.ts";
 import { jobLocation, jobsOf, workflowLocation } from "#/audit-workflows/workflow.ts";
+import { CACHE_MODE } from "#/workflow/index.ts";
 import type { Document } from "#/yamlpath/index.ts";
 
 /** @hime5 fu4-rules.undocumented-permissions.meta */

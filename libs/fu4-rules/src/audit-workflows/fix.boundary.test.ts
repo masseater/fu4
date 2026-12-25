@@ -3,6 +3,8 @@ import { lintText } from "@r_masseater/fu4";
 import { Array as Arr, Effect, ManagedRuntime, Option, String as Str, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
+import { actionlintPlugin } from "#/check-workflows/index.ts";
+
 import { zizmorPlugin } from "./index.ts";
 
 /** @hime5 fu4-rules.test.fix.services */
@@ -26,20 +28,25 @@ interface Given {
   readonly before: string;
 }
 
-const lintedBy = ({ path, rule }: Given, text: string): ReturnType<typeof lintText> =>
-  lintText({
-    root: process.cwd(),
-    path,
-    text,
-    config: {
-      plugins: { zizmor: zizmorPlugin },
-      rules: { [`zizmor/${rule}`]: "error" },
-    },
-  }).pipe(Effect.map(Arr.filter((found) => found.rule === `zizmor/${rule}`)));
+const lintedBy =
+  (rule: string) =>
+  (path: string, text: string): ReturnType<typeof lintText> =>
+    lintText({
+      root: process.cwd(),
+      path,
+      text,
+      config: {
+        plugins: { actionlint: actionlintPlugin, zizmor: zizmorPlugin },
+        rules: { [rule]: "error" },
+      },
+    }).pipe(Effect.map(Arr.filter((found) => found.rule === rule)));
 
-const fixed = Effect.fn(function* fixed(given: Given) {
-  const found = yield* lintedBy(given, given.before);
-  let text = given.before;
+const syntaxOf = lintedBy("actionlint/syntax-check");
+
+const fixed = Effect.fn(function* fixed({ path, rule, before }: Given) {
+  const audited = lintedBy(`zizmor/${rule}`);
+  const found = yield* audited(path, before);
+  let text = before;
   for (const { range, text: written } of pipe(
     found,
     Arr.flatMap(({ fix }) => Option.toArray(Option.fromNullishOr(fix))),
@@ -48,8 +55,9 @@ const fixed = Effect.fn(function* fixed(given: Given) {
     const [start, end] = range;
     text = `${Str.slice(START, start)(text)}${written}${Str.slice(end)(text)}`;
   }
-  const left = yield* lintedBy(given, text);
-  return { found: found.length, left: left.length, text };
+  const left = yield* audited(path, text);
+  const broken = yield* syntaxOf(path, text);
+  return { found: found.length, left: [...left, ...broken], text };
 });
 
 test.each([
@@ -145,6 +153,6 @@ jobs:
 
     expect(text).toBe(after);
     expect(found).toBeGreaterThan(START);
-    expect(left).toBe(START);
+    expect(left).toStrictEqual([]);
   }).pipe(services.runPromise),
 );

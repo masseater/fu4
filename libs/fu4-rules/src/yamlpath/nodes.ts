@@ -14,6 +14,15 @@ const PAIRS = new Set(["block_mapping_pair", "flow_pair"]);
 /** @hime5 fu4-rules.nodes.containers */
 const CONTAINERS = new Set(["block_node", "flow_node"]);
 
+/** @hime5 fu4-rules.nodes.blocks */
+const BLOCKS = new Set([
+  "block_node",
+  "block_mapping",
+  "block_mapping_pair",
+  "block_sequence",
+  "block_sequence_item",
+]);
+
 /** @hime5 fu4-rules.nodes.quoted */
 const QUOTED = new Set(["single_quote_scalar", "double_quote_scalar"]);
 
@@ -34,6 +43,17 @@ export const isAlias = (node: SyntaxNode): boolean => node.type === "alias";
 export const isComment = (node: SyntaxNode): boolean => node.type === "comment";
 
 export const isContent = (node: SyntaxNode): boolean => !isAnchor(node) && !isComment(node);
+
+export const endOf = (node: SyntaxNode): number => {
+  if (!BLOCKS.has(node.type)) {
+    return node.end;
+  }
+  return pipe(
+    node.children,
+    Arr.findLast((child) => !isComment(child)),
+    Option.match({ onNone: () => node.end, onSome: endOf }),
+  );
+};
 
 export const childAt =
   (index: number) =>

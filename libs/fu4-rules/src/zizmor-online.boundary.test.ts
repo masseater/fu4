@@ -154,7 +154,7 @@ const linted =
       root,
       path: ".github/workflows/ci.yml",
       text: workflow(run.uses),
-      config: zizmor(run.zizmor),
+      config: zizmor({ online: true, ...run.zizmor }),
     }).pipe(
       Effect.provideService(FetchHttpClient.Fetch, fetchFor(run.server)),
       Effect.provideService(
@@ -381,6 +381,22 @@ test(
       const found = yield* lintedFresh({ uses: "actoins/checkout@v4", server });
 
       expect(messageOf("zizmor/typosquat-uses")(found)).toContain("resolves to a live repository");
+    }),
+  ),
+);
+
+test(
+  "tells how to confirm a typosquatted repository when a token alone does not",
+  inServices(
+    Effect.gen(function* unconfirmed() {
+      const server = serverOf({});
+      const options = { online: false };
+      const found = yield* lintedFresh({ uses: "actoins/checkout@v4", server, zizmor: options });
+
+      expect(messageOf("zizmor/typosquat-uses")(found)).toContain(
+        "run with `zizmor: { online: true }` to check whether this repository actually exists",
+      );
+      expect(server.calls()).toStrictEqual([]);
     }),
   ),
 );

@@ -2,6 +2,7 @@ import { Array as Arr, Record as Rec, pipe } from "effect";
 
 import { definePlugin } from "#/fu4.ts";
 import type { Plugin } from "#/fu4.ts";
+import { settingsFrom, strictRules } from "#/plugin-settings.ts";
 
 import type { AnyAudit } from "./audit.ts";
 import { AUDITS, CONCERNS } from "./concerns/index.ts";
@@ -16,12 +17,10 @@ const identsOf = (audits: readonly AnyAudit[]): readonly string[] =>
   );
 
 const rulesOf = (audits: readonly AnyAudit[]): Plugin["rules"] => {
-  const ruleOf = auditRule(settingsOf(identsOf(audits)));
-  return Rec.fromEntries(
-    pipe(
-      audits,
-      Arr.map((audit) => [audit.ident, ruleOf(audit)] as const),
-    ),
+  const settings = settingsFrom(settingsOf(identsOf(audits)));
+  const ruleOf = auditRule(settings);
+  return strictRules(settings)(
+    Rec.fromIterableWith(audits, (audit) => [audit.ident, ruleOf(audit)]),
   );
 };
 

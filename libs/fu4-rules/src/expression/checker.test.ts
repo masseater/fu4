@@ -15,6 +15,7 @@ import type { Arbitrary } from "fast-check";
 
 import { describe as describeType } from "#/expression/types.ts";
 
+import type { WorkflowKey } from "./availability.ts";
 import { checkerOf } from "./checker.ts";
 import { parse } from "./parser.ts";
 
@@ -36,7 +37,7 @@ interface Checked {
   readonly errors: readonly string[];
 }
 
-const checked = (source: string, key: string): Checked => {
+const checked = (source: string, key: WorkflowKey): Checked => {
   const checker = checkerOf({ untrusted: true, configVars: Option.none() });
   checker.setWorkflowKey(key);
   const { result } = parse(`${source} }}`);
@@ -142,16 +143,16 @@ const CONTEXTS: readonly string[] = [
 ];
 
 /** @hime5 fu4-rules.test.checker.available */
-const AVAILABLE: Readonly<Record<string, readonly string[]>> = {
+const AVAILABLE = {
   concurrency: ["github", "inputs", "vars"],
   "jobs.<job_id>.if": ["github", "inputs", "needs", "vars"],
   "jobs.<job_id>.env": ["github", "inputs", "matrix", "needs", "secrets", "strategy", "vars"],
   [STEP_SCRIPT]: CONTEXTS,
-};
+} satisfies Partial<Record<WorkflowKey, readonly string[]>>;
 
 /** @hime5 fu4-rules.test.checker.use */
 interface Use {
-  readonly place: string;
+  readonly place: keyof typeof AVAILABLE;
   readonly name: string;
 }
 
@@ -162,7 +163,7 @@ const complaintsAbout = ({ place, name }: Use): readonly string[] => {
   if (!Arr.contains(CONTEXTS, name)) {
     return [`undefined variable "${name}"`];
   }
-  if (Arr.contains(AVAILABLE[place] ?? [], name)) {
+  if (Arr.contains(AVAILABLE[place], name)) {
     return [];
   }
   return [`context "${name}" is not allowed here`];

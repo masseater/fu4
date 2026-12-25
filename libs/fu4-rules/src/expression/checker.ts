@@ -1,13 +1,13 @@
 import { Option, Record as Rec, pipe } from "effect";
 
-import { tokenOf } from "#/expression/ast.ts";
+import { errorOn } from "#/expression/ast.ts";
 import type { Expr, ExprError } from "#/expression/ast.ts";
 import { merge } from "#/expression/merge.ts";
 import { STRING, isStrict, mapOf, objectOf, strict } from "#/expression/types.ts";
 import type { ExprType, ObjectType } from "#/expression/types.ts";
 
-import { workflowKey } from "./availability.ts";
-import type { Availability } from "./availability.ts";
+import { availableAt } from "./availability.ts";
+import type { Availability, WorkflowKey } from "./availability.ts";
 import { checkExpr } from "./check.ts";
 import { documented } from "./contexts.ts";
 import type { TypeEnv, Scope } from "./scope.ts";
@@ -33,7 +33,7 @@ export interface Checker {
   readonly updateSecrets: (type: ObjectType) => void;
   readonly updateInputs: (type: ObjectType) => void;
   readonly updateDispatchInputs: (type: ObjectType) => void;
-  readonly setWorkflowKey: (key: string) => void;
+  readonly setWorkflowKey: (key: WorkflowKey) => void;
   readonly setAvailability: (availability: Availability) => void;
   readonly check: (expr: Expr) => Checked;
 }
@@ -92,8 +92,7 @@ const run = (env: TypeEnv, tracker: Option.Option<Untrusted>, expr: Expr): Check
   const scope: Scope = {
     env,
     fail: (at, message) => {
-      const token = tokenOf(at);
-      errors.push({ message, line: token.line, column: token.column });
+      errors.push(errorOn(at)(message));
     },
     check: (node) => {
       for (const found of Option.toArray(tracker)) {
@@ -138,10 +137,7 @@ export const checkerOf = (options: CheckerOptions): Checker => {
       }
     },
     setWorkflowKey: (key): void => {
-      workflowKey(key).pipe(
-        Option.getOrElse((): Availability => ({ contexts: [], functions: [] })),
-        setAvailability,
-      );
+      setAvailability(availableAt(key));
     },
     setAvailability,
     check: (expr) =>

@@ -40,13 +40,13 @@ export default defineConfig({
 
 ```sh
 vp run fu4
-vp exec fu4 .github/workflows/verify.yml
-vp exec fu4 --fix
+vp run fu4 .github/workflows/verify.yml
+vp run fu4 --fix
 ```
 
 `--fix` writes the corrections that the findings carry.
 
-It lints the files Git lists among `.github/workflows/*.yml`, `**/action.yml`, `.github/dependabot.yml` and `.pre-commit-config.yaml` (and their `.yaml` forms), prints the rule, file, line and column of each finding, and exits with 1 when there is any. The key takes `extends`, `plugins`, `rules`, `overrides` and `ignores`, plus `settings` for the plugins that read them. A rule is `"error"`, `"off"` or `["error", options]`, and its id is `<plugin>/<rule>`.
+It lints the files Git lists among `.github/workflows/*.yml`, `**/action.yml` and `.github/dependabot.yml` (and their `.yaml` forms), `.pre-commit-config.yaml` and `.pre-commit-hooks.yaml`, prints the rule, file, line and column of each finding, and exits with 1 when there is any. The key takes `extends`, `plugins`, `rules`, `overrides` and `ignores`, plus `settings` for the plugins that read them. A rule is `"error"`, `"off"` or `["error", options]`, and its id is `<plugin>/<rule>`.
 
 ## Rules of your own
 

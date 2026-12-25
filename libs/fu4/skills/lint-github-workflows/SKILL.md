@@ -1,6 +1,6 @@
 ---
 name: lint-github-workflows
-description: Use when a repository must lint its GitHub Actions workflows, action.yml files, Dependabot config or pre-commit configs with @r_masseater/fu4 and the official rules of @r_masseater/fu4-rules (actionlint's checks, zizmor's security audits and a few practices in one run), configured in the fu4 key of vite.config.ts, and when that lint has to be tuned - a check turned off for some files, a file left out, self-hosted runner labels or configuration variables accepted, the audits kept from querying GitHub in CI, or an official rule's options set (see configure-official-rules). Also use when fu4 fails with 0 enabled rules, fails on an unknown rule id, reports nothing although it should, or when vite.config.ts fails to load after fu4 was added. For writing a new check, use write-workflow-rules.
+description: Use when a repository must lint its GitHub Actions workflows, action.yml files, Dependabot config or pre-commit configs with @r_masseater/fu4 and the official rules of @r_masseater/fu4-rules (actionlint's checks, zizmor's security audits and a few practices in one run), configured in the fu4 key of vite.config.ts, and when that lint has to be tuned - a check turned off for some files, a file left out, self-hosted runner labels or configuration variables accepted, the audits that query GitHub turned on, or an official rule's options set (see configure-official-rules). Also use when fu4 fails with 0 enabled rules, fails on an unknown rule id, reports nothing although it should, or when vite.config.ts fails to load after fu4 was added. For writing a new check, use write-workflow-rules.
 ---
 
 # lint-github-workflows
@@ -35,7 +35,7 @@ Run `vp run fu4` in the directory that holds `vite.config.ts`, which must be ins
 
 ### Know which files are linted
 
-Without arguments `fu4` lints the files Git lists (tracked, or untracked and not ignored) among `.github/workflows/*.yml`, `.github/workflows/*.yaml`, `**/action.yml`, `**/action.yaml`, `.github/dependabot.yml`, `.github/dependabot.yaml`, `.pre-commit-config.yaml` and `.pre-commit-hooks.yaml`, minus the files that match `ignores`. Arguments (`vp exec fu4 .github/workflows/ci.yml`) narrow the list.
+Without arguments `fu4` lints the files Git lists (tracked, or untracked and not ignored) among `.github/workflows/*.yml`, `.github/workflows/*.yaml`, `**/action.yml`, `**/action.yaml`, `.github/dependabot.yml`, `.github/dependabot.yaml`, `.pre-commit-config.yaml` and `.pre-commit-hooks.yaml`, minus the files that match `ignores`. Arguments (`vp run fu4 .github/workflows/ci.yml`) narrow the list.
 
 The place decides how a file is read, as it does for GitHub: a YAML file directly in `.github/workflows` is a workflow whatever its name, so `.github/workflows/action.yml` is checked as a workflow, and every other `action.yml` is an action.
 
@@ -75,7 +75,7 @@ export default defineConfig({
 ### Let the linter correct what it can
 
 ```sh
-vp exec fu4 --fix
+vp run fu4 --fix
 ```
 
 It writes the corrections that the findings carry and reports what is left. The official rules correct only what zizmor itself treats as a safe fix.

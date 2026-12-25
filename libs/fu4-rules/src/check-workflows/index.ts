@@ -1,5 +1,6 @@
 import { definePlugin } from "#/fu4.ts";
 import type { Plugin } from "#/fu4.ts";
+import { strictRules } from "#/plugin-settings.ts";
 
 import {
   expression,
@@ -9,17 +10,18 @@ import {
   TRIGGER_RULES,
   WORKFLOW_RULES,
 } from "./rules/index.ts";
+import { settingsOf } from "./settings.ts";
 
 /** @hime5 fu4-rules.check-workflows.actionlint-plugin */
 export const actionlintPlugin: Plugin = definePlugin({
-  rules: {
+  rules: strictRules(settingsOf)({
     "syntax-check": syntaxCheck,
     ...WORKFLOW_RULES,
     ...TRIGGER_RULES,
     ...JOB_RULES,
     ...STEP_RULES,
     expression,
-  },
+  }),
 });
 export { actionOf, runOf } from "./step.ts";
 export { noop, workflowRule } from "./workflow-rule.ts";

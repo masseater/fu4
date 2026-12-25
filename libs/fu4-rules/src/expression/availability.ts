@@ -1,4 +1,3 @@
-import type { Option } from "effect";
 import { Array as Arr, Order, Record as Rec, pipe } from "effect";
 
 import availability from "#/upstream/availability.json" with { type: "json" };
@@ -9,10 +8,12 @@ export interface Availability {
   readonly functions: readonly string[];
 }
 
-/** @hime5 fu4-rules.expression-availability.keys */
-const KEYS: Readonly<Record<string, Availability>> = availability;
+export type WorkflowKey = keyof typeof availability;
 
-export const workflowKey = (key: string): Option.Option<Availability> => Rec.get(KEYS, key);
+/** @hime5 fu4-rules.expression-availability.keys */
+const KEYS: Readonly<Record<WorkflowKey, Availability>> = availability;
+
+export const availableAt = (key: WorkflowKey): Availability => KEYS[key];
 
 const byKey = Order.mapInput(Order.String, ([key]: readonly [string, Availability]) => key);
 

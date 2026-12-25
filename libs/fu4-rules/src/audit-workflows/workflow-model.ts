@@ -2,17 +2,9 @@ import type { Option } from "effect";
 
 import type { YamlNode } from "#/fu4.ts";
 import { DISPATCH_INPUT_TYPE } from "#/workflow/index.ts";
-import type { CallValueType } from "#/workflow/index.ts";
+import type { CacheMode, CallValueType } from "#/workflow/index.ts";
 
-import type {
-  CacheMode,
-  DockerUses,
-  EnvValue,
-  If,
-  LoE,
-  Permissions,
-  Uses,
-} from "./common-model.ts";
+import type { DockerUses, EnvValue, If, LoE, Permissions, Uses } from "./common-model.ts";
 
 export { DISPATCH_INPUT_TYPE } from "#/workflow/index.ts";
 

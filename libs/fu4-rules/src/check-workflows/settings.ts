@@ -1,6 +1,6 @@
-import { Option, Record as Rec, Schema, pipe } from "effect";
+import { Option, Result, Schema, pipe } from "effect";
 
-import type { RuleContext } from "#/fu4.ts";
+import { settingsFrom, settingsReader } from "#/plugin-settings.ts";
 
 /** @hime5 fu4-rules.check-workflows.settings.names */
 const Names = Schema.String.pipe(Schema.Array, Schema.NullOr);
@@ -20,26 +20,18 @@ export interface Settings {
   readonly configVariables: Option.Option<readonly string[]>;
 }
 
-const decode = Schema.decodeUnknownOption(ActionlintSettings);
-
-/** @hime5 fu4-rules.settings.parsed-cache */
-const parsed = new WeakMap<object, Settings>();
-
-const parse = (raw: RuleContext["settings"]): Settings => {
-  const found = pipe(Rec.get(raw, "actionlint"), Option.flatMap(decode));
-  return {
+const read = settingsReader(
+  "actionlint",
+  ActionlintSettings,
+)((raw): Result.Result<Settings, string> =>
+  Result.succeed({
     runnerLabels: pipe(
-      found,
-      Option.flatMap((settings) => Option.fromNullishOr(settings["self-hosted-runner"])),
+      Option.fromNullishOr(raw["self-hosted-runner"]),
       Option.flatMap((runner) => Option.fromNullishOr(runner.labels)),
       Option.getOrElse((): readonly string[] => []),
     ),
-    configVariables: pipe(
-      found,
-      Option.flatMap((settings) => Option.fromNullishOr(settings["config-variables"])),
-    ),
-  };
-};
+    configVariables: Option.fromNullishOr(raw["config-variables"]),
+  }),
+);
 
-export const settingsOf = (context: RuleContext): Settings =>
-  parsed.getOrInsertComputed(context.settings, () => parse(context.settings));
+export const settingsOf = settingsFrom(read);

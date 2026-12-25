@@ -1,6 +1,7 @@
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import type { Expr, ExprError, Token } from "#/expression/ast.ts";
+import { errorOn } from "#/expression/ast.ts";
+import type { Expr, ExprError } from "#/expression/ast.ts";
 import { quote, sortedQuotes } from "#/text/index.ts";
 
 import { ROOTS, childOf, elementsOf, isLeaf } from "./input-tree.ts";
@@ -17,7 +18,7 @@ export interface Untrusted {
 interface Walk {
   readonly filtering: boolean;
   readonly cur: readonly InputNode[];
-  readonly start: Option.Option<Token>;
+  readonly walked: Option.Option<Expr>;
 }
 
 /** @hime5 fu4-rules.expression-untrusted.stepped */
@@ -43,7 +44,7 @@ const NONE = 0;
 const SINGLE = 1;
 
 /** @hime5 fu4-rules.expression-untrusted.idle-walk */
-const IDLE: Walk = { filtering: false, cur: [], start: Option.none() };
+const IDLE: Walk = { filtering: false, cur: [], walked: Option.none() };
 
 const isSafeCall = (expr: Expr): boolean =>
   expr.type === "call" && SAFE.has(Str.toLowerCase(expr.callee));
@@ -62,9 +63,9 @@ const ended = (walk: Walk): Option.Option<ExprError> => {
     Arr.map((node) => node.path),
   );
   return pipe(
-    walk.start,
+    walk.walked,
     Option.filter(() => Arr.isReadonlyArrayNonEmpty(inputs)),
-    Option.map((token) => ({ message: messageOf(inputs), line: token.line, column: token.column })),
+    Option.map((expr) => errorOn(expr)(messageOf(inputs))),
   );
 };
 
@@ -91,11 +92,11 @@ const onIndex = (walk: Walk, index: Expr): Stepped => {
   return onProp(walk, "*");
 };
 
-const onVariable = (walk: Walk, name: string, token: Token): Stepped => {
+const onVariable = (walk: Walk, name: string, expr: Expr): Stepped => {
   const { error } = end(walk);
   const started = Option.match(Rec.get(ROOTS, name), {
     onNone: () => IDLE,
-    onSome: (root): Walk => ({ ...IDLE, start: Option.some(token), cur: [root] }),
+    onSome: (root): Walk => ({ ...IDLE, walked: Option.some(expr), cur: [root] }),
   });
   return { walk: started, error };
 };
@@ -111,17 +112,18 @@ const onFilter = (walk: Walk): Stepped =>
   });
 
 const step = (walk: Walk, expr: Expr): Stepped => {
+  const further: Walk = { ...walk, walked: Option.as(walk.walked, expr) };
   if (expr.type === "variable") {
-    return onVariable(walk, expr.name, expr.token);
+    return onVariable(walk, expr.name, expr);
   }
   if (expr.type === "object-deref") {
-    return onProp(walk, expr.property);
+    return onProp(further, expr.property);
   }
   if (expr.type === "index") {
-    return onIndex(walk, expr.index);
+    return onIndex(further, expr.index);
   }
   if (expr.type === "array-deref") {
-    return onFilter(walk);
+    return onFilter(further);
   }
   return end(walk);
 };
