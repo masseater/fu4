@@ -17,7 +17,10 @@ export interface ParsedFenced {
 export const supportsTemplates = (input: AuditInput): boolean =>
   input.kind === "workflow" || input.kind === "action";
 
-export const parsedFenced = (input: AuditInput): readonly ParsedFenced[] =>
+/** @hime5 fu4-rules.raw.known */
+const known = new WeakMap<AuditInput, readonly ParsedFenced[]>();
+
+const parseFenced = (input: AuditInput): readonly ParsedFenced[] =>
   pipe(
     fencedInRoute(input.document)([]),
     Arr.flatMap((fenced) =>
@@ -28,6 +31,9 @@ export const parsedFenced = (input: AuditInput): readonly ParsedFenced[] =>
       ),
     ),
   );
+
+export const parsedFenced = (input: AuditInput): readonly ParsedFenced[] =>
+  known.getOrInsertComputed(input, parseFenced);
 
 export const spanLocation =
   (input: AuditInput) =>

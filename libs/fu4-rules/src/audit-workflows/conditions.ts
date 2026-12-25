@@ -5,7 +5,7 @@ import { consteval } from "#/expression-tree/index.ts";
 
 import { parseBare } from "./expressions.ts";
 
-export const isStaticallyFalse = (condition: If): boolean => {
+const isStaticallyFalse = (condition: If): boolean => {
   if (condition.type === "bool") {
     return !condition.value;
   }
@@ -15,5 +15,8 @@ export const isStaticallyFalse = (condition: If): boolean => {
   );
 };
 
+/** @hime5 fu4-rules.conditions.evaluated */
+const evaluated = new WeakMap<If, boolean>();
+
 export const keepsRunning = (condition: Option.Option<If>): boolean =>
-  !Option.exists(condition, isStaticallyFalse);
+  !Option.exists(condition, (found) => evaluated.getOrInsertComputed(found, isStaticallyFalse));

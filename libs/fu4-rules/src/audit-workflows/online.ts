@@ -37,10 +37,12 @@ export const onlineCheck =
   <Found>(gather: (target: UsesTarget) => Option.Option<Found>) =>
   (run: (call: OnlineCall<Found>) => GitHubEffect<Drafts>) =>
   (target: UsesTarget, context: OutsideContext): Produced =>
-    Option.match(gather(target), {
-      onNone: (): Produced => [],
-      onSome: (found) => withGitHub(context)((client) => run({ client, found, target, context })),
-    });
+    withGitHub(context)((client) =>
+      Option.match(gather(target), {
+        onNone: () => Effect.succeed<Drafts>([]),
+        onSome: (found) => run({ client, found, target, context }),
+      }),
+    );
 
 export const draftsIf =
   (draft: FindingDraft) =>

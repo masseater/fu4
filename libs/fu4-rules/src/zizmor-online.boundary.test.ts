@@ -358,6 +358,31 @@ test(
 );
 
 test(
+  "asks each GitHub host about a commit",
+  inServices(
+    Effect.gen(function* eachHost() {
+      const root = yield* tempRoot;
+      const uses = `actions/checkout@${ORPHAN}`;
+      const enterprise = serverOf({
+        "POST ghe.example.com/actions/checkout.git/git-upload-pack": refsBody(BASE_REFS),
+        [`GET ghe.example.com/actions/checkout/branch_commits/${ORPHAN}`]: json({
+          branches: [],
+          tags: [],
+        }),
+      });
+      yield* linted(root)({ uses, server: serverOf(reachableByMain()) });
+      const found = yield* linted(root)({
+        uses,
+        server: enterprise,
+        zizmor: { githubHost: "ghe.example.com" },
+      });
+
+      expect(rules(found)).toContain("zizmor/impostor-commit");
+    }),
+  ),
+);
+
+test(
   "lists the refs of a repository once per run",
   inServices(
     Effect.gen(function* listedOnce() {

@@ -1,5 +1,5 @@
 import type { defineLinter } from "@r_masseater/vpa-lintframe";
-import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Order, pipe } from "effect";
 
 import type {
   Diagnostic,
@@ -54,39 +54,22 @@ const appliesTo =
       Arr.some((each) => each === kind),
     );
 
-/** @hime5 fu4.run.byte-order-mark */
-const BYTE_ORDER_MARK = "\uFEFF";
-
-/** @hime5 fu4.run.text-start */
-const TEXT_START = 0;
-
-const markLengthOf = (text: string): number => {
-  if (Str.startsWith(BYTE_ORDER_MARK)(text)) {
-    return BYTE_ORDER_MARK.length;
-  }
-  return TEXT_START;
-};
-
-const fixOf = (text: string, fix: Report["fix"]): Pick<Diagnostic, "fix"> => {
-  const mark = markLengthOf(text);
-  return pipe(
+const fixOf = (fix: Report["fix"]): Pick<Diagnostic, "fix"> =>
+  pipe(
     Option.fromNullishOr(fix),
     Option.match({
       onNone: () => ({}),
-      onSome: ({ start, end, text: written }) => ({
-        fix: { range: [start - mark, end - mark], text: written },
-      }),
+      onSome: ({ start, end, text }) => ({ fix: { range: [start, end], text } }),
     }),
   );
-};
 
 const diagnosticOf =
   (input: FileInput, active: ActiveRule<Rule>) =>
-  ({ rule, fix, ...report }: Report): Diagnostic => ({
-    path: input.path,
+  ({ fix, ...report }: Report): Diagnostic => ({
     ...report,
-    ...fixOf(input.source.text, fix),
-    rule: rule ?? active.id,
+    ...fixOf(fix),
+    path: input.path,
+    rule: active.id,
   });
 
 const projectFor = ({ project }: FileInput, { rule }: ActiveRule<Rule>): Project => {
@@ -127,6 +110,7 @@ const runRule =
       ),
       Effect.map(() => pipe(reports, Arr.map(diagnosticOf(input, active)))),
       Effect.withSpan("fu4.rule", {
+        captureStackTrace: false,
         attributes: { "fu4.rule.id": active.id, "code.file.path": input.path },
       }),
     );

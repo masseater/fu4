@@ -73,6 +73,7 @@ export interface SyntaxNode {
   readonly type: string;
   readonly named: boolean;
   readonly isError: boolean;
+  readonly hasError: boolean;
   readonly isMissing: boolean;
   readonly isExtra: boolean;
   readonly start: number;
@@ -133,7 +134,6 @@ export interface Report {
   readonly line: number;
   readonly column: number;
   readonly length?: number;
-  readonly rule?: string;
   readonly fix?: { readonly start: number; readonly end: number; readonly text: string };
 }
 

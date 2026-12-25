@@ -7,6 +7,8 @@ use crate::concrete;
 use crate::transfer::{Buffer, SemanticRecord};
 use crate::yaml::{Kind, Node, Style, load};
 
+const BYTE_ORDER_MARK: char = '\u{feff}';
+
 const fn kind_code(kind: Kind) -> u32 {
     match kind {
         Kind::Scalar => 0,
@@ -62,6 +64,7 @@ impl Semantic<'_> {
 #[must_use]
 pub fn encode_document(text: &str) -> Vec<u8> {
     let _span = info_span!("fu4.encode_document", "fu4.bytes" = text.len()).entered();
+    let text = text.strip_prefix(BYTE_ORDER_MARK).unwrap_or(text);
     let mut buffer = Buffer::default();
     buffer.string(text);
     let loaded = load(text);
@@ -107,6 +110,15 @@ mod tests {
         let ids = &all[children_base + start..children_base + start + 4];
         assert_eq!(ids[1], ids[3]);
         assert_ne!(all[4], NONE);
+    }
+
+    #[test]
+    fn reads_the_text_after_a_byte_order_mark() {
+        let text = "on: push\njobs: [\n";
+        assert_eq!(
+            encode_document(&format!("{BYTE_ORDER_MARK}{text}")),
+            encode_document(text)
+        );
     }
 
     #[test]

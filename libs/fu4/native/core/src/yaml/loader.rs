@@ -35,9 +35,21 @@ struct Frame {
 
 struct Source {
     chars: Vec<char>,
+    line_starts: Vec<usize>,
 }
 
 impl Source {
+    fn new(text: &str) -> Self {
+        let chars: Vec<char> = text.chars().collect();
+        let after_breaks = chars
+            .iter()
+            .enumerate()
+            .filter(|(_, character)| **character == '\n')
+            .map(|(index, _)| index + 1);
+        let line_starts = std::iter::once(0).chain(after_breaks).collect();
+        Self { chars, line_starts }
+    }
+
     fn token_at(&self, index: usize) -> String {
         self.chars[index..]
             .iter()
@@ -65,11 +77,12 @@ impl Source {
         String::new()
     }
 
+    fn line(&self, index: usize) -> usize {
+        self.line_starts.partition_point(|start| *start <= index)
+    }
+
     fn line_start(&self, index: usize) -> usize {
-        self.chars[..index]
-            .iter()
-            .rposition(|c| *c == '\n')
-            .map_or(0, |at| at + 1)
+        self.line_starts[self.line(index) - 1]
     }
 
     fn utf16_units(&self, start: usize, end: usize) -> usize {
@@ -77,8 +90,10 @@ impl Source {
     }
 
     fn position(&self, index: usize) -> Pos {
-        let line = self.chars[..index].iter().filter(|c| **c == '\n').count() + 1;
-        Pos::new(line, self.utf16_units(self.line_start(index), index) + 1)
+        Pos::new(
+            self.line(index),
+            self.utf16_units(self.line_start(index), index) + 1,
+        )
     }
 
     fn error_position(&self, marker: &Marker) -> Pos {
@@ -333,11 +348,8 @@ fn scan_error(source: &Source, info: &str, index: usize, pos: Pos) -> LoadError 
 
 #[must_use]
 pub fn load(text: &str) -> Loaded {
-    let source = Source {
-        chars: text.chars().collect(),
-    };
     let mut builder = Builder {
-        source,
+        source: Source::new(text),
         anchors: HashMap::new(),
         stack: Vec::new(),
         root: None,

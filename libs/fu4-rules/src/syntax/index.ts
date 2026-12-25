@@ -2,13 +2,22 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import type { SyntaxNode } from "#/fu4.ts";
 
-export const descendants = (node: SyntaxNode): readonly SyntaxNode[] =>
-  Arr.prepend(pipe(node.children, Arr.flatMap(descendants)), node);
+export const descendants = (node: SyntaxNode): readonly SyntaxNode[] => {
+  const found: SyntaxNode[] = [];
+  const visit = (each: SyntaxNode): void => {
+    found.push(each);
+    for (const child of each.children) {
+      visit(child);
+    }
+  };
+  visit(node);
+  return found;
+};
 
 export const anyWithin =
   (matches: (node: SyntaxNode) => boolean) =>
   (root: SyntaxNode): boolean =>
-    pipe(descendants(root), Arr.some(matches));
+    matches(root) || pipe(root.children, Arr.some(anyWithin(matches)));
 
 export const fieldOf =
   (field: string) =>

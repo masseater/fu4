@@ -1,7 +1,7 @@
 import { lineStartAt } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
-import type { FindingDraft, Fixer } from "#/audit-workflows/finding-model.ts";
+import type { Edit, FindingDraft, Fixer } from "#/audit-workflows/finding-model.ts";
 import type { SyntaxNode } from "#/fu4.ts";
 import { locateWithin, subfeature } from "#/subfeature/index.ts";
 import { queryExact } from "#/yamlpath/index.ts";
@@ -110,32 +110,85 @@ const lineBreakOf = (text: string): string => {
   return LINE_BREAK;
 };
 
-export const addLines =
-  (route: Route, lines: readonly string[]): Fixer =>
+/** @hime5 fu4-rules.fix.keys */
+type Keys = Arr.NonEmptyReadonlyArray<string>;
+
+const blockLines = ([key, ...inner]: Keys, value: string): readonly string[] => {
+  if (Arr.isReadonlyArrayNonEmpty(inner)) {
+    return [
+      `${key}:`,
+      ...pipe(
+        blockLines(inner, value),
+        Arr.map((line) => `  ${line}`),
+      ),
+    ];
+  }
+  return [`${key}: ${value}`];
+};
+
+const flowEntry = ([key, ...inner]: Keys, value: string): string => {
+  if (Arr.isReadonlyArrayNonEmpty(inner)) {
+    return `${key}: { ${flowEntry(inner, value)} }`;
+  }
+  return `${key}: ${value}`;
+};
+
+const addedToBlock =
+  (text: string, lines: readonly string[]) =>
+  (node: SyntaxNode): Edit => {
+    const indent = Str.repeat(node.start - lineStartAt(text, node.start))(" ");
+    const written = Str.trimEnd(Str.slice(START, node.end)(text)).length;
+    const at = pipe(
+      Str.slice(written)(text),
+      Str.search(LINE_END),
+      Option.match({ onNone: () => text.length, onSome: (offset) => written + offset }),
+    );
+    const lineBreak = lineBreakOf(text);
+    return {
+      start: at,
+      end: at,
+      text: Arr.join(
+        pipe(
+          lines,
+          Arr.map((line) => `${lineBreak}${indent}${line}`),
+        ),
+        "",
+      ),
+    };
+  };
+
+const addedToFlow =
+  (entry: string) =>
+  (node: SyntaxNode): Edit =>
+    Option.match(Arr.last(node.namedChildren), {
+      onNone: () => ({ start: node.start, end: node.end, text: `{ ${entry} }` }),
+      onSome: ({ end }) => ({ start: end, end, text: `, ${entry}` }),
+    });
+
+const addedTo =
+  (document: Document, keys: Keys, value: string) =>
+  (node: SyntaxNode): Option.Option<Edit> => {
+    if (node.type === "block_mapping") {
+      const lines = blockLines(keys, value);
+      return Option.some(addedToBlock(document.text, lines)(node));
+    }
+    if (node.type !== "flow_mapping" || Str.includes(LINE_BREAK)(node.text)) {
+      return Option.none();
+    }
+    const entry = flowEntry(keys, value);
+    return Option.some(addedToFlow(entry)(node));
+  };
+
+const isMissing =
+  (route: Route) =>
+  (document: Document): boolean =>
+    Result.isFailure(queryExact(document)(route));
+
+export const addKeys =
+  (route: Route, keys: Keys, value: string): Fixer =>
   (document) =>
     pipe(
       contentAt(route)(document),
-      Option.filter((node) => node.type === "block_mapping"),
-      Option.map((node) => {
-        const { text } = document;
-        const indent = Str.repeat(node.start - lineStartAt(text, node.start))(" ");
-        const written = Str.trimEnd(Str.slice(START, node.end)(text)).length;
-        const at = pipe(
-          Str.slice(written)(text),
-          Str.search(LINE_END),
-          Option.match({ onNone: () => text.length, onSome: (offset) => written + offset }),
-        );
-        const lineBreak = lineBreakOf(text);
-        return {
-          start: at,
-          end: at,
-          text: Arr.join(
-            pipe(
-              lines,
-              Arr.map((line) => `${lineBreak}${indent}${line}`),
-            ),
-            "",
-          ),
-        };
-      }),
+      Option.filter(() => isMissing([...route, Arr.headNonEmpty(keys)])(document)),
+      Option.flatMap(addedTo(document, keys, value)),
     );
