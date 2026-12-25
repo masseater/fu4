@@ -36,7 +36,7 @@ const after = (at: Cursor, char: string): Cursor => {
   if (char === NEWLINE) {
     return { offset: at.offset + char.length, line: at.line + FIRST, column: FIRST };
   }
-  return { offset: at.offset + char.length, line: at.line, column: at.column + FIRST };
+  return { offset: at.offset + char.length, line: at.line, column: at.column + char.length };
 };
 
 export const advance =
@@ -72,6 +72,5 @@ export const tokenAt =
   (kind: TokenKind, end: Cursor): Token => ({
     kind,
     value: textOf(scan)(end),
-    line: scan.start.line,
-    column: scan.start.column,
+    ...scan.start,
   });

@@ -1,15 +1,15 @@
 import { Predicate } from "effect";
 
-import type { Position } from "#/fu4.ts";
+import type { Place } from "#/yamlpath/index.ts";
 
 /** @hime5 fu4-rules.sink.sink */
 export interface Sink {
-  readonly error: (at: Position, message: string) => void;
+  readonly error: (at: Place, message: string) => void;
 }
 
 export const reportMissing =
   (sink: Sink) =>
-  (value: unknown, at: Position, message: string): void => {
+  (value: unknown, at: Place, message: string): void => {
     if (Predicate.isUndefined(value)) {
       sink.error(at, message);
     }

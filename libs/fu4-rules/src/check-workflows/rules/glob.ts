@@ -31,7 +31,7 @@ const reportErrors =
   (errors: readonly InvalidGlob[], text: Text): void => {
     for (const error of errors) {
       fail(
-        { line: text.line, column: text.column + shiftOf(text, error) },
+        { line: text.line, column: text.column + shiftOf(text, error), within: text },
         `${error.message}. ${NOTE}`,
       );
     }

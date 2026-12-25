@@ -2,7 +2,7 @@ import { Option, pipe } from "effect";
 
 import type { ExprError, Token, TokenKind } from "#/expression/ast.ts";
 
-import { TOKEN } from "./ast.ts";
+import { errorBetween, TOKEN } from "./ast.ts";
 import { ORIGIN } from "./cursor.ts";
 import type { Cursor } from "./cursor.ts";
 import type { Lexed } from "./lexed.ts";
@@ -18,7 +18,7 @@ export interface Stream {
   readonly lexError: () => Option.Option<ExprError>;
   readonly parseError: () => Option.Option<ExprError>;
   readonly offset: () => number;
-  readonly drain: () => readonly TokenKind[];
+  readonly drain: () => readonly Token[];
 }
 
 /** @hime5 fu4-rules.stream.state */
@@ -33,12 +33,6 @@ const firstOf = (seen: Option.Option<ExprError>, lexed: Lexed): Option.Option<Ex
     seen,
     Option.orElse(() => Option.fromNullishOr(lexed.error)),
   );
-
-const errorAt = (token: Token, message: string): ExprError => ({
-  message,
-  line: token.line,
-  column: token.column,
-});
 
 export const streamOf = (src: string): Stream => {
   const lex = nextToken(src);
@@ -61,23 +55,23 @@ export const streamOf = (src: string): Stream => {
     fail: (message): void => {
       state.parseError = pipe(
         state.parseError,
-        Option.orElse(() => Option.some(errorAt(state.cur.token, message))),
+        Option.orElse(() => Option.some(errorBetween(state.cur.token, state.cur.token)(message))),
       );
     },
     failed: () => Option.isSome(state.parseError),
     lexError: () => state.lexError,
     parseError: () => state.parseError,
     offset: () => state.cur.end.offset,
-    drain: (): readonly TokenKind[] => {
-      const kinds: TokenKind[] = [];
+    drain: (): readonly Token[] => {
+      const tokens: Token[] = [];
       for (
         state.cur = lex(state.cur.end);
         state.cur.token.kind !== TOKEN.end;
         state.cur = lex(state.cur.end)
       ) {
-        kinds.push(state.cur.token.kind);
+        tokens.push(state.cur.token);
       }
-      return kinds;
+      return tokens;
     },
   };
 };

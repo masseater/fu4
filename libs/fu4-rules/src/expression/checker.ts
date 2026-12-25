@@ -1,6 +1,6 @@
 import { Option, Record as Rec, pipe } from "effect";
 
-import { tokenOf } from "#/expression/ast.ts";
+import { errorOn } from "#/expression/ast.ts";
 import type { Expr, ExprError } from "#/expression/ast.ts";
 import { merge } from "#/expression/merge.ts";
 import { STRING, isStrict, mapOf, objectOf, strict } from "#/expression/types.ts";
@@ -92,8 +92,7 @@ const run = (env: TypeEnv, tracker: Option.Option<Untrusted>, expr: Expr): Check
   const scope: Scope = {
     env,
     fail: (at, message) => {
-      const token = tokenOf(at);
-      errors.push({ message, line: token.line, column: token.column });
+      errors.push(errorOn(at)(message));
     },
     check: (node) => {
       for (const found of Option.toArray(tracker)) {

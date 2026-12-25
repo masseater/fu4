@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use saphyr_parser::{Event, Parser, ScalarStyle, Span, Tag};
+use saphyr_parser::{Event, Marker, Parser, ScalarStyle, Span, Tag};
 
 use super::resolve::resolve;
 use super::{Kind, Node, Pos, Style};
@@ -72,9 +72,19 @@ impl Source {
             .map_or(0, |at| at + 1)
     }
 
+    fn utf16_units(&self, start: usize, end: usize) -> usize {
+        self.chars[start..end].iter().map(|c| c.len_utf16()).sum()
+    }
+
     fn position(&self, index: usize) -> Pos {
         let line = self.chars[..index].iter().filter(|c| **c == '\n').count() + 1;
-        Pos::new(line, index - self.line_start(index) + 1)
+        Pos::new(line, self.utf16_units(self.line_start(index), index) + 1)
+    }
+
+    fn error_position(&self, marker: &Marker) -> Pos {
+        let end = marker.index().min(self.chars.len());
+        let start = end.saturating_sub(marker.col());
+        Pos::new(marker.line(), self.utf16_units(start, end))
     }
 
     fn block_header(&self, content_start: usize) -> Option<usize> {
@@ -340,7 +350,7 @@ pub fn load(text: &str) -> Loaded {
             Ok(pair) => pair,
             Err(error) => {
                 let marker = error.marker();
-                let pos = Pos::new(marker.line(), marker.col());
+                let pos = builder.source.error_position(marker);
                 let failure = scan_error(&builder.source, error.info(), marker.index(), pos);
                 return Loaded {
                     root: None,
@@ -388,5 +398,37 @@ pub fn load(text: &str) -> Loaded {
     Loaded {
         root: builder.root,
         errors,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn position_of(text: &str, value: &str) -> Pos {
+        fn find(node: &Node, value: &str) -> Option<Pos> {
+            if node.value == value {
+                return Some(node.pos);
+            }
+            node.content.iter().find_map(|child| find(child, value))
+        }
+        load(text)
+            .root
+            .and_then(|root| find(&root, value))
+            .expect("the document has the value")
+    }
+
+    #[test]
+    fn counts_columns_in_utf16_units() {
+        assert_eq!(position_of("{ é: a, b: c }", "b"), Pos::new(1, 9));
+        assert_eq!(position_of("{ 😀: a, b: c }", "b"), Pos::new(1, 10));
+        assert_eq!(position_of("x: 😀\n😀: |\n  b\n", "b\n"), Pos::new(2, 5));
+    }
+
+    #[test]
+    fn counts_the_column_of_an_error_in_utf16_units() {
+        let column_of = |text: &str| load(text).errors[0].pos.col;
+        assert_eq!(column_of("{ é: ] }"), 7);
+        assert_eq!(column_of("{ 😀: ] }"), 8);
     }
 }

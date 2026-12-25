@@ -2,7 +2,7 @@ import type { Option } from "effect";
 
 import type { Fail } from "#/check-workflows/workflow-rule.ts";
 import type { ExprType, ObjectType } from "#/expression/index.ts";
-import type { Position } from "#/fu4.ts";
+import type { Place } from "#/yamlpath/index.ts";
 
 /** @hime5 fu4-rules.env.vars */
 export interface Vars {
@@ -23,6 +23,6 @@ export interface ExprEnv {
 }
 
 /** @hime5 fu4-rules.env.typed */
-export interface Typed extends Position {
+export interface Typed extends Place {
   readonly type: ExprType;
 }

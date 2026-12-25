@@ -2,6 +2,7 @@ import { Array as Arr, Option, Result, pipe, String as Str } from "effect";
 
 import { PERSONA, SEVERITY } from "#/audit-workflows/finding-model.ts";
 import type {
+  ConcreteFeature,
   Confidence,
   Finding,
   FindingDraft,
@@ -10,7 +11,8 @@ import type {
   Severity,
   SymbolicLocation,
 } from "#/audit-workflows/finding-model.ts";
-import { characterColumnOf } from "#/text/index.ts";
+import type { RuleContext, Source } from "#/fu4.ts";
+import { optional } from "#/record/index.ts";
 import type { Document } from "#/yamlpath/index.ts";
 
 import { commentIgnores, concretize } from "./location.ts";
@@ -138,10 +140,10 @@ export const build =
       Result.map(finished(document, draft)),
     );
 
-export const primaryLocation = (found: Finding): Location =>
+const primaryLocation = (found: Finding): Location =>
   Option.getOrThrow(Arr.findFirst(found.locations, (each) => each.symbolic.kind === "primary"));
 
-export const message = (found: Finding): string => {
+const message = (found: Finding): string => {
   const location = primaryLocation(found);
   const base = Option.match(
     Option.liftPredicate(location.symbolic.annotation, (text) => Str.isNonEmpty(text)),
@@ -157,7 +159,24 @@ export const message = (found: Finding): string => {
   return `${withTip} (${Option.getOrElse(location.symbolic.link, () => found.url)})`;
 };
 
-export const primaryColumn =
-  (text: string) =>
-  (found: Finding): number =>
-    characterColumnOf(text)(primaryLocation(found).concrete.startOffset);
+type Report = Parameters<RuleContext["report"]>[0];
+
+const lengthOnLine = ({
+  start,
+  end,
+  startOffset,
+  endOffset,
+}: ConcreteFeature): Option.Option<number> =>
+  Option.liftPredicate(endOffset - startOffset, () => start.row === end.row);
+
+export const reportOf =
+  (source: Source) =>
+  (found: Finding): Report => {
+    const { concrete } = primaryLocation(found);
+    return {
+      ...source.positionOf(concrete.startOffset),
+      message: message(found),
+      ...optional("length")(lengthOnLine(concrete)),
+      ...optional("fix")(found.fix),
+    };
+  };

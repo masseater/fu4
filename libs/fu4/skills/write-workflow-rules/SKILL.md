@@ -82,11 +82,11 @@ export default defineConfig({
 
 ### Check workflows through the parsed model
 
-`workflowRule({ description, docs, visitor })` parses the workflow once and calls the visitor in order: `workflowPre(workflow)`, then for each job `jobPre(job)`, `step(step)` for each of its steps and `jobPost(job)`, then `workflowPost(workflow)`. Spread `noop` and override only the callbacks you need. Every value of the model (`job.id`, `step.name`, `workflow.concurrency.cancelInProgress`, ...) carries its `line` and `column`, so pass it straight to `fail(position, message)`. A workflow that does not parse is not visited; `actionlint/syntax-check` already reports it. The callback parameters of `visitor` carry the types of the model, so the editor lists the fields of `job` and `step`.
+`workflowRule({ description, docs, visitor })` parses the workflow once and calls the visitor in order: `workflowPre(workflow)`, then for each job `jobPre(job)`, `step(step)` for each of its steps and `jobPost(job)`, then `workflowPost(workflow)`. Spread `noop` and override only the callbacks you need. Every value of the model (`job.id`, `step.name`, `workflow.concurrency.cancelInProgress`, ...) carries its `line` and `column`, so pass it straight to `fail(position, message)`, and the finding marks that value. A workflow that does not parse is not visited; `actionlint/syntax-check` already reports it. The callback parameters of `visitor` carry the types of the model, so the editor lists the fields of `job` and `step`.
 
 ### Check action.yml, Dependabot and pre-commit files
 
-`defineRule` runs only on the kinds in `meta.kinds`: `"workflow"`, `"action"`, `"dependabot"` and `"pre-commit"`. Without `kinds` a rule runs on workflows only. `context.kind` tells which one is being checked. `context.source.yaml` is the root node (a mapping for a normal file), or `undefined` when the file does not parse; walk it with `valueAt(key)`, `pairsOf` and `keysOf`. Lines and columns of the nodes and of the reports are 1-based.
+`defineRule` runs only on the kinds in `meta.kinds`: `"workflow"`, `"action"`, `"dependabot"` and `"pre-commit"`. Without `kinds` a rule runs on workflows only. `context.kind` tells which one is being checked. `context.source.yaml` is the root node (a mapping for a normal file), or `undefined` when the file does not parse; walk it with `valueAt(key)`, `pairsOf` and `keysOf`. Lines and columns of the nodes and of the reports are 1-based. A column and the `length` of a report count UTF-16 units, as `positionOf` and JavaScript strings do.
 
 ### Look inside run scripts
 

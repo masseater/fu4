@@ -37,6 +37,7 @@ export type TokenKind = (typeof TOKEN)[keyof typeof TOKEN];
 export interface Token {
   readonly kind: TokenKind;
   readonly value: string;
+  readonly offset: number;
   readonly line: number;
   readonly column: number;
 }
@@ -46,6 +47,7 @@ export interface ExprError {
   readonly message: string;
   readonly line: number;
   readonly column: number;
+  readonly length: number;
 }
 
 /** @hime5 fu4-rules.expression-ast.expr */
@@ -56,9 +58,14 @@ export type Expr =
   | { readonly type: "int"; readonly token: Token }
   | { readonly type: "float"; readonly token: Token }
   | { readonly type: "string"; readonly value: string; readonly token: Token }
-  | { readonly type: "object-deref"; readonly receiver: Expr; readonly property: string }
-  | { readonly type: "array-deref"; readonly receiver: Expr }
-  | { readonly type: "index"; readonly operand: Expr; readonly index: Expr }
+  | {
+      readonly type: "object-deref";
+      readonly receiver: Expr;
+      readonly property: string;
+      readonly end: Token;
+    }
+  | { readonly type: "array-deref"; readonly receiver: Expr; readonly end: Token }
+  | { readonly type: "index"; readonly operand: Expr; readonly index: Expr; readonly end: Token }
   | { readonly type: "not"; readonly operand: Expr; readonly token: Token }
   | {
       readonly type: "compare";
@@ -77,17 +84,43 @@ export type Expr =
       readonly callee: string;
       readonly args: readonly Expr[];
       readonly token: Token;
+      readonly end: Token;
     };
 
-export const tokenOf = (expr: Expr): Token => {
+const firstToken = (expr: Expr): Token => {
   if (expr.type === "object-deref" || expr.type === "array-deref") {
-    return tokenOf(expr.receiver);
+    return firstToken(expr.receiver);
   }
   if (expr.type === "index") {
-    return tokenOf(expr.operand);
+    return firstToken(expr.operand);
   }
   if (expr.type === "compare" || expr.type === "logical") {
-    return tokenOf(expr.left);
+    return firstToken(expr.left);
   }
   return expr.token;
 };
+
+const lastToken = (expr: Expr): Token => {
+  if (expr.type === "compare" || expr.type === "logical") {
+    return lastToken(expr.right);
+  }
+  if (expr.type === "not") {
+    return lastToken(expr.operand);
+  }
+  if ("end" in expr) {
+    return expr.end;
+  }
+  return expr.token;
+};
+
+export const errorBetween =
+  (first: Token, last: Token) =>
+  (message: string): ExprError => ({
+    message,
+    line: first.line,
+    column: first.column,
+    length: last.offset + last.value.length - first.offset,
+  });
+
+export const errorOn = (expr: Expr): ((message: string) => ExprError) =>
+  errorBetween(firstToken(expr), lastToken(expr));

@@ -3,7 +3,8 @@ import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
 import { includedOf } from "#/check-workflows/matrix-labels.ts";
 import { noop, workflowRule } from "#/check-workflows/workflow-rule.ts";
 import type { Fail, Visitor } from "#/check-workflows/workflow-rule.ts";
-import type { Rule } from "#/fu4.ts";
+import { YAML_KIND } from "#/fu4.ts";
+import type { Rule, YamlKind } from "#/fu4.ts";
 import { quote, sortedQuotes } from "#/text/index.ts";
 import { isSubset, rawDescribe, rawEquals } from "#/workflow/index.ts";
 import type {
@@ -14,12 +15,22 @@ import type {
   RawValue,
 } from "#/workflow/index.ts";
 import { describePosition } from "#/yaml/index.ts";
+import type { Place } from "#/yamlpath/index.ts";
 
 /** @hime5 fu4-rules.matrix.rows */
 type Rows = Readonly<Record<string, readonly RawValue[]>>;
 
+/** @hime5 fu4-rules.matrix.yaml-kinds */
+const KINDS: Readonly<Record<RawValue["type"], YamlKind>> = {
+  object: YAML_KIND.mapping,
+  array: YAML_KIND.sequence,
+  string: YAML_KIND.scalar,
+};
+
 /** @hime5 fu4-rules.matrix.no-combinations */
 const NONE = 0;
+
+const placeOf = ({ line, column, type }: RawValue): Place => ({ line, column, kind: KINDS[type] });
 
 const rowName = (row: MatrixRow): string =>
   pipe(
@@ -36,7 +47,7 @@ const checkDuplicates =
       const previous = pipe(seen, Arr.findFirst(rawEquals(value)));
       if (Option.isSome(previous)) {
         fail(
-          value,
+          placeOf(value),
           `duplicate value ${rawDescribe(value)} is found in matrix ${quote(rowName(row))}. the same value is at ${describePosition(previous.value)}`,
         );
       } else {
@@ -95,7 +106,7 @@ const checkAssign =
       )
     ) {
       fail(
-        assign.value,
+        placeOf(assign.value),
         `value ${rawDescribe(assign.value)} in "exclude" does not match in matrix ${quote(key)} combinations. possible values are ${pipe(found.value, Arr.map(rawDescribe), Arr.join(", "))}`,
       );
     }

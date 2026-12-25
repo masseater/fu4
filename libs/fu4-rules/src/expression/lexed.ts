@@ -35,13 +35,6 @@ const DOUBLE_QUOTE = '"';
 const DOUBLE_QUOTE_NOTE =
   ". do you mean string literals? only single quotes are available for string delimiter";
 
-export const eof = (scan: Scan): Token => ({
-  kind: TOKEN.end,
-  value: "",
-  line: scan.start.line,
-  column: scan.start.column,
-});
-
 const describe = (char: Option.Option<string>): string =>
   Option.match(char, { onNone: () => "EOF", onSome: (found) => `character ${quoteChar(found)}` });
 
@@ -55,9 +48,14 @@ const noteOf = (char: Option.Option<string>): string => {
 export const failedAt =
   (scan: Scan) =>
   (at: Cursor, message: string): Lexed => ({
-    token: eof(scan),
+    token: tokenAt(scan)(TOKEN.end, scan.start),
     end: at,
-    error: { message, line: at.line, column: at.column },
+    error: {
+      message,
+      line: at.line,
+      column: at.column,
+      length: advance(scan.src)(at).offset - at.offset,
+    },
   });
 
 export const unexpected =

@@ -1,7 +1,7 @@
 import { Array as Arr, Option, Record as Rec, Result, String as Str, pipe } from "effect";
 
 import type { CompareOp, Expr, ExprError, LogicalOp, TokenKind } from "#/expression/ast.ts";
-import { TOKEN } from "#/expression/ast.ts";
+import { errorBetween, TOKEN } from "#/expression/ast.ts";
 import { quotes } from "#/text/index.ts";
 
 import { parsePrimary, unexpected } from "./primary.ts";
@@ -37,14 +37,15 @@ const parseDeref = (stream: Stream, receiver: Expr): Option.Option<Expr> => {
   stream.next();
   const kind = stream.peek();
   if (kind === TOKEN.star) {
-    stream.next();
-    return Option.some({ type: "array-deref", receiver });
+    return Option.some({ type: "array-deref", receiver, end: stream.next() });
   }
   if (kind === "IDENT") {
+    const end = stream.next();
     return Option.some({
       type: "object-deref",
       receiver,
-      property: Str.toLowerCase(stream.next().value),
+      property: Str.toLowerCase(end.value),
+      end,
     });
   }
   return unexpected(stream)(DEREF_PLACE, DEREF_EXPECTED);
@@ -61,8 +62,7 @@ const parseIndex =
     if (stream.peek() !== TOKEN.closeBracket) {
       return unexpected(stream)("closing bracket ']' for index access", [TOKEN.closeBracket]);
     }
-    stream.next();
-    return Option.some({ type: "index", operand, index: index.value });
+    return Option.some({ type: "index", operand, index: index.value, end: stream.next() });
   };
 
 const postfixStep =
@@ -133,13 +133,18 @@ const parseOr: Level = (stream) =>
   logical(TOKEN.or, logical(TOKEN.and, parseCompare(parseOr)))(stream);
 
 const remaining = (stream: Stream): ExprError => {
-  const token = stream.current();
-  const names = Arr.prepend(stream.drain(), token.kind);
-  return {
-    message: `parser did not reach end of input after parsing the expression. ${names.length} remaining token(s) in the input: ${quotes(names)}`,
-    line: token.line,
-    column: token.column,
-  };
+  const first = stream.current();
+  const tokens = Arr.prepend(stream.drain(), first);
+  const names = pipe(
+    tokens,
+    Arr.map((token) => token.kind),
+  );
+  return errorBetween(
+    first,
+    Arr.lastNonEmpty(tokens),
+  )(
+    `parser did not reach end of input after parsing the expression. ${names.length} remaining token(s) in the input: ${quotes(names)}`,
+  );
 };
 
 const outcome = (stream: Stream, root: Option.Option<Expr>): Result.Result<Expr, ExprError> => {
@@ -149,7 +154,7 @@ const outcome = (stream: Stream, root: Option.Option<Expr>): Result.Result<Expr,
   }
   if (Option.isNone(root)) {
     const token = stream.current();
-    return Result.fail({ message: "unknown parse error", line: token.line, column: token.column });
+    return Result.fail(errorBetween(token, token)("unknown parse error"));
   }
   if (stream.peek() !== TOKEN.end) {
     return Result.fail(remaining(stream));

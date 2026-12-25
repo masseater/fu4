@@ -102,9 +102,13 @@ interface Filter {
   readonly at: number;
 }
 
-const refOf = ({ parts, bad, at }: Filter): string => {
-  const name = Arr.join(parts, "/");
-  return `${Str.slice(START, at)(name)}${bad}${Str.slice(at)(name)}`;
+const beforeBad = ({ parts, at }: Filter): string =>
+  pipe(Arr.join(parts, "/"), Arr.fromIterable, Arr.take(at), Arr.join(""));
+
+const refOf = (filter: Filter): string => {
+  const before = beforeBad(filter);
+  const after = Str.slice(before.length)(Arr.join(filter.parts, "/"));
+  return `${before}${filter.bad}${after}`;
 };
 
 const columnsOf = (errors: readonly InvalidGlob[]): readonly number[] =>
@@ -114,7 +118,7 @@ const columnsOf = (errors: readonly InvalidGlob[]): readonly number[] =>
   );
 
 /** @hime5 fu4-rules.test.glob.part-arbitrary */
-const part = constantFrom("main", "release", "**", "v*", "src", "x.ts");
+const part = constantFrom("main", "release", "**", "v*", "src", "x.ts", "🚀🚀", "é1");
 
 /** @hime5 fu4-rules.test.glob.parts-arbitrary */
 const parts = array(part, { minLength: 1, maxLength: 4 });
@@ -124,7 +128,7 @@ oracleProperty<Filter, readonly Observation[]>({
   owns: ["src/glob/validate.ts#validateRef"],
   law: {
     statement:
-      "validateRef accepts names and stars joined by slashes, and reports each character that no ref name can have just past its place.",
+      "validateRef accepts names and stars joined by slashes, and reports each character that no ref name can have at its column in UTF-16 units.",
     authority: "https://git-scm.com/docs/git-check-ref-format",
     limits: "One bad character after the first or the second character.",
   },
@@ -137,11 +141,11 @@ oracleProperty<Filter, readonly Observation[]>({
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
   },
-  model: ({ bad, at }) => {
-    if (bad === "") {
+  model: (filter) => {
+    if (filter.bad === "") {
       return [{ checkpoint: COLUMNS, value: [] }];
     }
-    return [{ checkpoint: COLUMNS, value: [at + ONE] }];
+    return [{ checkpoint: COLUMNS, value: [beforeBad(filter).length + ONE] }];
   },
   driver: (filter, observe) => {
     const errors = validateRef(refOf(filter));

@@ -1,6 +1,7 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { definePlugin, defineRule, lintText } from "@r_masseater/fu4";
 import type { fu4 } from "@r_masseater/fu4";
+import { lineStartAt } from "@r_masseater/quinvaro";
 import {
   Array as Arr,
   Effect,
@@ -16,8 +17,6 @@ import {
 } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 import { parse } from "yaml";
-
-import { characterColumnOf } from "#/text/index.ts";
 
 import { AUDITS } from "./concerns/index.ts";
 import { inputOf } from "./input.ts";
@@ -529,6 +528,9 @@ interface Target {
   readonly shown: string;
 }
 
+const printedColumn = (text: string, offset: number): number =>
+  Arr.fromIterable(Str.slice(lineStartAt(text, offset), offset)(text)).length + ONE_BASED;
+
 const lintTarget = Effect.fn(function* lintTarget(root: string, config: Fu4Config, target: Target) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -544,7 +546,7 @@ const lintTarget = Effect.fn(function* lintTarget(root: string, config: Fu4Confi
     found,
     Arr.map((diagnostic) => {
       const { finding, offset } = probedOf(diagnostic.message);
-      const column = characterColumnOf(text)(offset) + ONE_BASED;
+      const column = printedColumn(text, offset);
       return `${target.shown}:${String(finding.line)}:${String(column)} ${finding.ident} ${finding.severity}`;
     }),
   );

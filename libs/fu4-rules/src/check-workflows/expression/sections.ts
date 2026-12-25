@@ -6,6 +6,7 @@ import { quote } from "#/text/index.ts";
 import { containsExpression, isExpressionAssigned } from "#/workflow/index.ts";
 import type { Container, Env, Concurrency, Defaults } from "#/workflow/index.ts";
 import type { Text } from "#/yaml/index.ts";
+import type { Place } from "#/yamlpath/index.ts";
 
 import type { ExprEnv } from "./env.ts";
 import { checkNode, report } from "./scan.ts";
@@ -18,6 +19,9 @@ const CLOSE = "}}";
 
 /** @hime5 fu4-rules.check-workflows-sections.single-expression */
 const SINGLE = 1;
+
+/** @hime5 fu4-rules.check-workflows-sections.no-length */
+const NONE = 0;
 
 export const checkEnv =
   (env: ExprEnv) =>
@@ -95,13 +99,22 @@ const embedded = (env: ExprEnv, text: Text, key: Key): Option.Option<ExprType> =
   );
 };
 
+const countedFromQuote = (env: ExprEnv, text: Text): ExprEnv => ({
+  ...env,
+  fail: ({ length = NONE, ...at }, message): void => {
+    env.fail({ ...at, length: length + Number(text.quoted) }, message);
+  },
+});
+
 const bare = (env: ExprEnv, text: Text, key: Key): Option.Option<ExprType> => {
+  const counted = countedFromQuote(env, text);
+  const at: Place = { line: text.line, column: text.column, within: text };
   const parsed = parse(`${text.value}${CLOSE}`).result;
   if (Result.isFailure(parsed)) {
-    report(env)(text)(parsed.failure);
+    report(counted)(at)(parsed.failure);
     return Option.none();
   }
-  return checkNode(env)({ untrusted: false, key })(parsed.success, text);
+  return checkNode(counted)({ untrusted: false, key })(parsed.success, at);
 };
 
 const conditionOf = (env: ExprEnv, text: Text, key: Key): Option.Option<ExprType> => {

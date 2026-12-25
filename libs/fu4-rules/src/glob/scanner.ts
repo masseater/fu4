@@ -54,6 +54,7 @@ interface Place {
   readonly at: number;
   readonly line: number;
   readonly column: number;
+  readonly width: number;
 }
 
 /** @hime5 fu4-rules.glob-scanner.glob-input */
@@ -63,13 +64,18 @@ export interface GlobInput {
 }
 
 /** @hime5 fu4-rules.glob-scanner.origin */
-const ORIGIN: Place = { at: START, line: FIRST_LINE, column: START };
+const ORIGIN: Place = { at: START, line: FIRST_LINE, column: START, width: NEXT };
 
 const after = (place: Place, char: string): Place => {
   if (char === NEWLINE) {
-    return { at: place.at + NEXT, line: place.line + NEXT, column: START };
+    return { ...ORIGIN, at: place.at + NEXT, line: place.line + NEXT };
   }
-  return { ...place, at: place.at + NEXT, column: place.column + NEXT };
+  return {
+    ...place,
+    at: place.at + NEXT,
+    column: place.column + place.width,
+    width: char.length,
+  };
 };
 
 const columnOf = (place: Place): number => {

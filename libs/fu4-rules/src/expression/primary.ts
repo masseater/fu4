@@ -1,6 +1,6 @@
 import { Option, Record as Rec, String as Str, pipe } from "effect";
 
-import type { Expr, TokenKind } from "#/expression/ast.ts";
+import type { Expr, Token, TokenKind } from "#/expression/ast.ts";
 import { TOKEN } from "#/expression/ast.ts";
 import { quote, quotes } from "#/text/index.ts";
 
@@ -61,32 +61,36 @@ export const unexpected =
     return Option.none();
   };
 
-const argEnd = (stream: Stream): Option.Option<boolean> => {
+const argEnd = (stream: Stream): Option.Option<Token> => {
   if (stream.peek() !== TOKEN.comma && stream.peek() !== TOKEN.closeParen) {
     unexpected(stream)("arguments of function call", [TOKEN.comma, TOKEN.closeParen]);
     return Option.none();
   }
-  return Option.some(stream.next().kind === TOKEN.closeParen);
+  return Option.some(stream.next());
 };
+
+type Arguments = Pick<Extract<Expr, { readonly type: "call" }>, "args" | "end">;
 
 const parseArgs =
   (parseOr: Parse) =>
-  (stream: Stream): Option.Option<readonly Expr[]> => {
+  (stream: Stream): Option.Option<Arguments> => {
     const args: Expr[] = [];
     if (stream.peek() === TOKEN.closeParen) {
-      stream.next();
-      return Option.some(args);
+      return Option.some({ args, end: stream.next() });
     }
     for (;;) {
-      const closed = pipe(
+      const end = pipe(
         parseOr(stream),
         Option.flatMap((arg) => {
           args.push(arg);
           return argEnd(stream);
         }),
       );
-      if (Option.isNone(closed) || closed.value) {
-        return Option.as(closed, args);
+      if (Option.isNone(end)) {
+        return Option.none();
+      }
+      if (end.value.kind === TOKEN.closeParen) {
+        return Option.some({ args, end: end.value });
       }
     }
   };
@@ -99,7 +103,7 @@ const parseIdent =
       stream.next();
       return pipe(
         parseArgs(parseOr)(stream),
-        Option.map((args): Expr => ({ type: "call", callee: token.value, args, token })),
+        Option.map((call): Expr => ({ type: "call", callee: token.value, token, ...call })),
       );
     }
     if (token.value === "null") {

@@ -10,6 +10,7 @@ import type { SyntaxNode } from "#/fu4.ts";
 import { locateWithin, subfeature, subfeatureOf } from "#/subfeature/index.ts";
 import type { Subfeature } from "#/subfeature/index.ts";
 import {
+  endOf,
   featureComments,
   pointOf,
   queryExact,
@@ -158,7 +159,11 @@ const located = (
     );
   }
   return Result.map(queryPretty(document)(location.route), (node) =>
-    concrete(document)(node, node, withLeadingWhitespace(document)(node)),
+    concrete(document)(
+      node,
+      { start: node.start, end: endOf(node) },
+      withLeadingWhitespace(document)(node),
+    ),
   );
 };
 
