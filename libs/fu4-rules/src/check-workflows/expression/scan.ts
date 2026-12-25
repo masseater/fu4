@@ -1,7 +1,7 @@
 import { Array as Arr, Option, Result, String as Str } from "effect";
 
 import { checkerOf, parse } from "#/expression/index.ts";
-import type { Checker, ExprType, Expr, ExprError } from "#/expression/index.ts";
+import type { Checker, ExprType, Expr, ExprError, WorkflowKey } from "#/expression/index.ts";
 import type { Position } from "#/fu4.ts";
 import type { Text } from "#/yaml/index.ts";
 
@@ -16,10 +16,13 @@ const BASE = 1;
 /** @hime5 fu4-rules.scan.zero-offset */
 const NONE = 0;
 
+/** @hime5 fu4-rules.scan.key */
+export type Key = WorkflowKey | "";
+
 /** @hime5 fu4-rules.scan.site */
 export interface Site {
   readonly untrusted: boolean;
-  readonly key: string;
+  readonly key: Key;
 }
 
 export const report =
@@ -60,7 +63,7 @@ export const checkNode =
   (expr: Expr, at: Position): Option.Option<ExprType> => {
     const checker = checkerOf({ untrusted: site.untrusted, configVars: env.configVars });
     prepare(checker, env.vars());
-    if (Str.isNonEmpty(site.key)) {
+    if (site.key !== "") {
       checker.setWorkflowKey(site.key);
     }
     const checked = checker.check(expr);

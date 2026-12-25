@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Record as Rec, Result, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, Result, pipe } from "effect";
 
 import { BOOL, assignable, describe, parse } from "#/expression/index.ts";
 import type { ExprType } from "#/expression/index.ts";
@@ -9,6 +9,7 @@ import type { Text } from "#/yaml/index.ts";
 
 import type { ExprEnv } from "./env.ts";
 import { checkNode, report } from "./scan.ts";
+import type { Key } from "./scan.ts";
 import { checkBool, checkObjectExpr, checkString, checkStrings } from "./strings.ts";
 import type { Maybe } from "./strings.ts";
 
@@ -20,7 +21,7 @@ const SINGLE = 1;
 
 export const checkEnv =
   (env: ExprEnv) =>
-  (found: Maybe<Env>, key: string): void => {
+  (found: Maybe<Env>, key: Key): void => {
     for (const vars of Option.toArray(Option.fromNullishOr(found))) {
       const expression = Option.fromNullishOr(vars.expression);
       if (Option.isSome(expression)) {
@@ -34,16 +35,12 @@ export const checkEnv =
     }
   };
 
-const childKeyOf = (key: string, child: string): string => {
-  if (Str.isEmpty(child)) {
-    return key;
-  }
-  return `${key}.${child}`;
-};
+/** @hime5 fu4-rules.check-workflows-sections.container-key */
+type ContainerKey = "jobs.<job_id>.container" | "jobs.<job_id>.services.<service_id>";
 
-const checkCredentials = (env: ExprEnv, container: Container, key: string): void => {
+const checkCredentials = (env: ExprEnv, container: Container, key: ContainerKey): void => {
   for (const credentials of Option.toArray(Option.fromNullishOr(container.credentials))) {
-    const credentialsKey = `${key}.credentials`;
+    const credentialsKey = `${key}.credentials` as const;
     const expression = Option.fromNullishOr(credentials.expression);
     if (Option.isSome(expression)) {
       checkObjectExpr(env)(expression.value, "credentials", credentialsKey);
@@ -56,21 +53,20 @@ const checkCredentials = (env: ExprEnv, container: Container, key: string): void
 
 export const checkContainer =
   (env: ExprEnv) =>
-  (found: Maybe<Container>, key: string, child: string): void => {
+  (found: Maybe<Container>, section: Key, key: ContainerKey): void => {
     for (const container of Option.toArray(Option.fromNullishOr(found))) {
-      const childKey = childKeyOf(key, child);
-      checkString(env)(container.image, key);
-      checkCredentials(env, container, childKey);
-      checkEnv(env)(container.env, `${childKey}.env.<env_id>`);
-      checkStrings(env)(container.ports, key);
-      checkStrings(env)(container.volumes, key);
-      checkString(env)(container.options, key);
+      checkString(env)(container.image, section);
+      checkCredentials(env, container, key);
+      checkEnv(env)(container.env, `${key}.env.<env_id>`);
+      checkStrings(env)(container.ports, section);
+      checkStrings(env)(container.volumes, section);
+      checkString(env)(container.options, section);
     }
   };
 
 export const checkConcurrency =
   (env: ExprEnv) =>
-  (found: Maybe<Concurrency>, key: string): void => {
+  (found: Maybe<Concurrency>, key: Key): void => {
     for (const concurrency of Option.toArray(Option.fromNullishOr(found))) {
       checkString(env)(concurrency.group, key);
       checkBool(env)(concurrency.cancelInProgress, key);
@@ -79,7 +75,7 @@ export const checkConcurrency =
 
 export const checkDefaults =
   (env: ExprEnv) =>
-  (found: Maybe<Defaults>, key: string): void => {
+  (found: Maybe<Defaults>, key: Key): void => {
     const run = pipe(
       Option.fromNullishOr(found),
       Option.flatMap((defaults) => Option.fromNullishOr(defaults.run)),
@@ -90,7 +86,7 @@ export const checkDefaults =
     }
   };
 
-const embedded = (env: ExprEnv, text: Text, key: string): Option.Option<ExprType> => {
+const embedded = (env: ExprEnv, text: Text, key: Key): Option.Option<ExprType> => {
   const typed = checkString(env)(text, key);
   return pipe(
     Arr.head(typed),
@@ -99,7 +95,7 @@ const embedded = (env: ExprEnv, text: Text, key: string): Option.Option<ExprType
   );
 };
 
-const bare = (env: ExprEnv, text: Text, key: string): Option.Option<ExprType> => {
+const bare = (env: ExprEnv, text: Text, key: Key): Option.Option<ExprType> => {
   const parsed = parse(`${text.value}${CLOSE}`).result;
   if (Result.isFailure(parsed)) {
     report(env)(text)(parsed.failure);
@@ -108,7 +104,7 @@ const bare = (env: ExprEnv, text: Text, key: string): Option.Option<ExprType> =>
   return checkNode(env)({ untrusted: false, key })(parsed.success, text);
 };
 
-const conditionOf = (env: ExprEnv, text: Text, key: string): Option.Option<ExprType> => {
+const conditionOf = (env: ExprEnv, text: Text, key: Key): Option.Option<ExprType> => {
   if (containsExpression(text.value)) {
     return embedded(env, text, key);
   }
@@ -117,7 +113,7 @@ const conditionOf = (env: ExprEnv, text: Text, key: string): Option.Option<ExprT
 
 export const checkIf =
   (env: ExprEnv) =>
-  (found: Maybe<Text>, key: string): void => {
+  (found: Maybe<Text>, key: Key): void => {
     for (const text of Option.toArray(Option.fromNullishOr(found))) {
       const condition = conditionOf(env, text, key);
       const wrong = pipe(

@@ -6,8 +6,8 @@ import { merge } from "#/expression/merge.ts";
 import { STRING, isStrict, mapOf, objectOf, strict } from "#/expression/types.ts";
 import type { ExprType, ObjectType } from "#/expression/types.ts";
 
-import { workflowKey } from "./availability.ts";
-import type { Availability } from "./availability.ts";
+import { availableAt } from "./availability.ts";
+import type { Availability, WorkflowKey } from "./availability.ts";
 import { checkExpr } from "./check.ts";
 import { documented } from "./contexts.ts";
 import type { TypeEnv, Scope } from "./scope.ts";
@@ -33,7 +33,7 @@ export interface Checker {
   readonly updateSecrets: (type: ObjectType) => void;
   readonly updateInputs: (type: ObjectType) => void;
   readonly updateDispatchInputs: (type: ObjectType) => void;
-  readonly setWorkflowKey: (key: string) => void;
+  readonly setWorkflowKey: (key: WorkflowKey) => void;
   readonly setAvailability: (availability: Availability) => void;
   readonly check: (expr: Expr) => Checked;
 }
@@ -138,10 +138,7 @@ export const checkerOf = (options: CheckerOptions): Checker => {
       }
     },
     setWorkflowKey: (key): void => {
-      workflowKey(key).pipe(
-        Option.getOrElse((): Availability => ({ contexts: [], functions: [] })),
-        setAvailability,
-      );
+      setAvailability(availableAt(key));
     },
     setAvailability,
     check: (expr) =>

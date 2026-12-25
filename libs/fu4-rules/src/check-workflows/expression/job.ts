@@ -61,7 +61,11 @@ const checkServices = (env: ExprEnv, job: Job): void => {
   for (const services of Option.toArray(Option.fromNullishOr(job.services))) {
     checkObjectExpr(env)(services.expression, "services", "jobs.<job_id>.services");
     for (const service of Rec.values(services.value)) {
-      checkContainer(env)(service.container, "jobs.<job_id>.services", "<service_id>");
+      checkContainer(env)(
+        service.container,
+        "jobs.<job_id>.services",
+        "jobs.<job_id>.services.<service_id>",
+      );
     }
   }
 };
@@ -69,7 +73,7 @@ const checkServices = (env: ExprEnv, job: Job): void => {
 const checkRuntime = (env: ExprEnv, job: Job): void => {
   checkBool(env)(job.continueOnError, "jobs.<job_id>.continue-on-error");
   checkNumber(env)(job.timeoutMinutes, "float number value", "jobs.<job_id>.timeout-minutes");
-  checkContainer(env)(job.container, "jobs.<job_id>.container", "");
+  checkContainer(env)(job.container, "jobs.<job_id>.container", "jobs.<job_id>.container");
   checkServices(env, job);
   checkStrategy(env, job);
 };
