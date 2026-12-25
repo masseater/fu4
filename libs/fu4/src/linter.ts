@@ -1,14 +1,18 @@
+import type { mergeOutcomes } from "@r_masseater/vpa";
 import { defineLinter } from "@r_masseater/vpa-lintframe";
+import { Effect } from "effect";
 
 import type { Rule } from "#/config/index.ts";
 import { lint } from "#/lint.ts";
 import { OwnSchema } from "#/own-settings.ts";
+import { orderedBy } from "#/run-rules/index.ts";
 
-/**
- * @hime5 fu4.linter.linter
- * @stability experimental
- */
-export const linter: ReturnType<typeof defineLinter<Rule, typeof OwnSchema.fields>> = defineLinter({
+type Outcome = ReturnType<typeof mergeOutcomes>;
+
+type Fu4Linter = ReturnType<typeof defineLinter<Rule, typeof OwnSchema.fields>>;
+
+/** @hime5 fu4.linter.framed */
+const framed: Fu4Linter = defineLinter({
   files: [
     ".github/workflows/*.yml",
     ".github/workflows/*.yaml",
@@ -23,3 +27,19 @@ export const linter: ReturnType<typeof defineLinter<Rule, typeof OwnSchema.field
   settings: OwnSchema,
   lint,
 });
+
+const ordered = orderedBy(({ file }: Outcome["findings"][number]) => file);
+
+const inOrder = (outcome: Outcome): Outcome => ({
+  ...outcome,
+  findings: ordered(outcome.findings),
+});
+
+/**
+ * @hime5 fu4.linter.linter
+ * @stability experimental
+ */
+export const linter: Fu4Linter = {
+  ...framed,
+  check: (context) => framed.check(context).pipe(Effect.map(inOrder)),
+};

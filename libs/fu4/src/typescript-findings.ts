@@ -7,7 +7,7 @@ import type { Fu4Error } from "#/errors.ts";
 import type { ReadFile } from "#/native-findings.ts";
 import { native } from "#/native/index.ts";
 import { projectOf, scriptParser } from "#/project.ts";
-import { ordered, runFile } from "#/run-rules/index.ts";
+import { runFile } from "#/run-rules/index.ts";
 
 type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
 
@@ -65,5 +65,5 @@ export const typeScriptFindings = ({
         }),
       CONCURRENT,
     );
-    return pipe(Arr.flatten(results), ordered, Arr.map(findingOf));
+    return pipe(Arr.flatten(results), Arr.map(findingOf));
   });
