@@ -1,6 +1,6 @@
 import { Effect, Option, pipe } from "effect";
 
-import type { Audit, AuditContext, Produced } from "#/audit-workflows/audit.ts";
+import type { OutsideAudit, OutsideContext, Produced } from "#/audit-workflows/audit.ts";
 import { PERSONA, SEVERITY } from "#/audit-workflows/finding-model.ts";
 import type { FindingDraft } from "#/audit-workflows/finding-model.ts";
 import { at, atPath, confidence, finding, persona, severity } from "#/audit-workflows/finding.ts";
@@ -27,7 +27,7 @@ const draft = (target: UsesTarget): FindingDraft =>
     atPath(target.location, primary, withKeys("uses"), withinText(target.raw)),
   );
 
-const check = (target: UsesTarget, context: AuditContext): Produced =>
+const check = (target: UsesTarget, context: OutsideContext): Produced =>
   Option.match(commitRef(target.ref), {
     onNone: (): Produced => [],
     onSome: (commit) =>
@@ -41,8 +41,9 @@ const check = (target: UsesTarget, context: AuditContext): Produced =>
 const step = stepTargetCheck(check);
 
 /** @hime5 fu4-rules.stale-action-refs.audit */
-export const staleActionRefs: Audit = {
+export const staleActionRefs: OutsideAudit = {
   ...meta,
+  readsOtherFiles: true,
   step,
   compositeStep: step,
   reusableJob: reusableTargetCheck(check),

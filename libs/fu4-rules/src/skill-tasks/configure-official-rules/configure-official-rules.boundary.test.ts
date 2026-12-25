@@ -5,6 +5,7 @@ import { checkTool } from "@r_masseater/vpa/run";
 import {
   Array as Arr,
   Config,
+  ConfigProvider,
   Effect,
   FileSystem,
   ManagedRuntime,
@@ -18,7 +19,11 @@ import type { PlatformError } from "effect/PlatformError";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 
-import { EXPECTED_CONFIG, MISTAKE_CONFIG } from "./configure-official-rules.test.fixture.ts";
+import {
+  EXPECTED_CONFIG,
+  MISTAKE_CONFIG,
+  SEPARATE_CONFIG,
+} from "./configure-official-rules.test.fixture.ts";
 
 type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
 
@@ -57,6 +62,9 @@ const SOLUTION_UNDER_TEST = Config.option(Config.String("FU4_TASK_DIR"));
 
 /** @hime5 fu4-rules.test.skill-official.not-found */
 const NOT_FOUND = 404;
+
+/** @hime5 fu4-rules.test.skill-official.with-token */
+const WITH_TOKEN = ConfigProvider.fromEnv({ env: { GH_TOKEN: "test-token" } });
 
 /** @hime5 fu4-rules.test.skill-official.requirement */
 type Requirement = readonly [string, boolean];
@@ -98,6 +106,7 @@ const runIn = (root: string): Effect.Effect<Run, ToolError, ToolServices> =>
     };
     const outcome = yield* checkTool(fu4(), root).pipe(
       Effect.provideService(FetchHttpClient.Fetch, fakeFetch),
+      Effect.provideService(ConfigProvider.ConfigProvider, WITH_TOKEN),
     );
     return { found: outcome.findings, queried };
   });
@@ -144,18 +153,22 @@ const inRepository = <Value, Failure>(
   repositoryWith(config).pipe(Effect.flatMap(body), Effect.scoped);
 
 describe("skill task: configure-official-rules", () => {
-  test("the expected configuration meets every requirement", () =>
+  test.each([
+    { functions: "recommended()", config: EXPECTED_CONFIG },
+    { functions: "actionlint() and zizmor()", config: SEPARATE_CONFIG },
+  ])("the options given to $functions meet every requirement", ({ config }) =>
     Effect.gen(function* expected() {
-      const failed = yield* inRepository(EXPECTED_CONFIG, failedRequirements);
+      const failed = yield* inRepository(config, failedRequirements);
 
       expect(failed).toStrictEqual([]);
-    }).pipe(services.runPromise));
+    }).pipe(services.runPromise),
+  );
 
-  test("options given to separate configs replace each other's settings", () =>
+  test("zizmor() queries GitHub unless it gets online: false", () =>
     Effect.gen(function* mistake() {
       const failed = yield* inRepository(MISTAKE_CONFIG, failedRequirements);
 
-      expect(failed).toContain("the gpu label is accepted");
+      expect(failed).toStrictEqual(["no audit queries GitHub"]);
     }).pipe(services.runPromise));
 
   test("the repository named by FU4_TASK_DIR meets every requirement", () =>

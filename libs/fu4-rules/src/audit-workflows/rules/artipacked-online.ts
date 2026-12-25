@@ -1,6 +1,6 @@
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import type { AuditContext } from "#/audit-workflows/audit.ts";
+import type { OutsideContext } from "#/audit-workflows/audit.ts";
 import { longestTag } from "#/audit-workflows/github-refs.ts";
 import type { GitHubClient } from "#/audit-workflows/github.ts";
 import { COMMIT, usesRef } from "#/audit-workflows/uses.ts";
@@ -35,7 +35,7 @@ const resolved =
   };
 
 export const resolving =
-  (context: AuditContext) =>
+  (context: OutsideContext) =>
   (checkouts: readonly Checkout[]): Option.Option<Effect.Effect<readonly Checkout[]>> => {
     if (!pipe(checkouts, Arr.some(isUnresolved))) {
       return Option.none();

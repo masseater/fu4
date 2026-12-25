@@ -1,6 +1,6 @@
 import { Option } from "effect";
 
-import type { Audit } from "#/audit-workflows/audit.ts";
+import type { OutsideAudit } from "#/audit-workflows/audit.ts";
 import { unlessLocked } from "#/audit-workflows/lock.ts";
 import { onlineCheck } from "#/audit-workflows/online.ts";
 import { reusableTargetCheck, stepTargetCheck } from "#/audit-workflows/uses-targets.ts";
@@ -18,8 +18,9 @@ const check = onlineCheck((target) =>
 const steps = stepTargetCheck(check);
 
 /** @hime5 fu4-rules.ref-version-mismatch.audit */
-export const refVersionMismatch: Audit = {
+export const refVersionMismatch: OutsideAudit = {
   ...meta,
+  readsOtherFiles: true,
   step: unlessLocked(steps),
   compositeStep: steps,
   reusableJob: reusableTargetCheck(check),

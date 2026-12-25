@@ -11,7 +11,7 @@ type ActiveRule<Given> = Omit<
 > &
   Readonly<{ rule: Given }>;
 
-type NativeRule = Parameters<ReturnType<typeof checkNative>>[0]["rule"];
+type NativeRule = Parameters<ReturnType<typeof checkNative>>[0][number]["rule"];
 
 /** @stability experimental */
 export const isTypeScript = (active: ActiveRule<Rule | NativeRule>): active is ActiveRule<Rule> =>

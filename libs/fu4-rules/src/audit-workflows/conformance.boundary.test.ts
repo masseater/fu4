@@ -8,6 +8,7 @@ import {
   Option,
   Order,
   Path,
+  Record as Rec,
   Result,
   Schema,
   String as Str,
@@ -16,21 +17,21 @@ import {
 import { afterAll, expect, test } from "vite-plus/test";
 import { parse } from "yaml";
 
-import { defineRule } from "#/fu4.ts";
-import type { Fu4Config, InputKind, RuleContext } from "#/fu4.ts";
+import { INPUT_KIND, definePlugin, defineRule } from "#/fu4.ts";
+import type { Fu4Config, InputKind, Plugin, Rule, RuleContext } from "#/fu4.ts";
 
 import { AUDITS } from "./concerns/index.ts";
 import { inputOf } from "./input.ts";
 import { findingsOf } from "./run.ts";
 import { settingsOf } from "./settings.ts";
 
-/** @hime5 fu4-rules.test.conformance.services */
-const services = ManagedRuntime.make(nodeServices);
+type Audit = (typeof AUDITS)[number];
 
-afterAll(() => services.dispose());
+type AuditInput = Option.Option.Value<ReturnType<ReturnType<ReturnType<typeof inputOf>>>>;
 
-/** @hime5 fu4-rules.test.conformance.fixtures */
-const FIXTURES = "fixtures";
+type ZizmorSettings = Result.Result.Success<ReturnType<ReturnType<typeof settingsOf>>>;
+
+type Finding = Effect.Success<ReturnType<ReturnType<typeof findingsOf>>>[number];
 
 /** @hime5 fu4-rules.test.conformance.sequential */
 const SEQUENTIAL = { concurrency: 1 } as const;
@@ -43,11 +44,6 @@ const ONE_BASED = 1;
 
 /** @hime5 fu4-rules.test.conformance.first */
 const FIRST = 1;
-
-type Audit = (typeof AUDITS)[number];
-type AuditInput = Option.Option.Value<ReturnType<ReturnType<ReturnType<typeof inputOf>>>>;
-type ZizmorSettings = Result.Result.Success<ReturnType<ReturnType<typeof settingsOf>>>;
-type Finding = Effect.Success<ReturnType<ReturnType<typeof findingsOf>>>[number];
 
 const pathBase = (path: string): string =>
   Option.match(Str.lastIndexOf("/")(path), {
@@ -91,20 +87,16 @@ const ExpectedFinding = Schema.Struct({
 
 type Expected = typeof ExpectedFinding.Type;
 
-/** @hime5 fu4-rules.test.conformance.probe-message */
+/** @hime5 fu4-rules.test.conformance.message */
 const ProbeMessage = Schema.fromJsonString(
-  Schema.Struct({
-    audit: Schema.String,
-    index: Schema.Finite,
-    offset: Schema.Finite,
-    finding: ExpectedFinding,
-  }),
+  Schema.Struct({ index: Schema.Finite, offset: Schema.Finite, finding: ExpectedFinding }),
 );
+
+const probedOf = (message: string): typeof ProbeMessage.Type =>
+  Result.getOrThrow(Schema.decodeResult(ProbeMessage)(message));
 
 const primaryLocation = (found: Finding): Finding["locations"][number] =>
   Option.getOrThrow(Arr.findFirst(found.locations, (each) => each.symbolic.kind === "primary"));
-
-const titled = (word: string): string => Str.capitalize(word);
 
 const rendered = (found: Finding): Expected => {
   const location = primaryLocation(found);
@@ -113,14 +105,39 @@ const rendered = (found: Finding): Expected => {
     line: location.concrete.start.row + ONE_BASED,
     column: location.concrete.start.column + ONE_BASED,
     annotation: location.symbolic.annotation,
-    severity: titled(found.severity),
-    confidence: titled(found.confidence),
-    persona: titled(found.persona),
+    severity: Str.capitalize(found.severity),
+    confidence: Str.capitalize(found.confidence),
+    persona: Str.capitalize(found.persona),
   };
 };
 
-const encodeMessage = (message: typeof ProbeMessage.Type): string =>
-  Result.getOrThrow(Schema.encodeResult(ProbeMessage)(message));
+const messageOf = (found: Finding, index: number): string =>
+  Result.getOrThrow(
+    Schema.encodeResult(ProbeMessage)({
+      index,
+      offset: primaryLocation(found).concrete.startOffset,
+      finding: rendered(found),
+    }),
+  );
+
+const reportedIn =
+  (context: RuleContext) =>
+  (findings: readonly Finding[]): void => {
+    for (const [index, found] of findings.entries()) {
+      context.report({ line: FIRST, column: FIRST, message: messageOf(found, index) });
+    }
+  };
+
+const reportAll =
+  (context: RuleContext, audit: Audit, settings: ZizmorSettings) =>
+  (input: AuditInput): Effect.Effect<void> =>
+    findingsOf(audit)({
+      input,
+      settings,
+      project: context.project,
+      parseScript: context.parseScript,
+      github: Option.none(),
+    }).pipe(Effect.map(reportedIn(context)));
 
 /** @hime5 fu4-rules.test.conformance.known-audits */
 const KNOWN_AUDITS = pipe(
@@ -128,55 +145,45 @@ const KNOWN_AUDITS = pipe(
   Arr.map((audit) => audit.ident),
 );
 
-const probedOf = (message: string): typeof ProbeMessage.Type =>
-  Result.getOrThrow(Schema.decodeResult(ProbeMessage)(message));
+const probeOf = (audit: Audit): Rule =>
+  defineRule({
+    meta: {
+      description: `Reports everything ${audit.ident} finds`,
+      kinds: Rec.values(INPUT_KIND),
+      readsOtherFiles: audit.readsOtherFiles ?? false,
+    },
+    check: (context) =>
+      Result.match(settingsOf(KNOWN_AUDITS)(context.settings), {
+        onFailure: () => Effect.void,
+        onSuccess: (settings) =>
+          Effect.forEach(
+            Option.toArray(inputOf(context.kind)(context.filename)(context.source)),
+            reportAll(context, audit, settings),
+            SEQUENTIAL,
+          ).pipe(Effect.asVoid),
+      }),
+  });
 
-const expectedOf = (message: string): Expected => probedOf(message).finding;
-
-const reportedBy =
-  (context: RuleContext, audit: Audit) =>
-  (findings: readonly Finding[]): void => {
-    for (const [index, found] of findings.entries()) {
-      const message = encodeMessage({
-        audit: audit.ident,
-        index,
-        offset: primaryLocation(found).concrete.startOffset,
-        finding: rendered(found),
-      });
-      context.report({ line: FIRST, column: FIRST, message });
-    }
-  };
-
-const reportAll =
-  (context: RuleContext, settings: ZizmorSettings, input: AuditInput) =>
-  (audit: Audit): Effect.Effect<void> =>
-    findingsOf(audit)({
-      input,
-      settings,
-      project: context.project,
-      parseScript: context.parseScript,
-      github: Option.none(),
-    }).pipe(Effect.map(reportedBy(context, audit)));
-
-/** @hime5 fu4-rules.test.conformance.probe */
-const probe = defineRule({
-  meta: {
-    description: "Runs every ported zizmor audit",
-    kinds: ["workflow", "action", "dependabot", "pre-commit"],
-  },
-  check: (context: RuleContext) => {
-    const settings = settingsOf(KNOWN_AUDITS)(context.settings);
-    if (Result.isFailure(settings)) {
-      return Effect.void;
-    }
-    const inputs = Option.toArray(inputOf(context.kind)(context.filename)(context.source));
-    return Effect.forEach(
-      inputs,
-      (input) => Effect.forEach(AUDITS, reportAll(context, settings.success, input), SEQUENTIAL),
-      SEQUENTIAL,
-    );
-  },
+/** @hime5 fu4-rules.test.conformance.plugin */
+const probe: Plugin = definePlugin({
+  rules: Rec.fromIterableWith(AUDITS, (audit) => [audit.ident, probeOf(audit)]),
 });
+
+const enabled = (ident: string): readonly [string, "error"] => [`probe/${ident}`, "error"];
+
+const probing = (zizmor: Readonly<Record<string, unknown>>): Fu4Config => ({
+  plugins: { probe },
+  rules: Rec.fromIterableWith(KNOWN_AUDITS, enabled),
+  settings: { zizmor: { ...zizmor, online: false } },
+});
+
+/** @hime5 fu4-rules.test.conformance.services */
+const services = ManagedRuntime.make(nodeServices);
+
+afterAll(() => services.dispose());
+
+/** @hime5 fu4-rules.test.conformance.fixtures */
+const FIXTURES = "fixtures";
 
 /** @hime5 fu4-rules.test.conformance.ported */
 const PORTED = new Set(
@@ -213,17 +220,11 @@ const rulesOf = (text: Option.Option<string>): Option.Option<unknown> =>
     Option.flatMap((file) => Option.fromNullishOr(file.rules)),
   );
 
-const configOf = (rules: Option.Option<unknown>): Fu4Config => ({
-  plugins: { probe: { rules: { probe } } },
-  rules: { "probe/probe": "error" },
-  settings: {
-    zizmor: {
-      ...Option.match(rules, { onNone: () => ({}), onSome: (value) => ({ rules: value }) }),
-      persona: "auditor",
-      online: false,
-    },
-  },
-});
+const configOf = (rules: Option.Option<unknown>): Fu4Config =>
+  probing({
+    ...Option.match(rules, { onNone: () => ({}), onSome: (value) => ({ rules: value }) }),
+    persona: "auditor",
+  });
 
 const compare = Effect.fn(function* compare(inputs: string, entry: typeof Case.Type) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -242,7 +243,7 @@ const compare = Effect.fn(function* compare(inputs: string, entry: typeof Case.T
   });
   const have = pipe(
     found,
-    Arr.map((diagnostic) => expectedOf(diagnostic.message)),
+    Arr.map((diagnostic) => probedOf(diagnostic.message).finding),
   );
   const want = pipe(
     entry.findings,

@@ -28,8 +28,7 @@ export interface UsesTarget {
 
 type Uses = ReusableJob["model"]["uses"];
 
-/** @hime5 fu4-rules.uses-targets.check */
-export type Check = (target: UsesTarget, context: AuditContext) => Produced;
+export type Check<Context> = (target: UsesTarget, context: Context) => Produced;
 
 /** @hime5 fu4-rules.uses-targets.written */
 interface Written {
@@ -72,7 +71,7 @@ const usesTarget = (uses: Uses, place: Place): Option.Option<UsesTarget> => {
 };
 
 const checked =
-  (check: Check, context: AuditContext) =>
+  <Context extends AuditContext>(check: Check<Context>, context: Context) =>
   (target: Option.Option<UsesTarget>): Produced =>
     Option.match(target, {
       onNone: (): Produced => [],
@@ -80,8 +79,8 @@ const checked =
     });
 
 export const stepTargetCheck =
-  (check: Check) =>
-  (view: StepView, context: AuditContext): Produced => {
+  <Context extends AuditContext>(check: Check<Context>) =>
+  (view: StepView, context: Context): Produced => {
     if (view.body.type !== "uses") {
       return [];
     }
@@ -95,8 +94,8 @@ export const stepTargetCheck =
   };
 
 export const reusableTargetCheck =
-  (check: Check) =>
-  (job: ReusableJob, context: AuditContext): Produced => {
+  <Context extends AuditContext>(check: Check<Context>) =>
+  (job: ReusableJob, context: Context): Produced => {
     const place: Place = {
       kind: "reusable",
       input: job.workflow,
@@ -107,8 +106,8 @@ export const reusableTargetCheck =
   };
 
 export const repoTargetCheck =
-  (check: Check) =>
-  (repo: RepoView, context: AuditContext): Produced => {
+  <Context extends AuditContext>(check: Check<Context>) =>
+  (repo: RepoView, context: Context): Produced => {
     const { model } = repo;
     if (model.type !== "remote") {
       return [];

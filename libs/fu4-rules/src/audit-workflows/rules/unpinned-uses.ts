@@ -1,6 +1,6 @@
 import { Option, pipe } from "effect";
 
-import type { Audit, AuditContext, Drafts } from "#/audit-workflows/audit.ts";
+import type { AuditContext, Drafts, OutsideAudit } from "#/audit-workflows/audit.ts";
 import type { Uses } from "#/audit-workflows/common-model.ts";
 import { policyFor } from "#/audit-workflows/config.ts";
 import { SEVERITY } from "#/audit-workflows/finding-model.ts";
@@ -54,7 +54,7 @@ const check = (uses: Uses, location: SymbolicLocation, context: AuditContext): D
     Option.toArray,
   );
 
-const compositeStep: NonNullable<Audit["compositeStep"]> = (view, context) => {
+const compositeStep: NonNullable<OutsideAudit["compositeStep"]> = (view, context) => {
   if (view.body.type === "uses") {
     return check(view.body.uses, view.location, context);
   }
@@ -62,8 +62,9 @@ const compositeStep: NonNullable<Audit["compositeStep"]> = (view, context) => {
 };
 
 /** @hime5 fu4-rules.unpinned-uses.audit */
-export const unpinnedUses: Audit = {
+export const unpinnedUses: OutsideAudit = {
   ...meta,
+  readsOtherFiles: true,
   step: unlessLocked(compositeStep),
   compositeStep,
   reusableJob: (job, context) => check(job.model.uses, jobLocation(job), context),

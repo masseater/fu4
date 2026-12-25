@@ -1,6 +1,6 @@
 import { Array as Arr, Effect, Option, Result, pipe } from "effect";
 
-import type { Audit, AuditContext } from "#/audit-workflows/audit.ts";
+import type { AnyAudit, OutsideContext } from "#/audit-workflows/audit.ts";
 import { PERSONAS, SEVERITIES } from "#/audit-workflows/finding-model.ts";
 import type { Finding } from "#/audit-workflows/finding-model.ts";
 import type { AuditInput } from "#/audit-workflows/input-model.ts";
@@ -35,13 +35,13 @@ const visible =
     );
 
 /** @hime5 fu4-rules.run.audit-run */
-export interface AuditRun extends Omit<AuditContext, "config"> {
+export interface AuditRun extends Omit<OutsideContext, "config"> {
   readonly input: AuditInput;
   readonly settings: ZizmorSettings;
 }
 
 export const findingsOf =
-  (audit: Audit) =>
+  (audit: AnyAudit) =>
   ({ input, settings, ...context }: AuditRun): Effect.Effect<readonly Finding[]> => {
     if (disables(settings.config)(audit.ident)) {
       return Effect.succeed([]);

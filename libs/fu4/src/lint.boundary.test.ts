@@ -16,9 +16,9 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { scriptLanguage } from "#/config/index.ts";
-import type { Fu4Config, RuleContext } from "#/config/index.ts";
+import type { Fu4Config, Project, Rule, RuleContext } from "#/config/index.ts";
 
-import { definePlugin, defineRule, lintText, nativePlugin } from "./index.ts";
+import { definePlugin, defineRule, inputKind, lintText, nativePlugin } from "./index.ts";
 import { linter } from "./linter.ts";
 
 /** @hime5 fu4.test.lint.bash */
@@ -123,6 +123,69 @@ const configWith = (rules: NonNullable<Fu4Config["rules"]>, extra: Fu4Config = {
   rules,
   ...extra,
 });
+
+/** @hime5 fu4.test.lint.other-workflow */
+const OTHER = ".github/workflows/other.yml";
+
+/** @hime5 fu4.test.lint.notes */
+const NOTES = "notes.txt";
+
+/** @hime5 fu4.test.lint.seen */
+const seen = new WeakSet<Project>();
+
+const undeclared = (ask: (project: Project) => unknown): Rule =>
+  defineRule({
+    meta: { description: "Looks outside its file without saying so" },
+    check: (context) => {
+      context.report({ message: String(ask(context.project)), line: TOP, column: TOP });
+    },
+  });
+
+/** @hime5 fu4.test.lint.kinds */
+const KINDS = Record.values(inputKind());
+
+/** @hime5 fu4.test.lint.outside-plugin */
+const outside = definePlugin({
+  rules: {
+    kind: defineRule({
+      meta: { description: "Reports the input kind", kinds: KINDS },
+      check: (context) => {
+        context.report({ message: context.kind, line: TOP, column: TOP });
+      },
+    }),
+    setting: defineRule({
+      meta: { description: "Reports the names of the settings" },
+      check: (context) => {
+        const names = Arr.join(Record.keys(context.settings), " ");
+        context.report({ message: names, line: TOP, column: TOP });
+      },
+    }),
+    "first-of-project": defineRule({
+      meta: { description: "Reports the first file of a project object", readsOtherFiles: true },
+      check: (context) => {
+        if (!seen.has(context.project)) {
+          seen.add(context.project);
+          context.report({ message: "first", line: TOP, column: TOP });
+        }
+      },
+    }),
+    root: undeclared(({ root }) => root),
+    exists: undeclared(({ exists }) => exists(NOTES)),
+    read: undeclared(({ read }) => read(NOTES)),
+    parse: undeclared(({ parse }) => parse(WORKFLOW)),
+  },
+});
+
+const outsideWith = (rule: string): Fu4Config => ({
+  plugins: { outside },
+  rules: { [`outside/${rule}`]: "error" },
+});
+
+const shownIn = (findings: readonly Finding[]): readonly (readonly [string, string])[] =>
+  pipe(
+    findings,
+    Arr.map(({ file, message }) => [file, message] as const),
+  );
 
 /** @hime5 fu4.test.lint.native-plugin */
 const NATIVE = new URL("../test-plugin/Cargo.toml", import.meta.url).href;
@@ -378,6 +441,94 @@ test(
         `rs/workflow-name ${WORKFLOW}`,
         `example/first-key .github/workflows/named.yml`,
       ]);
+    }).pipe(services.runPromise),
+  NATIVE_TIMEOUT,
+);
+
+test("reads a file as the kind that its place has for GitHub", () =>
+  Effect.gen(function* kinds() {
+    const findings = yield* lintFiles(
+      {
+        ".github/workflows/action.yml": SOURCE,
+        ".github/workflows/action.yaml": SOURCE,
+        ".github/workflows/setup/action.yml": "name: setup\n",
+        ".github/dependabot.yml": "version: 2\n",
+        ".pre-commit-config.yaml": "repos: []\n",
+        ".pre-commit-hooks.yaml": "[]\n",
+        "action.yaml": "name: top\n",
+        [WORKFLOW]: SOURCE,
+      },
+      outsideWith("kind"),
+    );
+
+    expect(Record.fromEntries(shownIn(findings))).toStrictEqual({
+      ".github/workflows/action.yml": "workflow",
+      ".github/workflows/action.yaml": "workflow",
+      ".github/workflows/setup/action.yml": "action",
+      ".github/dependabot.yml": "dependabot",
+      ".pre-commit-config.yaml": "pre-commit",
+      ".pre-commit-hooks.yaml": "pre-commit",
+      "action.yaml": "action",
+      [WORKFLOW]: "workflow",
+    });
+  }).pipe(services.runPromise));
+
+test("keeps what a rule remembers under the project from reaching another file", () =>
+  Effect.gen(function* perFile() {
+    const findings = yield* lintFiles(
+      { [WORKFLOW]: SOURCE, [OTHER]: SOURCE },
+      outsideWith("first-of-project"),
+    );
+
+    expect(shownIn(findings)).toStrictEqual([
+      [WORKFLOW, "first"],
+      [OTHER, "first"],
+    ]);
+  }).pipe(services.runPromise));
+
+test.each(["root", "exists", "read", "parse"])(
+  "stops a rule that uses the project's %s without declaring it",
+  (member) =>
+    Effect.gen(function* refused() {
+      const failure = yield* lintFiles(
+        { [WORKFLOW]: SOURCE, [NOTES]: "hello" },
+        outsideWith(member),
+      ).pipe(Effect.flip);
+
+      expect(failure.message).toContain(`fu4 rule outside/${member} failed on ${WORKFLOW}`);
+      expect(failure.message).toContain("meta.readsOtherFiles");
+    }).pipe(services.runPromise),
+);
+
+test(
+  "gives lintText the findings that the command has for the same file",
+  () =>
+    Effect.gen(function* alike() {
+      const config: Fu4Config = {
+        extends: [outsideWith("kind"), outsideWith("setting"), { settings: { chosen: true } }],
+        plugins: { rs: nativePlugin(NATIVE) },
+        rules: { "rs/workflow-name": "error" },
+      };
+      const command = yield* lintFiles({ [WORKFLOW]: SOURCE }, config);
+      const text = yield* lintText({ root: ".", path: WORKFLOW, text: SOURCE, config });
+
+      expect(
+        pipe(
+          command,
+          Arr.map(({ rule }) => rule),
+        ),
+      ).toStrictEqual(["outside/setting", "rs/workflow-name", "outside/kind"]);
+      expect(
+        pipe(
+          text,
+          Arr.map(({ rule, path, line, column, message }) => [rule, path, line, column, message]),
+        ),
+      ).toStrictEqual(
+        pipe(
+          command,
+          Arr.map(({ rule, file, line, column, message }) => [rule, file, line, column, message]),
+        ),
+      );
     }).pipe(services.runPromise),
   NATIVE_TIMEOUT,
 );

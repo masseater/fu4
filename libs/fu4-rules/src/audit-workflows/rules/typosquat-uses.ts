@@ -1,6 +1,6 @@
 import { Effect, Option, String as Str, pipe } from "effect";
 
-import type { Audit, AuditContext, Drafts, Produced } from "#/audit-workflows/audit.ts";
+import type { Drafts, OutsideAudit, OutsideContext, Produced } from "#/audit-workflows/audit.ts";
 import { PERSONA, SEVERITY } from "#/audit-workflows/finding-model.ts";
 import type { Confidence, FindingDraft } from "#/audit-workflows/finding-model.ts";
 import { at, confidence, finding, persona, severity, tip } from "#/audit-workflows/finding.ts";
@@ -63,7 +63,7 @@ const checked =
     return [base(target)(SEVERITY.low, `${found.annotation} (currently unregistered)`)];
   };
 
-const check = (target: UsesTarget, context: AuditContext): Produced =>
+const check = (target: UsesTarget, context: OutsideContext): Produced =>
   Option.match(squat(target.ref), {
     onNone: (): Produced => [],
     onSome: (found) =>
@@ -80,8 +80,9 @@ const check = (target: UsesTarget, context: AuditContext): Produced =>
 const step = stepTargetCheck(check);
 
 /** @hime5 fu4-rules.typosquat-uses.audit */
-export const typosquatUses: Audit = {
+export const typosquatUses: OutsideAudit = {
   ...meta,
+  readsOtherFiles: true,
   step,
   compositeStep: step,
   reusableJob: reusableTargetCheck(check),

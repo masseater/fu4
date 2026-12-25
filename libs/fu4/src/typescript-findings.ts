@@ -6,7 +6,7 @@ import type { Diagnostic, Rule } from "#/config/index.ts";
 import type { Fu4Error } from "#/errors.ts";
 import type { ReadFile } from "#/native-findings.ts";
 import { native } from "#/native/index.ts";
-import { projectOf, scriptParser } from "#/project.ts";
+import { projectsOf, scriptParser } from "#/project.ts";
 import { runFile } from "#/run-rules/index.ts";
 
 type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
@@ -31,14 +31,9 @@ export interface TypeScriptInput {
 /** @hime5 fu4.typescript-findings.concurrent */
 const CONCURRENT = { concurrency: "unbounded" } as const;
 
-const findingOf = ({ path, line, column, length, rule, message, fix }: Diagnostic): Finding => ({
-  rule,
+const findingOf = ({ path, ...diagnostic }: Diagnostic): Finding => ({
+  ...diagnostic,
   file: path,
-  line,
-  column,
-  length,
-  message,
-  fix,
 });
 
 /** @stability experimental */
@@ -50,7 +45,7 @@ export const typeScriptFindings = ({
 }: TypeScriptInput): Effect.Effect<readonly Finding[], Fu4Error> =>
   Effect.gen(function* typeScript() {
     const addon = yield* native;
-    const project = projectOf(root, addon);
+    const projectForFile = projectsOf(root, addon);
     const results = yield* Effect.forEach(
       files,
       (file) =>
@@ -60,7 +55,7 @@ export const typeScriptFindings = ({
           source: file.source,
           rules,
           settings,
-          project,
+          project: projectForFile(),
           parseScript: scriptParser(addon),
         }),
       CONCURRENT,

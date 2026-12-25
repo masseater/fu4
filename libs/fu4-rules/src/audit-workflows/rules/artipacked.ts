@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, Option, Order, pipe } from "effect";
 
 import { compositeSteps } from "#/audit-workflows/action.ts";
-import type { Audit, AuditContext, Drafts, Produced } from "#/audit-workflows/audit.ts";
+import type { Drafts, OutsideAudit, OutsideContext, Produced } from "#/audit-workflows/audit.ts";
 import { SEVERITY } from "#/audit-workflows/finding-model.ts";
 import type { Severity } from "#/audit-workflows/finding-model.ts";
 import { at, atPath, confidence, finding, persona, severity } from "#/audit-workflows/finding.ts";
@@ -82,7 +82,7 @@ const drafted =
     );
   };
 
-const process = (steps: readonly StepView[], context: AuditContext): Produced => {
+const process = (steps: readonly StepView[], context: OutsideContext): Produced => {
   const checkouts = pipe(steps, Arr.flatMap(checkoutOf));
   const draft = drafted(steps);
   return Option.match(resolving(context)(checkouts), {
@@ -92,8 +92,9 @@ const process = (steps: readonly StepView[], context: AuditContext): Produced =>
 };
 
 /** @hime5 fu4-rules.artipacked.audit */
-export const artipacked: Audit = {
+export const artipacked: OutsideAudit = {
   ...meta,
+  readsOtherFiles: true,
   action: (action, context) =>
     process(
       Option.getOrElse(compositeSteps(action), () => []),

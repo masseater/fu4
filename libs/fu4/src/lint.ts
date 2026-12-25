@@ -4,7 +4,9 @@ import type { defineLinter } from "@r_masseater/vpa-lintframe";
 import { Array as Arr, Effect, pipe } from "effect";
 
 import type { Rule } from "#/config/index.ts";
+import type { Fu4Error } from "#/errors.ts";
 import { nativeFindings } from "#/native-findings.ts";
+import type { ReadFile } from "#/native-findings.ts";
 import type { OwnSchema } from "#/own-settings.ts";
 import { parsedFiles, readableOf, unreadableOf } from "#/parsed-files.ts";
 import { isNative, isTypeScript } from "#/rule-kind.ts";
@@ -24,24 +26,41 @@ type LintCall = Parameters<
 
 type LintGroup = LintCall["groups"][number];
 
+/**
+ * @hime5 fu4.lint.read-files
+ * @stability experimental
+ */
+export interface ReadFiles extends Pick<LintCall, "root" | "settings"> {
+  readonly files: readonly ReadFile[];
+  readonly rules: LintGroup["rules"];
+}
+
+/** @stability experimental */
+export const findingsIn = ({
+  root,
+  settings,
+  files,
+  rules,
+}: ReadFiles): Effect.Effect<readonly Finding[], Fu4Error | ToolError> =>
+  Effect.gen(function* byLanguage() {
+    const typeScript = yield* typeScriptFindings({
+      root,
+      settings: settings.settings ?? {},
+      files,
+      rules: pipe(rules, Arr.filter(isTypeScript)),
+    });
+    const natives = yield* nativeFindings(root, files, pipe(rules, Arr.filter(isNative)));
+    return [...typeScript, ...natives];
+  });
+
 const lintGroup =
-  (call: LintCall) =>
-  (group: LintGroup): Effect.Effect<readonly Finding[], ToolError> =>
+  ({ root, settings }: LintCall) =>
+  ({ files, rules }: LintGroup): Effect.Effect<readonly Finding[], ToolError> =>
     Effect.gen(function* lintFiles() {
-      const parsed = yield* parsedFiles(call.root, group.files);
-      const files = pipe(parsed, Arr.flatMap(readableOf));
-      const typeScript = yield* typeScriptFindings({
-        root: call.root,
-        settings: call.settings.settings ?? {},
-        files,
-        rules: pipe(group.rules, Arr.filter(isTypeScript)),
-      });
-      const natives = yield* nativeFindings(
-        call.root,
-        files,
-        pipe(group.rules, Arr.filter(isNative)),
-      );
-      return [...pipe(parsed, Arr.flatMap(unreadableOf)), ...typeScript, ...natives];
+      const parsed = yield* parsedFiles(root, files);
+      const readable = pipe(parsed, Arr.flatMap(readableOf));
+      const found = yield* findingsIn({ root, settings, files: readable, rules });
+      return [...pipe(parsed, Arr.flatMap(unreadableOf)), ...found];
     }).pipe(Effect.mapError(toolFailed("fu4")));
 
 /** @stability experimental */
