@@ -11,6 +11,7 @@ pub const NAMED: u32 = 1;
 pub const ERROR: u32 = 2;
 pub const MISSING: u32 = 4;
 pub const EXTRA: u32 = 8;
+pub const HAS_ERROR: u32 = 16;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SemanticRecord {

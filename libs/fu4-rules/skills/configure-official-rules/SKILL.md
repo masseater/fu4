@@ -45,7 +45,7 @@ The options go in the key's `settings`. The layers of `extends`, and then the ke
 
 ### Turn on the audits that query GitHub
 
-The audits that query GitHub (such as `zizmor/impostor-commit`, `zizmor/stale-action-refs` and `zizmor/known-vulnerable-actions`) run only with `online: true`, as in `recommended({ zizmor: { online: true } })` or `zizmor({ online: true })`, and read a token from `ZIZMOR_GITHUB_TOKEN`, `GH_TOKEN` or `GITHUB_TOKEN`, in that order. They are skipped without one, and a failed query is only logged as a warning. Their findings are never remembered between runs. Commits found reachable are cached in `node_modules/.cache/fu4/zizmor-reachable-commits.txt`.
+The audits that query GitHub (such as `zizmor/impostor-commit`, `zizmor/stale-action-refs` and `zizmor/known-vulnerable-actions`) run only with `online: true`, as in `recommended({ zizmor: { online: true } })` or `zizmor({ online: true })`, and read a token from `ZIZMOR_GITHUB_TOKEN`, `GH_TOKEN` or `GITHUB_TOKEN`, in that order. They are skipped without one, and a failed query is only logged as a warning. Their findings are never remembered between runs, but Vite Task answers from its own cache while no file changes, so a task that runs them needs `cache: false`: `fu4: { ...fu4().task, cache: false }`. Commits found reachable are cached in `node_modules/.cache/fu4/zizmor-reachable-commits.txt`, so a commit that a later force push leaves without a branch or tag is reported only after that file is deleted.
 
 ### Extend one plugin
 

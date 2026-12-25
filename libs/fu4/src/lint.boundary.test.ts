@@ -10,6 +10,7 @@ import {
   Path,
   Record,
   String as Str,
+  Struct,
   pipe,
 } from "effect";
 import type { PlatformError } from "effect/PlatformError";
@@ -24,6 +25,7 @@ import type {
   Rule,
   RuleContext,
   Source,
+  SyntaxNode,
   YamlNode,
 } from "#/config/index.ts";
 
@@ -217,6 +219,41 @@ const outside = definePlugin({
     parse: undeclared(({ parse }) => parse(WORKFLOW)),
   },
 });
+
+const syntaxNodesOf = (node: SyntaxNode): readonly SyntaxNode[] => [
+  node,
+  ...pipe(node.namedChildren, Arr.flatMap(syntaxNodesOf)),
+];
+
+/** @hime5 fu4.test.lint.places-plugin */
+const places = definePlugin({
+  rules: {
+    scalars: defineRule({
+      meta: { description: "Offers to quote every plain scalar" },
+      check: (context) => {
+        const nodes = pipe(
+          Option.toArray(Option.fromNullishOr(context.source.syntax)),
+          Arr.flatMap(syntaxNodesOf),
+          Arr.filter(({ type }) => type === "plain_scalar"),
+        );
+        for (const { start, end, text } of nodes) {
+          const { line, column } = context.source.positionOf(start);
+          context.report({ message: text, line, column, fix: { start, end, text: `'${text}'` } });
+        }
+      },
+    }),
+    root: defineRule({
+      meta: { description: "Reports the lines and where the document starts" },
+      check: (context) => {
+        const { line, column } = context.source.yaml ?? { line: TOP, column: TOP };
+        context.report({ message: Arr.join(context.source.lines, "|"), line, column });
+      },
+    }),
+  },
+});
+
+const placesIn = (findings: readonly Omit<Finding, "file">[]): readonly Omit<Finding, "file">[] =>
+  pipe(findings, Arr.map(Struct.pick(["rule", "line", "column", "message", "fix"])));
 
 const outsideWith = (rule: string): Fu4Config => ({
   plugins: { outside },
@@ -606,3 +643,18 @@ test(
     }).pipe(services.runPromise),
   NATIVE_TIMEOUT,
 );
+
+test("finds the same with a byte order mark in front of the text", () =>
+  Effect.gen(function* marked() {
+    const config: Fu4Config = {
+      plugins: { places },
+      rules: { "places/scalars": "error", "places/root": "error" },
+    };
+    const text = `\uFEFF${SOURCE}`;
+    const plain = yield* lintFiles({ [WORKFLOW]: SOURCE }, config);
+    const file = yield* lintFiles({ [WORKFLOW]: text }, config);
+    const diagnostics = yield* lintText({ root: ".", path: WORKFLOW, text, config });
+
+    expect(placesIn(file)).toStrictEqual(placesIn(plain));
+    expect(placesIn(diagnostics)).toStrictEqual(placesIn(plain));
+  }).pipe(services.runPromise));

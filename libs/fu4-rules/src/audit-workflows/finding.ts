@@ -18,7 +18,7 @@ import type { Document } from "#/yamlpath/index.ts";
 import { commentIgnores, concretize } from "./location.ts";
 
 export { SEVERITY } from "./finding-model.ts";
-export { addLines, fixedBy, replaceValue, rewriteWithin, stripLastLineBreak } from "./fix.ts";
+export { addKeys, fixedBy, replaceValue, rewriteWithin, stripLastLineBreak } from "./fix.ts";
 
 /** @hime5 fu4-rules.finding.audit-meta */
 export interface AuditMeta {

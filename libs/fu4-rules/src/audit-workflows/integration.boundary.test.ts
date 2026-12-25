@@ -8,6 +8,7 @@ import {
   FileSystem,
   ManagedRuntime,
   Option,
+  Order,
   Path,
   Record as Rec,
   Result,
@@ -91,6 +92,30 @@ const ASSERT = "insta::assert_snapshot!(";
 /** @hime5 fu4-rules.test.integration.snapshot-literal-pattern */
 const SNAPSHOT = /@(?<raw>r#*)?"/u;
 
+/** @hime5 fu4-rules.test.integration.literal-pattern */
+const LITERAL = /^(?<raw>r#*)?"/u;
+
+/** @hime5 fu4-rules.test.integration.variable-pattern */
+const VARIABLE = /let (?<name>\w+) = /gu;
+
+/** @hime5 fu4-rules.test.integration.variable-name-pattern */
+const VARIABLE_NAME = /^&?(?<name>\w+)/u;
+
+/** @hime5 fu4-rules.test.integration.added-file-pattern */
+const ADDED_FILE = /\.add_file\(\s*"(?<path>[^"]+)",\s*/gu;
+
+/** @hime5 fu4-rules.test.integration.diff-pattern */
+const DIFF = /\.diff\(\s*"(?<path>[^"]+)"/u;
+
+/** @hime5 fu4-rules.test.integration.hunk-pattern */
+const HUNK = /^(?<indent> *)@@ -(?<start>\d+)/mu;
+
+/** @hime5 fu4-rules.test.integration.added-line */
+const ADDED_LINE = "+";
+
+/** @hime5 fu4-rules.test.integration.removed-line */
+const REMOVED_LINE = "-";
+
 /** @hime5 fu4-rules.test.integration.input-pattern */
 const INPUT = /\.input\(\s*input_under_test\(\s*"(?<path>[^"]+)"/gu;
 
@@ -140,11 +165,19 @@ interface Invocation {
   readonly unsupported: readonly string[];
 }
 
+/** @hime5 fu4-rules.test.integration.fixed-file */
+interface FixedFile {
+  readonly path: string;
+  readonly before: string;
+  readonly diff: string;
+}
+
 /** @hime5 fu4-rules.test.integration.snapshot-case */
 interface SnapshotCase {
   readonly id: string;
   readonly invocation: Invocation;
   readonly expected: readonly string[];
+  readonly fixes: Option.Option<FixedFile>;
 }
 
 const groupsOf = (pattern: RegExp, text: string, group: string): readonly string[] =>
@@ -206,9 +239,9 @@ const rawBody = (chunk: string, start: number, hashes: string): string =>
 const quotedBody = (chunk: string, start: number): string =>
   Str.replaceAll(ESCAPE, "$<char>")(Str.slice(start, quotedEnd(chunk, start))(chunk));
 
-const literalIn = (chunk: string): Option.Option<Literal> =>
+const literalIn = (chunk: string, pattern: RegExp): Option.Option<Literal> =>
   pipe(
-    Option.fromNullishOr(SNAPSHOT.exec(chunk)),
+    Option.fromNullishOr(pattern.exec(chunk)),
     Option.map((match) => {
       const start = match.index + match[START].length;
       const body = Option.match(groupOf("raw")(match), {
@@ -255,6 +288,48 @@ const findingsIn = (body: string): readonly string[] => {
   return Arr.sort(found, Str.Order);
 };
 
+const afterNamed =
+  (pattern: RegExp, group: string) =>
+  (text: string, wanted: string): Option.Option<string> =>
+    pipe(
+      Arr.fromIterable(Str.matchAll(pattern)(text)),
+      Arr.findFirst((match) => Option.contains(groupOf(group)(match), wanted)),
+      Option.map((match) => Str.slice((match.index ?? START) + match[START].length)(text)),
+    );
+
+const literalAt = (text: string): Option.Option<string> =>
+  pipe(
+    literalIn(text, LITERAL),
+    Option.map(({ body }) => body),
+  );
+
+const variableAt =
+  (body: string) =>
+  (text: string): Option.Option<string> =>
+    pipe(
+      firstGroup(VARIABLE_NAME, text, "name"),
+      Option.flatMap((name) => afterNamed(VARIABLE, "name")(body, name)),
+      Option.flatMap(literalAt),
+    );
+
+const addedFile = (body: string, path: string): Option.Option<string> =>
+  pipe(
+    afterNamed(ADDED_FILE, "path")(body, path),
+    Option.flatMap((text) =>
+      pipe(
+        literalAt(text),
+        Option.orElse(() => variableAt(body)(text)),
+      ),
+    ),
+  );
+
+const fixedFileIn = (body: string, literal: Literal): Option.Option<FixedFile> =>
+  Option.gen(function* fixedFile() {
+    const path = yield* firstGroup(DIFF, literal.chain, "path");
+    const before = yield* addedFile(body, path);
+    return { path, before, diff: literal.body };
+  });
+
 const functionsIn = (source: string): readonly (readonly [string, string])[] => {
   const starts = Arr.fromIterable(Str.matchAll(FUNCTION)(source));
   return pipe(
@@ -276,11 +351,12 @@ const casesOfFunction =
   ([name, body]: readonly [string, string]): readonly SnapshotCase[] =>
     pipe(
       Arr.drop(Str.split(ASSERT)(body), NEXT),
-      Arr.flatMap((chunk) => Option.toArray(literalIn(chunk))),
+      Arr.flatMap((chunk) => Option.toArray(literalIn(chunk, SNAPSHOT))),
       Arr.map((literal, index) => ({
         id: `${file}::${name}#${String(index)}`,
         invocation: invocationOf(literal.chain),
         expected: findingsIn(literal.body),
+        fixes: fixedFileIn(body, literal),
       })),
     );
 
@@ -428,7 +504,12 @@ const reportedIn =
   (context: RuleContext) =>
   (findings: readonly Finding[]): void => {
     for (const [index, found] of findings.entries()) {
-      context.report({ line: FIRST, column: FIRST, message: messageOf(found, index) });
+      context.report({
+        line: FIRST,
+        column: FIRST,
+        message: messageOf(found, index),
+        ...Option.match(found.fix, { onNone: () => ({}), onSome: (fix) => ({ fix }) }),
+      });
     }
   };
 
@@ -552,6 +633,69 @@ const lintTarget = Effect.fn(function* lintTarget(root: string, config: Fu4Confi
   );
 });
 
+/** @hime5 fu4-rules.test.integration.patch */
+interface Patch {
+  readonly at: number;
+  readonly written: readonly string[];
+}
+
+const patchedBy =
+  (before: readonly string[]) =>
+  ({ at, written }: Patch, line: string): Patch => {
+    const until = (end: number): readonly string[] => [...written, ...before.slice(at, end)];
+    const hunk = firstGroup(HUNK, line, "start");
+    if (Option.isSome(hunk)) {
+      const start = Number(hunk.value) - ONE_BASED;
+      return { at: start, written: until(start) };
+    }
+    if (Str.startsWith(ADDED_LINE)(line)) {
+      return { at, written: [...written, Str.slice(ADDED_LINE.length)(line)] };
+    }
+    if (Str.startsWith(REMOVED_LINE)(line)) {
+      return { at: at + NEXT, written };
+    }
+    return { at: at + NEXT, written: until(at + NEXT) };
+  };
+
+/** @hime5 fu4-rules.test.integration.unpatched */
+const UNPATCHED: Patch = { at: START, written: [] };
+
+const patched = ({ before, diff }: FixedFile): readonly string[] => {
+  const lines = Str.split("\n")(before);
+  const indent = Option.getOrElse(firstGroup(HUNK, diff, "indent"), () => "").length;
+  const changes = pipe(Str.split("\n")(diff), Arr.map(Str.slice(indent)));
+  const { at, written } = Arr.reduce(changes, UNPATCHED, patchedBy(lines));
+  return [...written, ...lines.slice(at)];
+};
+
+type Diagnostic = Effect.Success<ReturnType<typeof lintText>>[number];
+
+type Fix = NonNullable<Diagnostic["fix"]>;
+
+const fromTheEnd: Order.Order<Fix> = pipe(
+  Order.Number,
+  Order.mapInput(({ range: [start] }: Fix) => start),
+  Order.flip,
+);
+
+const corrected = (written: string, { range: [start, end], text }: Fix): string =>
+  `${Str.slice(START, start)(written)}${text}${Str.slice(end)(written)}`;
+
+const correctedBy = (text: string, found: readonly Diagnostic[]): string => {
+  const fixes = pipe(
+    found,
+    Arr.flatMap(({ fix }) => Option.toArray(Option.fromNullishOr(fix))),
+    Arr.sortBy(fromTheEnd),
+  );
+  return Arr.reduce(fixes, text, corrected);
+};
+
+const fixCase = Effect.fn(function* fixCase(root: string, id: string, fixes: FixedFile) {
+  const { path, before } = fixes;
+  const found = yield* lintText({ root, path, text: before, config: probing({}) });
+  return { id, want: patched(fixes), have: Str.split("\n")(correctedBy(before, found)) };
+});
+
 const reasonsOf = (invocation: Invocation): readonly string[] => [
   ...invocation.unsupported,
   ...pipe(
@@ -560,7 +704,7 @@ const reasonsOf = (invocation: Invocation): readonly string[] => [
   ),
 ];
 
-const run = Effect.fn(function* run(root: string, entry: SnapshotCase) {
+const findingCase = Effect.fn(function* findingCase(root: string, entry: SnapshotCase) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const reasons = reasonsOf(entry.invocation);
@@ -586,6 +730,14 @@ const run = Effect.fn(function* run(root: string, entry: SnapshotCase) {
   );
   return { id: entry.id, want: entry.expected, have: Arr.sort(Arr.flatten(found), Str.Order) };
 });
+
+const run =
+  (root: string) =>
+  (entry: SnapshotCase): ReturnType<typeof findingCase> | ReturnType<typeof fixCase> =>
+    Option.match(entry.fixes, {
+      onNone: () => findingCase(root, entry),
+      onSome: (fixes) => fixCase(root, entry.id, fixes),
+    });
 
 /** @hime5 fu4-rules.test.integration.outcome */
 interface Outcome {
@@ -647,11 +799,7 @@ test("matches zizmor on its own integration tests", () =>
     const file = yield* path.fromFileUrl(new URL(import.meta.url));
     const base = path.dirname(file);
     const cases = yield* casesOf(path.join(base, ZIZMOR_TESTS));
-    const outcomes = yield* Effect.forEach(
-      cases,
-      (entry) => run(path.join(base, INPUTS), entry),
-      SEQUENTIAL,
-    );
+    const outcomes = yield* Effect.forEach(cases, run(path.join(base, INPUTS)), SEQUENTIAL);
     const knownText = yield* fileSystem.readFileString(path.join(base, KNOWN));
 
     expect(cases.length).toBeGreaterThan(MINIMUM_CASES);

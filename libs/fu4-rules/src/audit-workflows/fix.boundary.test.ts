@@ -147,6 +147,14 @@ jobs:
     after:
       "version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /\n    schedule:\n      interval: daily # soon\n    cooldown:\n      default-days: 7\n\n  - package-ecosystem: npm\n    directory: /b\n    schedule: { interval: daily }\n    cooldown:\n      semver-major-days: 7\n      default-days: 7\n",
   },
+  {
+    rule: "dependabot-cooldown",
+    path: DEPENDABOT,
+    before:
+      "version: 2\nupdates:\n  - { package-ecosystem: npm, directory: /, schedule: { interval: daily } }\n  - package-ecosystem: npm\n    directory: /b\n    schedule: { interval: daily }\n    cooldown: { semver-major-days: 14 }\n",
+    after:
+      "version: 2\nupdates:\n  - { package-ecosystem: npm, directory: /, schedule: { interval: daily }, cooldown: { default-days: 7 } }\n  - package-ecosystem: npm\n    directory: /b\n    schedule: { interval: daily }\n    cooldown: { semver-major-days: 14, default-days: 7 }\n",
+  },
 ])("$rule writes the fix that zizmor calls safe", ({ after, ...given }) =>
   Effect.gen(function* fixes() {
     const { found, left, text } = yield* fixed(given);
@@ -156,3 +164,18 @@ jobs:
     expect(left).toStrictEqual([]);
   }).pipe(services.runPromise),
 );
+
+test("offers no fix that would write a key twice", () =>
+  Effect.gen(function* unwritten() {
+    const before =
+      "version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /\n    schedule: { interval: daily }\n    cooldown:\n";
+    const { found, left, text } = yield* fixed({
+      path: DEPENDABOT,
+      rule: "dependabot-cooldown",
+      before,
+    });
+
+    expect(text).toBe(before);
+    expect(found).toBeGreaterThan(START);
+    expect(left).toHaveLength(found);
+  }).pipe(services.runPromise));

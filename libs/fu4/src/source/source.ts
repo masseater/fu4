@@ -87,6 +87,7 @@ const syntaxNode =
       type: view.stringAt(field("kind")),
       named: hasFlag(flags, FLAG.named),
       isError: hasFlag(flags, FLAG.error),
+      hasError: hasFlag(flags, FLAG.hasError),
       isMissing: hasFlag(flags, FLAG.missing),
       isExtra: hasFlag(flags, FLAG.extra),
       start,
@@ -144,10 +145,10 @@ const lineAt = (starts: readonly number[], offset: number): number => {
 };
 
 const positionIn = (text: string): ((offset: number) => Position) => {
-  const starts = lineStartsOf(text);
+  const starts = once(() => lineStartsOf(text));
   return (offset) => {
-    const line = lineAt(starts, offset);
-    return { line: line + FIRST, column: offset - (starts[line] ?? FIRST_LINE) + FIRST };
+    const line = lineAt(starts(), offset);
+    return { line: line + FIRST, column: offset - (starts()[line] ?? FIRST_LINE) + FIRST };
   };
 };
 

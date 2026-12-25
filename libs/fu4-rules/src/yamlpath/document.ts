@@ -1,14 +1,14 @@
-import { pathAt } from "@r_masseater/quinvaro";
+import { once, pathAt } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
 import { lineStartsOf } from "#/fu4.ts";
 import type { Source, SyntaxNode } from "#/fu4.ts";
-import { anyWithin, descendants } from "#/syntax/index.ts";
+import { descendants } from "#/syntax/index.ts";
 
 import { isAnchor, isComment, isContainer, isContent, namedWhere, parentOf } from "./nodes.ts";
 
-/** @hime5 fu4-rules.yamlpath-document.none */
-const NONE = 0;
+/** @hime5 fu4-rules.yamlpath-document.first */
+const FIRST = 1;
 
 /** @hime5 fu4-rules.yamlpath-document.name-start */
 const NAME_START = 1;
@@ -36,6 +36,7 @@ export interface Document {
   readonly top: SyntaxNode;
   readonly anchors: readonly Anchor[];
   readonly lineStarts: readonly number[];
+  readonly positionOf: Source["positionOf"];
 }
 
 const anchorOf = (anchor: SyntaxNode): Option.Option<Anchor> =>
@@ -56,26 +57,31 @@ const topOf = (root: SyntaxNode): Result.Result<SyntaxNode, string> =>
     Result.fromOption(() => "document has no block_node or flow_node"),
   );
 
-const hasError = anyWithin((node) => node.isError || node.isMissing);
+const anchorsIn = (root: SyntaxNode): readonly Anchor[] =>
+  pipe(
+    descendants(root),
+    Arr.filter(isAnchor),
+    Arr.flatMap((anchor) => Option.toArray(anchorOf(anchor))),
+  );
 
 /** @hime5 fu4-rules.yamlpath-document.cache */
 const cache = new WeakMap<Source, Result.Result<Document, string>>();
 
 const build = (source: Source): Result.Result<Document, string> => {
   const root = Option.fromNullishOr(source.syntax);
-  if (Option.isNone(root) || hasError(root.value)) {
+  if (Option.isNone(root) || root.value.hasError) {
     return Result.fail("input is not valid YAML");
   }
+  const anchors = once(() => anchorsIn(root.value));
   return Result.map(topOf(root.value), (top) => ({
     text: source.text,
     root: root.value,
     top,
-    anchors: pipe(
-      descendants(root.value),
-      Arr.filter(isAnchor),
-      Arr.flatMap((anchor) => Option.toArray(anchorOf(anchor))),
-    ),
+    get anchors(): readonly Anchor[] {
+      return anchors();
+    },
     lineStarts: lineStartsOf(source.text),
+    positionOf: source.positionOf,
   }));
 };
 
@@ -95,14 +101,16 @@ export const resolveAnchor =
 export const pointOf =
   (document: Document) =>
   (offset: number): Point => {
-    const row = pipe(
-      document.lineStarts,
-      Arr.findLastIndex((start) => start <= offset),
-      Option.getOrElse(() => NONE),
-    );
-    const start = Option.getOrElse(Arr.get(document.lineStarts, row), () => NONE);
-    const column = encoder.encode(Str.slice(start, offset)(document.text)).length;
-    return { row, column };
+    const { line, column } = document.positionOf(offset);
+    const before = Str.slice(offset - column + FIRST, offset)(document.text);
+    return { row: line - FIRST, column: encoder.encode(before).length };
+  };
+
+const isAfterHash =
+  (document: Document) =>
+  (offset: number): boolean => {
+    const { column } = document.positionOf(offset);
+    return Str.includes("#")(Str.slice(offset - column + FIRST, offset + FIRST)(document.text));
   };
 
 /** @hime5 fu4-rules.yamlpath.syntax-tree */
@@ -127,4 +135,4 @@ const containing =
 export const offsetInsideComment =
   (document: Document) =>
   (offset: number): boolean =>
-    Option.exists(containing(offset)(document.root), isComment);
+    isAfterHash(document)(offset) && Option.exists(containing(offset)(document.root), isComment);

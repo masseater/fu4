@@ -67,7 +67,7 @@ export const CONCRETE = {
 } as const;
 
 /** @hime5 fu4.source.flag */
-export const FLAG = { named: 1, error: 2, missing: 4, extra: 8 } as const;
+export const FLAG = { named: 1, error: 2, missing: 4, extra: 8, hasError: 16 } as const;
 
 /** @hime5 fu4.source.source-view */
 export interface SourceView {

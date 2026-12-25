@@ -41,7 +41,12 @@ export const CLOSED: Project = {
   parse: refuse,
 };
 
-export const scriptParser =
-  (addon: Native) =>
-  (language: ScriptLanguage, text: string): Source =>
-    sourceOf(sourceView(addon.parseScript(language, text)));
+export const scriptParser = (
+  addon: Native,
+): ((language: ScriptLanguage, text: string) => Source) => {
+  const parsed = new Map<string, Source>();
+  return (language, text) =>
+    parsed.getOrInsertComputed(`${language}\n${text}`, () =>
+      sourceOf(sourceView(addon.parseScript(language, text))),
+    );
+};

@@ -7,7 +7,7 @@ import type { UpdateView } from "#/audit-workflows/dependabot.ts";
 import { SEVERITY } from "#/audit-workflows/finding-model.ts";
 import type { FindingDraft, SymbolicLocation } from "#/audit-workflows/finding-model.ts";
 import {
-  addLines,
+  addKeys,
   at,
   confidence,
   finding,
@@ -25,6 +25,9 @@ const meta = {
 
 /** @hime5 fu4-rules.dependabot-cooldown.default-days */
 const DEFAULT_DAYS = 3;
+
+/** @hime5 fu4-rules.dependabot-cooldown.default-key */
+const DEFAULT_KEY = "default-days";
 
 /** @hime5 fu4-rules.dependabot-cooldown.semver-ecosystems */
 const SEMVER_ECOSYSTEMS: ReadonlySet<string> = new Set([
@@ -80,8 +83,6 @@ const raisedTo =
   (location) =>
     fixedBy(replaceValue(location.route, String(minimum)));
 
-const defaultDays = (minimum: number): string => `default-days: ${String(minimum)}`;
-
 const semverDrafts = ({ minimum, update, cooldown }: Configured): readonly FindingDraft[] =>
   pipe(
     SEMVER_KEYS,
@@ -105,7 +106,7 @@ const defaultLocation = ({ minimum, update, cooldown }: Configured): SymbolicLoc
     onSome: () =>
       pipe(
         base,
-        withKeys("cooldown", "default-days"),
+        withKeys("cooldown", DEFAULT_KEY),
         primary,
         annotated(`insufficient default-days configured (less than ${String(minimum)})`),
       ),
@@ -119,7 +120,7 @@ const defaultDraft = (configured: Configured): readonly FindingDraft[] => {
   const { minimum, cooldown } = configured;
   const location = defaultLocation(configured);
   const fix = Option.match(cooldown.defaultDays, {
-    onNone: () => fixedBy(addLines(location.route, [defaultDays(minimum)])),
+    onNone: () => fixedBy(addKeys(location.route, [DEFAULT_KEY], String(minimum))),
     onSome: () => raisedTo(minimum)(location),
   });
   return [fix(draftAt(location))];
@@ -141,14 +142,14 @@ const missingDrafts = (minimum: number, update: UpdateView): readonly FindingDra
     return [];
   }
   const { route } = updateLocation(update);
-  const lines = ["cooldown:", `  ${defaultDays(minimum)}`];
+  const days = String(minimum);
   return [
     pipe(
       updateLocationWithGrip(update),
       primary,
       annotated(implicit(minimum)),
       draftAt,
-      fixedBy(addLines(route, lines)),
+      fixedBy(addKeys(route, ["cooldown", DEFAULT_KEY], days)),
     ),
   ];
 };

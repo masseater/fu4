@@ -56,7 +56,7 @@ const transportOf =
       }),
     );
 
-const savedReachability = Effect.fn(function* savedReachability(root: string) {
+const savedReachability = Effect.fn(function* savedReachability(host: string, root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const file = path.join(root, ...REACHABLE_FILE);
@@ -65,13 +65,13 @@ const savedReachability = Effect.fn(function* savedReachability(root: string) {
       .makeDirectory(path.dirname(file), { recursive: true })
       .pipe(Effect.andThen(fileSystem.writeFileString(file, line, { flag: "a" })), Effect.ignore);
   const saved = yield* fileSystem.readFileString(file).pipe(Effect.orElseSucceed(() => ""));
-  const reachability: Reachability = reachabilityOf(append)(saved);
+  const reachability: Reachability = reachabilityOf(host, append)(saved);
   return reachability;
 });
 
 const started = Effect.fn(function* started(host: string, root: string, token: Redacted.Redacted) {
   const http = yield* HttpClient.HttpClient;
-  const reachability = yield* savedReachability(root);
+  const reachability = yield* savedReachability(host, root);
   const transport = transportOf(
     http.pipe(HttpClient.retryTransient({ retryOn: "errors-and-responses", times: RETRIES })),
   );

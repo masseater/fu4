@@ -29,9 +29,9 @@ const isMissingName = (node: SyntaxNode): boolean =>
       ),
   );
 
-export const hasError = anyWithin(
-  (node) => node.isError || (node.isMissing && !isMissingName(node)),
-);
+const isBroken = anyWithin((node) => node.isError || (node.isMissing && !isMissingName(node)));
+
+export const hasError = (root: SyntaxNode): boolean => root.hasError && isBroken(root);
 
 export const ancestors: (node: SyntaxNode) => readonly SyntaxNode[] = ancestorsBy(parentOf);
 
