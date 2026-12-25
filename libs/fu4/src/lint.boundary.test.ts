@@ -103,6 +103,12 @@ const example = definePlugin({
           context.report({ message: "from effect", line: TOP, column: TOP });
         }),
     }),
+    "says-hello": defineRule({
+      meta: { description: "Reports what the notes say without reading them" },
+      check: (context) => {
+        context.report({ message: "hello", line: TOP, column: TOP });
+      },
+    }),
     crashes: defineRule({
       meta: { description: "Throws" },
       check: () => {
@@ -251,6 +257,41 @@ test("gives rules the project's files, script parsing and Effect results", () =>
     expect(messagesOf(findings)).toStrictEqual(["from effect", "hello", "program"]);
   }).pipe(services.runPromise));
 
+test("reports the findings of a later run in the order of the first run", () =>
+  Effect.gen(function* later() {
+    const settings = configWith({
+      "example/reads-project": "error",
+      "example/parses-script": "error",
+      "example/effect-rule": "error",
+      "example/says-hello": "error",
+    });
+    const runs = yield* repositoryOf({ [WORKFLOW]: SOURCE, "notes.txt": "hello" }).pipe(
+      Effect.map((root) =>
+        linter.check({ key: "fu4", root, configFiles: [], settings, arguments: [] }),
+      ),
+      Effect.flatMap((check) => Effect.all([check, check], { concurrency: 1 })),
+      Effect.scoped,
+    );
+    const inOrder = [
+      ["from effect", "example/effect-rule"],
+      ["hello", "example/reads-project"],
+      ["hello", "example/says-hello"],
+      ["program", "example/parses-script"],
+    ];
+
+    expect(
+      pipe(
+        runs,
+        Arr.map(({ findings }) =>
+          pipe(
+            findings,
+            Arr.map(({ message, rule }) => [message, rule]),
+          ),
+        ),
+      ),
+    ).toStrictEqual([inOrder, inOrder]);
+  }).pipe(services.runPromise));
+
 test("fails with the rule and file when a rule throws", () =>
   Effect.gen(function* crash() {
     const failure = yield* lintFiles(
@@ -334,8 +375,8 @@ test(
         ),
       ).toStrictEqual([
         `example/first-key ${WORKFLOW}`,
-        `example/first-key .github/workflows/named.yml`,
         `rs/workflow-name ${WORKFLOW}`,
+        `example/first-key .github/workflows/named.yml`,
       ]);
     }).pipe(services.runPromise),
   NATIVE_TIMEOUT,

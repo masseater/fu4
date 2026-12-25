@@ -7,7 +7,7 @@ import type { Fu4Error } from "#/errors.ts";
 import { native, sourceView } from "#/native/index.ts";
 import { projectOf, scriptParser } from "#/project.ts";
 import { isTypeScript } from "#/rule-kind.ts";
-import { ordered, runFile } from "#/run-rules/index.ts";
+import { orderedBy, runFile } from "#/run-rules/index.ts";
 import { kindOf, sourceOf } from "#/source/index.ts";
 
 import { linter } from "./linter.ts";
@@ -49,6 +49,8 @@ const kindFor = (input: LintTextInput): InputKind =>
     Option.orElse(() => kindOf(input.path)),
     Option.getOrElse((): InputKind => INPUT_KIND.workflow),
   );
+
+const ordered = orderedBy(({ path }: Diagnostic) => path);
 
 /** @stability experimental */
 export const lintText = (

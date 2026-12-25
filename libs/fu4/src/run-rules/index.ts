@@ -1,2 +1,2 @@
-export { ordered } from "./order.ts";
+export { orderedBy } from "./order.ts";
 export { runFile } from "./run.ts";
