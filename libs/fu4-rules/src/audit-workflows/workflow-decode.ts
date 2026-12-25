@@ -1,7 +1,6 @@
 import { Array as Arr, Option, Result, pipe } from "effect";
 
 import type { EnvValue } from "#/audit-workflows/common-model.ts";
-import { CACHE_MODES } from "#/audit-workflows/common-model.ts";
 import type {
   Concurrency,
   Defaults,
@@ -16,6 +15,7 @@ import type {
   StepModel,
   WorkflowModel,
 } from "#/audit-workflows/workflow-model.ts";
+import { CACHE_MODES } from "#/workflow/index.ts";
 
 import {
   DEFAULT_PERMISSIONS,

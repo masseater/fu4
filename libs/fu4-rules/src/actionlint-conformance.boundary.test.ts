@@ -268,12 +268,19 @@ const verdictOf =
 /** @hime5 fu4-rules.test.actionlint-conformance.config-name */
 const CONFIG_NAME = "the fu4 section of vite.config.ts";
 
+/** @hime5 fu4-rules.test.actionlint-conformance.key-list */
+const KEY_LIST = "expected one of ";
+
+/** @hime5 fu4-rules.test.actionlint-conformance.newer-than-actionlint */
+const NEWER_THAN_ACTIONLINT = '"cache-mode", ';
+
 const normalize = (message: string): string =>
   pipe(
     message,
     Str.replaceAll(`variables in ${CONFIG_NAME} are`, "variables in actionlint.yaml are"),
     Str.replaceAll(`is empty in ${CONFIG_NAME}.`, "is empty in actionlint.yaml."),
     Str.replaceAll(CONFIG_NAME, "actionlint.yaml config file"),
+    Str.replaceAll(`${KEY_LIST}${NEWER_THAN_ACTIONLINT}`, KEY_LIST),
   );
 
 /** @hime5 fu4-rules.test.actionlint-conformance.services */

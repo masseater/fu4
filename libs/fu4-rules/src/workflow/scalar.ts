@@ -1,9 +1,10 @@
-import { Option, Predicate, pipe } from "effect";
+import { Array as Arr, Option, Predicate, pipe } from "effect";
 
 import type { YamlNode } from "#/fu4.ts";
 import { YAML_KIND } from "#/fu4.ts";
 import { optional } from "#/record/index.ts";
-import { atoi, goFloat, parseGoFloat, quote } from "#/text/index.ts";
+import { atoi, goFloat, parseGoFloat, quote, quotes } from "#/text/index.ts";
+import { CACHE_MODES } from "#/workflow/types.ts";
 import type { Bool, Float, Int } from "#/workflow/types.ts";
 import { textOf } from "#/yaml/index.ts";
 import type { Text } from "#/yaml/index.ts";
@@ -47,6 +48,17 @@ export const parseString =
       return emptyText(node);
     }
     return textOf(node);
+  };
+
+export const checkCacheMode =
+  (sink: Sink) =>
+  (node: YamlNode): void => {
+    if (checkString(sink)(node, false) && !Arr.contains(CACHE_MODES, node.value)) {
+      sink.error(
+        node,
+        `${quote(node.value)} is invalid as cache mode. available values are ${quotes(CACHE_MODES)}`,
+      );
+    }
   };
 
 export const parseExpression =

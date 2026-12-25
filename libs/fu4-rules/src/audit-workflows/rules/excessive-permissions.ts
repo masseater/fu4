@@ -2,7 +2,6 @@ import { Array as Arr, Boolean as Bool, Option, pipe } from "effect";
 
 import type { Audit } from "#/audit-workflows/audit.ts";
 import type { Permissions, BasePermission } from "#/audit-workflows/common-model.ts";
-import { CACHE_MODE } from "#/audit-workflows/common-model.ts";
 import { SEVERITY } from "#/audit-workflows/finding-model.ts";
 import type {
   Confidence,
@@ -18,6 +17,7 @@ import {
   jobsOf,
   workflowLocation,
 } from "#/audit-workflows/workflow.ts";
+import { CACHE_MODE } from "#/workflow/index.ts";
 
 /** @hime5 fu4-rules.excessive-permissions.meta */
 const meta = { ident: "excessive-permissions", desc: "overly broad permissions" } as const;

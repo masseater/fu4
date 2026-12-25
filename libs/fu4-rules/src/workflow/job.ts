@@ -21,6 +21,7 @@ const JOB_KEYS = [
   "permissions",
   "environment",
   "concurrency",
+  "cache-mode",
   "outputs",
   "env",
   "defaults",

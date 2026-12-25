@@ -1,12 +1,12 @@
 import type { Job, WorkflowCall } from "#/workflow/job-types.ts";
 
 import { parseServices } from "./container.ts";
-import { setters } from "./fold.ts";
+import { checking, setters } from "./fold.ts";
 import type { Handlers } from "./fold.ts";
 import { callOnly, callSecrets, forJob, needs } from "./job-fields.ts";
 import type { JobState } from "./job-fields.ts";
 import { parseCallValues, parseSnapshot } from "./runner.ts";
-import { parseString } from "./scalar.ts";
+import { checkCacheMode, parseString } from "./scalar.ts";
 import { parseConcurrency, parsePermissions } from "./sections.ts";
 import type { Sink } from "./sink.ts";
 import { parseStrategy } from "./strategy.ts";
@@ -22,6 +22,7 @@ export const generalHandlers = (sink: Sink): Handlers<JobState> => {
       "concurrency",
       forJob(set("concurrency", (entry) => parseConcurrency(sink)(entry.key, entry.value))),
     ],
+    ["cache-mode", checking(checkCacheMode(sink))],
     ["if", forJob(set("condition", (entry) => parseString(sink)(entry.value, false)))],
     ["strategy", forJob(set("strategy", (entry) => parseStrategy(sink)(entry.value)))],
     ["services", forJob(set("services", (entry) => parseServices(sink)(entry.value)))],
