@@ -6,6 +6,7 @@ import type { Rule } from "#/config/index.ts";
 import { lint } from "#/lint.ts";
 import { OwnSchema } from "#/own-settings.ts";
 import { orderedBy } from "#/run-rules/index.ts";
+import { refuseUnknownSettings } from "#/settings-names.ts";
 
 type Outcome = ReturnType<typeof mergeOutcomes>;
 
@@ -41,5 +42,11 @@ const inOrder = (outcome: Outcome): Outcome => ({
  */
 export const linter: Fu4Linter = {
   ...framed,
-  check: (context) => framed.check(context).pipe(Effect.map(inOrder)),
+  check: (context) =>
+    refuseUnknownSettings(context.key, context.settings).pipe(
+      Effect.andThen(framed.check(context)),
+      Effect.map(inOrder),
+    ),
+  plan: (request) =>
+    refuseUnknownSettings(request.key, request.settings).pipe(Effect.andThen(framed.plan(request))),
 };

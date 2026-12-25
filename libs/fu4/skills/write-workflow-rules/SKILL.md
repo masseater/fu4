@@ -155,7 +155,7 @@ export const currentRunner = defineRule({
 
 ### Take options and settings
 
-A rule entry `["error", { max: 30 }]` reaches the rule as `context.options` (`{}` when none). `context.settings` is the `settings` record of the key, where the layers of `extends` are merged key by key and a later list replaces an earlier one; read your plugin's own entry, such as `context.settings["ci"]`.
+A rule entry `["error", { max: 30 }]` reaches the rule as `context.options` (`{}` when none). `context.settings` is the `settings` record of the key, where the layers of `extends` are merged key by key and a later list replaces an earlier one; read your plugin's own entry, such as `context.settings["ci"]`. An entry whose name is not a key of `plugins` fails the run.
 
 ### Look at other files
 

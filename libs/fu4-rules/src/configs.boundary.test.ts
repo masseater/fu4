@@ -176,3 +176,82 @@ test(
     }),
   ),
 );
+
+test.each([
+  {
+    wrong: "an option that zizmor does not have",
+    settings: { zizmor: { persnoa: "auditor" } },
+    message: 'invalid zizmor settings: Expected no excess property\n  at ["persnoa"]',
+  },
+  {
+    wrong: "a value that an option of zizmor does not take",
+    settings: { zizmor: { online: "yes" } },
+    message: 'invalid zizmor settings: Expected boolean\n  at ["online"]',
+  },
+  {
+    wrong: "options of zizmor that are not an object",
+    settings: { zizmor: "auditor" },
+    message: "invalid zizmor settings: Expected object",
+  },
+  {
+    wrong: "a config for an audit that takes none",
+    settings: { zizmor: { rules: { "template-injection": { config: { policies: {} } } } } },
+    message: "invalid zizmor settings: template-injection takes no config",
+  },
+  {
+    wrong: "an option that actionlint does not have",
+    settings: { actionlint: { labels: ["gpu"] } },
+    message: 'invalid actionlint settings: Expected no excess property\n  at ["labels"]',
+  },
+  {
+    wrong: "a value that an option of actionlint does not take",
+    settings: { actionlint: { "self-hosted-runner": { labels: "gpu" } } },
+    message: 'at ["self-hosted-runner"]["labels"]',
+  },
+  {
+    wrong: "options of actionlint that are not an object",
+    settings: { actionlint: ["gpu"] },
+    message: "invalid actionlint settings: Expected object",
+  },
+  {
+    wrong: "an option for the practices, which take none",
+    settings: { practices: { persona: "auditor" } },
+    message: 'invalid practices settings: Expected no excess property\n  at ["persona"]',
+  },
+  {
+    wrong: "options of the practices that are not an object",
+    settings: { practices: "auditor" },
+    message: "invalid practices settings: Expected object",
+  },
+])("stops on $wrong", ({ settings, message }) =>
+  Effect.gen(function* stopped() {
+    const { plugins = {} } = recommended();
+    const failure = yield* reported({
+      plugins,
+      rules: {
+        "actionlint/syntax-check": "error",
+        "zizmor/unpinned-uses": "error",
+        "practices/default-value": "error",
+      },
+      settings,
+    }).pipe(Effect.flip);
+
+    expect(failure.message).toContain(message);
+  }).pipe(services.runPromise),
+);
+
+test.each(["actionlint/syntax-check", "zizmor/unpinned-uses", "practices/default-value"])(
+  "stops on options for %s, which takes none",
+  (rule) =>
+    Effect.gen(function* refused() {
+      const { plugins = {} } = recommended();
+      const failure = yield* reported({
+        plugins,
+        rules: { [rule]: ["error", { policies: {} }] },
+      }).pipe(Effect.flip);
+
+      expect(failure.message).toContain(
+        'invalid rule options: Expected no excess property\n  at ["policies"]',
+      );
+    }).pipe(services.runPromise),
+);

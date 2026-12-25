@@ -57,7 +57,7 @@ const rendered = (finding: Finding): string => {
 
 const scriptIn = (settings: Readonly<Record<string, unknown>>): string =>
   pipe(
-    Rec.get(settings, "script"),
+    Rec.get(settings, "probe"),
     Option.filter(Str.isString),
     Option.getOrElse(() => ""),
   );
@@ -79,7 +79,7 @@ const probe = defineRule({
 const configOf = (script: string): Fu4Config => ({
   plugins: { probe: { rules: { probe } } },
   rules: { "probe/probe": "error" },
-  settings: { script },
+  settings: { probe: script },
 });
 
 const sortedLines = (lines: readonly string[]): readonly string[] => Arr.sort(lines, Str.Order);

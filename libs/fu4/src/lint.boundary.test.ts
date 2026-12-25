@@ -504,6 +504,21 @@ test("counts the column of a YAML node in the units of positionOf", () =>
     ).toStrictEqual(["outside/key-by-node 1:19", "outside/key-by-offset 1:19"]);
   }).pipe(services.runPromise));
 
+test("stops when the settings name a plugin that the config does not have", () =>
+  Effect.gen(function* misnamed() {
+    const config: Fu4Config = {
+      extends: [outsideWith("setting"), { settings: { outside: true, outsdie: true } }],
+      settings: { chosen: true },
+    };
+    const command = yield* lintFiles({ [WORKFLOW]: SOURCE }, config).pipe(Effect.flip);
+    const text = yield* lintText({ root: ".", path: WORKFLOW, text: SOURCE, config }).pipe(
+      Effect.flip,
+    );
+
+    expect(command.message).toBe("fu4: settings の名前が plugins に無い\n  outsdie\n  chosen");
+    expect(text.message).toBe(command.message);
+  }).pipe(services.runPromise));
+
 test("reads a file as the kind that its place has for GitHub", () =>
   Effect.gen(function* kinds() {
     const findings = yield* lintFiles(
@@ -564,7 +579,7 @@ test(
   () =>
     Effect.gen(function* alike() {
       const config: Fu4Config = {
-        extends: [outsideWith("kind"), outsideWith("setting"), { settings: { chosen: true } }],
+        extends: [outsideWith("kind"), outsideWith("setting"), { settings: { outside: true } }],
         plugins: { rs: nativePlugin(NATIVE) },
         rules: { "rs/workflow-name": "error" },
       };

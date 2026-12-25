@@ -169,12 +169,12 @@ const probe: Plugin = definePlugin({
   rules: Rec.fromIterableWith(AUDITS, (audit) => [audit.ident, probeOf(audit)]),
 });
 
-const enabled = (ident: string): readonly [string, "error"] => [`probe/${ident}`, "error"];
+const enabled = (ident: string): readonly [string, "error"] => [`zizmor/${ident}`, "error"];
 
-const probing = (zizmor: Readonly<Record<string, unknown>>): Fu4Config => ({
-  plugins: { probe },
+const probing = (settings: Readonly<Record<string, unknown>>): Fu4Config => ({
+  plugins: { zizmor: probe },
   rules: Rec.fromIterableWith(KNOWN_AUDITS, enabled),
-  settings: { zizmor: { ...zizmor, online: false } },
+  settings: { zizmor: settings },
 });
 
 /** @hime5 fu4-rules.test.conformance.services */

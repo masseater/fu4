@@ -1,6 +1,6 @@
 ---
 name: configure-official-rules
-description: Use when the official rules of @r_masseater/fu4-rules (actionlint's checks, zizmor's audits and the practices) must be chosen or given options in the fu4 key of vite.config.ts - one plugin instead of recommended(), actionlint's self-hosted runner labels or configuration variables, zizmor's concerns, persona, severity and confidence filters, its unpinned-uses policies, the audits that query GitHub turned on, or when zizmor fails with invalid zizmor settings or an option set on one config seems ignored. To set up fu4 itself, use lint-github-workflows in @r_masseater/fu4.
+description: Use when the official rules of @r_masseater/fu4-rules (actionlint's checks, zizmor's audits and the practices) must be chosen or given options in the fu4 key of vite.config.ts - one plugin instead of recommended(), actionlint's self-hosted runner labels or configuration variables, zizmor's concerns, persona, severity and confidence filters, its unpinned-uses policies, the audits that query GitHub turned on, or when a run fails with invalid zizmor settings, invalid actionlint settings or invalid rule options, or an option set on one config seems ignored. To set up fu4 itself, use lint-github-workflows in @r_masseater/fu4.
 ---
 
 # configure-official-rules
@@ -11,7 +11,7 @@ description: Use when the official rules of @r_masseater/fu4-rules (actionlint's
 
 ### Pass options to actionlint's checks and zizmor's audits
 
-The functions of `@r_masseater/fu4-rules` take the options. `recommended({ actionlint, zizmor })` takes both, and `actionlint()`, `zizmor()` and `practices()` return one plugin each. `actionlint` takes the keys of actionlint's `actionlint.yaml`; `zizmor` takes `concerns`, `persona`, `minSeverity`, `minConfidence`, `online`, `githubHost` and the `rules` section of zizmor's config file.
+The functions of `@r_masseater/fu4-rules` take the options. `recommended({ actionlint, zizmor })` takes both, and `actionlint()`, `zizmor()` and `practices()` return one plugin each. `actionlint` takes `self-hosted-runner` and `config-variables` as actionlint's `actionlint.yaml` writes them; `zizmor` takes `concerns`, `persona`, `minSeverity`, `minConfidence`, `online`, `githubHost` and the `rules` section of zizmor's config file.
 
 ```ts
 import { fu4 } from "@r_masseater/fu4";
@@ -57,9 +57,13 @@ The audits that query GitHub (such as `zizmor/impostor-commit`, `zizmor/stale-ac
 
 `extends: [shared, actionlint({ "self-hosted-runner": { labels: ["gpu"] } })]` accepts only `gpu`, whatever labels `shared` accepts, because the later list replaces the earlier one. Write every label in the later list.
 
-### MEDIUM: an invalid zizmor option
+### MEDIUM: an option that the plugin does not take
 
-A value outside the options, such as `persona: "strict"`, does not get ignored: the first zizmor rule fails the whole run with `fu4 rule zizmor/<audit> failed on <file>: ... invalid zizmor settings`. Fix the value named in the message.
+A misspelled option (`persnoa`), a value outside the options (`persona: "strict"`) and a `config` for an audit that takes none do not get ignored: the first rule of the plugin fails the whole run with `fu4 rule <plugin>/<rule> failed on <file>: ... invalid <plugin> settings`. An entry of `settings` whose name is not a key of `plugins` (`zizmro`) fails it with `fu4: settings の名前が plugins に無い`. Fix what the message names.
+
+### MEDIUM: options on a rule entry
+
+`rules: { "zizmor/unpinned-uses": ["error", { policies: { "*": "ref-pin" } }] }` fails the run with `invalid rule options`, because no official rule takes options of its own. Pass them to the function of the plugin, as in `zizmor({ rules: { "unpinned-uses": { config: { policies: { "*": "ref-pin" } } } } })`. `practices` takes none.
 
 ## Completion
 
