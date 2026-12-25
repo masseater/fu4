@@ -1,7 +1,7 @@
 import { Array as Arr, Result, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/audit-workflows/audit.ts";
-import { SEVERITY } from "#/audit-workflows/finding-model.ts";
+import { PERSONA, SEVERITY } from "#/audit-workflows/finding-model.ts";
 import type { Confidence, Persona } from "#/audit-workflows/finding-model.ts";
 import { at, atPath, confidence, finding, persona, severity } from "#/audit-workflows/finding.ts";
 import { annotated, hidden, primary, withinText, withKeys } from "#/audit-workflows/location.ts";
@@ -23,61 +23,66 @@ const GH_RELEASE = "use `gh release` in a script step";
 
 /** @hime5 fu4-rules.superfluous-actions.superfluous */
 const SUPERFLUOUS: readonly (readonly [string, string, Persona, Confidence])[] = [
-  ["ncipollo/release-action", GH_RELEASE, "regular", SEVERITY.high],
-  ["softprops/action-gh-release", GH_RELEASE, "regular", SEVERITY.high],
-  ["elgohr/Github-Release-Action", GH_RELEASE, "regular", SEVERITY.high],
+  ["ncipollo/release-action", GH_RELEASE, PERSONA.regular, SEVERITY.high],
+  ["softprops/action-gh-release", GH_RELEASE, PERSONA.regular, SEVERITY.high],
+  ["elgohr/Github-Release-Action", GH_RELEASE, PERSONA.regular, SEVERITY.high],
   [
     "peter-evans/create-pull-request",
     "use `gh pr create` in a script step",
-    "pedantic",
+    PERSONA.pedantic,
     SEVERITY.low,
   ],
   [
     "peter-evans/create-or-update-comment",
     "use `gh pr comment` or `gh issue comment` in a script step",
-    "pedantic",
+    PERSONA.pedantic,
     SEVERITY.low,
   ],
-  ["dacbd/create-issue-action", "use `gh issue create` in a script step", "regular", SEVERITY.high],
+  [
+    "dacbd/create-issue-action",
+    "use `gh issue create` in a script step",
+    PERSONA.regular,
+    SEVERITY.high,
+  ],
   [
     "actions-ecosystem/action-add-labels",
     "use `gh issue edit --add-label` or `gh pr edit --add-label` in a script step",
-    "regular",
+    PERSONA.regular,
     SEVERITY.high,
   ],
   [
     "actions-ecosystem/action-remove-labels",
     "use `gh issue edit --remove-label` or `gh pr edit --remove-label` in a script step",
-    "regular",
+    PERSONA.regular,
     SEVERITY.high,
   ],
   [
     "svenstaro/upload-release-action",
     "use `gh release create` and `gh release upload` in a script step",
-    "regular",
+    PERSONA.regular,
     SEVERITY.high,
   ],
   [
     "robinraju/release-downloader",
     "use `gh release download` in a script step",
-    "regular",
+    PERSONA.regular,
     SEVERITY.high,
   ],
   [
     "addnab/docker-run-action",
     "use `docker run` in a script step, or use a container step",
-    "regular",
+    PERSONA.regular,
     SEVERITY.high,
   ],
-  ["sergeysova/jq-action", "use `jq` in a script step", "regular", SEVERITY.high],
+  ["sergeysova/jq-action", "use `jq` in a script step", PERSONA.regular, SEVERITY.high],
   [
     "dtolnay/rust-toolchain",
     "use `rustup` and/or `cargo` in a script step",
-    "pedantic",
+    PERSONA.pedantic,
     SEVERITY.medium,
   ],
-  ["stefanzweifel/git-auto-commit-action", GIT_COMMIT, "pedantic", SEVERITY.low],
-  ["EndBug/add-and-commit", GIT_COMMIT, "pedantic", SEVERITY.low],
+  ["stefanzweifel/git-auto-commit-action", GIT_COMMIT, PERSONA.pedantic, SEVERITY.low],
+  ["EndBug/add-and-commit", GIT_COMMIT, PERSONA.pedantic, SEVERITY.low],
 ];
 
 /** @hime5 fu4-rules.superfluous-actions.patterns */

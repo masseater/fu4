@@ -4,6 +4,7 @@ import type { Drafts, OutsideAudit, OutsideContext, Produced } from "#/audit-wor
 import { PERSONA, SEVERITY } from "#/audit-workflows/finding-model.ts";
 import type { Confidence, FindingDraft } from "#/audit-workflows/finding-model.ts";
 import { at, confidence, finding, persona, severity, tip } from "#/audit-workflows/finding.ts";
+import { asking } from "#/audit-workflows/online.ts";
 import { firstSquat } from "#/audit-workflows/typosquat.ts";
 import {
   repoTargetCheck,
@@ -68,12 +69,12 @@ const check = (target: UsesTarget, context: OutsideContext): Produced =>
     onNone: (): Produced => [],
     onSome: (found) =>
       Option.match(context.github, {
-        onNone: () => offline(target, found),
-        onSome: (client) =>
-          client.exists(found.slug).pipe(
-            Effect.map(checked(target, found)),
-            Effect.orElseSucceed((): Drafts => [base(target)(SEVERITY.low, found.annotation)]),
-          ),
+        onNone: (): Produced => offline(target, found),
+        onSome: (github) =>
+          asking(
+            target,
+            github,
+          )((client) => Effect.map(client.exists(found.slug), checked(target, found))),
       }),
   });
 

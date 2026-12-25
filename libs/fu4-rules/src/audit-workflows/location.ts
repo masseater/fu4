@@ -20,34 +20,8 @@ import {
 } from "#/yamlpath/index.ts";
 import type { Component, Document } from "#/yamlpath/index.ts";
 
-/** @hime5 fu4-rules.location.ignore-prefix */
-const IGNORE_PREFIX = "# zizmor: ignore[";
-
-/** @hime5 fu4-rules.location.close-bracket */
-const CLOSE_BRACKET = "]";
-
 /** @hime5 fu4-rules.location.hash */
 const HASH = "#";
-
-/** @hime5 fu4-rules.location.whole */
-const WHOLE = 0;
-
-const parseIgnoreRules = (raw: string): Option.Option<string> =>
-  pipe(
-    Str.indexOf(IGNORE_PREFIX)(raw),
-    Option.map((start) => Str.slice(start + IGNORE_PREFIX.length)(raw)),
-    Option.flatMap((after) =>
-      pipe(
-        Str.lastIndexOf(CLOSE_BRACKET)(after),
-        Option.filter((close) => {
-          const trailing = Str.slice(close + CLOSE_BRACKET.length)(after);
-          return Str.isEmpty(trailing) || Str.trimStart(trailing) !== trailing;
-        }),
-        Option.map((close) => Str.slice(WHOLE, close)(after)),
-        Option.filter(Str.isNonEmpty),
-      ),
-    ),
-  );
 
 export const rootLocation = (annotation: string): SymbolicLocation => ({
   annotation,
@@ -171,19 +145,6 @@ export const concretize =
   (document: Document) =>
   (location: SymbolicLocation): Result.Result<Location, string> =>
     Result.map(located(document, location), (found) => ({ symbolic: location, concrete: found }));
-
-export const commentIgnores =
-  (ident: string) =>
-  (comment: Comment): boolean =>
-    pipe(
-      parseIgnoreRules(comment.raw),
-      Option.exists((rules) =>
-        pipe(
-          Str.split(",")(rules),
-          Arr.some((rule) => Str.trim(rule) === ident),
-        ),
-      ),
-    );
 
 const stripHash = (raw: string): string => {
   if (Str.startsWith(HASH)(raw)) {

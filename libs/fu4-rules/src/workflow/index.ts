@@ -1,6 +1,13 @@
-export { containsExpression, isExpressionAssigned, replaceExpressions } from "./expression-text.ts";
-export { workflowOf } from "./parsed.ts";
+export {
+  containsExpression,
+  expressionSpans,
+  isExpressionAssigned,
+  replaceExpressions,
+} from "./expression-text.ts";
+export { compositeOf, workflowOf } from "./parsed.ts";
+export type { Composite } from "./composite.ts";
 export { findReusable, skipReusable } from "./local-workflows.ts";
+export { pinnedWorkflows } from "./pinned-workflows.ts";
 export type {
   CallValue,
   Container,

@@ -1,0 +1,105 @@
+import { Effect, Option, Schedule } from "effect";
+import { HttpClient, HttpClientRequest } from "effect/http";
+import type { HttpClientResponse } from "effect/http";
+
+import { GitHubError } from "./error.ts";
+import type { GitHubEffect } from "./error.ts";
+
+/** @hime5 fu4-rules.transport.exchange */
+export interface Exchange {
+  readonly method: "GET" | "POST";
+  readonly url: string;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly body: Option.Option<{ readonly bytes: Uint8Array; readonly type: string }>;
+}
+
+/** @hime5 fu4-rules.transport.reply */
+export interface Reply {
+  readonly status: number;
+  readonly bytes: Uint8Array;
+}
+
+/** @hime5 fu4-rules.transport.transport */
+export type Transport = (exchange: Exchange) => GitHubEffect<Reply>;
+
+/** @hime5 fu4-rules.transport.user-agent */
+export const AGENT = "fu4-rules";
+
+/** @hime5 fu4-rules.transport.retries */
+const RETRIES = 3;
+
+/** @hime5 fu4-rules.transport.longest-wait */
+const LONGEST_WAIT = "10 seconds";
+
+/** @hime5 fu4-rules.transport.retry-schedule */
+const RETRY_SCHEDULE = Schedule.recurs(RETRIES).pipe(
+  Schedule.while(HttpClient.retryAfterAtMost(LONGEST_WAIT)),
+);
+
+/** @hime5 fu4-rules.transport.ok-floor */
+const OK_FLOOR = 200;
+
+/** @hime5 fu4-rules.transport.ok-ceiling */
+const OK_CEILING = 300;
+
+/** @hime5 fu4-rules.transport.not-found */
+export const NOT_FOUND = 404;
+
+/** @hime5 fu4-rules.transport.utf8-decoder */
+const decoder = new TextDecoder();
+
+export const isOk = (reply: Reply): boolean =>
+  reply.status >= OK_FLOOR && reply.status < OK_CEILING;
+
+export const textOf = (reply: Reply): string => decoder.decode(reply.bytes);
+
+export const unexpected =
+  (url: string) =>
+  (reply: Reply): GitHubError =>
+    GitHubError.make({ message: `GitHub responded with ${reply.status} for ${url}` });
+
+const failure = (cause: { readonly message: string }): GitHubError =>
+  GitHubError.make({ message: cause.message });
+
+const requestOf = (exchange: Exchange): HttpClientRequest.HttpClientRequest => {
+  const base = HttpClientRequest.make(exchange.method)(exchange.url).pipe(
+    HttpClientRequest.setHeaders({ ...exchange.headers, "User-Agent": AGENT }),
+  );
+  return Option.match(exchange.body, {
+    onNone: () => base,
+    onSome: ({ bytes, type }) => HttpClientRequest.bodyUint8Array(base, bytes, type),
+  });
+};
+
+const replyOf = (
+  response: HttpClientResponse.HttpClientResponse,
+): Effect.Effect<Reply, GitHubError> =>
+  response.arrayBuffer.pipe(
+    Effect.mapBoth({
+      onSuccess: (buffer) => ({ status: response.status, bytes: new Uint8Array(buffer) }),
+      onFailure: failure,
+    }),
+  );
+
+const transportOf =
+  (client: HttpClient.HttpClient): Transport =>
+  (exchange) =>
+    client.execute(requestOf(exchange)).pipe(
+      Effect.mapError(failure),
+      Effect.flatMap(replyOf),
+      Effect.withSpan("fu4.github.request", {
+        attributes: { "http.request.method": exchange.method, "url.full": exchange.url },
+      }),
+    );
+
+/**
+ * @hime5 fu4-rules.transport.with-retries
+ * @internal
+ */
+export const transport: Effect.Effect<Transport, never, HttpClient.HttpClient> =
+  HttpClient.HttpClient.pipe(
+    Effect.map(
+      HttpClient.retryTransient({ retryOn: "errors-and-responses", schedule: RETRY_SCHEDULE }),
+    ),
+    Effect.map(transportOf),
+  );

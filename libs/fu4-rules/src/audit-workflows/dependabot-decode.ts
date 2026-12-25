@@ -8,7 +8,9 @@ import {
   boolean,
   defaulted,
   literal,
-  number,
+  missing,
+  mistake,
+  notUnsigned,
   optional,
   record,
   required,
@@ -16,8 +18,9 @@ import {
   sequence,
   string,
   struct,
+  unsigned,
 } from "./decode.ts";
-import type { Decoder, Fields } from "./decode.ts";
+import type { Decoder, Fields, Mistake } from "./decode.ts";
 
 /** @hime5 fu4-rules.dependabot-decode.package-ecosystems */
 const ECOSYSTEMS = [
@@ -82,9 +85,6 @@ const DAYS = [
 /** @hime5 fu4-rules.dependabot-decode.dependency-types */
 const DEPENDENCY_TYPES = ["direct", "indirect", "all", "production", "development"] as const;
 
-/** @hime5 fu4-rules.dependabot-decode.minimum-count */
-const MINIMUM = 0;
-
 /** @hime5 fu4-rules.dependabot-decode.default-open-pull-requests-limit */
 const NO_LIMIT = 0;
 
@@ -95,33 +95,14 @@ const noStrings = (): readonly string[] => [];
 
 const noEntries = <Value>(): ReadonlyMap<string, Value> => new Map();
 
-/** @hime5 fu4-rules.dependabot-decode.counted */
-interface Counted {
-  readonly value: number;
-  readonly isInteger: boolean;
-}
-
-const u64 = ({ value, isInteger }: Counted): Result.Result<number, string> =>
-  Result.liftPredicate(
-    value,
-    (each) => isInteger && each >= MINIMUM,
-    () => "expected u64",
+const lenientUnsigned: Decoder<number> = (node) =>
+  Result.flatMap(anyScalar(node), (text) =>
+    Result.liftPredicate(
+      Number(text),
+      () => DIGITS.test(text),
+      () => notUnsigned(node),
+    ),
   );
-
-const unsignedFrom =
-  <Read>(read: Decoder<Read>, counted: (value: Read, tag: string) => Counted): Decoder<number> =>
-  (node) =>
-    pipe(
-      read(node),
-      Result.flatMap((value) => u64(counted(value, node.tag))),
-    );
-
-const unsigned = unsignedFrom(number, (value, tag) => ({ value, isInteger: tag === "!!int" }));
-
-const lenientUnsigned = unsignedFrom(anyScalar, (text) => ({
-  value: Number(text),
-  isInteger: DIGITS.test(text),
-}));
 
 const strings = sequence(string);
 
@@ -157,7 +138,9 @@ const schedule = struct((fields) =>
     yield* optional("timezone")(string)(fields);
     const cronjob = yield* optional("cronjob")(string)(fields);
     if ((interval === "cron") !== Option.isSome(cronjob)) {
-      return yield* Result.fail("invalid schedule");
+      return yield* Result.fail(
+        mistake(fields.node)('"cronjob" is needed with the interval "cron", and only with it'),
+      );
     }
     return interval;
   }),
@@ -205,7 +188,7 @@ const allowEntries = sequence(
 
 const groups = record(group);
 
-const validateUpdate = (fields: Fields): Result.Result<unknown, string> =>
+const validateUpdate = (fields: Fields): Result.Result<unknown, Mistake> =>
   Result.all([
     defaulted("allow")(allowEntries)(() => [])(fields),
     defaulted("assignees")(strings)(noStrings)(fields),
@@ -232,7 +215,7 @@ interface Placement {
   readonly branchName: Option.Option<unknown>;
 }
 
-const placementOf = (fields: Fields): Result.Result<Placement, string> =>
+const placementOf = (fields: Fields): Result.Result<Placement, Mistake> =>
   Result.all({
     directory: optional("directory")(string)(fields),
     directories: optional("directories")(strings)(fields),
@@ -251,20 +234,29 @@ const conflictsWithGroup = (placement: Placement): boolean =>
   Option.isSome(placement.commitMessage) ||
   Option.isSome(placement.branchName);
 
-const checkPlacement = (placement: Placement): Result.Result<Option.Option<string>, string> => {
-  if (Option.isNone(placement.directory) && Option.isNone(placement.directories)) {
-    return Result.fail("missing directory");
-  }
-  if (Option.isSome(placement.multiEcosystemGroup) && conflictsWithGroup(placement)) {
-    return Result.fail("invalid multi-ecosystem-group");
-  }
-  return Result.succeed(placement.multiEcosystemGroup);
-};
+/** @hime5 fu4-rules.dependabot-decode.group-conflict */
+const GROUP_CONFLICT =
+  '"multi-ecosystem-group" needs "patterns", and does not go with "milestone", "target-branch", "commit-message" or "pull-request-branch-name"';
+
+const checkPlacement =
+  ({ node }: Fields) =>
+  (placement: Placement): Result.Result<Option.Option<string>, Mistake> => {
+    if (Option.isNone(placement.directory) && Option.isNone(placement.directories)) {
+      return Result.fail(missing(node, "directory", "directories"));
+    }
+    if (Option.isSome(placement.multiEcosystemGroup) && conflictsWithGroup(placement)) {
+      return Result.fail(mistake(node)(GROUP_CONFLICT));
+    }
+    return Result.succeed(placement.multiEcosystemGroup);
+  };
 
 const update: Decoder<UpdateModel> = struct((fields) =>
   Result.gen(function* decode() {
     yield* validateUpdate(fields);
-    const multiEcosystemGroup = yield* pipe(placementOf(fields), Result.flatMap(checkPlacement));
+    const multiEcosystemGroup = yield* pipe(
+      placementOf(fields),
+      Result.flatMap(checkPlacement(fields)),
+    );
     const packageEcosystem = yield* required("package-ecosystem")(ecosystems)(fields);
     const insecureExternalCodeExecution = yield* defaulted("insecure-external-code-execution")(
       insecureModes,

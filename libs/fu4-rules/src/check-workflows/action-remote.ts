@@ -1,7 +1,9 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { OUTDATED, popular } from "#/action/index.ts";
+import { OUTDATED } from "#/action/index.ts";
+import type { ActionMetadata } from "#/action/index.ts";
 import type { Fail } from "#/check-workflows/workflow-rule.ts";
+import type { Lookup } from "#/pinned/index.ts";
 import { quote } from "#/text/index.ts";
 import type { ExecAction } from "#/workflow/index.ts";
 import type { Text } from "#/yaml/index.ts";
@@ -62,12 +64,12 @@ export interface Remote {
 }
 
 export const checkRepo =
-  ({ fail, uses }: Remote) =>
+  ({ fail, uses }: Remote, actions: Lookup<ActionMetadata>) =>
   (exec: ExecAction): void => {
     for (const why of Option.toArray(formatProblem(uses.value))) {
       invalidFormat(fail, uses, why);
     }
-    const metadata = popular(uses.value);
+    const metadata = actions(uses.value);
     if (Option.isNone(metadata)) {
       if (OUTDATED.has(uses.value)) {
         fail(

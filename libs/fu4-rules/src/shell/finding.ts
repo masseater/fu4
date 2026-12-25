@@ -17,6 +17,7 @@ const NONE = 0;
 /** @hime5 fu4-rules.shell-finding.finding */
 export interface Finding {
   readonly code: CodeName;
+  readonly start: number;
   readonly line: number;
   readonly column: number;
   readonly subject: string;
@@ -57,7 +58,13 @@ export const findingAt =
   (node: SyntaxNode, subject: string): Finding => {
     const lines = Str.split("\n")(Str.slice(NONE, node.start)(state.source));
     const last = Option.getOrElse(Arr.last(lines), () => "");
-    return { code, line: lines.length, column: widthOf(last) + FIRST, subject };
+    return {
+      code,
+      start: node.start,
+      line: lines.length,
+      column: widthOf(last) + FIRST,
+      subject,
+    };
   };
 
 export const report =

@@ -30,7 +30,7 @@ type RuleContext = Parameters<Parameters<typeof defineRule>[0]["check"]>[0];
 
 type InputKind = RuleContext["kind"];
 
-type AuditInput = Option.Option.Value<ReturnType<ReturnType<ReturnType<typeof inputOf>>>>;
+type AuditInput = Result.Result.Success<ReturnType<ReturnType<ReturnType<typeof inputOf>>>>;
 type WorkflowInput = Extract<AuditInput, { readonly kind: "workflow" }>;
 type MatrixView = Option.Option.Value<ReturnType<typeof matrixOf>>;
 
@@ -144,8 +144,9 @@ const capture = defineRule({
   meta: { description: "Keeps the audit input fu4 builds", kinds: ["workflow", "action"] },
   check: (context: RuleContext) =>
     Effect.sync(() => {
-      for (const input of Option.toArray(inputOf(context.kind)(context.filename)(context.source))) {
-        captured.set(context.filename, input);
+      const input = inputOf(context.kind)(context.filename)(context.source);
+      if (Result.isSuccess(input)) {
+        captured.set(context.filename, input.success);
       }
     }),
 });

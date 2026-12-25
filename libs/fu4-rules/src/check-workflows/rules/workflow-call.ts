@@ -1,8 +1,12 @@
 import { Option, Result, String as Str, pipe } from "effect";
+import type { Effect } from "effect";
 
+import { remoteWorkflows } from "#/check-workflows/callees.ts";
+import { callingRule } from "#/check-workflows/calling-rule.ts";
 import { checkReusableCall } from "#/check-workflows/reusable-call.ts";
-import { noop, workflowRule } from "#/check-workflows/workflow-rule.ts";
-import type { Fail, Visitor } from "#/check-workflows/workflow-rule.ts";
+import { noop } from "#/check-workflows/workflow-rule.ts";
+import type { Fail } from "#/check-workflows/workflow-rule.ts";
+import { INPUT_KIND } from "#/fu4.ts";
 import type { Project, Rule } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
 import { isSelfReferenceWithRef, localPath, selfReferenceError } from "#/uses/index.ts";
@@ -49,6 +53,7 @@ const isRepoFormat = (uses: string): boolean => {
 interface Env {
   readonly fail: Fail;
   readonly project: Project;
+  readonly workflows: Effect.Success<ReturnType<typeof remoteWorkflows>>;
 }
 
 const checkLocal = ({ fail, project }: Env, call: WorkflowCall, uses: Text): void => {
@@ -78,16 +83,15 @@ const checkUses = (env: Env, call: WorkflowCall, uses: Text): void => {
   const { fail } = env;
   if (isSelfReferenceWithRef(uses.value)) {
     fail(uses, selfReferenceError(uses.value));
-    return;
-  }
-  if (isLocalFormat(uses.value)) {
+  } else if (isLocalFormat(uses.value)) {
     checkLocal(env, call, uses);
-    return;
+  } else if (isRepoFormat(uses.value)) {
+    for (const metadata of Option.toArray(env.workflows(uses.value))) {
+      checkReusableCall({ fail, uses })(call, metadata);
+    }
+  } else {
+    failMalformed(env, uses);
   }
-  if (isRepoFormat(uses.value)) {
-    return;
-  }
-  failMalformed(env, uses);
 };
 
 const usesOf = (call: WorkflowCall): Option.Option<Text> =>
@@ -97,17 +101,18 @@ const usesOf = (call: WorkflowCall): Option.Option<Text> =>
   );
 
 /** @hime5 fu4-rules.check-workflow-call.rule */
-export const workflowCall: Rule = workflowRule({
-  readsOtherFiles: true,
+export const workflowCall: Rule = callingRule({
+  kinds: [INPUT_KIND.workflow],
   description:
     "Reports reusable workflow calls with a malformed uses or inputs and secrets that the callee does not declare",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-workflow-call-syntax",
-  visitor: (fail, context): Visitor => ({
+  reads: remoteWorkflows,
+  visitor: (fail, { project }, workflows) => ({
     ...noop(),
     jobPre: (job): void => {
       for (const call of Option.toArray(Option.fromNullishOr(job.workflowCall))) {
         for (const uses of Option.toArray(usesOf(call))) {
-          checkUses({ fail, project: context.project }, call, uses);
+          checkUses({ fail, project, workflows }, call, uses);
         }
       }
     },

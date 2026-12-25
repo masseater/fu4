@@ -4,8 +4,8 @@ import { Option, Result, pipe } from "effect";
 import type { AuditInput } from "#/audit-workflows/input-model.ts";
 import { INPUT_KIND } from "#/fu4.ts";
 import type { InputKind, Source, YamlNode } from "#/fu4.ts";
-import { documentOf } from "#/yamlpath/index.ts";
-import type { Document } from "#/yamlpath/index.ts";
+import { documentOf, EMPTY_FILE } from "#/yamlpath/index.ts";
+import type { Document, Fault } from "#/yamlpath/index.ts";
 
 import { decodeAction } from "./action-decode.ts";
 import { decodeDependabot } from "./dependabot-decode.ts";
@@ -15,10 +15,8 @@ import { decodeWorkflow } from "./workflow-decode.ts";
 /** @hime5 fu4-rules.input.pre-commit-hooks-file */
 const HOOKS = ".pre-commit-hooks.yaml";
 
-const EMPTY = (): string => "empty input";
-
 /** @hime5 fu4-rules.input.decoded-cache */
-const cache = new WeakMap<Source, Option.Option<AuditInput>>();
+const cache = new WeakMap<Source, Result.Result<AuditInput, Fault>>();
 
 /** @hime5 fu4-rules.input.base */
 interface Base {
@@ -29,7 +27,7 @@ interface Base {
 }
 
 /** @hime5 fu4-rules.input.build */
-type Build = (base: Base) => (node: YamlNode) => Result.Result<AuditInput, string>;
+type Build = (base: Base) => (node: YamlNode) => Result.Result<AuditInput, Fault>;
 
 const preCommit: Build = (base) => (node) => {
   if (base.filename === HOOKS) {
@@ -61,18 +59,18 @@ const BUILDERS: Readonly<Record<InputKind, Build>> = {
   [INPUT_KIND["pre-commit"]]: preCommit,
 };
 
-const decoded = (
-  kind: InputKind,
-  path: string,
-  source: Source,
-): Result.Result<AuditInput, string> =>
+const decoded = (kind: InputKind, path: string, source: Source): Result.Result<AuditInput, Fault> =>
   Result.flatMap(documentOf(source), (document) => {
     const build = BUILDERS[kind]({ filename: baseName(path), path, source, document });
-    return pipe(Option.fromNullishOr(source.yaml), Result.fromOption(EMPTY), Result.flatMap(build));
+    return pipe(
+      Option.fromNullishOr(source.yaml),
+      Result.fromOption(() => EMPTY_FILE),
+      Result.flatMap(build),
+    );
   });
 
 export const inputOf =
   (kind: InputKind) =>
   (path: string) =>
-  (source: Source): Option.Option<AuditInput> =>
-    cache.getOrInsertComputed(source, () => Result.getSuccess(decoded(kind, path, source)));
+  (source: Source): Result.Result<AuditInput, Fault> =>
+    cache.getOrInsertComputed(source, () => decoded(kind, path, source));

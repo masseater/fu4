@@ -6,9 +6,7 @@ import type { Document, Point, Route } from "#/yamlpath/index.ts";
 /** @hime5 fu4-rules.finding-model.persona-by-name */
 export const PERSONA = { auditor: "auditor", pedantic: "pedantic", regular: "regular" } as const;
 
-export const PERSONAS = [PERSONA.auditor, PERSONA.pedantic, PERSONA.regular] as const;
-
-export type Persona = (typeof PERSONAS)[number];
+export type Persona = (typeof PERSONA)[keyof typeof PERSONA];
 
 /** @hime5 fu4-rules.finding-model.severity-by-name */
 export const SEVERITY = {
@@ -18,14 +16,7 @@ export const SEVERITY = {
   high: "high",
 } as const;
 
-export const SEVERITIES = [
-  SEVERITY.informational,
-  SEVERITY.low,
-  SEVERITY.medium,
-  SEVERITY.high,
-] as const;
-
-export type Severity = (typeof SEVERITIES)[number];
+export type Severity = (typeof SEVERITY)[keyof typeof SEVERITY];
 
 export type Confidence = Exclude<Severity, "informational">;
 
@@ -105,5 +96,4 @@ export interface Finding {
   readonly locations: readonly Location[];
   readonly tip: Option.Option<string>;
   readonly fix: Option.Option<Edit>;
-  readonly ignored: boolean;
 }

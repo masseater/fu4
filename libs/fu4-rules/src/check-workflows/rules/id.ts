@@ -1,7 +1,9 @@
 import { Option, String as Str } from "effect";
 
-import { noop, workflowRule } from "#/check-workflows/workflow-rule.ts";
-import type { Fail, Visitor } from "#/check-workflows/workflow-rule.ts";
+import { stepRule } from "#/check-workflows/step-rule.ts";
+import type { StepVisitor } from "#/check-workflows/step-rule.ts";
+import { noop } from "#/check-workflows/workflow-rule.ts";
+import type { Fail } from "#/check-workflows/workflow-rule.ts";
 import type { Position, Rule } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
 import { containsExpression } from "#/workflow/index.ts";
@@ -24,13 +26,18 @@ const validate =
   };
 
 /** @hime5 fu4-rules.check-id.rule */
-export const id: Rule = workflowRule({
-  description: "Reports invalid job and step IDs and step IDs duplicated within a job",
+export const id: Rule = stepRule({
+  description:
+    "Reports invalid job and step IDs and step IDs duplicated within a job or a composite action",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#id-naming-convention",
-  visitor: (fail): Visitor => {
+  visitor: (fail): StepVisitor => {
     const seen = new Map<string, Position>();
+    let owner = "a job";
     return {
       ...noop(),
+      compositePre: (): void => {
+        owner = "a composite action";
+      },
       jobPre: (job): void => {
         seen.clear();
         validate(fail)(job.id, "job");
@@ -48,7 +55,7 @@ export const id: Rule = workflowRule({
           } else {
             fail(
               stepId,
-              `step ID ${quote(stepId.value)} duplicates. previously defined at ${describePosition(previous.value)}. step ID must be unique within a job. note that step ID is case insensitive`,
+              `step ID ${quote(stepId.value)} duplicates. previously defined at ${describePosition(previous.value)}. step ID must be unique within ${owner}. note that step ID is case insensitive`,
             );
           }
         }

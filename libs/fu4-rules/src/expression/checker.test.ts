@@ -15,7 +15,7 @@ import type { Arbitrary } from "fast-check";
 
 import { describe as describeType } from "#/expression/types.ts";
 
-import type { WorkflowKey } from "./availability.ts";
+import type { AvailabilityKey } from "./availability.ts";
 import { checkerOf } from "./checker.ts";
 import { parse } from "./parser.ts";
 
@@ -37,9 +37,9 @@ interface Checked {
   readonly errors: readonly string[];
 }
 
-const checked = (source: string, key: WorkflowKey): Checked => {
+const checked = (source: string, key: AvailabilityKey): Checked => {
   const checker = checkerOf({ untrusted: true, configVars: Option.none() });
-  checker.setWorkflowKey(key);
+  checker.setKey(key);
   const { result } = parse(`${source} }}`);
   const { type, errors } = checker.check(Result.getOrThrow(result));
   const messages = pipe(
@@ -148,7 +148,7 @@ const AVAILABLE = {
   "jobs.<job_id>.if": ["github", "inputs", "needs", "vars"],
   "jobs.<job_id>.env": ["github", "inputs", "matrix", "needs", "secrets", "strategy", "vars"],
   [STEP_SCRIPT]: CONTEXTS,
-} satisfies Partial<Record<WorkflowKey, readonly string[]>>;
+} satisfies Partial<Record<AvailabilityKey, readonly string[]>>;
 
 /** @hime5 fu4-rules.test.checker.use */
 interface Use {

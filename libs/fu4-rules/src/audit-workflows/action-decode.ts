@@ -14,7 +14,9 @@ import {
   anyScalar,
   boolean,
   defaulted,
+  keyed,
   map,
+  mismatch,
   optional,
   record,
   required,
@@ -61,6 +63,8 @@ const runBody: Decoder<ActionStepModel["body"]> = struct((fields) =>
   }),
 );
 
+const stepBody = keyed<ActionStepModel["body"]>({ uses: usesBody, run: runBody });
+
 const step: Decoder<ActionStepModel> = struct((fields) =>
   Result.gen(function* decode() {
     const head = yield* stepHead(fields);
@@ -68,7 +72,7 @@ const step: Decoder<ActionStepModel> = struct((fields) =>
       () => ({ type: "literal", value: false }) as const,
     )(fields);
     const stepEnv = yield* defaulted("env")(loe(env))(emptyEnv)(fields);
-    const body = yield* untagged(usesBody, runBody)(fields.node);
+    const body = yield* stepBody(fields.node);
     return { ...head, env: stepEnv, body };
   }),
 );
@@ -80,13 +84,13 @@ const dockerImage: Decoder<DockerImage> = untagged<DockerImage>(
     Result.liftPredicate(
       { type: "dockerfile" } as const,
       () => node.kind === YAML_KIND.scalar && node.value === "Dockerfile",
-      () => "not Dockerfile",
+      () => mismatch(node, "a string"),
     ),
   map(loe(dockerUses))((image): DockerImage => ({ type: "image", image })),
 );
 
-const runs: Decoder<Runs> = untagged<Runs>(
-  struct((fields) =>
+const runs: Decoder<Runs> = keyed<Runs>({
+  main: struct((fields) =>
     Result.gen(function* decode() {
       const using = yield* required("using")(string)(fields);
       yield* required("main")(string)(fields);
@@ -97,14 +101,14 @@ const runs: Decoder<Runs> = untagged<Runs>(
       return { type: "javascript", using };
     }),
   ),
-  struct((fields) =>
+  steps: struct((fields) =>
     Result.gen(function* decode() {
       const using = yield* required("using")(string)(fields);
       const steps = yield* required("steps")(sequence(step))(fields);
       return { type: "composite", using, steps };
     }),
   ),
-  struct((fields) =>
+  image: struct((fields) =>
     Result.gen(function* decode() {
       const using = yield* required("using")(string)(fields);
       const image = yield* required("image")(dockerImage)(fields);
@@ -117,7 +121,7 @@ const runs: Decoder<Runs> = untagged<Runs>(
       return { type: "docker", using, image, env: dockerEnv };
     }),
   ),
-);
+});
 
 export const decodeAction: Decoder<ActionModel> = struct((fields) =>
   Result.gen(function* decode() {

@@ -3,6 +3,7 @@ import { Match, Option, Predicate, Result, String as Str, pipe } from "effect";
 
 import type { RepositoryUses, Uses } from "#/audit-workflows/common-model.ts";
 import type { RemoteTarget, RemoteUrl } from "#/audit-workflows/pre-commit-model.ts";
+import { COMMIT } from "#/uses/index.ts";
 
 /** @hime5 fu4-rules.uses.uses-pattern */
 export type UsesPattern =
@@ -39,9 +40,6 @@ export type RepoRef =
 /** @hime5 fu4-rules.uses.pattern-syntax */
 const PATTERN =
   /^(?<owner>[\p{L}\p{N}_-]+)\/(?<repo>[\p{L}\p{N}_.-]+|\*)(?:\/(?<subpath>(?:(?![@*])[!-~])+|\*))?(?:@(?<ref>(?:(?!\*)[!-~])+))?$/iu;
-
-/** @hime5 fu4-rules.uses.commit-sha */
-export const COMMIT = /^[0-9a-fA-F]{40}$/u;
 
 /** @hime5 fu4-rules.uses.pattern-ranks */
 const RANKS: readonly UsesPattern["type"][] = [

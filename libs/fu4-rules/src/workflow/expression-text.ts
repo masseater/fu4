@@ -9,8 +9,14 @@ const CLOSE = "}}";
 /** @hime5 fu4-rules.expression-text.single */
 const SINGLE = 2;
 
-/** @hime5 fu4-rules.expression-text.piece */
-type Piece = readonly [string, Option.Option<string>];
+/** @hime5 fu4-rules.expression-text.start */
+const START = 0;
+
+/** @hime5 fu4-rules.expression-text.span */
+interface Span {
+  readonly start: number;
+  readonly end: number;
+}
 
 export const containsExpression = (text: string): boolean =>
   Option.match(Option.all([Str.indexOf(OPEN)(text), Str.indexOf(CLOSE)(text)]), {
@@ -27,28 +33,32 @@ export const isExpressionAssigned = (text: string): boolean => {
   );
 };
 
-const spanOf = (text: string): Option.Option<readonly [number, number]> =>
-  Option.flatMap(Str.indexOf(OPEN)(text), (open) =>
-    Option.map(Str.indexOf(CLOSE, open)(text), (close): readonly [number, number] => [
-      open,
-      close + CLOSE.length,
-    ]),
-  );
+const spanFrom =
+  (text: string) =>
+  (from: number): Option.Option<Span> =>
+    Option.flatMap(Str.indexOf(OPEN, from)(text), (start) =>
+      Option.map(Str.indexOf(CLOSE, start)(text), (close) => ({
+        start,
+        end: close + CLOSE.length,
+      })),
+    );
 
-const pieceOf =
-  (replace: (expression: string) => string) =>
-  (rest: string): Piece =>
-    Option.match(spanOf(rest), {
-      onNone: (): Piece => [rest, Option.none()],
-      onSome: ([open, end]): Piece => [
-        Str.takeLeft(open)(rest) + replace(Str.slice(open, end)(rest)),
-        Option.some(Str.slice(end)(rest)),
-      ],
-    });
+export const expressionSpans = (text: string): readonly Span[] =>
+  Arr.unfold(START, (from) =>
+    pipe(
+      spanFrom(text)(from),
+      Option.map((span) => [span, span.end] as const),
+    ),
+  );
 
 export const replaceExpressions =
   (replace: (expression: string) => string) =>
   (text: string): string => {
-    const piece = pieceOf(replace);
-    return pipe(Arr.unfold(Option.some(text), Option.map(piece)), Arr.join(""));
+    const [rest, pieces] = Arr.mapAccum(
+      expressionSpans(text),
+      START,
+      (from, { start, end }) =>
+        [end, Str.slice(from, start)(text) + replace(Str.slice(start, end)(text))] as const,
+    );
+    return Arr.join([...pieces, Str.slice(rest)(text)], "");
   };

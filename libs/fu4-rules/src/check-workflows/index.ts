@@ -24,5 +24,6 @@ export const actionlintPlugin: Plugin = definePlugin({
   }),
 });
 export { actionOf, runOf } from "./step.ts";
+export { stepRule } from "./step-rule.ts";
 export { noop, workflowRule } from "./workflow-rule.ts";
 export type { Fail, Visitor } from "./workflow-rule.ts";

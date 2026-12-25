@@ -2,8 +2,6 @@ import type { Option } from "effect";
 
 import type { UsesPattern } from "#/audit-workflows/uses.ts";
 
-import type { Severity } from "./finding-model.ts";
-
 /** @hime5 fu4-rules.config-model.uses-policy-by-name */
 export const USES_POLICY = { any: "any", refPin: "ref-pin", hashPin: "hash-pin" } as const;
 
@@ -20,21 +18,6 @@ export const ALLOW_DENY = [ACCESS.allow, ACCESS.deny] as const;
 
 export type AllowDeny = (typeof ALLOW_DENY)[number];
 
-/** @hime5 fu4-rules.config-model.ignore-rule */
-export interface IgnoreRule {
-  readonly filename: string;
-  readonly line: Option.Option<number>;
-  readonly column: Option.Option<number>;
-}
-
-/** @hime5 fu4-rules.config-model.rule-config */
-export interface RuleConfig {
-  readonly disable: boolean;
-  readonly ignore: readonly IgnoreRule[];
-  readonly config: Option.Option<Readonly<Record<string, unknown>>>;
-  readonly remap: Option.Option<Severity>;
-}
-
 /** @hime5 fu4-rules.config-model.policy-entry */
 export type PolicyEntry = readonly [UsesPattern, UsesPolicy];
 
@@ -46,7 +29,6 @@ export interface UnpinnedUsesPolicies {
 
 /** @hime5 fu4-rules.config-model.config */
 export interface Config {
-  readonly rules: ReadonlyMap<string, RuleConfig>;
   readonly cooldownDays: number;
   readonly forbiddenUses: Option.Option<{
     readonly type: AllowDeny;

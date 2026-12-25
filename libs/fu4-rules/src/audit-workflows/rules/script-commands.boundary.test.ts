@@ -21,7 +21,7 @@ afterAll(() => services.dispose());
 const scriptParser = Effect.gen(function* scriptParser() {
   const parsers: ScriptParser[] = [];
   const capture = defineRule({
-    meta: { description: "Captures the script parser" },
+    meta: { description: "Captures the script parser", kinds: ["workflow"] },
     check: (context: RuleContext) => {
       parsers.push(context.parseScript);
     },

@@ -1,19 +1,18 @@
 import { Array as Arr, Cache, Effect, Option, Schema } from "effect";
 
-import { GitHubError } from "#/audit-workflows/github.ts";
 import type {
   Advisory,
   FastPath,
   GitHubClient,
-  GitHubEffect,
   Reachability,
   RepoRefs,
 } from "#/audit-workflows/github.ts";
+import { isOk } from "#/github/index.ts";
+import type { GitHubEffect, Reply } from "#/github/index.ts";
 
 import { listRefs } from "./refs.ts";
-import { apiGet, decoded, isOk, unlessMissing } from "./rest.ts";
+import { WEB, apiGet, decoded, inaccessible, unlessMissing } from "./rest.ts";
 import type { Session } from "./rest.ts";
-import type { Reply } from "./transport.ts";
 
 /** @hime5 fu4-rules.client.pair */
 type Pair = readonly [string, string];
@@ -109,16 +108,15 @@ const fastPathOf = (reply: Reply): Effect.Effect<FastPath> => {
 };
 
 const branchCommitsWith = (session: Session): Lookup<Pair, FastPath, never> => {
-  const blocked = new Set<string>();
-  const { web } = session.endpoints;
+  let isBlocked = false;
   return ([slug, sha]) => {
-    if (blocked.has(web)) {
+    if (isBlocked) {
       return Effect.succeed("unknown");
     }
     return session
       .transport({
         method: "GET",
-        url: `${web}/${slug}/branch_commits/${sha}`,
+        url: `${WEB}/${slug}/branch_commits/${sha}`,
         headers: { Accept: "application/json" },
         body: Option.none(),
       })
@@ -127,9 +125,7 @@ const branchCommitsWith = (session: Session): Lookup<Pair, FastPath, never> => {
         Effect.orElseSucceed((): FastPath => "unknown"),
         Effect.tap((found) =>
           Effect.sync(() => {
-            if (found === "unknown") {
-              blocked.add(web);
-            }
+            isBlocked ||= found === "unknown";
           }),
         ),
       );
@@ -160,9 +156,6 @@ const advisoriesWith =
       Effect.map(Arr.map(advisoryOf)),
     );
 
-const missing = (slug: string): GitHubError =>
-  GitHubError.make({ message: `can't access ${slug}: missing or you have no access` });
-
 const repoWith =
   (session: Session) =>
   (slug: string): GitHubEffect<typeof Repo.Type> =>
@@ -171,7 +164,7 @@ const repoWith =
 const present =
   (slug: string) =>
   (found: Option.Option<RepoRefs>): GitHubEffect<RepoRefs> =>
-    Effect.fromOption(found).pipe(Effect.mapError(() => missing(slug)));
+    Effect.fromOption(found).pipe(Effect.mapError(() => inaccessible(slug)));
 
 export const makeClient = Effect.fn(function* makeClient(
   session: Session,

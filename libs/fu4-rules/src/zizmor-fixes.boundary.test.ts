@@ -3,25 +3,24 @@ import { lintText } from "@r_masseater/fu4";
 import { Array as Arr, Effect, ManagedRuntime, Option, String as Str, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
-import { actionlintPlugin } from "#/check-workflows/index.ts";
+import { zizmorPlugin } from "./audit-workflows/index.ts";
+import { actionlintPlugin } from "./check-workflows/index.ts";
 
-import { zizmorPlugin } from "./index.ts";
-
-/** @hime5 fu4-rules.test.fix.services */
+/** @hime5 fu4-rules.test.zizmor-fixes.services */
 const services = ManagedRuntime.make(nodeServices);
 
 afterAll(() => services.dispose());
 
-/** @hime5 fu4-rules.test.fix.start */
+/** @hime5 fu4-rules.test.zizmor-fixes.start */
 const START = 0;
 
-/** @hime5 fu4-rules.test.fix.workflow */
+/** @hime5 fu4-rules.test.zizmor-fixes.workflow */
 const WORKFLOW = ".github/workflows/ci.yml";
 
-/** @hime5 fu4-rules.test.fix.dependabot */
+/** @hime5 fu4-rules.test.zizmor-fixes.dependabot */
 const DEPENDABOT = ".github/dependabot.yml";
 
-/** @hime5 fu4-rules.test.fix.given */
+/** @hime5 fu4-rules.test.zizmor-fixes.given */
 interface Given {
   readonly path: string;
   readonly rule: string;

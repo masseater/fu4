@@ -1,13 +1,9 @@
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 
-import type {
-  GitHubClient,
-  GitHubEffect,
-  NamedRef,
-  ResolvedRef,
-} from "#/audit-workflows/github.ts";
+import type { GitHubClient, NamedRef, ResolvedRef } from "#/audit-workflows/github.ts";
+import type { GitHubEffect } from "#/github/index.ts";
 
-import { refSlug } from "./uses.ts";
+import { commitRef, refSlug, symbolicRef } from "./uses.ts";
 import type { RepoRef } from "./uses.ts";
 
 /** @hime5 fu4-rules.github-refs.separator */
@@ -83,3 +79,36 @@ export const lookupRef =
         ),
       ),
     );
+
+const versionNamed =
+  (client: GitHubClient, ref: RepoRef, slug: string) =>
+  (name: string): GitHubEffect<Option.Option<string>> =>
+    Effect.flatMap(
+      lookupRef(client)(slug)(name),
+      Option.match({
+        onNone: () => Effect.succeedNone,
+        onSome: (found) =>
+          Effect.map(longestTag(client)(ref)(found.commit), (tag) =>
+            tag.pipe(
+              Option.match({ onNone: () => name, onSome: (each) => each.name }),
+              Option.some,
+            ),
+          ),
+      }),
+    );
+
+export const versionOf =
+  (client: GitHubClient) =>
+  (ref: RepoRef, slug: string): GitHubEffect<Option.Option<string>> =>
+    Option.match(symbolicRef(ref), {
+      onSome: versionNamed(client, ref, slug),
+      onNone: () =>
+        Option.match(commitRef(ref), {
+          onNone: () => Effect.succeedNone,
+          onSome: (commit) =>
+            Effect.map(
+              longestTag(client)(ref)(commit),
+              Option.map((tag) => tag.name),
+            ),
+        }),
+    });

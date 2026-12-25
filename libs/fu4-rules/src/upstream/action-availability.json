@@ -1,0 +1,163 @@
+{
+  "inputs.<input_id>.default": {
+    "contexts": [
+      "github",
+      "job",
+      "matrix",
+      "runner",
+      "strategy"
+    ],
+    "functions": [
+      "hashfiles"
+    ]
+  },
+  "outputs.<output_id>.value": {
+    "contexts": [
+      "env",
+      "github",
+      "inputs",
+      "job",
+      "matrix",
+      "runner",
+      "steps",
+      "strategy"
+    ],
+    "functions": []
+  },
+  "runs.args": {
+    "contexts": [
+      "inputs"
+    ],
+    "functions": []
+  },
+  "runs.env": {
+    "contexts": [
+      "inputs"
+    ],
+    "functions": []
+  },
+  "runs.steps.continue-on-error": {
+    "contexts": [
+      "env",
+      "github",
+      "inputs",
+      "job",
+      "matrix",
+      "runner",
+      "steps",
+      "strategy"
+    ],
+    "functions": [
+      "hashfiles"
+    ]
+  },
+  "runs.steps.env": {
+    "contexts": [
+      "env",
+      "github",
+      "inputs",
+      "job",
+      "matrix",
+      "runner",
+      "steps",
+      "strategy"
+    ],
+    "functions": [
+      "hashfiles"
+    ]
+  },
+  "runs.steps.if": {
+    "contexts": [
+      "env",
+      "github",
+      "inputs",
+      "job",
+      "matrix",
+      "runner",
+      "steps",
+      "strategy"
+    ],
+    "functions": [
+      "always",
+      "cancelled",
+      "failure",
+      "hashfiles",
+      "success"
+    ]
+  },
+  "runs.steps.name": {
+    "contexts": [
+      "env",
+      "github",
+      "inputs",
+      "job",
+      "matrix",
+      "runner",
+      "steps",
+      "strategy"
+    ],
+    "functions": [
+      "hashfiles"
+    ]
+  },
+  "runs.steps.run": {
+    "contexts": [
+      "env",
+      "github",
+      "inputs",
+      "job",
+      "matrix",
+      "runner",
+      "steps",
+      "strategy"
+    ],
+    "functions": [
+      "hashfiles"
+    ]
+  },
+  "runs.steps.shell": {
+    "contexts": [
+      "env",
+      "github",
+      "inputs",
+      "job",
+      "matrix",
+      "runner",
+      "steps",
+      "strategy"
+    ],
+    "functions": [
+      "hashfiles"
+    ]
+  },
+  "runs.steps.with": {
+    "contexts": [
+      "env",
+      "github",
+      "inputs",
+      "job",
+      "matrix",
+      "runner",
+      "steps",
+      "strategy"
+    ],
+    "functions": [
+      "hashfiles"
+    ]
+  },
+  "runs.steps.working-directory": {
+    "contexts": [
+      "env",
+      "github",
+      "inputs",
+      "job",
+      "matrix",
+      "runner",
+      "steps",
+      "strategy"
+    ],
+    "functions": [
+      "hashfiles"
+    ]
+  }
+}

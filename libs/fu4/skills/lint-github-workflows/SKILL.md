@@ -11,7 +11,7 @@ description: Use when a repository must lint its GitHub Actions workflows, actio
 
 Install the packages and the peers they need: `vp add -D @r_masseater/vpa @r_masseater/fu4 @r_masseater/fu4-rules`. They need Node.js 26.13.1 or later, and the parser is a native addon for `darwin-arm64`, `linux-x64-gnu` and `win32-x64-msvc` only; on another platform every run fails while loading the addon.
 
-Write the `fu4` key and the task. `recommended()` turns on every rule of the `actionlint`, `zizmor` and `practices` plugins.
+Write the `fu4` key and the task. `recommended()` turns on the rules of the `actionlint`, `zizmor` and `practices` plugins, except a few audits that need an option.
 
 ```ts
 import { fu4 } from "@r_masseater/fu4";
@@ -40,6 +40,8 @@ Without arguments `fu4` lints the files Git lists (tracked, or untracked and not
 The place decides how a file is read, as it does for GitHub: a YAML file directly in `.github/workflows` is a workflow whatever its name, so `.github/workflows/action.yml` is checked as a workflow, and every other `action.yml` is an action.
 
 A file gets the same findings when it is linted alone, with the others or again: what a rule finds in one file never changes what it reports for another.
+
+A listed file is never passed over. A file that cannot be read as what its place says, such as a `dependabot.yml` with a wrong value, is reported by `actionlint/syntax-check`, and a `run` script that bash cannot read by `actionlint/shellcheck`.
 
 ### Turn one rule off, everywhere or for some files
 
@@ -82,7 +84,7 @@ It writes the corrections that the findings carry and reports what is left. The 
 
 ### Pass options to the official rules
 
-Options for actionlint's checks and zizmor's audits, the audits that query GitHub, and the zizmor persona and severity filters are in <skill:@r_masseater/fu4-rules#configure-official-rules>.
+Options for actionlint's checks and zizmor's audits, the audits that `recommended()` leaves out, and what to do when an action pinned to a commit cannot be fetched are in <skill:@r_masseater/fu4-rules#configure-official-rules>.
 
 ### Lint from code
 

@@ -14,6 +14,20 @@ import type { RepoRef } from "#/audit-workflows/uses.ts";
 /** @hime5 fu4-rules.forbidden-uses.meta */
 const meta = { ident: "forbidden-uses", desc: "forbidden action or repository used" } as const;
 
+/** @hime5 fu4-rules.forbidden-uses.list */
+const LIST =
+  'settings: { zizmor: { rules: { "forbidden-uses": { config: { deny: ["<owner>/<repository>"] } } } } }';
+
+const needs: NonNullable<Audit["needs"]> = ({ config: { forbiddenUses: list } }) =>
+  Option.liftPredicate(
+    LIST,
+    () =>
+      !Option.exists(
+        list,
+        ({ type, patterns }) => type === ACCESS.allow || Arr.isReadonlyArrayNonEmpty(patterns),
+      ),
+  );
+
 const denied = (context: AuditContext, ref: RepoRef): Option.Option<boolean> =>
   pipe(
     context.config.forbiddenUses,
@@ -54,6 +68,7 @@ const step = (view: StepView, context: AuditContext): Drafts => {
 /** @hime5 fu4-rules.forbidden-uses.audit */
 export const forbiddenUses: Audit = {
   ...meta,
+  needs,
   step,
   compositeStep: step,
   preCommitRepo: (repo, context) => {

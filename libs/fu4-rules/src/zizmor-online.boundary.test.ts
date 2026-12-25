@@ -16,11 +16,12 @@ import { FetchHttpClient } from "effect/http";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { zizmor } from "./configs.ts";
-import type { ZizmorOptions } from "./configs.ts";
 
 type Diagnostic = Effect.Success<ReturnType<typeof lintText>>[number];
 
 type Fu4Error = Effect.Error<ReturnType<typeof lintText>>;
+
+type ZizmorOptions = NonNullable<Parameters<typeof zizmor>[0]>;
 
 type ToolError = Effect.Error<typeof installAll>;
 
@@ -45,6 +46,12 @@ const ADVISORY = "GHSA-aaaa-bbbb-cccc";
 
 /** @hime5 fu4-rules.test.zizmor-online.not-found-status */
 const NOT_FOUND = 404;
+
+/** @hime5 fu4-rules.test.zizmor-online.unauthorized-status */
+const UNAUTHORIZED = 401;
+
+/** @hime5 fu4-rules.test.zizmor-online.unavailable-status */
+const UNAVAILABLE = 503;
 
 /** @hime5 fu4-rules.test.zizmor-online.once */
 const ONCE = 1;
@@ -87,7 +94,7 @@ interface Server {
 interface Run {
   readonly uses: string;
   readonly server: Server;
-  readonly token?: string;
+  readonly env?: Readonly<Record<string, string>> | undefined;
   readonly zizmor?: ZizmorOptions;
 }
 
@@ -123,10 +130,13 @@ const checkoutRefs = (extra: readonly RefLine[]): Routes => ({
   [UPLOAD_PACK]: refsBody([...BASE_REFS, ...extra]),
 });
 
+/** @hime5 fu4-rules.test.zizmor-online.no-advisories */
+const NO_ADVISORIES: Routes = { "GET api.github.com/advisories": json([]) };
+
 const serverOf = (routes: Routes): Server => {
   const calls: string[] = [];
   return {
-    routes,
+    routes: { ...NO_ADVISORIES, ...routes },
     calls: () => calls,
     record: (key): void => {
       calls.push(key);
@@ -159,7 +169,7 @@ const linted =
       Effect.provideService(FetchHttpClient.Fetch, fetchFor(run.server)),
       Effect.provideService(
         ConfigProvider.ConfigProvider,
-        ConfigProvider.fromEnv({ env: { GH_TOKEN: run.token ?? "test-token" } }),
+        ConfigProvider.fromEnv({ env: run.env ?? { GH_TOKEN: "test-token" } }),
       ),
     );
 
@@ -249,7 +259,7 @@ test(
     Effect.gen(function* tagged() {
       const server = serverOf(checkoutRefs([]));
       const uses = `actions/checkout@${TAGGED} # v4.2.0`;
-      const found = yield* lintedFresh({ uses, server, zizmor: { persona: "auditor" } });
+      const found = yield* lintedFresh({ uses, server });
 
       expect(rules(found)).not.toContain("zizmor/impostor-commit");
       expect(rules(found)).not.toContain("zizmor/stale-action-refs");
@@ -264,7 +274,7 @@ test(
     Effect.gen(function* stale() {
       const server = serverOf(checkoutRefs([]));
       const uses = `actions/checkout@${BRANCH_HEAD}`;
-      const found = yield* lintedFresh({ uses, server, zizmor: { persona: "auditor" } });
+      const found = yield* lintedFresh({ uses, server });
 
       expect(rules(found)).toContain("zizmor/stale-action-refs");
       expect(rules(found)).not.toContain("zizmor/impostor-commit");
@@ -318,15 +328,49 @@ test(
   ),
 );
 
-test(
-  "keeps offline audits when GitHub is unreachable",
-  inServices(
-    Effect.gen(function* unreachable() {
-      const found = yield* lintedFresh({ uses: "actions/checkout@v4", server: serverOf({}) });
+const answering =
+  (status: number): Respond =>
+  () =>
+    new Response("", { status });
 
-      expect(rules(found)).toContain("zizmor/unpinned-uses");
-    }),
-  ),
+const unreachable: Respond = () => {
+  throw new TypeError("fetch failed");
+};
+
+test.each([
+  { trouble: "there is no token", env: {}, answer: refsBody(BASE_REFS), reason: "no GitHub token" },
+  {
+    trouble: "the token is empty",
+    env: { GH_TOKEN: "" },
+    answer: refsBody(BASE_REFS),
+    reason: "no GitHub token",
+  },
+  {
+    trouble: "GitHub does not have the repository",
+    answer: answering(NOT_FOUND),
+    reason: "can't access actions/checkout: missing or you have no access",
+  },
+  {
+    trouble: "GitHub refuses the repository with and without the token",
+    answer: answering(UNAUTHORIZED),
+    reason: "can't access actions/checkout: missing or you have no access",
+  },
+  {
+    trouble: "GitHub is down",
+    answer: answering(UNAVAILABLE),
+    reason: "GitHub responded with 503",
+  },
+  { trouble: "GitHub cannot be reached", answer: unreachable, reason: "POST https://github.com" },
+])("fails and names the action when $trouble", ({ env, answer, reason }) =>
+  Effect.gen(function* failed() {
+    const server = serverOf({ [UPLOAD_PACK]: answer });
+    const failure = yield* lintedFresh({ uses: "actions/checkout@v4", server, env }).pipe(
+      Effect.flip,
+    );
+
+    expect(failure.message).toContain("cannot ask GitHub about actions/checkout@v4: ");
+    expect(failure.message).toContain(reason);
+  }).pipe(services.runPromise),
 );
 
 const reachableByMain = (): Routes => ({
@@ -347,37 +391,16 @@ test(
       const uses = `actions/checkout@${ORPHAN}`;
       const root = yield* tempRoot;
       const first = yield* linted(root)({ uses, server: cold });
-      const second = yield* linted(root)({ uses, server: warm, token: "another-token" });
+      const second = yield* linted(root)({
+        uses,
+        server: warm,
+        env: { GH_TOKEN: "another-token" },
+      });
 
       expect(rules(first)).not.toContain("zizmor/impostor-commit");
       expect(compares(cold)).toStrictEqual([COMPARE_MAIN]);
       expect(rules(second)).not.toContain("zizmor/impostor-commit");
       expect(count(COMPARE_MAIN)(warm)).toBe(NEVER);
-    }),
-  ),
-);
-
-test(
-  "asks each GitHub host about a commit",
-  inServices(
-    Effect.gen(function* eachHost() {
-      const root = yield* tempRoot;
-      const uses = `actions/checkout@${ORPHAN}`;
-      const enterprise = serverOf({
-        "POST ghe.example.com/actions/checkout.git/git-upload-pack": refsBody(BASE_REFS),
-        [`GET ghe.example.com/actions/checkout/branch_commits/${ORPHAN}`]: json({
-          branches: [],
-          tags: [],
-        }),
-      });
-      yield* linted(root)({ uses, server: serverOf(reachableByMain()) });
-      const found = yield* linted(root)({
-        uses,
-        server: enterprise,
-        zizmor: { githubHost: "ghe.example.com" },
-      });
-
-      expect(rules(found)).toContain("zizmor/impostor-commit");
     }),
   ),
 );

@@ -29,9 +29,12 @@ const isMissingName = (node: SyntaxNode): boolean =>
       ),
   );
 
-const isBroken = anyWithin((node) => node.isError || (node.isMissing && !isMissingName(node)));
+export const isBroken = (node: SyntaxNode): boolean =>
+  node.isError || (node.isMissing && !isMissingName(node));
 
-export const hasError = (root: SyntaxNode): boolean => root.hasError && isBroken(root);
+const holdsBroken = anyWithin(isBroken);
+
+export const hasError = (root: SyntaxNode): boolean => root.hasError && holdsBroken(root);
 
 export const ancestors: (node: SyntaxNode) => readonly SyntaxNode[] = ancestorsBy(parentOf);
 

@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, Result, String as Str, pipe } from "effect";
 
 import type { Source, SyntaxNode } from "#/fu4.ts";
 
@@ -6,9 +6,10 @@ import { checkCommand } from "./commands.ts";
 import { sortedFindings } from "./finding.ts";
 import type { Finding, State } from "./finding.ts";
 import { cleanReads } from "./flow/index.ts";
-import { hasError } from "./node.ts";
 import { checkSingleQuoted } from "./quotes.ts";
 import { checkPipeline, checkRedirect, checkSequence } from "./sequences.ts";
+import { unreadableIn } from "./unreadable.ts";
+import type { Unreadable } from "./unreadable.ts";
 import {
   checkAssignment,
   checkCommandWrites,
@@ -97,10 +98,19 @@ const findingsIn = (source: string, root: SyntaxNode): readonly Finding[] => {
   return sortedFindings([...findings, ...unused]);
 };
 
-export const checkShell = (parsed: Source): readonly Finding[] =>
+const checkRoot =
+  (source: string) =>
+  (root: SyntaxNode): Result.Result<readonly Finding[], Unreadable> =>
+    pipe(
+      unreadableIn(root),
+      Option.match({
+        onNone: () => Result.succeed(findingsIn(source, root)),
+        onSome: Result.fail,
+      }),
+    );
+
+export const checkShell = (parsed: Source): Result.Result<readonly Finding[], Unreadable> =>
   pipe(
     Option.fromNullishOr(parsed.syntax),
-    Option.filter((root) => !hasError(root)),
-    Option.map((root) => findingsIn(parsed.text, root)),
-    Option.getOrElse((): readonly Finding[] => []),
+    Option.match({ onNone: () => Result.succeed([]), onSome: checkRoot(parsed.text) }),
   );

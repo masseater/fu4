@@ -45,6 +45,7 @@ export interface Token {
 /** @hime5 fu4-rules.expression-ast.expr-error */
 export interface ExprError {
   readonly message: string;
+  readonly offset: number;
   readonly line: number;
   readonly column: number;
   readonly length: number;
@@ -117,6 +118,7 @@ export const errorBetween =
   (first: Token, last: Token) =>
   (message: string): ExprError => ({
     message,
+    offset: first.offset,
     line: first.line,
     column: first.column,
     length: last.offset + last.value.length - first.offset,

@@ -7,7 +7,6 @@ import type { Text } from "#/yaml/index.ts";
 
 import { checkCall } from "./call.ts";
 import type { ExprEnv } from "./env.ts";
-import type { Scope } from "./job-vars.ts";
 import { checkConcurrency, checkContainer, checkDefaults, checkEnv, checkIf } from "./sections.ts";
 import {
   checkBool,
@@ -93,15 +92,14 @@ const checkSections = (env: ExprEnv, job: Job): void => {
 };
 
 export const checkJobPre =
-  (scope: Scope) =>
+  (env: ExprEnv) =>
   (job: Job): void => {
-    const { env } = scope;
     checkString(env)(job.name, "jobs.<job_id>.name");
     checkStrings(env)(job.needs, "");
     checkRunsOn(env, job);
     checkSections(env, job);
     checkRuntime(env, job);
-    checkCall(env)(scope.project)(job.workflowCall);
+    checkCall(env)(job.workflowCall);
     checkIf(env)(snapshotIf(job), "jobs.<job_id>.snapshot.if");
   };
 

@@ -2,7 +2,7 @@ import { Option } from "effect";
 
 import type { OutsideAudit } from "#/audit-workflows/audit.ts";
 import { unlessLocked } from "#/audit-workflows/lock.ts";
-import { onlineCheck } from "#/audit-workflows/online.ts";
+import { needsOnline, onlineCheck } from "#/audit-workflows/online.ts";
 import { reusableTargetCheck, stepTargetCheck } from "#/audit-workflows/uses-targets.ts";
 import { commitRef, refSlug } from "#/audit-workflows/uses.ts";
 
@@ -21,6 +21,7 @@ const steps = stepTargetCheck(check);
 export const refVersionMismatch: OutsideAudit = {
   ...meta,
   readsOtherFiles: true,
+  needs: needsOnline,
   step: unlessLocked(steps),
   compositeStep: steps,
   reusableJob: reusableTargetCheck(check),

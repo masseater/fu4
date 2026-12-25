@@ -10,8 +10,7 @@ export const REACHABLE_FILE = [
   "zizmor-reachable-commits.txt",
 ] as const;
 
-const keyOf = (host: string, slug: string, commit: string): string =>
-  Str.toLowerCase(`${host} ${slug} ${commit}`);
+const keyOf = (slug: string, commit: string): string => Str.toLowerCase(`${slug} ${commit}`);
 
 const linesOf = (text: string): Set<string> =>
   new Set(
@@ -22,13 +21,13 @@ const linesOf = (text: string): Set<string> =>
   );
 
 export const reachabilityOf =
-  (host: string, append: (line: string) => Effect.Effect<void>) =>
+  (append: (line: string) => Effect.Effect<void>) =>
   (saved: string): Reachability => {
     const keys = linesOf(saved);
     return {
-      known: (slug) => (commit) => Effect.succeed(keys.has(keyOf(host, slug, commit))),
+      known: (slug) => (commit) => Effect.succeed(keys.has(keyOf(slug, commit))),
       remember: (slug) => (commit) => {
-        const key = keyOf(host, slug, commit);
+        const key = keyOf(slug, commit);
         if (keys.has(key)) {
           return Effect.void;
         }

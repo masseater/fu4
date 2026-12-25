@@ -1,12 +1,6 @@
-import { Schema } from "effect";
 import type { Effect } from "effect";
 
-const taggedError = Schema.TaggedError;
-
-export class GitHubError extends taggedError<GitHubError, { readonly brand: unique symbol }>()(
-  "GitHubError",
-  { message: Schema.String },
-) {}
+import type { GitHubEffect } from "#/github/index.ts";
 
 /** @hime5 fu4-rules.github.named-ref */
 export interface NamedRef {
@@ -30,8 +24,6 @@ export interface Advisory {
   readonly id: string;
   readonly severity: string;
 }
-
-export type GitHubEffect<Value> = Effect.Effect<Value, GitHubError>;
 
 /** @hime5 fu4-rules.github.fast-path */
 export type FastPath = "contained" | "absent" | "unknown";

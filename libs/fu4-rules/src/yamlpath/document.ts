@@ -2,7 +2,7 @@ import { once, pathAt } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
 import { lineStartsOf } from "#/fu4.ts";
-import type { Source, SyntaxNode } from "#/fu4.ts";
+import type { Position, Source, SyntaxNode } from "#/fu4.ts";
 import { descendants } from "#/syntax/index.ts";
 
 import { isAnchor, isComment, isContainer, isContent, namedWhere, parentOf } from "./nodes.ts";
@@ -39,6 +39,18 @@ export interface Document {
   readonly positionOf: Source["positionOf"];
 }
 
+/** @hime5 fu4-rules.yamlpath-document.fault */
+export interface Fault {
+  readonly at: Position;
+  readonly message: string;
+}
+
+/** @hime5 fu4-rules.yamlpath-document.file-start */
+const FILE_START: Position = { line: FIRST, column: FIRST };
+
+/** @hime5 fu4-rules.yamlpath-document.empty-file */
+export const EMPTY_FILE: Fault = { at: FILE_START, message: "the file is empty" };
+
 const anchorOf = (anchor: SyntaxNode): Option.Option<Anchor> =>
   pipe(
     parentOf(anchor),
@@ -50,11 +62,19 @@ const anchorOf = (anchor: SyntaxNode): Option.Option<Anchor> =>
     })),
   );
 
-const topOf = (root: SyntaxNode): Result.Result<SyntaxNode, string> =>
+const topOf = (root: SyntaxNode): Result.Result<SyntaxNode, Fault> =>
   pipe(
     namedWhere((child) => child.type === "document")(root),
     Option.flatMap(namedWhere(isContainer)),
-    Result.fromOption(() => "document has no block_node or flow_node"),
+    Result.fromOption(() => EMPTY_FILE),
+  );
+
+const brokenAt = (source: Source): Position =>
+  pipe(
+    Option.toArray(Option.fromNullishOr(source.syntax)),
+    Arr.flatMap(descendants),
+    Arr.findFirst(({ isError, isMissing }) => isError || isMissing),
+    Option.match({ onNone: () => FILE_START, onSome: ({ start }) => source.positionOf(start) }),
   );
 
 const anchorsIn = (root: SyntaxNode): readonly Anchor[] =>
@@ -65,12 +85,12 @@ const anchorsIn = (root: SyntaxNode): readonly Anchor[] =>
   );
 
 /** @hime5 fu4-rules.yamlpath-document.cache */
-const cache = new WeakMap<Source, Result.Result<Document, string>>();
+const cache = new WeakMap<Source, Result.Result<Document, Fault>>();
 
-const build = (source: Source): Result.Result<Document, string> => {
+const build = (source: Source): Result.Result<Document, Fault> => {
   const root = Option.fromNullishOr(source.syntax);
   if (Option.isNone(root) || root.value.hasError) {
-    return Result.fail("input is not valid YAML");
+    return Result.fail({ at: brokenAt(source), message: "something here is not valid YAML" });
   }
   const anchors = once(() => anchorsIn(root.value));
   return Result.map(topOf(root.value), (top) => ({
@@ -85,7 +105,7 @@ const build = (source: Source): Result.Result<Document, string> => {
   }));
 };
 
-export const documentOf = (source: Source): Result.Result<Document, string> =>
+export const documentOf = (source: Source): Result.Result<Document, Fault> =>
   cache.getOrInsertComputed(source, () => build(source));
 
 export const resolveAnchor =

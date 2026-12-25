@@ -1,7 +1,6 @@
 import { Option, pipe } from "effect";
 
 import { strict } from "#/expression/index.ts";
-import type { Project } from "#/fu4.ts";
 import type { Job } from "#/workflow/index.ts";
 
 import type { ExprEnv, Vars } from "./env.ts";
@@ -9,23 +8,17 @@ import { matrixType } from "./matrix-type.ts";
 import { needsType } from "./outputs.ts";
 import type { JobInfo } from "./outputs.ts";
 
-/** @hime5 fu4-rules.job-vars.scope */
-export interface Scope {
-  readonly env: ExprEnv;
-  readonly project: Project;
-}
-
 export type JobVars = Pick<Vars, "matrix" | "needs" | "steps">;
 
 export const jobVars =
-  (scope: Scope) =>
+  (env: ExprEnv) =>
   (job: Job, infos: Readonly<Record<string, JobInfo>>): JobVars => {
-    const needs = Option.some(needsType(scope.env)(scope.project)(job, infos));
-    const env: ExprEnv = { ...scope.env, vars: () => ({ ...scope.env.vars(), needs }) };
+    const needs = Option.some(needsType(env)(job, infos));
+    const withNeeds: ExprEnv = { ...env, vars: () => ({ ...env.vars(), needs }) };
     const matrix = pipe(
       Option.fromNullishOr(job.strategy),
       Option.flatMap((strategy) => Option.fromNullishOr(strategy.matrix)),
-      Option.map(matrixType(env)),
+      Option.map(matrixType(withNeeds)),
     );
     return { needs, matrix, steps: Option.some(strict()) };
   };

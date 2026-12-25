@@ -13,9 +13,10 @@ import {
   tip,
 } from "#/audit-workflows/finding.ts";
 import { longestTag, lookupRef } from "#/audit-workflows/github-refs.ts";
-import type { GitHubEffect, NamedRef, ResolvedRef } from "#/audit-workflows/github.ts";
+import type { NamedRef, ResolvedRef } from "#/audit-workflows/github.ts";
 import { hidden } from "#/audit-workflows/location.ts";
 import type { UsesTarget } from "#/audit-workflows/uses-targets.ts";
+import type { GitHubEffect } from "#/github/index.ts";
 
 import { commentLocation, flagged, suggested } from "./ref-version-mismatch-parts.ts";
 import type { CommentState, Pin } from "./ref-version-mismatch-parts.ts";

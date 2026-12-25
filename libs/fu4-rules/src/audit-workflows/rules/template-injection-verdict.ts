@@ -1,7 +1,7 @@
 import { Array as Arr, Option, pipe } from "effect";
 
 import { capabilityOf } from "#/audit-workflows/capabilities.ts";
-import { SEVERITY } from "#/audit-workflows/finding-model.ts";
+import { PERSONA, SEVERITY } from "#/audit-workflows/finding-model.ts";
 import type { Confidence, Persona, Severity } from "#/audit-workflows/finding-model.ts";
 import { expandsToStaticValues } from "#/audit-workflows/matrix.ts";
 import type { StepView } from "#/audit-workflows/step.ts";
@@ -25,7 +25,7 @@ const isMatrix = childOf("matrix");
 const SAFE = Arr.map(["needs.*.result", "steps.*.outcome", "steps.*.conclusion"], matchesPattern);
 
 /** @hime5 fu4-rules.template-injection-verdict.unknown */
-const UNKNOWN: Verdict = ["informational", SEVERITY.low, "regular"];
+const UNKNOWN: Verdict = [SEVERITY.informational, SEVERITY.low, PERSONA.regular];
 
 const isSafe = (context: ContextExpr): boolean =>
   pipe(
@@ -35,16 +35,16 @@ const isSafe = (context: ContextExpr): boolean =>
 
 const envVerdict = (context: ContextExpr, view: StepView): Verdict => {
   if (view.envIsStatic(context)) {
-    return ["low", SEVERITY.high, "pedantic"];
+    return [SEVERITY.low, SEVERITY.high, PERSONA.pedantic];
   }
-  return ["low", SEVERITY.high, "regular"];
+  return [SEVERITY.low, SEVERITY.high, PERSONA.regular];
 };
 
 const controlledVerdict = (capability: string): Verdict => {
   if (capability === "structured") {
-    return ["medium", SEVERITY.high, "regular"];
+    return [SEVERITY.medium, SEVERITY.high, PERSONA.regular];
   }
-  return ["high", SEVERITY.high, "regular"];
+  return [SEVERITY.high, SEVERITY.high, PERSONA.regular];
 };
 
 const inputVerdict = (context: ContextExpr, view: StepView): Verdict =>
@@ -52,15 +52,15 @@ const inputVerdict = (context: ContextExpr, view: StepView): Verdict =>
     singleTail(context),
     Option.flatMap(view.getInput),
     Option.match({
-      onNone: (): Verdict => ["low", SEVERITY.low, "regular"],
+      onNone: (): Verdict => [SEVERITY.low, SEVERITY.low, PERSONA.regular],
       onSome: (capability): Verdict => {
         if (capability === "fixed") {
-          return ["low", SEVERITY.high, "pedantic"];
+          return [SEVERITY.low, SEVERITY.high, PERSONA.pedantic];
         }
         if (capability === "structured") {
-          return ["medium", SEVERITY.high, "regular"];
+          return [SEVERITY.medium, SEVERITY.high, PERSONA.regular];
         }
-        return ["high", SEVERITY.high, "regular"];
+        return [SEVERITY.high, SEVERITY.high, PERSONA.regular];
       },
     }),
   );
@@ -72,7 +72,7 @@ const matrixVerdict: Judge = (context, view) =>
   pipe(
     view.matrix,
     Option.filter((matrix) => !expandsToStaticValues(matrix)(context)),
-    Option.map((): Verdict => ["medium", SEVERITY.medium, "regular"]),
+    Option.map((): Verdict => [SEVERITY.medium, SEVERITY.medium, PERSONA.regular]),
   );
 
 /** @hime5 fu4-rules.template-injection-verdict.judges */
@@ -83,7 +83,10 @@ const JUDGES: readonly (readonly [(context: ContextExpr) => boolean, Judge])[] =
   ],
   [isInput, (context, view): Option.Option<Verdict> => Option.some(inputVerdict(context, view))],
   [isEnv, (context, view): Option.Option<Verdict> => Option.some(envVerdict(context, view))],
-  [isGithub, (): Option.Option<Verdict> => Option.some(["high", "high", "regular"])],
+  [
+    isGithub,
+    (): Option.Option<Verdict> => Option.some([SEVERITY.high, SEVERITY.high, PERSONA.regular]),
+  ],
   [isMatrix, matrixVerdict],
 ];
 

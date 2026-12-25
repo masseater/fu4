@@ -1,62 +1,27 @@
-import type { Schema } from "effect";
-import { Effect, Option, Redacted, Record as Rec } from "effect";
+import { Effect } from "effect";
+import type { Option, Redacted, Schema } from "effect";
 
-import { GitHubError } from "#/audit-workflows/github.ts";
-import type { GitHubEffect } from "#/audit-workflows/github.ts";
+import { GitHubError, NOT_FOUND, apiRequest, isOk, textOf, unexpected } from "#/github/index.ts";
+import type { GitHubEffect, Reply, Transport } from "#/github/index.ts";
 
-import type { Endpoints } from "./endpoints.ts";
-import type { Reply, Transport } from "./transport.ts";
-
-/** @hime5 fu4-rules.audit-workflows-rest.api-version */
-const API_VERSION = "2022-11-28";
-
-/** @hime5 fu4-rules.audit-workflows-rest.ok-floor */
-const OK_FLOOR = 200;
-
-/** @hime5 fu4-rules.audit-workflows-rest.ok-ceiling */
-const OK_CEILING = 300;
-
-/** @hime5 fu4-rules.audit-workflows-rest.not-found */
-export const NOT_FOUND = 404;
+/** @hime5 fu4-rules.audit-workflows-rest.web */
+export const WEB = "https://github.com";
 
 /** @hime5 fu4-rules.audit-workflows-rest.session */
 export interface Session {
-  readonly endpoints: Endpoints;
   readonly token: Redacted.Redacted;
   readonly transport: Transport;
 }
 
 export type Decode<Value> = (text: string) => Effect.Effect<Value, Schema.SchemaError>;
 
-/** @hime5 fu4-rules.audit-workflows-rest.utf8-decoder */
-const decoder = new TextDecoder();
-
-export const isOk = (reply: Reply): boolean =>
-  reply.status >= OK_FLOOR && reply.status < OK_CEILING;
-
-export const unexpected =
-  (url: string) =>
-  (reply: Reply): GitHubError =>
-    GitHubError.make({ message: `GitHub responded with ${reply.status} for ${url}` });
+export const inaccessible = (slug: string): GitHubError =>
+  GitHubError.make({ message: `can't access ${slug}: missing or you have no access` });
 
 export const apiGet =
-  (session: Session) =>
-  (path: string, query: Readonly<Record<string, string>>): GitHubEffect<Reply> => {
-    const url = new URL(`${session.endpoints.api}${path}`);
-    for (const [name, value] of Rec.toEntries(query)) {
-      url.searchParams.set(name, value);
-    }
-    return session.transport({
-      method: "GET",
-      url: url.href,
-      headers: {
-        Authorization: `Bearer ${Redacted.value(session.token)}`,
-        "X-GitHub-Api-Version": API_VERSION,
-        Accept: "application/vnd.github+json",
-      },
-      body: Option.none(),
-    });
-  };
+  ({ token, transport }: Session) =>
+  (path: string, query: Readonly<Record<string, string>>): GitHubEffect<Reply> =>
+    transport(apiRequest({ token, path, query, accept: "application/vnd.github+json" }));
 
 export const decoded =
   <Value>(decode: Decode<Value>) =>
@@ -64,7 +29,7 @@ export const decoded =
     if (!isOk(reply)) {
       return Effect.fail(unexpected("the GitHub API")(reply));
     }
-    return decode(decoder.decode(reply.bytes)).pipe(
+    return decode(textOf(reply)).pipe(
       Effect.mapError((issue) => GitHubError.make({ message: issue.message })),
     );
   };

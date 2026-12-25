@@ -11,15 +11,12 @@ import {
 
 import type {
   Config,
-  IgnoreRule,
   PolicyEntry,
-  RuleConfig,
   UnpinnedUsesPolicies,
   UsesPolicy,
   AllowDeny,
 } from "#/audit-workflows/config-model.ts";
 import { ACCESS, USES_POLICIES, USES_POLICY } from "#/audit-workflows/config-model.ts";
-import { SEVERITIES } from "#/audit-workflows/finding-model.ts";
 import { strictly } from "#/plugin-settings.ts";
 
 import { parsePattern, patternKey } from "./uses.ts";
@@ -35,28 +32,8 @@ const DEFAULT_COOLDOWN = 7;
 /** @hime5 fu4-rules.config-decode.none */
 const NONE = 0;
 
-/** @hime5 fu4-rules.config-decode.one-based */
-const ONE_BASED = 1;
-
-/** @hime5 fu4-rules.config-decode.position-parts */
-const POSITION_PARTS = 2;
-
-/** @hime5 fu4-rules.config-decode.yaml-extensions */
-const YAML_EXTENSIONS: readonly string[] = [".yml", ".yaml"];
-
-const isYamlFile = (filename: string): boolean =>
-  pipe(
-    YAML_EXTENSIONS,
-    Arr.some((ext) => Str.endsWith(ext)(filename)),
-  );
-
-/** @hime5 fu4-rules.config-decode.positive */
-const POSITIVE = /^[1-9]\d*$/u;
-
 /** @hime5 fu4-rules.config-decode.strings */
 const Strings = Schema.Array(Schema.String);
-
-const Severities = Schema.Literals(SEVERITIES);
 
 const Policies = Schema.Literals(USES_POLICIES);
 
@@ -66,21 +43,11 @@ const PositiveInt = Schema.Int.check(Schema.isGreaterThan(NONE));
 /** @hime5 fu4-rules.config-decode.raw-mapping */
 const RawMapping = Schema.Record(Schema.String, Schema.Unknown);
 
-/** @hime5 fu4-rules.config-decode.remap */
-const Remap = Schema.Struct({
-  severity: Severities.pipe(Schema.NullOr, Schema.optionalKey),
-});
-
 /** @hime5 fu4-rules.config-decode.raw-rule */
-const RawRule = Schema.Struct({
-  disable: Schema.optionalKey(Schema.Boolean),
-  ignore: Schema.optionalKey(Strings),
-  config: RawMapping.pipe(Schema.NullOr, Schema.optionalKey),
-  remap: Remap.pipe(Schema.NullOr, Schema.optionalKey),
-});
+const RawRule = Schema.Struct({ config: RawMapping });
 
 /** @hime5 fu4-rules.config-decode.raw-rules */
-const RawRules = Schema.NullishOr(Schema.Record(Schema.String, RawRule));
+export const RawRules = Schema.Record(Schema.String, RawRule);
 
 /** @hime5 fu4-rules.config-decode.cooldown */
 const Cooldown = Schema.Struct({
@@ -117,90 +84,17 @@ const CONFIGURED_BY = {
   runners: "self-hosted-runner",
 } as const;
 
-const positiveOf = (text: Option.Option<string>): ParsedConfig<Option.Option<number>> =>
-  Option.match(text, {
-    onNone: () => Result.succeed(Option.none()),
-    onSome: (each) =>
-      Result.liftPredicate(
-        Option.some(Number(each)),
-        () => POSITIVE.test(each),
-        () => "invalid number (must be 1-based)",
-      ),
-  });
-
-const ignoreRule = (value: string): ParsedConfig<IgnoreRule> => {
-  const parts = Str.split(":")(value);
-  const positions = Arr.takeRight(Arr.drop(parts, ONE_BASED), POSITION_PARTS);
-  const filename = Arr.join(Arr.dropRight(parts, positions.length), ":");
-  const [line, column] = positions;
-  if (!isYamlFile(filename)) {
-    return Result.fail(`invalid workflow filename: ${filename}`);
-  }
-  return Result.gen(function* decode() {
-    const lineOf = yield* positiveOf(Option.fromNullishOr(line));
-    const columnOf = yield* positiveOf(Option.fromNullishOr(column));
-    return { filename, line: lineOf, column: columnOf };
-  });
-};
-
-const ruleOf = (raw: typeof RawRule.Type): ParsedConfig<RuleConfig> =>
-  pipe(
-    raw.ignore ?? [],
-    Arr.map(ignoreRule),
-    Result.all,
-    Result.map((ignore) => ({
-      disable: raw.disable === true,
-      ignore,
-      config: Option.fromNullishOr(raw.config),
-      remap: pipe(
-        Option.fromNullishOr(raw.remap),
-        Option.flatMap((remap) => Option.fromNullishOr(remap.severity)),
-      ),
-    })),
-  );
-
-const takesConfig =
-  (ident: string) =>
-  ({ config }: RuleConfig): boolean =>
-    Option.isNone(config) || Arr.contains<string>(Rec.values(CONFIGURED_BY), ident);
-
-const ruleEntry = ([ident, raw]: readonly [string, typeof RawRule.Type]): ParsedConfig<
-  readonly [string, RuleConfig]
-> =>
-  pipe(
-    ruleOf(raw),
-    Result.filterOrFail(takesConfig(ident), () => `${ident} takes no config`),
-    Result.map((rule) => [ident, rule] as const),
-  );
-
-const decodeRules = strictly(RawRules);
-
-const knownRule =
+const refusalOf =
   (known: readonly string[]) =>
-  (ident: string): ParsedConfig<string> =>
-    Result.liftPredicate(
-      ident,
-      (each) => Arr.contains(known, each),
-      (each) => `unknown audit: ${each}`,
-    );
-
-const rulesOf =
-  (known: readonly string[]) =>
-  (raw: unknown): ParsedConfig<ReadonlyMap<string, RuleConfig>> =>
-    pipe(
-      decodeRules(raw),
-      Result.map((each) => Rec.toEntries(each ?? {})),
-      Result.flatMap((entries) =>
-        pipe(
-          entries,
-          Arr.map(([ident]) => knownRule(known)(ident)),
-          Result.all,
-          Result.map(() => entries),
-        ),
-      ),
-      Result.flatMap((entries) => Result.all(pipe(entries, Arr.map(ruleEntry)))),
-      Result.map((entries) => new Map(entries)),
-    );
+  (ident: string): Option.Option<string> => {
+    if (!Arr.contains(known, ident)) {
+      return Option.some(`unknown audit: ${ident}`);
+    }
+    if (!Arr.contains<string>(Rec.values(CONFIGURED_BY), ident)) {
+      return Option.some(`${ident} takes no config`);
+    }
+    return Option.none();
+  };
 
 const settingOf =
   <Raw, Value>(decode: (input: unknown) => ParsedConfig<Raw>, fallback: () => Value) =>
@@ -308,16 +202,12 @@ const policiesOf = (config: Option.Option<Mapping>): ParsedConfig<UnpinnedUsesPo
     Result.map((entries) => ({ tree: treeOf(entries), fallback: fallbackOf(entries) })),
   );
 
-const configOf =
-  (rules: ReadonlyMap<string, RuleConfig>) =>
-  (ident: string): Option.Option<Mapping> =>
+const withRules = (rules: typeof RawRules.Type): ParsedConfig<Config> => {
+  const of = (ident: string): Option.Option<Mapping> =>
     pipe(
-      Option.fromNullishOr(rules.get(ident)),
-      Option.flatMap((rule) => rule.config),
+      Rec.get(rules, ident),
+      Option.map(({ config }) => config),
     );
-
-const withRules = (rules: ReadonlyMap<string, RuleConfig>): ParsedConfig<Config> => {
-  const of = configOf(rules);
   const settings = {
     cooldownDays: cooldownOf(of(CONFIGURED_BY.cooldownDays)),
     forbiddenUses: forbiddenOf(of(CONFIGURED_BY.forbiddenUses)),
@@ -329,7 +219,6 @@ const withRules = (rules: ReadonlyMap<string, RuleConfig>): ParsedConfig<Config>
   return pipe(
     Result.all(settings),
     Result.map(({ runners: [denyRunners, allowGroups], ...rest }) => ({
-      rules,
       denyRunners,
       allowGroups,
       ...rest,
@@ -339,5 +228,11 @@ const withRules = (rules: ReadonlyMap<string, RuleConfig>): ParsedConfig<Config>
 
 export const loadConfig =
   (known: readonly string[]) =>
-  (raw: unknown): ParsedConfig<Config> =>
-    pipe(rulesOf(known)(raw), Result.flatMap(withRules));
+  (rules: typeof RawRules.Type): ParsedConfig<Config> =>
+    pipe(
+      Rec.keys(rules),
+      Arr.map(refusalOf(known)),
+      Arr.getSomes,
+      Arr.head,
+      Option.match({ onNone: () => withRules(rules), onSome: Result.fail }),
+    );

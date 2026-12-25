@@ -9,6 +9,7 @@ import type {
   Verdict,
 } from "#/audit-workflows/coordinate-model.ts";
 import type { Comment } from "#/audit-workflows/finding-model.ts";
+import { COMMIT } from "#/uses/index.ts";
 
 import { displayEnv } from "./common.ts";
 import { extracted } from "./expressions.ts";
@@ -29,9 +30,6 @@ type Combine = (left: ControlEvaluation, right: ControlEvaluation) => ControlEva
 
 /** @hime5 fu4-rules.control.uses-ref-origins */
 const USES_REF: readonly ControlOrigin[] = [{ type: "uses-ref" }];
-
-/** @hime5 fu4-rules.control.commit-sha */
-const COMMIT_SHA = /^[0-9a-fA-F]{40}$/u;
 
 const sameOrigin = (left: ControlOrigin, right: ControlOrigin): boolean => {
   if (
@@ -100,7 +98,7 @@ const verdictOf = (satisfied: boolean): Verdict =>
   Bool.match(satisfied, { onTrue: () => "satisfied", onFalse: () => "not-satisfied" });
 
 const versionOf = ({ uses, comments }: ControlSubject): Option.Option<Version> => {
-  if (!COMMIT_SHA.test(uses.gitRef)) {
+  if (!COMMIT.test(uses.gitRef)) {
     return parseVersion(uses.gitRef);
   }
   return Arr.findFirst(comments, versionOfComment);

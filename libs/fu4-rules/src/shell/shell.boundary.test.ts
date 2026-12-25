@@ -8,6 +8,7 @@ import {
   Option,
   Path,
   Record as Rec,
+  Result,
   String as Str,
   pipe,
 } from "effect";
@@ -50,6 +51,12 @@ const IMPLEMENTED = new Set(
   ),
 );
 
+/** @hime5 fu4-rules.test.shell.stopped */
+const STOPPED = new Set(["SC1072", "SC1088"]);
+
+/** @hime5 fu4-rules.test.shell.unreadable */
+const UNREADABLE = "unreadable";
+
 const rendered = (finding: Finding): string => {
   const code = CODES[finding.code];
   return `SC${String(code.number)}:${code.level}:${String(finding.line)}:${String(finding.column)}: ${messageOf(finding)}`;
@@ -64,14 +71,21 @@ const scriptIn = (settings: Readonly<Record<string, unknown>>): string =>
 
 /** @hime5 fu4-rules.test.shell.probe */
 const probe = defineRule({
-  meta: { description: "Runs the shell checker on the script in the settings" },
+  meta: {
+    description: "Runs the shell checker on the script in the settings",
+    kinds: ["workflow"],
+  },
   check: (context) => {
     const parsed = context.parseScript(
       SCRIPT_LANGUAGE.bash,
       parseableScript(scriptIn(context.settings)),
     );
-    for (const finding of checkShell(parsed)) {
-      context.report({ line: 1, column: 1, message: rendered(finding) });
+    const messages = Result.match(checkShell(parsed), {
+      onFailure: () => [UNREADABLE],
+      onSuccess: Arr.map(rendered),
+    });
+    for (const message of messages) {
+      context.report({ line: 1, column: 1, message });
     }
   },
 });
@@ -84,14 +98,16 @@ const configOf = (script: string): Fu4Config => ({
 
 const sortedLines = (lines: readonly string[]): readonly string[] => Arr.sort(lines, Str.Order);
 
-const isImplemented = (line: string): boolean =>
-  pipe(
-    Arr.head(Str.split(":")(line)),
-    Option.exists((code) => IMPLEMENTED.has(code)),
-  );
+const wanted = (line: string): Option.Option<string> => {
+  const [code] = Str.split(":")(line);
+  if (STOPPED.has(code)) {
+    return Option.some(UNREADABLE);
+  }
+  return Option.liftPredicate(line, () => IMPLEMENTED.has(code));
+};
 
 const recorded = (text: string): readonly string[] =>
-  sortedLines(pipe(Str.split("\n")(text), Arr.filter(isImplemented)));
+  sortedLines(pipe(Str.split("\n")(text), Arr.map(wanted), Arr.getSomes));
 
 /** @hime5 fu4-rules.test.shell.here */
 const here = Effect.gen(function* here() {

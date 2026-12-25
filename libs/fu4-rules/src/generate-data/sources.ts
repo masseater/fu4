@@ -37,9 +37,15 @@ export const POPULAR_SEED =
 
 export const rawFile = (path: string): string => `https://raw.githubusercontent.com/${path}`;
 
+/** @hime5 fu4-rules.sources.parser-schemas */
+const PARSER_SCHEMAS =
+  "https://raw.githubusercontent.com/actions/languageservices/main/workflow-parser/src";
+
 /** @hime5 fu4-rules.sources.workflow-parser-schema */
-export const WORKFLOW_PARSER_SCHEMA =
-  "https://raw.githubusercontent.com/actions/languageservices/main/workflow-parser/src/workflow-v1.0.json";
+export const WORKFLOW_PARSER_SCHEMA = `${PARSER_SCHEMAS}/workflow-v1.0.json`;
+
+/** @hime5 fu4-rules.sources.action-parser-schema */
+export const ACTION_PARSER_SCHEMA = `${PARSER_SCHEMAS}/action-v1.0.json`;
 
 /** @hime5 fu4-rules.sources.runner-github-context */
 export const RUNNER_GITHUB_CONTEXT =

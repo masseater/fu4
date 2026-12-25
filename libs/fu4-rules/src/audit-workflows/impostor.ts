@@ -1,6 +1,7 @@
 import { Array as Arr, Effect, Schema, pipe } from "effect";
 
-import type { FastPath, GitHubClient, GitHubEffect, RepoRefs } from "#/audit-workflows/github.ts";
+import type { FastPath, GitHubClient, RepoRefs } from "#/audit-workflows/github.ts";
+import type { GitHubEffect } from "#/github/index.ts";
 
 /** @hime5 fu4-rules.impostor.determination */
 type Determination = "impostor" | "genuine" | "unknown";

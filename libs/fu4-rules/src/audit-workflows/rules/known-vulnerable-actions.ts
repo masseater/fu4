@@ -1,16 +1,16 @@
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import type { AuditContext, Drafts, OutsideAudit } from "#/audit-workflows/audit.ts";
+import type { Drafts, OutsideAudit } from "#/audit-workflows/audit.ts";
 import { SEVERITY } from "#/audit-workflows/finding-model.ts";
 import type { Severity } from "#/audit-workflows/finding-model.ts";
 import { atPath, confidence, severity, singleDraft } from "#/audit-workflows/finding.ts";
-import { longestTag, lookupRef } from "#/audit-workflows/github-refs.ts";
-import type { Advisory, GitHubClient, GitHubEffect } from "#/audit-workflows/github.ts";
+import { versionOf } from "#/audit-workflows/github-refs.ts";
+import type { Advisory } from "#/audit-workflows/github.ts";
 import { annotated, primary, withKeys, withUrl } from "#/audit-workflows/location.ts";
-import { onlineCheck } from "#/audit-workflows/online.ts";
+import { needsOnline, onlineCheck } from "#/audit-workflows/online.ts";
 import { stepTargetCheck } from "#/audit-workflows/uses-targets.ts";
 import type { UsesTarget } from "#/audit-workflows/uses-targets.ts";
-import { commitRef, refSlug, symbolicRef } from "#/audit-workflows/uses.ts";
+import { refSlug } from "#/audit-workflows/uses.ts";
 
 /** @hime5 fu4-rules.known-vulnerable-actions.meta */
 const meta = {
@@ -28,39 +28,6 @@ const severityOf = (advisory: Advisory): Severity => {
   return SEVERITY.high;
 };
 
-const symbolicVersion =
-  (client: GitHubClient, target: UsesTarget, slug: string) =>
-  (name: string): GitHubEffect<Option.Option<string>> =>
-    Effect.flatMap(
-      lookupRef(client)(slug)(name),
-      Option.match({
-        onNone: () => Effect.succeedNone,
-        onSome: (found) =>
-          Effect.map(longestTag(client)(target.ref)(found.commit), (tag) =>
-            tag.pipe(
-              Option.match({ onNone: () => name, onSome: (each) => each.name }),
-              Option.some,
-            ),
-          ),
-      }),
-    );
-
-const versionOf =
-  (client: GitHubClient, target: UsesTarget) =>
-  (slug: string): GitHubEffect<Option.Option<string>> =>
-    Option.match(symbolicRef(target.ref), {
-      onSome: symbolicVersion(client, target, slug),
-      onNone: () =>
-        Option.match(commitRef(target.ref), {
-          onNone: () => Effect.succeedNone,
-          onSome: (commit) =>
-            Effect.map(
-              longestTag(client)(target.ref)(commit),
-              Option.map((tag) => tag.name),
-            ),
-        }),
-    });
-
 const draftOf =
   (target: UsesTarget) =>
   (advisory: Advisory): Drafts =>
@@ -77,27 +44,27 @@ const draftOf =
       ),
     );
 
-const findings =
-  (client: GitHubClient, target: UsesTarget, context: AuditContext) =>
-  (slug: string): GitHubEffect<Drafts> =>
-    Effect.flatMap(
-      versionOf(client, target)(slug),
-      Option.match({
-        onNone: () => Effect.succeed<Drafts>([]),
-        onSome: (version) =>
-          Effect.map(client.advisories(slug)(version), (advisories) =>
-            pipe(
-              advisories,
-              Arr.filter((advisory) => !context.config.knownVulnerableAllow.has(advisory.id)),
-              Arr.flatMap(draftOf(target)),
-            ),
-          ),
-      }),
-    );
-
-const check = onlineCheck((target) => refSlug(target.ref))(
-  ({ client, found: slug, target, context }) => findings(client, target, context)(slug.full),
-);
+const check = onlineCheck((target) => refSlug(target.ref))(({
+  client,
+  found: slug,
+  target,
+  context,
+}) => {
+  const advisoriesOf = Option.match({
+    onNone: () => Effect.succeed<readonly Advisory[]>([]),
+    onSome: client.advisories(slug.full),
+  });
+  return versionOf(client)(target.ref, slug.full).pipe(
+    Effect.flatMap(advisoriesOf),
+    Effect.map((advisories) =>
+      pipe(
+        advisories,
+        Arr.filter((advisory) => !context.config.knownVulnerableAllow.has(advisory.id)),
+        Arr.flatMap(draftOf(target)),
+      ),
+    ),
+  );
+});
 
 const step = stepTargetCheck(check);
 
@@ -105,6 +72,7 @@ const step = stepTargetCheck(check);
 export const knownVulnerableActions: OutsideAudit = {
   ...meta,
   readsOtherFiles: true,
+  needs: needsOnline,
   step,
   compositeStep: step,
 };

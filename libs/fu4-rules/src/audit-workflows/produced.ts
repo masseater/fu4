@@ -1,20 +1,21 @@
 import { Array as Arr, Effect, pipe } from "effect";
 
 import type { Drafts, Produced } from "#/audit-workflows/audit.ts";
+import type { GitHubEffect } from "#/github/index.ts";
 
 /** @hime5 fu4-rules.produced.unbounded */
 const UNBOUNDED = { concurrency: "unbounded" } as const;
 
-const isReady = (part: Drafts | Effect.Effect<Drafts>): part is Drafts => !Effect.isEffect(part);
+const isReady = (part: Produced): part is Drafts => !Effect.isEffect(part);
 
-export const pending = (part: Drafts | Effect.Effect<Drafts>): Effect.Effect<Drafts> => {
+export const pending = (part: Produced): GitHubEffect<Drafts> => {
   if (isReady(part)) {
     return Effect.succeed(part);
   }
   return part;
 };
 
-const allPending = (parts: readonly Produced[]): Effect.Effect<Drafts> => {
+const allPending = (parts: readonly Produced[]): GitHubEffect<Drafts> => {
   const effects = pipe(parts, Arr.map(pending));
   return Effect.map(Effect.all(effects, UNBOUNDED), Arr.flatten);
 };

@@ -20,6 +20,7 @@ import type { Fu4Config } from "#/fu4.ts";
 
 import { actionlintPlugin } from "./check-workflows/index.ts";
 import { actionlint } from "./configs.ts";
+import { UNREAD_BY_ZIZMOR } from "./unread-by-zizmor.test.fixture.ts";
 
 type Diagnostic = Effect.Success<ReturnType<typeof lintText>>[number];
 
@@ -378,7 +379,10 @@ const lintFile = Effect.fn(function* lintFile(dir: string, project: ProjectConfi
   const root = path.dirname(dir);
   return pipe(
     found,
-    Arr.filter((diagnostic) => !project.ignored(file, diagnostic.message)),
+    Arr.filter(
+      ({ message }) =>
+        !Str.startsWith(UNREAD_BY_ZIZMOR)(message) && !project.ignored(file, message),
+    ),
     Arr.map(shown(file, root)),
   );
 });

@@ -145,7 +145,7 @@ oracleProperty<Access, readonly Observation[]>({
   model: (access) => [{ checkpoint: REPORTED, value: reportOf(access) }],
   driver: (access, observe) => {
     const checker = checkerOf({ untrusted: true, configVars: Option.none() });
-    checker.setWorkflowKey("jobs.<job_id>.steps.run");
+    checker.setKey("jobs.<job_id>.steps.run");
     const { result } = parse(`${surrounded(access)} }}`);
     const { errors } = checker.check(Result.getOrThrow(result));
     observe(

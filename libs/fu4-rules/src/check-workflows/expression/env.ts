@@ -1,8 +1,11 @@
 import type { Option } from "effect";
 
+import type { Callees } from "#/check-workflows/callees.ts";
 import type { Fail } from "#/check-workflows/workflow-rule.ts";
 import type { ExprType, ObjectType } from "#/expression/index.ts";
 import type { Place } from "#/yamlpath/index.ts";
+
+import type { Locate } from "./locate.ts";
 
 /** @hime5 fu4-rules.env.vars */
 export interface Vars {
@@ -18,7 +21,9 @@ export interface Vars {
 /** @hime5 fu4-rules.env.expr-env */
 export interface ExprEnv {
   readonly fail: Fail;
+  readonly locate: Locate;
   readonly configVars: Option.Option<readonly string[]>;
+  readonly callees: Callees;
   readonly vars: () => Vars;
 }
 

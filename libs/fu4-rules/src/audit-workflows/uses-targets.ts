@@ -1,4 +1,4 @@
-import { Option, pipe } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
 
 import type { AuditContext, Produced, RepoView } from "#/audit-workflows/audit.ts";
 import type { SymbolicLocation } from "#/audit-workflows/finding-model.ts";
@@ -61,6 +61,13 @@ const targetOf =
       at: (annotation) => pipe(location, withKeys(key), within, annotated(annotation), primary),
     };
   };
+
+export const targetName = ({ kind, raw, repo }: UsesTarget): string => {
+  if (kind === "repo") {
+    return Arr.join([repo, raw], "@");
+  }
+  return raw;
+};
 
 const usesTarget = (uses: Uses, place: Place): Option.Option<UsesTarget> => {
   if (uses.type !== "repository") {

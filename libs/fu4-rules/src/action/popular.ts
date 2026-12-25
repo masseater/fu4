@@ -40,5 +40,35 @@ const metadataOf = (action: PopularAction): ActionMetadata => ({
   runs: { ...EMPTY_RUNS, using: action.using },
 });
 
+/** @hime5 fu4-rules.action-popular.names-outputs */
+const NAMES_OUTPUTS: ReadonlySet<string> = new Set([
+  "hashicorp/vault-action",
+  "step-security/changed-files",
+  "tj-actions/changed-files",
+]);
+
+const calledIn = (spec: string): string => Arr.headNonEmpty(Str.split("@")(spec));
+
+export const namedFreely = (spec: string): Pick<ActionMetadata, "skipInputs" | "skipOutputs"> => {
+  const called = calledIn(spec);
+  const versions = pipe(
+    Rec.toEntries(ACTIONS),
+    Arr.filter(([each]) => calledIn(each) === called),
+    Arr.map(([, action]) => action),
+  );
+  return {
+    skipInputs: pipe(
+      versions,
+      Arr.some((action) => action.skipInputs),
+    ),
+    skipOutputs:
+      NAMES_OUTPUTS.has(called) ||
+      pipe(
+        versions,
+        Arr.some((action) => action.skipOutputs),
+      ),
+  };
+};
+
 export const popular = (spec: string): Option.Option<ActionMetadata> =>
   Option.map(Rec.get(ACTIONS, spec), metadataOf);
