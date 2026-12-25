@@ -140,4 +140,4 @@ If the config fails to load, the message names the import that failed.
 - [linter.ts](../../src/linter.ts)
 - [lint.ts](../../src/lint.ts)
 - [source/kind.ts](../../src/source/kind.ts)
-- [lint.test.ts](../../src/lint.test.ts)
+- [lint.boundary.test.ts](../../src/lint.boundary.test.ts)

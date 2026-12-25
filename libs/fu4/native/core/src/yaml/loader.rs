@@ -137,7 +137,7 @@ fn short_tag(tag: &Tag) -> String {
     format!("{}{}", tag.handle, tag.suffix)
 }
 
-fn style_of(style: ScalarStyle) -> Style {
+const fn style_of(style: ScalarStyle) -> Style {
     match style {
         ScalarStyle::SingleQuoted => Style::SingleQuoted,
         ScalarStyle::DoubleQuoted => Style::DoubleQuoted,
@@ -203,12 +203,13 @@ impl Builder {
     ) {
         let style = style_of(style);
         let start = span.start.index();
-        let mut pos = self.start_pos(span);
-        if matches!(style, Style::Literal | Style::Folded)
+        let mut pos = if matches!(style, Style::Literal | Style::Folded)
             && let Some(header) = self.source.block_header(start)
         {
-            pos = self.source.position(header);
-        }
+            self.source.position(header)
+        } else {
+            self.start_pos(span)
+        };
         let empty = value.is_empty() && style == Style::Plain && tag.is_none() && id == 0;
         if empty && start == span.end.index() && self.source.chars.get(start) == Some(&':') {
             pos.col += 1;

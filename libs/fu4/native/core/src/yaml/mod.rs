@@ -42,5 +42,5 @@ pub struct Node {
     pub value: String,
     pub style: Style,
     pub pos: Pos,
-    pub content: Vec<Rc<Node>>,
+    pub content: Vec<Rc<Self>>,
 }

@@ -55,7 +55,7 @@ const isBare = (char: string): boolean => !SPACE.has(char);
 const lengthWhile =
   (keep: (char: string) => boolean) =>
   (text: string): number =>
-    pipe(Str.split("")(text), Arr.takeWhile(keep), Arr.length);
+    pipe(Str.split("")(text), Arr.filter(Str.isNonEmpty), Arr.takeWhile(keep), Arr.length);
 
 const dataLength = (rest: string): number => lengthWhile(isBare)(rest);
 

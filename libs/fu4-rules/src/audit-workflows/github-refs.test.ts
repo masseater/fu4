@@ -1,59 +1,115 @@
-import { Array as Arr, Option, pipe } from "effect";
-import { expect, test } from "vite-plus/test";
-
-import type { NamedRef } from "#/audit-workflows/github.ts";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import type { Observation } from "@tanstack/oracles";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { array, constantFrom, record } from "fast-check";
 
 import { bestTag } from "./github-refs.ts";
 
-const tags = (names: readonly (readonly [string, string])[]): readonly NamedRef[] =>
-  pipe(
+/** @hime5 fu4-rules.test.github-refs.runs */
+const RUNS = 400;
+
+/** @hime5 fu4-rules.test.github-refs.one */
+const ONE = 1;
+
+/** @hime5 fu4-rules.test.github-refs.fixed-seeds */
+const FIXED_SEEDS: readonly number[] = [ONE];
+
+/** @hime5 fu4-rules.test.github-refs.tag */
+const TAG = "tag";
+
+/** @hime5 fu4-rules.test.github-refs.none */
+const NONE = "none";
+
+/** @hime5 fu4-rules.test.github-refs.root */
+const ROOT = "";
+
+/** @hime5 fu4-rules.test.github-refs.named */
+interface Named {
+  readonly folder: string;
+  readonly version: string;
+  readonly commit: string;
+}
+
+/** @hime5 fu4-rules.test.github-refs.plan */
+interface Plan {
+  readonly tags: readonly Named[];
+  readonly subpath: string;
+  readonly commit: string;
+}
+
+const nameOf = ({ folder, version }: Named): string => `${folder}${version}`;
+
+const isUnder = (subpath: string, { folder }: Named): boolean => {
+  if (subpath === ROOT || folder === ROOT) {
+    return subpath === folder;
+  }
+  return folder === `${subpath}/` || `stash/${folder}` === `${subpath}/`;
+};
+
+const longest = (tags: readonly Named[]): string => {
+  const names = pipe(tags, Arr.map(nameOf));
+  return pipe(
     names,
-    Arr.map(([name, commit]) => ({ name, commit })),
+    Arr.findLast((name) =>
+      pipe(
+        names,
+        Arr.every((other) => other.length <= name.length),
+      ),
+    ),
+    Option.getOrElse(() => NONE),
   );
+};
 
-/** @hime5 fu4-rules.test.github-refs.monorepo-tags */
-const MONOREPO = tags([
-  ["allowlist-check/v1", "abcd"],
-  ["allowlist-check/v1.0.0", "abcd"],
-  ["restore/v1", "abcd"],
-  ["restore/v1.0.0", "abcd"],
-  ["save/v1", "abcd"],
-  ["save/v1.0.0", "abcd"],
-]);
+const chosen = ({ tags, subpath, commit }: Plan): string => {
+  const onCommit = pipe(
+    tags,
+    Arr.filter((tag) => tag.commit === commit),
+  );
+  const under = pipe(
+    onCommit,
+    Arr.filter((tag) => isUnder(subpath, tag)),
+  );
+  if (Arr.isReadonlyArrayEmpty(under)) {
+    return longest(onCommit);
+  }
+  return longest(under);
+};
 
-const nameOf =
-  (subpath: Option.Option<string>, commit: string) =>
-  (from: readonly NamedRef[]): Option.Option<string> =>
-    Option.map(bestTag(subpath)(commit)(from), (tag) => tag.name);
-
-test.each([
-  ["stash/save", "save/v1.0.0"],
-  ["save", "save/v1.0.0"],
-  ["stash/restore", "restore/v1.0.0"],
-  ["restore", "restore/v1.0.0"],
-  ["allowlist-check", "allowlist-check/v1.0.0"],
-  ["pelican", "allowlist-check/v1.0.0"],
-])("prefers tags under the subpath %s", (subpath, expected) => {
-  expect(nameOf(Option.some(subpath), "abcd")(MONOREPO)).toStrictEqual(Option.some(expected));
+/** @hime5 fu4-rules.test.github-refs.tag-arbitrary */
+const tag = record({
+  folder: constantFrom(ROOT, "save/", "restore/", "stash/save/"),
+  version: constantFrom("v1", "v2", "v1.0.0", "v1.2.3"),
+  commit: constantFrom("abcd", "beef"),
 });
 
-test("prefers the longest plain tag", () => {
-  const plain = tags([
-    ["v1", "abcd"],
-    ["v1.2.3", "abcd"],
-    ["v2.0.0", "beef"],
-  ]);
-
-  expect(nameOf(Option.none(), "abcd")(plain)).toStrictEqual(Option.some("v1.2.3"));
-  expect(nameOf(Option.some("sub"), "abcd")(plain)).toStrictEqual(Option.some("v1.2.3"));
-  expect(nameOf(Option.none(), "dead")(plain)).toStrictEqual(Option.none());
-});
-
-test("prefers a tag without a slash when there is no subpath", () => {
-  const mixed = tags([
-    ["v1.0.0", "abcd"],
-    ["some-action/v1.0.0", "abcd"],
-  ]);
-
-  expect(nameOf(Option.none(), "abcd")(mixed)).toStrictEqual(Option.some("v1.0.0"));
+oracleProperty<Plan, readonly Observation[]>({
+  id: "fu4-rules.github-refs.best-tag",
+  owns: ["src/audit-workflows/github-refs.ts#bestTag"],
+  law: {
+    statement:
+      "Among the tags on a commit, bestTag prefers the tags in the folder that the subpath or its last part names, or the tags in no folder when there is no subpath. Of the tags it prefers equally, it takes the longest, and of equally long ones the last.",
+    authority: "best_tag_for_commit of zizmor",
+    limits: "Folders of one or two parts.",
+  },
+  histories: {
+    arbitrary: record({
+      tags: array(tag, { maxLength: 8 }),
+      subpath: constantFrom(ROOT, "save", "stash/save", "stash/restore", "pelican"),
+      commit: constantFrom("abcd", "beef"),
+    }),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => [{ checkpoint: TAG, value: chosen(plan) }],
+  driver: ({ tags, subpath, commit }, observe) => {
+    const refs = pipe(
+      tags,
+      Arr.map((named) => ({ name: nameOf(named), commit: named.commit })),
+    );
+    const folder = pipe(Option.some(subpath), Option.filter(Str.isNonEmpty));
+    const found = bestTag(folder)(commit)(refs);
+    observe(TAG, Option.match(found, { onNone: () => NONE, onSome: ({ name }) => name }));
+  },
+  check: (_plan, observations, expected) =>
+    differs(TAG, "preferred tag", observations, expected) ?? pass,
 });

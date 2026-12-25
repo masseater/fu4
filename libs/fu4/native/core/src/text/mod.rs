@@ -38,7 +38,7 @@ fn push_escaped(out: &mut String, text: &str, delimiter: char) {
     }
 }
 
-fn is_printable(character: char) -> bool {
+const fn is_printable(character: char) -> bool {
     if character == ' ' {
         return true;
     }

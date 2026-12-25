@@ -2,9 +2,9 @@
 
 These fixtures hold what actionlint 1.7.12's own Go tests (`go test ./` in [rhysd/actionlint](https://github.com/rhysd/actionlint/tree/v1.7.12), MIT license in `LICENSE`) pass to actionlint and what it returns.
 
-- `expressions.json.gz`: every expression the tests parse (`ExprParser.Parse`) and check (`ExprSemanticsChecker.Check`), with the checker's state. `../../actionlint-expressions.test.ts` runs fu4's parser and checker on each.
-- `src/glob/fixtures/actionlint/globs.json`: every glob the tests validate (`ValidateRefGlob`, `ValidatePathGlob`). `src/glob/actionlint-globs.test.ts` runs fu4's validators on each.
-- `src/fixtures/actionlint/lint-calls.json`: every workflow the tests lint (`Linter.check`) that is not a file in actionlint's `testdata`, which `src/fixtures/actionlint/` already holds. `src/actionlint-lint-calls.test.ts` lints each with the `actionlint` preset.
+- `expressions.json.gz`: every expression the tests parse (`ExprParser.Parse`) and check (`ExprSemanticsChecker.Check`), with the checker's state. `../../actionlint-expressions.boundary.test.ts` runs fu4's parser and checker on each.
+- `src/glob/fixtures/actionlint/globs.json`: every glob the tests validate (`ValidateRefGlob`, `ValidatePathGlob`). `src/glob/actionlint-globs.boundary.test.ts` runs fu4's validators on each.
+- `src/fixtures/actionlint/lint-calls.json`: every workflow the tests lint (`Linter.check`) that is not a file in actionlint's `testdata`, which `src/fixtures/actionlint/` already holds. `src/actionlint-lint-calls.boundary.test.ts` lints each with the `actionlint` preset.
 
 Each test has a known-failures file beside its fixture that lists the cases where fu4 differs on purpose, with the reason. Rule tests that build workflow ASTs in Go and pass them to a rule directly are not recorded, because they have no workflow text to give fu4.
 

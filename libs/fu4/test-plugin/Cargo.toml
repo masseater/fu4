@@ -12,6 +12,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 fu4 = { path = "../crate" }
+mimalloc = { version = "=3.7.3", features = ["local_dynamic_tls"] }
 
-[lints.rust]
-unsafe_code = "deny"
+[lints]
+workspace = true

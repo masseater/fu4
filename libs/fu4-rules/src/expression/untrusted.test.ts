@@ -1,70 +1,161 @@
-import { Array as Arr, Result } from "effect";
-import { expect, test } from "vite-plus/test";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import type { Observation } from "@tanstack/oracles";
+import { Array as Arr, Option, Order, Result, String as Str, pipe } from "effect";
+import { boolean, constantFrom, record } from "fast-check";
 
-import type { Expr } from "#/expression/ast.ts";
-
+import { checkerOf } from "./checker.ts";
 import { parse } from "./parser.ts";
-import { untrusted } from "./untrusted.ts";
-import type { Untrusted } from "./untrusted.ts";
 
-const operandsOf = (expr: Expr): readonly Expr[] => {
-  if (expr.type === "compare" || expr.type === "logical") {
-    return [expr.left, expr.right];
-  }
-  if (expr.type === "call") {
-    return expr.args;
-  }
-  return [];
+/** @hime5 fu4-rules.test.untrusted.runs */
+const RUNS = 500;
+
+/** @hime5 fu4-rules.test.untrusted.one */
+const ONE = 1;
+
+/** @hime5 fu4-rules.test.untrusted.fixed-seeds */
+const FIXED_SEEDS: readonly number[] = [ONE];
+
+/** @hime5 fu4-rules.test.untrusted.reported */
+const REPORTED = "reported";
+
+/** @hime5 fu4-rules.test.untrusted.leaves */
+const LEAVES: readonly string[] = [
+  "event.issue.title",
+  "event.issue.body",
+  "event.pull_request.title",
+  "event.pull_request.body",
+  "event.pull_request.head.ref",
+  "event.pull_request.head.label",
+  "event.pull_request.head.repo.default_branch",
+  "event.comment.body",
+  "event.review.body",
+  "event.review_comment.body",
+  "event.pages.*.page_name",
+  "event.commits.*.message",
+  "event.commits.*.author.email",
+  "event.commits.*.author.name",
+  "event.head_commit.message",
+  "event.head_commit.author.email",
+  "event.head_commit.author.name",
+  "event.discussion.title",
+  "event.discussion.body",
+  "head_ref",
+];
+
+/** @hime5 fu4-rules.test.untrusted.trusted */
+const TRUSTED: readonly string[] = [
+  "sha",
+  "event.issue.number",
+  "event.pull_request.head",
+  "event.commits.*.author",
+  "event.commits.*.id",
+];
+
+/** @hime5 fu4-rules.test.untrusted.access */
+interface Access {
+  readonly path: string;
+  readonly names: "dots" | "brackets";
+  readonly items: ".*" | "[0]";
+  readonly filters: boolean;
+  readonly around: "nothing" | "contains" | "format" | "not";
+}
+
+const dotted = (name: string): string => `.${name}`;
+
+const bracketed = (name: string): string => `['${name}']`;
+
+const stepsOf = ({ path, names, items }: Access): readonly string[] => {
+  const before = { dots: dotted, brackets: bracketed }[names];
+  const after = { ".*": dotted, "[0]": before }[items];
+  const [start, ...rest] = Str.split(".*.")(path);
+  const first = pipe(Str.split(".")(start), Arr.map(before));
+  const later = pipe(
+    rest,
+    Arr.flatMap((part) => [items, ...pipe(Str.split(".")(part), Arr.map(after))]),
+  );
+  return [...first, ...later];
 };
 
-const childrenOf = (expr: Expr): readonly Expr[] => {
-  if (expr.type === "object-deref" || expr.type === "array-deref") {
-    return [expr.receiver];
+const written = (access: Access): string => {
+  const steps = stepsOf(access);
+  if (access.filters) {
+    return `github${Arr.join(Arr.dropRight(steps, ONE), "")}.*`;
   }
-  if (expr.type === "index") {
-    return [expr.index, expr.operand];
-  }
-  if (expr.type === "not") {
-    return [expr.operand];
-  }
-  return operandsOf(expr);
+  return `github${Arr.join(steps, "")}`;
 };
 
-const walk =
-  (checker: Untrusted) =>
-  (expr: Expr): void => {
-    checker.enter(expr);
-    for (const child of childrenOf(expr)) {
-      walk(checker)(child);
+const surrounded = (access: Access): string => {
+  const sources: Readonly<Record<Access["around"], string>> = {
+    nothing: written(access),
+    contains: `contains(${written(access)}, 'x')`,
+    format: `format('{0}', ${written(access)})`,
+    not: `!${written(access)}`,
+  };
+  return sources[access.around];
+};
+
+const parentOf = (path: string): string =>
+  pipe(Str.split(".")(path), Arr.dropRight(ONE), Arr.join("."));
+
+const isReached =
+  ({ path, filters }: Access) =>
+  (leaf: string): boolean => {
+    if (filters) {
+      return parentOf(leaf) === parentOf(path);
     }
-    checker.leave(expr);
+    return leaf === path;
   };
 
-const errorsOf = (src: string): readonly string[] => {
-  const checker = untrusted();
-  parse(src).result.pipe(Result.getOrThrow, walk(checker));
-  return Arr.map(checker.finish(), (found) => found.message);
+const reportOf = (access: Access): readonly string[] => {
+  const reached = pipe(LEAVES, Arr.filter(isReached(access)));
+  const quoted = pipe(
+    Arr.sort(reached, Order.String),
+    Arr.map((leaf) => `"github.${leaf}"`),
+  );
+  if (access.around === "contains" || Arr.isReadonlyArrayEmpty(quoted)) {
+    return [];
+  }
+  if (quoted.length === ONE) {
+    return [`${Arr.join(quoted, "")} is potentially untrusted`];
+  }
+  return [`object filter extracts potentially untrusted properties ${Arr.join(quoted, ", ")}`];
 };
 
-test("detects direct access", () => {
-  expect(errorsOf("github.event.issue.title }}")).toStrictEqual([
-    expect.stringContaining('"github.event.issue.title" is potentially untrusted'),
-  ]);
-});
-
-test("detects array and filter access", () => {
-  expect(errorsOf("github.event.commits[0].message }}")).toStrictEqual([
-    expect.stringContaining('"github.event.commits.*.message" is potentially untrusted'),
-  ]);
-  expect(errorsOf("github.event.commits.*.author }}")).toStrictEqual([]);
-  expect(errorsOf("github.event.commits.*.author.* }}")).toStrictEqual([
-    expect.stringContaining(
-      '"github.event.commits.*.author.email", "github.event.commits.*.author.name"',
-    ),
-  ]);
-});
-
-test("ignores safe calls and trusted properties", () => {
-  expect(errorsOf("contains(github.event.issue.title, 'x') }}")).toStrictEqual([]);
-  expect(errorsOf("github.event.issue.number }}")).toStrictEqual([]);
+oracleProperty<Access, readonly Observation[]>({
+  id: "fu4-rules.expression.untrusted",
+  owns: ["src/expression/untrusted.ts#untrusted"],
+  law: {
+    statement:
+      "An expression in a script that reads a value anyone can write is reported once with the name of that value, however its properties and items are written. A filter at its end is reported with every such value that it extracts. A function that only tests a text makes it safe.",
+    authority:
+      "https://docs.github.com/en/actions/reference/security/secure-use#good-practices-for-mitigating-script-injection-attacks and BuiltinUntrustedInputs of actionlint",
+    limits: "One access of the github context, without a property in brackets after a filter.",
+  },
+  histories: {
+    arbitrary: record({
+      path: constantFrom(...LEAVES, ...TRUSTED),
+      names: constantFrom<Access["names"][]>("dots", "brackets"),
+      items: constantFrom<Access["items"][]>(".*", "[0]"),
+      filters: boolean(),
+      around: constantFrom<Access["around"][]>("nothing", "contains", "format", "not"),
+    }),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (access) => [{ checkpoint: REPORTED, value: reportOf(access) }],
+  driver: (access, observe) => {
+    const checker = checkerOf({ untrusted: true, configVars: Option.none() });
+    checker.setWorkflowKey("jobs.<job_id>.steps.run");
+    const { result } = parse(`${surrounded(access)} }}`);
+    const { errors } = checker.check(Result.getOrThrow(result));
+    observe(
+      REPORTED,
+      pipe(
+        errors,
+        Arr.map(({ message }) => Str.replace(/\. avoid using .*$/u, "")(message)),
+      ),
+    );
+  },
+  check: (_access, observations, expected) =>
+    differs(REPORTED, "untrusted inputs", observations, expected) ?? pass,
 });
