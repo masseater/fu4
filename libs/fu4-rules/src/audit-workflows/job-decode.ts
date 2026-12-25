@@ -19,16 +19,16 @@ import {
   defaulted,
   entriesOf,
   map,
-  number,
   optional,
   record,
   required,
   sequence,
   string,
   struct,
+  unsigned,
   untagged,
 } from "./decode.ts";
-import type { Decoder } from "./decode.ts";
+import type { Decoder, Mistake } from "./decode.ts";
 import { emptyEnv, noStrings } from "./workflow-shared.ts";
 
 const floatText = (raw: string): string => {
@@ -90,7 +90,7 @@ const dimensionValues = loe(sequence(anyValue));
 
 const dimension = ([key, value]: readonly [string, YamlNode]): Result.Result<
   readonly [string, LoE<readonly MatrixValue[]>],
-  string
+  Mistake
 > =>
   pipe(
     dimensionValues(value),
@@ -123,18 +123,6 @@ const matrix: Decoder<Matrix> = struct((fields) =>
     return { include, exclude, dimensions: dims };
   }),
 );
-
-/** @hime5 fu4-rules.job-decode.unsigned-minimum */
-const MINIMUM = 0;
-
-const unsigned: Decoder<number> = (node) =>
-  Result.flatMap(number(node), (value) =>
-    Result.liftPredicate(
-      value,
-      (each) => node.tag === "!!int" && each >= MINIMUM,
-      () => "expected u64",
-    ),
-  );
 
 export const strategy: Decoder<Strategy> = struct((fields) =>
   Result.gen(function* decode() {

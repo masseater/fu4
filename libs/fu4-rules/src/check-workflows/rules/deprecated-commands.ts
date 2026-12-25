@@ -1,7 +1,8 @@
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
+import { stepRule } from "#/check-workflows/step-rule.ts";
 import { runOf } from "#/check-workflows/step.ts";
-import { noop, workflowRule } from "#/check-workflows/workflow-rule.ts";
+import { noop } from "#/check-workflows/workflow-rule.ts";
 import type { Visitor } from "#/check-workflows/workflow-rule.ts";
 import type { Rule } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
@@ -137,7 +138,7 @@ export const scriptOf = (step: Step): readonly Text[] =>
   );
 
 /** @hime5 fu4-rules.check-deprecated-commands.rule */
-export const deprecatedCommands: Rule = workflowRule({
+export const deprecatedCommands: Rule = stepRule({
   description: "Reports workflow commands GitHub removed, such as set-output",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-deprecated-workflow-commands",
   visitor: (fail): Visitor => ({

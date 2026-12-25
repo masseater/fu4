@@ -24,23 +24,23 @@ const meta = { ident: "excessive-permissions", desc: "overly broad permissions" 
 
 /** @hime5 fu4-rules.excessive-permissions.scope-severities */
 const KNOWN: ReadonlyMap<string, Severity> = new Map<string, Severity>([
-  ["actions", "high"],
-  ["artifact-metadata", "medium"],
-  ["attestations", "high"],
-  ["checks", "medium"],
-  ["code-quality", "medium"],
-  ["contents", "high"],
-  ["deployments", "high"],
-  ["discussions", "medium"],
-  ["id-token", "high"],
-  ["issues", "high"],
-  ["models", "low"],
-  ["packages", "high"],
-  ["pages", "high"],
-  ["pull-requests", "high"],
-  ["repository-projects", "medium"],
-  ["security-events", "medium"],
-  ["statuses", "low"],
+  ["actions", SEVERITY.high],
+  ["artifact-metadata", SEVERITY.medium],
+  ["attestations", SEVERITY.high],
+  ["checks", SEVERITY.medium],
+  ["code-quality", SEVERITY.medium],
+  ["contents", SEVERITY.high],
+  ["deployments", SEVERITY.high],
+  ["discussions", SEVERITY.medium],
+  ["id-token", SEVERITY.high],
+  ["issues", SEVERITY.high],
+  ["models", SEVERITY.low],
+  ["packages", SEVERITY.high],
+  ["pages", SEVERITY.high],
+  ["pull-requests", SEVERITY.high],
+  ["repository-projects", SEVERITY.medium],
+  ["security-events", SEVERITY.medium],
+  ["statuses", SEVERITY.low],
 ]);
 
 /** @hime5 fu4-rules.excessive-permissions.verdict */
@@ -58,13 +58,13 @@ const baseVerdict = (
 ): Verdict => {
   if (base === "read-all") {
     return [
-      "medium",
+      SEVERITY.medium,
       SEVERITY.high,
       annotated("uses read-all permissions")(withKeys("permissions")(location)),
     ];
   }
   return [
-    "high",
+    SEVERITY.high,
     SEVERITY.high,
     annotated("uses write-all permissions")(withKeys("permissions")(location)),
   ];
@@ -76,7 +76,7 @@ const workflowVerdicts = (
 ): readonly Verdict[] => {
   if (permissions.type === "base") {
     if (permissions.base === "default") {
-      return [["medium", SEVERITY.medium, annotated(DEFAULT_PERMISSIONS)(location)]];
+      return [[SEVERITY.medium, SEVERITY.medium, annotated(DEFAULT_PERMISSIONS)(location)]];
     }
     return [baseVerdict(permissions.base, location)];
   }
@@ -84,7 +84,7 @@ const workflowVerdicts = (
     [...permissions.permissions],
     Arr.filter(([, permission]) => permission === CACHE_MODE.write),
     Arr.map(([name]): Verdict => [
-      KNOWN.get(name) ?? "medium",
+      KNOWN.get(name) ?? SEVERITY.medium,
       SEVERITY.high,
       annotated(`${name}: write is overly broad at the workflow level`)(
         withKeys("permissions", name)(location),
@@ -103,7 +103,7 @@ const jobVerdict = (
   }
   if (permissions.base === "default") {
     return Option.liftPredicate<Verdict>(
-      ["medium", SEVERITY.medium, annotated(DEFAULT_PERMISSIONS)(location)],
+      [SEVERITY.medium, SEVERITY.medium, annotated(DEFAULT_PERMISSIONS)(location)],
       () => !explicitParent,
     );
   }

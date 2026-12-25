@@ -26,7 +26,7 @@ import { defineConfig } from "@r_masseater/vpa";
 
 export default defineConfig({
   fu4: {
-    extends: [recommended({ zizmor: { online: true } })],
+    extends: [recommended()],
     ignores: [".github/workflows/generated-*.yml"],
   },
   run: {

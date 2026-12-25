@@ -1,6 +1,7 @@
 import { Array as Arr, Order, Record as Rec, pipe } from "effect";
 
-import availability from "#/upstream/availability.json" with { type: "json" };
+import inComposites from "#/upstream/action-availability.json" with { type: "json" };
+import inWorkflows from "#/upstream/availability.json" with { type: "json" };
 
 /** @hime5 fu4-rules.expression-availability.availability */
 export interface Availability {
@@ -8,29 +9,50 @@ export interface Availability {
   readonly functions: readonly string[];
 }
 
-export type WorkflowKey = keyof typeof availability;
+/** @hime5 fu4-rules.expression-availability.special-functions */
+export type SpecialFunctions = Readonly<Record<string, readonly string[]>>;
 
-/** @hime5 fu4-rules.expression-availability.keys */
-const KEYS: Readonly<Record<WorkflowKey, Availability>> = availability;
-
-export const availableAt = (key: WorkflowKey): Availability => KEYS[key];
+/** @hime5 fu4-rules.expression-availability.key-availability */
+export interface KeyAvailability extends Availability {
+  readonly special: SpecialFunctions;
+}
 
 const byKey = Order.mapInput(Order.String, ([key]: readonly [string, Availability]) => key);
 
-/** @hime5 fu4-rules.expression-availability.special-functions */
-export const SPECIAL: Readonly<Record<string, readonly string[]>> = pipe(
-  Arr.sort(Rec.toEntries(KEYS), byKey),
-  Arr.flatMap(([key, found]) =>
-    pipe(
-      found.functions,
-      Arr.map((name) => [name, key] as const),
+const specialIn = (keys: Readonly<Record<string, Availability>>): SpecialFunctions =>
+  pipe(
+    Arr.sort(Rec.toEntries(keys), byKey),
+    Arr.flatMap(([key, found]) =>
+      pipe(
+        found.functions,
+        Arr.map((name) => [name, key] as const),
+      ),
     ),
-  ),
-  Arr.groupBy(([name]) => name),
-  Rec.map((pairs) =>
-    pipe(
-      pairs,
-      Arr.map(([, key]) => key),
+    Arr.groupBy(([name]) => name),
+    Rec.map((pairs) =>
+      pipe(
+        pairs,
+        Arr.map(([, key]) => key),
+      ),
     ),
-  ),
-);
+  );
+
+/** @hime5 fu4-rules.expression-availability.workflow-special-functions */
+export const WORKFLOW_SPECIAL: SpecialFunctions = specialIn(inWorkflows);
+
+/** @hime5 fu4-rules.expression-availability.composite-special-functions */
+const COMPOSITE_SPECIAL: SpecialFunctions = specialIn(inComposites);
+
+const withSpecial =
+  (special: SpecialFunctions) =>
+  (found: Availability): KeyAvailability => ({ ...found, special });
+
+/** @hime5 fu4-rules.expression-availability.keys */
+const KEYS = {
+  ...pipe(inWorkflows, Rec.map(withSpecial(WORKFLOW_SPECIAL))),
+  ...pipe(inComposites, Rec.map(withSpecial(COMPOSITE_SPECIAL))),
+};
+
+export type AvailabilityKey = keyof typeof KEYS;
+
+export const availableAt = (key: AvailabilityKey): KeyAvailability => KEYS[key];

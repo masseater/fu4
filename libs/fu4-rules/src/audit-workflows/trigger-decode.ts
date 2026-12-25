@@ -18,6 +18,7 @@ import {
   nullDefaulted,
   literal,
   map,
+  missing,
   nodeAt,
   optional,
   record,
@@ -28,7 +29,7 @@ import {
   untagged,
   unit,
 } from "./decode.ts";
-import type { Decoder, Fields } from "./decode.ts";
+import type { Decoder, Fields, Mistake } from "./decode.ts";
 import { noStrings, strings } from "./workflow-shared.ts";
 
 /** @hime5 fu4-rules.trigger-decode.bare-event-by-name */
@@ -107,7 +108,7 @@ const cron: Decoder<readonly string[]> = map(
 
 const described = (
   fields: Fields,
-): Result.Result<readonly [Option.Option<string>, boolean], string> =>
+): Result.Result<readonly [Option.Option<string>, boolean], Mistake> =>
   Result.all([
     optional("description")(string)(fields),
     defaulted("required")(boolean)(() => false)(fields),
@@ -190,16 +191,16 @@ const eventBody =
 
 const namedBody =
   (fields: Fields) =>
-  (name: string): Result.Result<readonly [string, EventBody], string> =>
+  (name: string): Result.Result<readonly [string, EventBody], Mistake> =>
     pipe(
-      Result.fromOption(nodeAt(fields)(name), () => `missing field \`${name}\``),
+      Result.fromOption(nodeAt(fields)(name), () => missing(fields.node, name)),
       Result.flatMap(eventBody(name)),
       Result.map((body) => [name, body] as const),
     );
 
 const eventsOf = (
   fields: Fields,
-): Result.Result<readonly (readonly [string, EventBody])[], string> =>
+): Result.Result<readonly (readonly [string, EventBody])[], Mistake> =>
   pipe(
     Arr.fromIterable(fields.entries.keys()),
     Arr.filter((name) => EVENTS.has(name)),

@@ -1,14 +1,13 @@
 import { Array as Arr, Effect, Option, Redacted, Result, String as Str, pipe } from "effect";
 
-import { GitHubError } from "#/audit-workflows/github.ts";
-import type { GitHubEffect, NamedRef, RepoRefs } from "#/audit-workflows/github.ts";
+import type { NamedRef, RepoRefs } from "#/audit-workflows/github.ts";
 import { lsRefsRequest, parseLsRefs } from "#/git-protocol/index.ts";
 import type { RemoteRef } from "#/git-protocol/index.ts";
+import { AGENT, GitHubError, NOT_FOUND, isOk, unexpected } from "#/github/index.ts";
+import type { GitHubEffect, Reply } from "#/github/index.ts";
 
-import { NOT_FOUND, isOk, unexpected } from "./rest.ts";
+import { WEB, inaccessible } from "./rest.ts";
 import type { Session } from "./rest.ts";
-import { AGENT } from "./transport.ts";
-import type { Reply } from "./transport.ts";
 
 /** @hime5 fu4-rules.audit-workflows-refs.heads-prefix */
 const HEADS = "refs/heads/";
@@ -67,11 +66,17 @@ const refsOf = (refs: readonly RemoteRef[]): RepoRefs => ({
   tags: tagsOf(refs),
 });
 
+/** @hime5 fu4-rules.audit-workflows-refs.unauthorized */
+const UNAUTHORIZED = 401;
+
 const parsed =
-  (url: string) =>
+  (slug: string, url: string) =>
   (reply: Reply): GitHubEffect<Option.Option<RepoRefs>> => {
     if (reply.status === NOT_FOUND) {
       return Effect.succeedNone;
+    }
+    if (reply.status === UNAUTHORIZED) {
+      return Effect.fail(inaccessible(slug));
     }
     if (!isOk(reply)) {
       return Effect.fail(unexpected(url)(reply));
@@ -81,9 +86,6 @@ const parsed =
       onSuccess: (refs) => Effect.succeedSome(refsOf(refs)),
     });
   };
-
-/** @hime5 fu4-rules.audit-workflows-refs.unauthorized */
-const UNAUTHORIZED = 401;
 
 /** @hime5 fu4-rules.audit-workflows-refs.protocol-header */
 const PROTOCOL = { "Git-Protocol": "version=2" } as const;
@@ -101,13 +103,13 @@ const upload =
 export const listRefs =
   (session: Session) =>
   (slug: string): GitHubEffect<Option.Option<RepoRefs>> => {
-    const url = `${session.endpoints.web}/${slug}.git/git-upload-pack`;
+    const url = `${WEB}/${slug}.git/git-upload-pack`;
     const send = upload(session, url);
     return send({ Authorization: basic(session.token) }).pipe(
       Effect.filterOrElse(
         (reply) => reply.status !== UNAUTHORIZED,
         () => send({}),
       ),
-      Effect.flatMap(parsed(url)),
+      Effect.flatMap(parsed(slug, url)),
     );
   };

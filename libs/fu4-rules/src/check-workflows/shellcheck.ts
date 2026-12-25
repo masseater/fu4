@@ -2,7 +2,7 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { CODES, messageOf } from "#/shell/index.ts";
 import type { Finding } from "#/shell/index.ts";
-import { replaceExpressions } from "#/workflow/index.ts";
+import { expressionSpans, replaceExpressions } from "#/workflow/index.ts";
 import type { ExecRun, Job, Defaults } from "#/workflow/index.ts";
 import type { Text } from "#/yaml/index.ts";
 
@@ -15,6 +15,17 @@ const encoder = new TextEncoder();
 const masked = (found: string): string => Str.repeat(encoder.encode(found).length)("_");
 
 export const sanitize: (script: string) => string = replaceExpressions(masked);
+
+export const unsanitized =
+  (script: string) =>
+  (offset: number): number =>
+    Arr.reduce(expressionSpans(script), offset, (at, { start, end }) => {
+      if (start >= at) {
+        return at;
+      }
+      const expression = Str.slice(start, end)(script);
+      return at - masked(expression).length + expression.length;
+    });
 
 export const isChecked = (shell: string): boolean =>
   CHECKED.has(shell) || Str.startsWith("bash ")(shell) || Str.startsWith("sh ")(shell);

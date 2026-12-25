@@ -15,12 +15,12 @@ import {
 } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
-import { AUDITS } from "#/audit-workflows/concerns/index.ts";
+import { AUDITS } from "#/audit-workflows/audits.ts";
 import type { ControlExpr } from "#/audit-workflows/coordinate-model.ts";
 
 import { parseRepository } from "./common.ts";
-import { loadConfig } from "./config-decode.ts";
 import { evaluateControl } from "./control.ts";
+import { settingsOf } from "./settings.ts";
 import { parsePattern, patternKey, patternMatches, urlRef, usesRef } from "./uses.ts";
 import type { UsesPattern } from "./uses.ts";
 
@@ -117,6 +117,17 @@ const EvaluationSchema = Schema.Struct({ verdict: Schema.String, origins: Origin
 
 /** @hime5 fu4-rules.test.zizmor-units-uses.instance */
 const Instance = Schema.Struct({ rules: Schema.Unknown });
+
+/** @hime5 fu4-rules.test.zizmor-units-uses.sets-what-zizmor-hides */
+const SETS_WHAT_ZIZMOR_HIDES = [
+  "configSchema#1",
+  "configSchema#5",
+  "configSchema#8",
+  "configSchema#9",
+  "configSchema#10",
+  "configSchema#11",
+  "configSchema#12",
+];
 
 /** @hime5 fu4-rules.test.zizmor-units-uses.pattern-parse-case */
 const PatternParseCase = Schema.Struct({
@@ -284,7 +295,7 @@ const KNOWN_AUDITS = pipe(
 const configLoaded = (found: Case<"configSchema">): Outcome => ({
   id: found.id,
   want: found.valid,
-  have: Result.isSuccess(loadConfig(KNOWN_AUDITS)(found.instance.rules)),
+  have: Result.isSuccess(settingsOf(KNOWN_AUDITS)({ zizmor: found.instance })),
 });
 
 const outcomesOf = (units: Units): readonly Outcome[] => [
@@ -314,14 +325,14 @@ const services = ManagedRuntime.make(nodeServices);
 
 afterAll(() => services.dispose());
 
-test("matches zizmor's unit tests for uses patterns, controls and config", () =>
+test("matches zizmor's unit tests for uses patterns, controls and config, apart from disable, ignore and remap", () =>
   Effect.gen(function* matchesZizmorUses() {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const dir = yield* here;
     const text = yield* fileSystem.readFileString(path.join(dir, FIXTURE));
     const units = yield* Schema.decodeEffect(Recorded)(text);
-    const verdict = verdictOf([])(outcomesOf(units));
+    const verdict = verdictOf(SETS_WHAT_ZIZMOR_HIDES)(outcomesOf(units));
 
     expect(verdict).toStrictEqual({ unexpected: [], fixed: [] });
   }).pipe(services.runPromise));

@@ -1,6 +1,6 @@
 import { Option, Record as Rec, pipe } from "effect";
 
-import { actionOf, noop, workflowRule } from "#/check-workflows/index.ts";
+import { actionOf, noop, stepRule } from "#/check-workflows/index.ts";
 import type { Visitor } from "#/check-workflows/index.ts";
 import type { Rule } from "#/fu4.ts";
 
@@ -14,7 +14,7 @@ const WHOLE_HISTORY = "0";
  * @hime5 fu4-rules.full-history-checkout.rule
  * @internal
  */
-export const fullHistoryCheckout: Rule = workflowRule({
+export const fullHistoryCheckout: Rule = stepRule({
   description:
     "Reports fetch-depth: 0, because the whole history is downloaded on every run and grows with the repository",
   docs: "https://github.com/actions/checkout#fetch-all-history-for-all-tags-and-branches",

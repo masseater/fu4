@@ -1,6 +1,7 @@
 import { Option, Result, String as Str, pipe } from "effect";
 
-import { noop, workflowRule } from "#/check-workflows/workflow-rule.ts";
+import { stepRule } from "#/check-workflows/step-rule.ts";
+import { noop } from "#/check-workflows/workflow-rule.ts";
 import type { Fail, Visitor } from "#/check-workflows/workflow-rule.ts";
 import { isConstant, parse } from "#/expression/index.ts";
 import type { Position, Rule } from "#/fu4.ts";
@@ -65,7 +66,7 @@ const checkCondition =
   };
 
 /** @hime5 fu4-rules.check-if-cond.rule */
-export const ifCond: Rule = workflowRule({
+export const ifCond: Rule = stepRule({
   description: "Reports if: conditions that are always true or constant",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#if-cond-constant",
   visitor: (fail): Visitor => ({

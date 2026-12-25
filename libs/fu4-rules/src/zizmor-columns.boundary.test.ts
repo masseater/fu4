@@ -28,7 +28,7 @@ test("reports zizmor findings after Japanese text at the columns that zizmor pri
       path: INPUT,
       kind: "workflow",
       text,
-      config: zizmor({ persona: "pedantic" }),
+      config: zizmor(),
     });
     const places = pipe(
       found,

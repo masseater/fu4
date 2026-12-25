@@ -84,6 +84,7 @@
     "@effect/sql-sqlite-node": ">=4.1.5",
     "@r_masseater/fu4": "workspace:*",
     "@r_masseater/glossary": "catalog:",
+    "@r_masseater/node-repo": "catalog:",
     "@r_masseater/quinvaro": "catalog:",
     "effect": "^4.2.0",
     "vite": "*",

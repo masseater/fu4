@@ -3,11 +3,14 @@ import type { Option } from "effect";
 import type { Expr } from "#/expression/ast.ts";
 import type { ExprType } from "#/expression/types.ts";
 
+import type { SpecialFunctions } from "./availability.ts";
+
 /** @hime5 fu4-rules.expression-scope.type-env */
 export interface TypeEnv {
   readonly vars: Readonly<Record<string, ExprType>>;
   readonly contexts: readonly string[];
-  readonly special: readonly string[];
+  readonly functions: readonly string[];
+  readonly special: SpecialFunctions;
   readonly configVars: Option.Option<readonly string[]>;
 }
 

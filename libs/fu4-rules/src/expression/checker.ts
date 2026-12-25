@@ -6,8 +6,8 @@ import { merge } from "#/expression/merge.ts";
 import { STRING, isStrict, mapOf, objectOf, strict } from "#/expression/types.ts";
 import type { ExprType, ObjectType } from "#/expression/types.ts";
 
-import { availableAt } from "./availability.ts";
-import type { Availability, WorkflowKey } from "./availability.ts";
+import { availableAt, WORKFLOW_SPECIAL } from "./availability.ts";
+import type { Availability, AvailabilityKey } from "./availability.ts";
 import { checkExpr } from "./check.ts";
 import { documented } from "./contexts.ts";
 import type { TypeEnv, Scope } from "./scope.ts";
@@ -33,7 +33,7 @@ export interface Checker {
   readonly updateSecrets: (type: ObjectType) => void;
   readonly updateInputs: (type: ObjectType) => void;
   readonly updateDispatchInputs: (type: ObjectType) => void;
-  readonly setWorkflowKey: (key: WorkflowKey) => void;
+  readonly setKey: (key: AvailabilityKey) => void;
   readonly setAvailability: (availability: Availability) => void;
   readonly check: (expr: Expr) => Checked;
 }
@@ -111,12 +111,18 @@ const run = (env: TypeEnv, tracker: Option.Option<Untrusted>, expr: Expr): Check
 };
 
 export const checkerOf = (options: CheckerOptions): Checker => {
-  let env: TypeEnv = { vars: GLOBALS, contexts: [], special: [], configVars: options.configVars };
+  let env: TypeEnv = {
+    vars: GLOBALS,
+    contexts: [],
+    functions: [],
+    special: WORKFLOW_SPECIAL,
+    configVars: options.configVars,
+  };
   const setVar = (name: string, type: ExprType): void => {
     env = { ...env, vars: { ...env.vars, [name]: type } };
   };
   const setAvailability = ({ contexts, functions }: Availability): void => {
-    env = { ...env, contexts, special: functions };
+    env = { ...env, contexts, functions };
   };
   const updateInputs = (type: ObjectType): void => {
     setVar("inputs", mergedInputs(Rec.get(env.vars, "inputs"), type));
@@ -136,8 +142,8 @@ export const checkerOf = (options: CheckerOptions): Checker => {
         setVar("github", withEventInputs(github, type));
       }
     },
-    setWorkflowKey: (key): void => {
-      setAvailability(availableAt(key));
+    setKey: (key): void => {
+      env = { ...env, ...availableAt(key) };
     },
     setAvailability,
     check: (expr) =>

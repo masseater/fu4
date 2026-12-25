@@ -5,7 +5,7 @@ import { GenerateDataError, failedWith } from "./errors.ts";
 import { fetchText } from "./fetch.ts";
 import { renderDocs } from "./liquid.ts";
 import { bodyRows, cellsOf, listOf, parseMarkdown, sectionTitled, tablesOf } from "./markdown.ts";
-import { CONTEXTS, WORKFLOW_PARSER_SCHEMA } from "./sources.ts";
+import { ACTION_PARSER_SCHEMA, CONTEXTS, WORKFLOW_PARSER_SCHEMA } from "./sources.ts";
 
 /** @hime5 fu4-rules.availability.open-placeholder */
 const OPEN_PLACEHOLDER = "<";
@@ -22,8 +22,11 @@ const WILDCARD = "*";
 /** @hime5 fu4-rules.availability.function-call */
 const FUNCTION_CALL = "(";
 
-/** @hime5 fu4-rules.availability.root */
-const ROOT = "workflow-root";
+/** @hime5 fu4-rules.availability.workflow-root */
+const WORKFLOW_ROOT = "workflow-root";
+
+/** @hime5 fu4-rules.availability.action-root */
+const ACTION_ROOT = "action-root";
 
 /** @hime5 fu4-rules.availability.separator */
 const SEPARATOR = ".";
@@ -237,6 +240,21 @@ const documentedKeys = (
 
 const decodeParserSchema = Schema.decodeEffect(Schema.fromJsonString(ParserSchema));
 
+const parserKeys = Effect.fnUntraced(function* parserKeys(url: string, root: string) {
+  const source = yield* fetchText(url);
+  const { definitions } = yield* decodeParserSchema(source).pipe(
+    Effect.mapError(failedWith(`could not read the parser schema at ${url}`)),
+  );
+  return schemaKeys(definitions)({ name: root, path: "", ancestors: [] });
+});
+
+const sortedKeys = (entries: readonly Entry[]): Record<string, Availability> =>
+  pipe(
+    entries,
+    Arr.sortWith(([key]) => key, Str.Order),
+    Rec.fromEntries,
+  );
+
 /**
  * @hime5 fu4-rules.availability.availability
  * @internal
@@ -248,20 +266,39 @@ export const availability: Effect.Effect<
 > = Effect.gen(function* availability() {
   const docs = yield* renderDocs(CONTEXTS);
   const documented = yield* documentedKeys(docs);
-  const source = yield* fetchText(WORKFLOW_PARSER_SCHEMA);
-  const parser = yield* decodeParserSchema(source).pipe(
-    Effect.mapError(failedWith("could not read the workflow parser schema")),
-  );
+  const parsed = yield* parserKeys(WORKFLOW_PARSER_SCHEMA, WORKFLOW_ROOT);
   const known = new Set(pipe(Rec.keys(documented), Arr.map(wildcarded)));
   const rename = documentedName(Rec.keys(documented));
   const extra = pipe(
-    schemaKeys(parser.definitions)({ name: ROOT, path: "", ancestors: [] }),
+    parsed,
     Arr.filter(([key]) => !known.has(key)),
     Arr.map(([key, value]): Entry => [rename(key), value]),
   );
-  return pipe(
-    Rec.toEntries({ ...Rec.fromEntries(extra), ...documented }),
-    Arr.sortWith(([key]) => key, Str.Order),
-    Rec.fromEntries,
-  );
+  return sortedKeys(Rec.toEntries({ ...Rec.fromEntries(extra), ...documented }));
 });
+
+const withActionIds = (key: string): string =>
+  pipe(
+    key,
+    Str.replace("inputs.*", "inputs.<input_id>"),
+    Str.replace("outputs.*", "outputs.<output_id>"),
+  );
+
+/**
+ * @hime5 fu4-rules.availability.action-availability
+ * @internal
+ */
+export const actionAvailability: Effect.Effect<
+  Record<string, Availability>,
+  GenerateDataError,
+  HttpClient.HttpClient
+> = parserKeys(ACTION_PARSER_SCHEMA, ACTION_ROOT).pipe(
+  Effect.map((keys) =>
+    sortedKeys(
+      pipe(
+        keys,
+        Arr.map(([key, value]): Entry => [withActionIds(key), value]),
+      ),
+    ),
+  ),
+);

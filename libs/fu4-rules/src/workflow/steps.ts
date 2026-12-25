@@ -4,6 +4,7 @@ import type { YamlNode } from "#/fu4.ts";
 import type { Exec, Step } from "#/workflow/job-types.ts";
 
 import { execAction, execRun } from "./exec.ts";
+import type { StepSyntax } from "./exec.ts";
 import { foldEntries, keep, setters } from "./fold.ts";
 import type { Handler, Handlers } from "./fold.ts";
 import { parseMapping } from "./mapping.ts";
@@ -60,20 +61,21 @@ const stepHandlers = (sink: Sink): Handlers<StepState> => {
 };
 
 const execOf =
-  (sink: Sink) =>
+  (syntax: StepSyntax) =>
   (shape: Shape, entries: readonly Entry[]): Option.Option<Exec> => {
     if (shape === "run") {
-      return Option.some(execRun(sink)(entries));
+      return Option.some(execRun(syntax)(entries));
     }
     if (shape === "unknown") {
       return Option.none();
     }
-    return Option.some(execAction(sink)(entries, shape === "docker"));
+    return Option.some(execAction(syntax)(entries, shape === "docker"));
   };
 
 const parseStep =
-  (sink: Sink) =>
+  (syntax: StepSyntax) =>
   (node: YamlNode): Step => {
+    const { sink } = syntax;
     const entries = parseMapping(sink)({
       place: 'element of "steps" section',
       node,
@@ -89,22 +91,28 @@ const parseStep =
     if (state.shape === "unknown") {
       sink.error(node, 'step must run script with "run" section or run action with "uses" section');
     }
-    return Option.match(execOf(sink)(state.shape, entries), {
+    return Option.match(execOf(syntax)(state.shape, entries), {
       onNone: () => state.step,
       onSome: (exec): Step => ({ ...state.step, exec }),
     });
   };
 
+/** @hime5 fu4-rules.steps.steps-syntax */
+export interface StepsSyntax extends StepSyntax {
+  readonly allowEmpty: boolean;
+}
+
 export const parseSteps =
-  (sink: Sink) =>
+  (syntax: StepsSyntax) =>
   (node: YamlNode): Option.Option<readonly Step[]> => {
-    if (!checkSequence(sink)({ section: "steps", node, allowEmpty: false })) {
+    const { sink, allowEmpty } = syntax;
+    if (!checkSequence(sink)({ section: "steps", node, allowEmpty })) {
       return Option.none();
     }
     return Option.some(
       pipe(
         node.children,
-        Arr.map((child) => parseStep(sink)(child)),
+        Arr.map((child) => parseStep(syntax)(child)),
       ),
     );
   };

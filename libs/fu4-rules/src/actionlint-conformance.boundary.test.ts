@@ -15,6 +15,7 @@ import { afterAll, expect, test } from "vite-plus/test";
 
 import { actionlintPlugin } from "./check-workflows/index.ts";
 import { actionlint } from "./configs.ts";
+import { UNREAD_BY_ZIZMOR } from "./unread-by-zizmor.test.fixture.ts";
 
 type Diagnostic = Effect.Success<ReturnType<typeof lintText>>[number];
 
@@ -190,6 +191,7 @@ interface Outcome {
   readonly id: string;
   readonly want: readonly string[];
   readonly have: readonly string[];
+  readonly unread: readonly Diagnostic[];
 }
 
 const knownOf = (line: string): readonly Known[] => {
@@ -319,6 +321,8 @@ const readIn = Effect.fn(function* readIn(dir: string, name: string) {
 const shown = (diagnostic: Diagnostic): string =>
   `test.yaml:${diagnostic.line}:${diagnostic.column}: ${normalize(diagnostic.message)} [${Str.replace(PREFIX, "")(diagnostic.rule)}]`;
 
+const isUnread = ({ message }: Diagnostic): boolean => Str.startsWith(UNREAD_BY_ZIZMOR)(message);
+
 const isWorkflow = (name: string): boolean =>
   (Str.endsWith(".yml")(name) || Str.endsWith(".yaml")(name)) && !Str.includes(SKIPPED)(name);
 
@@ -343,12 +347,14 @@ const compare = Effect.fn(function* compare(dir: string, group: string, name: st
   });
   const want = yield* expectedIn(dir, group, stem);
   const shellchecked = group === PASSING || Str.includes(SHELLCHECK)(stem);
+  const unread = pipe(found, Arr.filter(isUnread));
   const have = pipe(
     found,
+    Arr.filter((diagnostic) => !isUnread(diagnostic)),
     Arr.filter((diagnostic) => shellchecked || diagnostic.rule !== `${PREFIX}${SHELLCHECK}`),
     Arr.map(shown),
   );
-  return { id: `${group}/${stem}`, want, have } satisfies Outcome;
+  return { id: `${group}/${stem}`, want, have, unread } satisfies Outcome;
 });
 
 const groupOutcomes = Effect.fn(function* groupOutcomes(root: string, group: string) {
@@ -370,4 +376,27 @@ test("matches actionlint on its workflow fixtures", () =>
     const verdict = verdictOf(known)(Arr.flatten(groups));
 
     expect(verdict).toStrictEqual({ unexpected: [], fixed: [] });
+  }).pipe(services.runPromise));
+
+test("reports the samples that actionlint passes but that no audit checks, because zizmor cannot read them", () =>
+  Effect.gen(function* unreadByZizmor() {
+    const path = yield* Path.Path;
+    const dir = yield* here;
+    const outcomes = yield* groupOutcomes(path.join(dir, FIXTURES), PASSING);
+
+    expect(
+      pipe(
+        outcomes,
+        Arr.filter(({ unread }) => Arr.isReadonlyArrayNonEmpty(unread)),
+        Arr.map(({ id }) => id),
+      ),
+    ).toStrictEqual([
+      "ok/filters_for_specific_events",
+      "ok/filters_ignore_for_specific_events",
+      "ok/image_version_event_names_only",
+      "ok/image_version_event_versions_only",
+      "ok/issue-590-expression-at-credentials",
+      "ok/workflow_call_job",
+      "ok/workflow_dispatch_upper_case_inputs",
+    ]);
   }).pipe(services.runPromise));

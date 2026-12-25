@@ -12,8 +12,10 @@ import type {
 
 import {
   boolean,
+  isString,
   literal,
   map,
+  mistake,
   number,
   optional,
   record,
@@ -21,7 +23,7 @@ import {
   untagged,
   unit,
 } from "./decode.ts";
-import type { Decoder, Fields } from "./decode.ts";
+import type { Decoder, Fields, Mistake } from "./decode.ts";
 
 /** @hime5 fu4-rules.common.open */
 const OPEN = "${{";
@@ -52,11 +54,8 @@ export const isFenced = (raw: string): boolean =>
 export const loe =
   <Value>(inner: Decoder<Value>): Decoder<LoE<Value>> =>
   (node) => {
-    const expr = Result.flatMap(string(node), (raw) =>
-      Result.liftPredicate(raw, isFenced, () => "not an expression"),
-    );
-    if (Result.isSuccess(expr)) {
-      return Result.succeed({ type: "expr", raw: expr.success });
+    if (isString(node) && isFenced(node.value)) {
+      return Result.succeed({ type: "expr", raw: node.value });
     }
     return Result.map(inner(node), (value) => ({ type: "literal", value }));
   };
@@ -194,15 +193,16 @@ export const parseUses = (raw: string): Result.Result<Uses, string> => {
   return parseRepository(uses);
 };
 
-export const stepUses: Decoder<Uses> = (node) => Result.flatMap(string(node), parseUses);
+export const stepUses: Decoder<Uses> = (node) =>
+  Result.flatMap(string(node), (raw) => Result.mapError(parseUses(raw), mistake(node)));
 
 export const reusableUses: Decoder<Uses> = (node) =>
   Result.flatMap(stepUses(node), (uses) => {
     if (uses.type === "docker") {
-      return Result.fail("docker action invalid in reusable workflow `uses`");
+      return Result.fail(mistake(node)("docker action invalid in reusable workflow `uses`"));
     }
     if (uses.type === "local" && Str.includes("@")(uses.raw)) {
-      return Result.fail("local reusable workflow reference can't specify `@<ref>`");
+      return Result.fail(mistake(node)("local reusable workflow reference can't specify `@<ref>`"));
     }
     return Result.succeed(uses);
   });
@@ -216,7 +216,7 @@ export interface StepHead {
   readonly name: Option.Option<string>;
 }
 
-export const stepHead = (fields: Fields): Result.Result<StepHead, string> =>
+export const stepHead = (fields: Fields): Result.Result<StepHead, Mistake> =>
   Result.gen(function* decode() {
     const id = yield* optional("id")(string)(fields);
     const condition = yield* optional("if")(ifCondition)(fields);

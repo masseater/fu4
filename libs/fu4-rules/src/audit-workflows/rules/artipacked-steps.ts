@@ -6,8 +6,9 @@ import { asBare, extracted } from "#/audit-workflows/expressions.ts";
 import type { Persona } from "#/audit-workflows/finding-model.ts";
 import { isRepositoryBody } from "#/audit-workflows/step.ts";
 import type { StepView } from "#/audit-workflows/step.ts";
-import { COMMIT, usesMatches } from "#/audit-workflows/uses.ts";
+import { usesMatches } from "#/audit-workflows/uses.ts";
 import { isAtLeast, parseVersion } from "#/audit-workflows/version.ts";
+import { COMMIT } from "#/uses/index.ts";
 
 /** @hime5 fu4-rules.artipacked-steps.v6 */
 const V6 = Option.getOrThrow(parseVersion("v6"));
@@ -19,19 +20,15 @@ const isUpload = usesMatches("actions/upload-artifact");
 /** @hime5 fu4-rules.artipacked-steps.checkout */
 export interface Checkout {
   readonly step: StepView;
-  readonly uses: RepositoryUses;
   readonly persona: Persona;
   readonly modern: Option.Option<boolean>;
 }
 
-export const isModernTag = (tag: string): Option.Option<boolean> =>
-  Option.map(parseVersion(tag), (version) => isAtLeast(V6)(version));
-
-const isModern = (uses: RepositoryUses): Option.Option<boolean> => {
-  if (COMMIT.test(uses.gitRef)) {
+const isModern = ({ gitRef }: RepositoryUses): Option.Option<boolean> => {
+  if (COMMIT.test(gitRef)) {
     return Option.none();
   }
-  return isModernTag(uses.gitRef);
+  return Option.map(parseVersion(gitRef), isAtLeast(V6));
 };
 
 export const splitPatterns = (patterns: string): readonly string[] =>
@@ -71,14 +68,13 @@ export const checkoutOf = (view: StepView): readonly Checkout[] => {
     return [];
   }
   const { uses } = body;
-  const modern = isModern(uses);
   const value = Option.map(
     Option.fromNullishOr(body.with.value.get("persist-credentials")),
     displayEnv,
   );
   return pipe(
     personaOf(value),
-    Option.map((level): Checkout => ({ step: view, uses, persona: level, modern })),
+    Option.map((level): Checkout => ({ step: view, persona: level, modern: isModern(uses) })),
     Option.toArray,
   );
 };

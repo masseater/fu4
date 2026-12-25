@@ -19,7 +19,7 @@ import {
 import { afterAll, expect, test } from "vite-plus/test";
 import { parse } from "yaml";
 
-import { AUDITS } from "./concerns/index.ts";
+import { AUDITS } from "./audits.ts";
 import { inputOf } from "./input.ts";
 import { findingsOf } from "./run.ts";
 import { settingsOf } from "./settings.ts";
@@ -428,7 +428,7 @@ type InputKind = RuleContext["kind"];
 
 type Audit = (typeof AUDITS)[number];
 
-type AuditInput = Option.Option.Value<ReturnType<ReturnType<ReturnType<typeof inputOf>>>>;
+type AuditInput = Result.Result.Success<ReturnType<ReturnType<ReturnType<typeof inputOf>>>>;
 
 type ZizmorSettings = Result.Result.Success<ReturnType<ReturnType<typeof settingsOf>>>;
 
@@ -500,10 +500,30 @@ const messageOf = (found: Finding, index: number): string =>
     }),
   );
 
+/** @hime5 fu4-rules.test.integration.ignore-comment-pattern */
+const IGNORE_COMMENT = /# zizmor: ignore\[(?<rules>.+)\](?:\s|$)/u;
+
+const ignoredIn = (comment: string): readonly string[] =>
+  Option.match(firstGroup(IGNORE_COMMENT, comment, "rules"), {
+    onNone: () => [],
+    onSome: (rules) => pipe(Str.split(",")(rules), Arr.map(Str.trim)),
+  });
+
+const hidesByComment = ({ ident, locations }: Finding): boolean =>
+  pipe(
+    locations,
+    Arr.flatMap(({ concrete }) => concrete.comments),
+    Arr.some(({ raw }) => Arr.contains(ignoredIn(raw), ident)),
+  );
+
 const reportedIn =
   (context: RuleContext) =>
   (findings: readonly Finding[]): void => {
-    for (const [index, found] of findings.entries()) {
+    const shown = pipe(
+      findings,
+      Arr.filter((each) => !hidesByComment(each)),
+    );
+    for (const [index, found] of shown.entries()) {
       context.report({
         line: FIRST,
         column: FIRST,
@@ -518,17 +538,20 @@ const reportAll =
   (input: AuditInput): Effect.Effect<void> =>
     findingsOf(audit)({
       input,
-      settings,
+      config: settings.config,
       project: context.project,
       parseScript: context.parseScript,
       github: Option.none(),
-    }).pipe(Effect.map(reportedIn(context)));
+    }).pipe(Effect.map(reportedIn(context)), Effect.orDie);
 
 /** @hime5 fu4-rules.test.integration.known-audits */
 const KNOWN_AUDITS = pipe(
   AUDITS,
   Arr.map((audit) => audit.ident),
 );
+
+const settingsIn = ({ settings }: RuleContext): ZizmorSettings =>
+  Result.getOrThrowWith(settingsOf(KNOWN_AUDITS)(settings), (reason) => new Error(reason));
 
 const probeOf = (audit: Audit): Rule =>
   defineRule({
@@ -537,16 +560,16 @@ const probeOf = (audit: Audit): Rule =>
       kinds: ["workflow", "action", "dependabot", "pre-commit"],
       readsOtherFiles: audit.readsOtherFiles ?? false,
     },
-    check: (context) =>
-      Result.match(settingsOf(KNOWN_AUDITS)(context.settings), {
-        onFailure: () => Effect.void,
-        onSuccess: (settings) =>
-          Effect.forEach(
-            Option.toArray(inputOf(context.kind)(context.filename)(context.source)),
-            reportAll(context, audit, settings),
-            SEQUENTIAL,
-          ).pipe(Effect.asVoid),
-      }),
+    check: (context) => {
+      const settings = settingsIn(context);
+      return pipe(
+        inputOf(context.kind)(context.filename)(context.source),
+        Result.getSuccess,
+        Option.toArray,
+        Effect.forEach(reportAll(context, audit, settings), SEQUENTIAL),
+        Effect.asVoid,
+      );
+    },
   });
 
 /** @hime5 fu4-rules.test.integration.plugin */
@@ -565,27 +588,37 @@ const probing = (settings: Readonly<Record<string, unknown>>): Fu4Config => ({
 /** @hime5 fu4-rules.test.integration.rules-file */
 const RulesFile = Schema.Struct({ rules: Schema.optional(Schema.Unknown) });
 
-const rulesOf = (text: Option.Option<string>): Option.Option<unknown> =>
+const configOf = (text: Option.Option<string>): Fu4Config =>
   pipe(
     text,
     Option.map(parse),
     Option.flatMap(Schema.decodeUnknownOption(RulesFile)),
     Option.flatMapNullishOr((file) => file.rules),
+    Option.match({ onNone: () => ({}), onSome: (rules) => ({ rules }) }),
+    probing,
   );
 
-const configOf = (invocation: Invocation, rules: Option.Option<unknown>): Fu4Config =>
-  probing({
-    ...Option.match(rules, { onNone: () => ({}), onSome: (value) => ({ rules: value }) }),
-    persona: personaOf(invocation.args),
-    ...Option.match(valueOf(MIN_SEVERITY)(invocation.args), {
-      onNone: () => ({}),
-      onSome: (value) => ({ minSeverity: value }),
-    }),
-    ...Option.match(valueOf(MIN_CONFIDENCE)(invocation.args), {
-      onNone: () => ({}),
-      onSome: (value) => ({ minConfidence: value }),
-    }),
-  });
+/** @hime5 fu4-rules.test.integration.personas-from-the-strictest */
+const PERSONAS = ["auditor", "pedantic", "regular"];
+
+/** @hime5 fu4-rules.test.integration.levels-from-the-lowest */
+const LOWEST_FIRST = ["informational", "low", "medium", "high"];
+
+const isAtLeast = (order: readonly string[], wanted: string, given: string): boolean =>
+  order.indexOf(Str.toLowerCase(given)) >= order.indexOf(wanted);
+
+const zizmorShows =
+  (args: readonly string[]) =>
+  ({ persona, severity, confidence }: Expected): boolean =>
+    isAtLeast(PERSONAS, personaOf(args), persona) &&
+    Option.match(valueOf(MIN_SEVERITY)(args), {
+      onNone: () => true,
+      onSome: (wanted) => isAtLeast(LOWEST_FIRST, wanted, severity),
+    }) &&
+    Option.match(valueOf(MIN_CONFIDENCE)(args), {
+      onNone: () => true,
+      onSome: (wanted) => isAtLeast(LOWEST_FIRST, wanted, confidence),
+    });
 
 const filesUnder = Effect.fn(function* filesUnder(root: string, input: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -612,7 +645,14 @@ interface Target {
 const printedColumn = (text: string, offset: number): number =>
   Arr.fromIterable(Str.slice(lineStartAt(text, offset), offset)(text)).length + ONE_BASED;
 
-const lintTarget = Effect.fn(function* lintTarget(root: string, config: Fu4Config, target: Target) {
+/** @hime5 fu4-rules.test.integration.linted */
+interface Linted {
+  readonly root: string;
+  readonly config: Fu4Config;
+  readonly args: readonly string[];
+}
+
+const lintTarget = Effect.fn(function* lintTarget({ root, config, args }: Linted, target: Target) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const text = yield* fileSystem.readFileString(path.join(root, target.file));
@@ -625,8 +665,9 @@ const lintTarget = Effect.fn(function* lintTarget(root: string, config: Fu4Confi
   });
   return pipe(
     found,
-    Arr.map((diagnostic) => {
-      const { finding, offset } = probedOf(diagnostic.message);
+    Arr.map((diagnostic) => probedOf(diagnostic.message)),
+    Arr.filter(({ finding }) => zizmorShows(args)(finding)),
+    Arr.map(({ finding, offset }) => {
       const column = printedColumn(text, offset);
       return `${target.shown}:${String(finding.line)}:${String(column)} ${finding.ident} ${finding.severity}`;
     }),
@@ -693,7 +734,11 @@ const correctedBy = (text: string, found: readonly Diagnostic[]): string => {
 const fixCase = Effect.fn(function* fixCase(root: string, id: string, fixes: FixedFile) {
   const { path, before } = fixes;
   const found = yield* lintText({ root, path, text: before, config: probing({}) });
-  return { id, want: patched(fixes), have: Str.split("\n")(correctedBy(before, found)) };
+  const shown = pipe(
+    found,
+    Arr.filter(({ message }) => zizmorShows([])(probedOf(message).finding)),
+  );
+  return { id, want: patched(fixes), have: Str.split("\n")(correctedBy(before, shown)) };
 });
 
 const reasonsOf = (invocation: Invocation): readonly string[] => [
@@ -717,7 +762,7 @@ const findingCase = Effect.fn(function* findingCase(root: string, entry: Snapsho
       Option.map((file) => fileSystem.readFileString(path.join(root, file))),
     ),
   );
-  const settings = configOf(entry.invocation, rulesOf(config));
+  const linted = { root, config: configOf(config), args: entry.invocation.args };
   const targets = yield* Effect.forEach(
     entry.invocation.inputs,
     (input) => filesUnder(root, input),
@@ -725,7 +770,7 @@ const findingCase = Effect.fn(function* findingCase(root: string, entry: Snapsho
   );
   const found = yield* Effect.forEach(
     Arr.flatten(targets),
-    (target) => lintTarget(root, settings, target),
+    (target) => lintTarget(linted, target),
     SEQUENTIAL,
   );
   return { id: entry.id, want: entry.expected, have: Arr.sort(Arr.flatten(found), Str.Order) };
@@ -748,6 +793,76 @@ interface Outcome {
 
 const differs = (outcome: Outcome): boolean =>
   !Arr.makeEquivalence(Str.Equivalence)(outcome.want, outcome.have);
+
+/** @hime5 fu4-rules.test.integration.recorded-corpus */
+const CORPUS = "fixtures/expected.json";
+
+/** @hime5 fu4-rules.test.integration.recorded-case */
+const RecordedCase = Schema.Struct({
+  input: Schema.String,
+  config: Schema.NullOr(Schema.String),
+  findings: Schema.Array(ExpectedFinding),
+});
+
+/** @hime5 fu4-rules.test.integration.recorded-finding */
+const RecordedFinding = Schema.fromJsonString(ExpectedFinding);
+
+const keyOf = (entry: Expected): string =>
+  Result.getOrThrow(Schema.encodeResult(RecordedFinding)(entry));
+
+const recordedOutcome = Effect.fn(function* recordedOutcome(
+  inputs: string,
+  entry: typeof RecordedCase.Type,
+) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const text = yield* fileSystem.readFileString(path.join(inputs, entry.input));
+  const config = yield* Option.fromNullishOr(entry.config).pipe(
+    Option.map((file) => fileSystem.readFileString(path.join(inputs, file))),
+    Effect.transposeOption,
+  );
+  const found = yield* lintText({
+    root: inputs,
+    path: entry.input,
+    kind: kindOf(entry.input),
+    text,
+    config: configOf(config),
+  });
+  const have = pipe(
+    found,
+    Arr.map((diagnostic) => keyOf(probedOf(diagnostic.message).finding)),
+  );
+  const want = pipe(
+    entry.findings,
+    Arr.filter(({ ident }) => Arr.contains(KNOWN_AUDITS, ident)),
+    Arr.map(keyOf),
+  );
+  return {
+    id: entry.input,
+    want: Arr.sort(want, Str.Order),
+    have: Arr.sort(have, Str.Order),
+  } satisfies Outcome;
+});
+
+test("matches zizmor on its recorded corpus, apart from what a zizmor comment hides", () =>
+  Effect.gen(function* corpus() {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const file = yield* path.fromFileUrl(new URL(import.meta.url));
+    const base = path.dirname(file);
+    const raw = yield* fileSystem.readFileString(path.join(base, CORPUS));
+    const cases = yield* Schema.decodeEffect(
+      RecordedCase.pipe(Schema.Array, Schema.fromJsonString),
+    )(raw);
+    const inputs = path.join(base, INPUTS);
+    const outcomes = yield* Effect.forEach(
+      cases,
+      (entry) => recordedOutcome(inputs, entry),
+      SEQUENTIAL,
+    );
+
+    expect(pipe(outcomes, Arr.filter(differs))).toStrictEqual([]);
+  }).pipe(services.runPromise));
 
 /** @hime5 fu4-rules.test.integration.rust-extension */
 const RUST = ".rs";
@@ -792,7 +907,7 @@ const verdictOf = (known: readonly string[], outcomes: readonly Outcome[]): Verd
   };
 };
 
-test("matches zizmor on its own integration tests", () =>
+test("matches zizmor on its own integration tests, apart from what its own flags and comments hide", () =>
   Effect.gen(function* integration() {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;

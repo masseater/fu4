@@ -1,23 +1,24 @@
 import { Array as Arr, Option, Result, String as Str } from "effect";
 
 import { checkerOf, parse } from "#/expression/index.ts";
-import type { Checker, ExprType, Expr, ExprError, WorkflowKey } from "#/expression/index.ts";
+import type { AvailabilityKey, Checker, ExprType, Expr, ExprError } from "#/expression/index.ts";
 import type { Text } from "#/yaml/index.ts";
-import type { Place } from "#/yamlpath/index.ts";
 
 import type { ExprEnv, Typed, Vars } from "./env.ts";
+import { contentColumn } from "./locate.ts";
+import type { Start } from "./locate.ts";
 
 /** @hime5 fu4-rules.scan.expression-open */
 const OPEN = "${{";
 
-/** @hime5 fu4-rules.scan.position-base */
-const BASE = 1;
+/** @hime5 fu4-rules.scan.first-character */
+const FIRST = { offset: 0, line: 1, column: 1 };
 
 /** @hime5 fu4-rules.scan.zero-offset */
 const NONE = 0;
 
 /** @hime5 fu4-rules.scan.key */
-export type Key = WorkflowKey | "";
+export type Key = AvailabilityKey | "";
 
 /** @hime5 fu4-rules.scan.site */
 export interface Site {
@@ -27,12 +28,9 @@ export interface Site {
 
 export const report =
   (env: ExprEnv) =>
-  (at: Place) =>
-  ({ message, line, column, length }: ExprError): void => {
-    env.fail(
-      { ...at, line: line + at.line - BASE, column: column + at.column - BASE, length },
-      message,
-    );
+  (start: Start) =>
+  (error: ExprError): void => {
+    env.fail(env.locate(start)(error), error.message);
   };
 
 const prepare = (checker: Checker, vars: Vars): void => {
@@ -60,15 +58,15 @@ const prepare = (checker: Checker, vars: Vars): void => {
 export const checkNode =
   (env: ExprEnv) =>
   (site: Site) =>
-  (expr: Expr, at: Place): Option.Option<ExprType> => {
+  (expr: Expr, start: Start): Option.Option<ExprType> => {
     const checker = checkerOf({ untrusted: site.untrusted, configVars: env.configVars });
     prepare(checker, env.vars());
     if (site.key !== "") {
-      checker.setWorkflowKey(site.key);
+      checker.setKey(site.key);
     }
     const checked = checker.check(expr);
     for (const error of checked.errors) {
-      report(env)(at)(error);
+      report(env)(start)(error);
     }
     return Option.liftPredicate(checked.type, () => Arr.isReadonlyArrayEmpty(checked.errors));
   };
@@ -82,16 +80,14 @@ export interface Semantics {
 export const checkSource =
   (env: ExprEnv) =>
   (site: Site) =>
-  (source: string, at: Place): Semantics => {
+  (source: string, start: Start): Semantics => {
     const parsed = parse(source);
     if (Result.isFailure(parsed.result)) {
-      report(env)(at)(parsed.result.failure);
+      report(env)(start)(parsed.result.failure);
       return { type: Option.none(), offset: parsed.offset };
     }
-    return { type: checkNode(env)(site)(parsed.result.success, at), offset: parsed.offset };
+    return { type: checkNode(env)(site)(parsed.result.success, start), offset: parsed.offset };
   };
-
-const startColumn = (text: Text): number => text.column + Number(text.quoted);
 
 /** @hime5 fu4-rules.scan.cursor */
 interface Cursor {
@@ -116,11 +112,15 @@ interface Scan {
 /** @hime5 fu4-rules.scan.start-cursor */
 const START: Cursor = { rest: "", offset: NONE };
 
-const scanAt = ({ env, site, text }: Scan, cursor: Cursor, start: number): Scanned => {
-  const rest = Str.slice(start)(cursor.rest);
-  const offset = cursor.offset + start;
-  const at: Place = { line: text.line, column: startColumn(text) + offset, within: text };
-  const checked = checkSource(env)(site)(rest, at);
+const startAt =
+  (text: Text) =>
+  (offset: number): Start => ({ text, offset, column: contentColumn(text) + offset });
+
+const scanAt = ({ env, site, text }: Scan, cursor: Cursor, open: number): Scanned => {
+  const inner = open + OPEN.length;
+  const rest = Str.slice(inner)(cursor.rest);
+  const offset = cursor.offset + inner;
+  const checked = checkSource(env)(site)(rest, startAt(text)(offset));
   if (Option.isNone(checked.type)) {
     return { kind: "invalid" };
   }
@@ -130,10 +130,11 @@ const scanAt = ({ env, site, text }: Scan, cursor: Cursor, start: number): Scann
   return {
     kind: "typed",
     typed: {
-      ...at,
+      ...env.locate(startAt(text)(cursor.offset + open))({
+        ...FIRST,
+        length: OPEN.length + checked.offset,
+      }),
       type: checked.type.value,
-      column: at.column - OPEN.length,
-      length: OPEN.length + checked.offset,
     },
     cursor: { rest: Str.slice(checked.offset)(rest), offset: offset + checked.offset },
   };
@@ -144,7 +145,7 @@ const scanNext =
   (cursor: Cursor): Scanned =>
     Option.match(Str.indexOf(OPEN)(cursor.rest), {
       onNone: (): Scanned => ({ kind: "end" }),
-      onSome: (index) => scanAt(scan, cursor, index + OPEN.length),
+      onSome: (open) => scanAt(scan, cursor, open),
     });
 
 const finish = (scanned: Scanned, typed: readonly Typed[]): Option.Option<readonly Typed[]> => {

@@ -7,6 +7,7 @@ import {
   atPath,
   confidence,
   finding,
+  PERSONA,
   persona,
   severity,
   SEVERITY,
@@ -48,7 +49,7 @@ const injectable = (text: string, view: StepView): readonly (readonly [Subfeatur
           return [
             [
               subfeatureOf(fenced.start)(parsed.origin.raw),
-              ["low", SEVERITY.high, "pedantic"] as Verdict,
+              [SEVERITY.low, SEVERITY.high, PERSONA.pedantic] as Verdict,
             ] as const,
           ];
         }

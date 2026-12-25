@@ -46,7 +46,7 @@ const holds =
     return true;
   };
 
-const valueAt =
+export const nodeAt =
   (source: Source) =>
   (place: Place): Option.Option<SyntaxNode> =>
     pipe(
@@ -79,7 +79,7 @@ const restLength =
   (source: Source, text: Text) =>
   (place: Place): Option.Option<number> =>
     pipe(
-      valueAt(source)(text),
+      nodeAt(source)(text),
       Option.flatMap((value) => namedWhere((child) => child.start === value.start)(value)),
       Option.map(contentOf),
       Option.filter(([start, end]) => Str.slice(start, end)(source.text) === text.value),
@@ -94,7 +94,7 @@ export const lengthAt =
       Option.fromNullishOr(source.yaml),
       Option.flatMap(() =>
         Option.match(Option.fromNullishOr(place.within), {
-          onNone: () => Option.flatMap(valueAt(source)(place), wholeLength(source)),
+          onNone: () => Option.flatMap(nodeAt(source)(place), wholeLength(source)),
           onSome: (text) => restLength(source, text)(place),
         }),
       ),

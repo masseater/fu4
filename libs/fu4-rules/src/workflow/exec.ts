@@ -9,12 +9,27 @@ import { caselessSection, entryText } from "./mapping.ts";
 import type { Entry } from "./mapping.ts";
 import type { Sink } from "./sink.ts";
 
-/** @hime5 fu4-rules.exec.common-step-keys */
-const COMMON = ["id", "if", "name", "env", "continue-on-error", "timeout-minutes"];
+/** @hime5 fu4-rules.exec.composite-step-keys */
+export const COMPOSITE_STEP_KEYS: readonly string[] = [
+  "id",
+  "if",
+  "name",
+  "env",
+  "continue-on-error",
+];
 
-const common = <State>(): Handlers<State> =>
+/** @hime5 fu4-rules.exec.job-step-keys */
+export const JOB_STEP_KEYS: readonly string[] = [...COMPOSITE_STEP_KEYS, "timeout-minutes"];
+
+/** @hime5 fu4-rules.exec.step-syntax */
+export interface StepSyntax {
+  readonly sink: Sink;
+  readonly common: readonly string[];
+}
+
+const kept = <State>(common: readonly string[]): Handlers<State> =>
   pipe(
-    COMMON,
+    common,
     Arr.map((key): readonly [string, Handler<State>] => [key, keep]),
   );
 
@@ -50,20 +65,20 @@ const parseWith =
   };
 
 export const execAction =
-  (sink: Sink) =>
+  ({ sink, common }: StepSyntax) =>
   (entries: readonly Entry[], docker: boolean): ExecAction =>
     foldEntries<ExecAction>({
       entries,
       initial: { type: "action" },
       handlers: [
-        ...common<ExecAction>(),
+        ...kept<ExecAction>(common),
         ["uses", setters<ExecAction>().set("uses", entryText(sink)(false))],
         ["with", parseWith(sink, docker)],
       ],
       unknown: rejecting({
         sink,
         section: "step to execute action",
-        expected: [...COMMON, "uses", "with"],
+        expected: [...common, "uses", "with"],
       }),
     });
 
@@ -72,14 +87,14 @@ const runHandler =
   (state, entry) => ({ ...state, run: entryText(sink)(false)(entry), runPosition: entry.key });
 
 export const execRun =
-  (sink: Sink) =>
+  ({ sink, common }: StepSyntax) =>
   (entries: readonly Entry[]): ExecRun => {
     const { set } = setters<ExecRun>();
     return foldEntries<ExecRun>({
       entries,
       initial: { type: "run" },
       handlers: [
-        ...common<ExecRun>(),
+        ...kept<ExecRun>(common),
         ["run", runHandler(sink)],
         ["shell", set("shell", entryText(sink)(false))],
         ["working-directory", set("workingDirectory", entryText(sink)(false))],
@@ -87,7 +102,7 @@ export const execRun =
       unknown: rejecting({
         sink,
         section: "step to run shell command",
-        expected: [...COMMON, "run", "shell", "working-directory"],
+        expected: [...common, "run", "shell", "working-directory"],
       }),
     });
   };

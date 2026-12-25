@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, FileSystem, Path, Record as Rec, Schema, pipe } from "effect";
 
 import { actionVocabulary } from "./action-schema.ts";
-import { availability } from "./availability.ts";
+import { actionAvailability, availability } from "./availability.ts";
 import { contexts } from "./contexts.ts";
 import { permissions } from "./permissions.ts";
 import { popularActions } from "./popular.ts";
@@ -22,6 +22,7 @@ export const generateData = Effect.fn(function* generateData(output: string) {
   const data = yield* Effect.all(
     {
       "availability.json": availability,
+      "action-availability.json": actionAvailability,
       "contexts.json": contexts,
       "webhooks.json": webhooks,
       "popular-actions.json": popularActions,

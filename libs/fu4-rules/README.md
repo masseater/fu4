@@ -8,7 +8,7 @@ The official rules of [fu4](https://github.com/masseater/fu4), the linter for Gi
 
 - **Plugin**: one of `actionlint`, `zizmor` and `practices`.
 - **Config function**: `recommended()` turns on all three, and `actionlint()`, `zizmor()` and `practices()` turn on one.
-- **Online audit**: a zizmor audit that asks GitHub. It runs only with `zizmor: { online: true }`.
+- **Online audit**: a zizmor audit that asks GitHub. It runs only with `zizmor: { online: true }`, and the run fails when GitHub does not answer.
 
 ## Usage
 
@@ -27,7 +27,7 @@ export default defineConfig({
     extends: [
       recommended({
         actionlint: { "self-hosted-runner": { labels: ["gpu"] } },
-        zizmor: { online: true },
+        zizmor: { rules: { "forbidden-uses": { config: { deny: ["tj-actions/*"] } } } },
       }),
     ],
     rules: { "practices/full-history-checkout": "off" },
@@ -36,7 +36,9 @@ export default defineConfig({
 });
 ```
 
-`recommended()` turns on everything. `actionlint()`, `zizmor()` and `practices()` each turn on one of the three plugins, so a repository can extend only the ones it wants. zizmor works offline unless `zizmor: { online: true }` is set.
+`recommended()` turns on every rule that can report with the options given: the five online audits wait for `zizmor: { online: true }`, and `zizmor/forbidden-uses` for its list. `zizmor/undocumented-permissions`, which asks for comments, is left out as well. `actionlint()`, `zizmor()` and `practices()` each turn on one of the three plugins, so a repository can extend only the ones it wants.
+
+The inputs and outputs of an action pinned to a commit are checked against the `action.yml` of that commit. The first run that sees a commit fetches the file from GitHub and keeps it in the cache directory of the user, so later runs need no network.
 
 `vp run fu4 --fix` writes the fixes that zizmor marks as safe: those of `zizmor/bot-conditions`, `zizmor/dependabot-cooldown`, `zizmor/obfuscation` and `zizmor/unsound-condition`, and the one of `zizmor/cache-poisoning` that sets the `cache-mode` key of a workflow or a job to `none`. The other findings need a decision, and actionlint has no fixes.
 

@@ -7,7 +7,7 @@ import { at, confidence, finding, severity } from "#/audit-workflows/finding.ts"
 import type { NamedRef } from "#/audit-workflows/github.ts";
 import { annotated, primary, withinText, withKeys } from "#/audit-workflows/location.ts";
 import { unlessLocked } from "#/audit-workflows/lock.ts";
-import { draftsIf, onlineCheck } from "#/audit-workflows/online.ts";
+import { draftsIf, needsOnline, onlineCheck } from "#/audit-workflows/online.ts";
 import {
   repoTargetCheck,
   reusableTargetCheck,
@@ -73,6 +73,7 @@ const step = stepTargetCheck(check);
 export const refConfusion: OutsideAudit = {
   ...meta,
   readsOtherFiles: true,
+  needs: needsOnline,
   step: unlessLocked(step),
   compositeStep: step,
   reusableJob: reusableTargetCheck(check),

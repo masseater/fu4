@@ -1,5 +1,6 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
+import { PERSONA } from "#/audit-workflows/finding-model.ts";
 import type { Edit, Fixer, Persona } from "#/audit-workflows/finding-model.ts";
 import type { ParsedFenced } from "#/audit-workflows/raw.ts";
 import { computedIndices, consteval, constevalSubexprs, display } from "#/expression-tree/index.ts";
@@ -21,12 +22,16 @@ const reducible = (spanned: Spanned): readonly Annotation[] =>
   pipe(
     constevalSubexprs(spanned),
     Arr.filter(([, evaluation]) => replaceable(evaluation)),
-    Arr.map(([subexpr]): Annotation => ["can be reduced to a constant", subexpr.origin, "regular"]),
+    Arr.map(([subexpr]): Annotation => [
+      "can be reduced to a constant",
+      subexpr.origin,
+      PERSONA.regular,
+    ]),
   );
 
 const wholeAnnotations = (spanned: Spanned): readonly Annotation[] => {
   if (Option.exists(consteval(spanned.expr), replaceable)) {
-    return [["can be replaced by its static evaluation", spanned.origin, "regular"]];
+    return [["can be replaced by its static evaluation", spanned.origin, PERSONA.regular]];
   }
   return reducible(spanned);
 };
@@ -36,7 +41,7 @@ export const exprAnnotations = (spanned: Spanned): readonly Annotation[] => [
   ...Arr.map(computedIndices(spanned), (index): Annotation => [
     "index expression is computed",
     index.origin,
-    "pedantic",
+    PERSONA.pedantic,
   ]),
 ];
 

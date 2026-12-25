@@ -1,18 +1,17 @@
-import { Array as Arr, Config, Deferred, Effect, Option, Redacted, pipe } from "effect";
+import { Array as Arr, Deferred, Effect, Option, Redacted, pipe } from "effect";
 
 import type { GitHubClient } from "#/audit-workflows/github.ts";
+import { GitHubError, githubToken } from "#/github/index.ts";
+import type { GitHubEffect } from "#/github/index.ts";
 
 import { startClient } from "./platform.ts";
 
 /** @hime5 fu4-rules.session.key-separator */
 const SEPARATOR = "\u0000";
 
-/** @hime5 fu4-rules.session.github-token */
-const TOKEN = Config.Redacted("ZIZMOR_GITHUB_TOKEN").pipe(
-  Config.orElse(() => Config.Redacted("GH_TOKEN")),
-  Config.orElse(() => Config.Redacted("GITHUB_TOKEN")),
-  Config.option,
-);
+/** @hime5 fu4-rules.session.no-token */
+const NO_TOKEN =
+  "there is no GitHub token, so set ZIZMOR_GITHUB_TOKEN, GH_TOKEN or GITHUB_TOKEN, or leave out online: true";
 
 /** @hime5 fu4-rules.session.clients */
 const clients = new Map<string, Deferred.Deferred<GitHubClient>>();
@@ -24,24 +23,17 @@ const fresh = (key: string, start: Effect.Effect<GitHubClient>): Effect.Effect<G
 };
 
 const clientFor =
-  (host: string, root: string) =>
+  (root: string) =>
   (token: Redacted.Redacted): Effect.Effect<GitHubClient> => {
-    const key = pipe([root, host, Redacted.value(token)], Arr.join(SEPARATOR));
+    const key = pipe([root, Redacted.value(token)], Arr.join(SEPARATOR));
     return Option.match(Option.fromNullishOr(clients.get(key)), {
       onSome: Deferred.await,
-      onNone: () => fresh(key, startClient({ host, root, token })),
+      onNone: () => fresh(key, startClient(root)(token)),
     });
   };
 
-export const githubFor =
-  (host: string) =>
-  (root: string): Effect.Effect<Option.Option<GitHubClient>> =>
-    TOKEN.pipe(
-      Effect.orElseSucceed(Option.none<Redacted.Redacted>),
-      Effect.flatMap(
-        Option.match({
-          onNone: () => Effect.succeedNone,
-          onSome: (token) => token.pipe(clientFor(host, root), Effect.asSome),
-        }),
-      ),
-    );
+export const githubFor = (root: string): GitHubEffect<GitHubClient> =>
+  githubToken.pipe(
+    Effect.mapError(() => GitHubError.make({ message: NO_TOKEN })),
+    Effect.flatMap(clientFor(root)),
+  );

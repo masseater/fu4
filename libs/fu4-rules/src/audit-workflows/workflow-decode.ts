@@ -33,8 +33,10 @@ import {
   boolean,
   defaulted,
   entriesOf,
+  keyed,
   literal,
   map,
+  missing,
   number,
   optional,
   required,
@@ -44,7 +46,7 @@ import {
   untagged,
   unit,
 } from "./decode.ts";
-import type { Decoder, Fields } from "./decode.ts";
+import type { Decoder, Fields, Mistake } from "./decode.ts";
 import { container, services, strategy } from "./job-decode.ts";
 import { nullAsTrue, trigger } from "./trigger-decode.ts";
 import { emptyEnv, noStrings, strings } from "./workflow-shared.ts";
@@ -81,7 +83,7 @@ const runsOnGroup: Decoder<RunsOn> = struct((fields) =>
     return yield* Result.liftPredicate(
       { type: "group" as const, group, labels },
       () => Option.isSome(group) || Arr.isReadonlyArrayNonEmpty(labels),
-      () => "runs-on must provide either `group` or one or more `labels`",
+      () => missing(fields.node, "group", "labels"),
     );
   }),
 );
@@ -102,7 +104,7 @@ const environment: Decoder<DeploymentEnvironment> = untagged<DeploymentEnvironme
   ),
 );
 
-const shared = (fields: Fields): Result.Result<SharedStepFields, string> =>
+const shared = (fields: Fields): Result.Result<SharedStepFields, Mistake> =>
   Result.gen(function* decode() {
     const head = yield* stepHead(fields);
     yield* optional("timeout-minutes")(loe(number))(fields);
@@ -149,24 +151,27 @@ const control = (field: string, decoder: Decoder<unknown>): Decoder<RawStep> =>
     }),
   );
 
-const stepModel = untagged<StepModel>(usesStep, runStep);
+const stepModel = keyed<StepModel>({ uses: usesStep, run: runStep });
 
-const step: Decoder<RawStep> = untagged<RawStep>(
-  map(stepModel)((each): RawStep => ({ type: "step", step: each })),
-  control("wait", strings),
-  control("wait-all", untagged<boolean>(boolean, nullAsTrue)),
-  control("cancel", string),
-  struct((fields) =>
+const plainStep = map(stepModel)((each): RawStep => ({ type: "step", step: each }));
+
+const step: Decoder<RawStep> = keyed<RawStep>({
+  uses: plainStep,
+  run: plainStep,
+  wait: control("wait", strings),
+  "wait-all": control("wait-all", untagged<boolean>(boolean, nullAsTrue)),
+  cancel: control("cancel", string),
+  parallel: struct((fields) =>
     Result.map(required("parallel")(sequence(stepModel))(fields), (steps) => ({
       type: "parallel",
       steps,
     })),
   ),
-);
+});
 
 type JobCommon = Pick<NormalJobModel, "name" | "cacheMode" | "permissions" | "needs" | "if">;
 
-const jobCommon = (fields: Fields): Result.Result<JobCommon, string> =>
+const jobCommon = (fields: Fields): Result.Result<JobCommon, Mistake> =>
   Result.all({
     name: optional("name")(string)(fields),
     cacheMode: optional("cache-mode")(literal(CACHE_MODES))(fields),
@@ -241,7 +246,7 @@ const reusableJob: Decoder<JobModel> = struct((fields) =>
   ),
 );
 
-const job = untagged<JobModel>(normalJob, reusableJob);
+const job = keyed<JobModel>({ "runs-on": normalJob, uses: reusableJob });
 
 const jobs: Decoder<WorkflowModel["jobs"]> = (node) =>
   Result.flatMap(entriesOf(node), (entries) =>

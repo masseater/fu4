@@ -52,6 +52,7 @@ export const failedAt =
     end: at,
     error: {
       message,
+      offset: at.offset,
       line: at.line,
       column: at.column,
       length: advance(scan.src)(at).offset - at.offset,

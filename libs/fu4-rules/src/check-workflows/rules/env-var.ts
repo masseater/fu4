@@ -1,7 +1,8 @@
 import { Option, Predicate, Record as Rec, pipe } from "effect";
 
 import { servicesOf } from "#/check-workflows/rules/credentials.ts";
-import { noop, workflowRule } from "#/check-workflows/workflow-rule.ts";
+import { stepRule } from "#/check-workflows/step-rule.ts";
+import { noop } from "#/check-workflows/workflow-rule.ts";
 import type { Fail, Visitor } from "#/check-workflows/workflow-rule.ts";
 import type { Rule } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
@@ -39,7 +40,7 @@ const checkContainer =
   };
 
 /** @hime5 fu4-rules.check-env-var.rule */
-export const envVar: Rule = workflowRule({
+export const envVar: Rule = stepRule({
   description: "Reports environment variable names containing '&', '=' or spaces",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-env-var-names",
   visitor: (fail): Visitor => ({

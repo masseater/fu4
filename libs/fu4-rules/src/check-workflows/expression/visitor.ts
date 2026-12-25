@@ -1,14 +1,15 @@
 import { Option } from "effect";
 
-import { settingsOf } from "#/check-workflows/settings.ts";
-import type { Fail, Visitor } from "#/check-workflows/workflow-rule.ts";
-import type { RuleContext } from "#/fu4.ts";
+import type { StepVisitor } from "#/check-workflows/step-rule.ts";
 
-import type { ExprEnv, Vars } from "./env.ts";
+import { checkOutputs, compositeVars } from "./composite.ts";
+import type { Vars } from "./env.ts";
 import { jobVars } from "./job-vars.ts";
 import { checkJobPost, checkJobPre } from "./job.ts";
 import { jobInfos } from "./outputs.ts";
 import type { JobInfo } from "./outputs.ts";
+import { scopeOf } from "./scope.ts";
+import type { Target } from "./scope.ts";
 import { checkStep } from "./step.ts";
 import { callOutputsJobs, checkCallOutputs, checkWorkflow } from "./workflow.ts";
 
@@ -26,25 +27,19 @@ const EMPTY_VARS: Vars = {
 /** @hime5 fu4-rules.visitor.job-reset */
 const JOB_RESET = { matrix: Option.none(), steps: Option.none(), needs: Option.none() } as const;
 
-/** @hime5 fu4-rules.visitor.target */
-export interface Target {
-  readonly fail: Fail;
-  readonly context: RuleContext;
-}
-
-export const expressionVisitor = ({ fail, context }: Target): Visitor => {
+export const expressionVisitor = (target: Target): StepVisitor => {
   let vars = EMPTY_VARS;
   let infos: Readonly<Record<string, JobInfo>> = {};
-  const env: ExprEnv = { fail, configVars: settingsOf(context).configVariables, vars: () => vars };
-  const scope = { env, project: context.project };
+  const scope = scopeOf(target, () => vars);
+  const { env } = scope;
   return {
     workflowPre: (workflow): void => {
       vars = { ...EMPTY_VARS, ...checkWorkflow(env)(workflow) };
       infos = jobInfos(workflow);
     },
     jobPre: (job): void => {
-      vars = { ...vars, ...jobVars(scope)(job, infos) };
-      checkJobPre(scope)(job);
+      vars = { ...vars, ...jobVars(env)(job, infos) };
+      checkJobPre(env)(job);
     },
     step: (step): void => {
       vars = { ...vars, steps: checkStep(scope)(step, vars.steps) };
@@ -57,5 +52,9 @@ export const expressionVisitor = ({ fail, context }: Target): Visitor => {
       vars = { ...vars, jobs: callOutputsJobs(workflow) };
       checkCallOutputs(env)(workflow);
     },
+    compositePre: (composite): void => {
+      vars = { ...EMPTY_VARS, ...compositeVars(composite) };
+    },
+    compositePost: checkOutputs(env),
   };
 };

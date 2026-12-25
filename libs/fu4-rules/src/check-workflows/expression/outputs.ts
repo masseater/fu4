@@ -1,12 +1,9 @@
 import { Array as Arr, Option, Record as Rec, Result, String as Str, pipe } from "effect";
 
-import { findAction, popular } from "#/action/index.ts";
 import type { ActionMetadata } from "#/action/index.ts";
 import { STRING, loose, mapOf, strict } from "#/expression/index.ts";
 import type { ObjectType } from "#/expression/index.ts";
-import type { Project } from "#/fu4.ts";
-import { localPath } from "#/uses/index.ts";
-import { findReusable } from "#/workflow/index.ts";
+import type { Lookup } from "#/pinned/index.ts";
 import type { Job, Workflow } from "#/workflow/index.ts";
 import type { Text } from "#/yaml/index.ts";
 
@@ -31,56 +28,32 @@ const actionOutputs = (metadata: ActionMetadata): ObjectType => {
   return stringProps(pipe(Rec.keys(metadata.outputs), Arr.map(Str.toLowerCase)));
 };
 
-export const reusableOutputs =
-  (env: ExprEnv) =>
-  (project: Project) =>
-  (uses: Option.Option<Text>): ObjectType => {
-    const found = pipe(
-      uses,
-      Option.flatMap((text) =>
-        Option.map(findReusable(project)(text.value), (result) => ({ text, result })),
-      ),
-    );
-    return Option.match(found, {
+const declaredOutputs =
+  <Metadata>(env: ExprEnv, callees: Lookup<Result.Result<Metadata, string>>) =>
+  (typeOf: (metadata: Metadata) => ObjectType) =>
+  (uses: Text): ObjectType =>
+    Option.match(callees(uses.value), {
       onNone: stringMap,
-      onSome: ({ text, result }) =>
-        Result.match(result, {
+      onSome: (found) =>
+        Result.match(found, {
           onFailure: (message) => {
-            env.fail(text, message);
+            env.fail(uses, message);
             return stringMap();
           },
-          onSuccess: (metadata) => stringProps(Rec.keys(metadata.outputs)),
+          onSuccess: typeOf,
         }),
     });
-  };
-
-const localOutputs = (env: ExprEnv, project: Project, uses: Text): ObjectType =>
-  Option.match(findAction(project)(uses.value), {
-    onNone: stringMap,
-    onSome: (result) =>
-      Result.match(result, {
-        onFailure: (message) => {
-          env.fail(uses, message);
-          return stringMap();
-        },
-        onSuccess: (found) => actionOutputs(found.metadata),
-      }),
-  });
 
 export const actionOutputsOf =
   (env: ExprEnv) =>
-  (project: Project) =>
   (uses: Option.Option<Text>): ObjectType =>
     Option.match(uses, {
       onNone: stringMap,
       onSome: (text) => {
-        if (Option.isSome(localPath(text.value))) {
-          return localOutputs(env, project, text);
-        }
         if (Str.startsWith(GITHUB_SCRIPT)(text.value)) {
           return loose();
         }
-        return Option.match(popular(text.value), { onNone: stringMap, onSome: actionOutputs });
+        return declaredOutputs(env, env.callees.action)(actionOutputs)(text);
       },
     });
 
@@ -100,23 +73,28 @@ export const jobInfos = (workflow: Workflow): Readonly<Record<string, JobInfo>> 
     ),
   );
 
-const outputsOf = (env: ExprEnv, project: Project, info: JobInfo): ObjectType => {
+const outputsOf = (env: ExprEnv, info: JobInfo): ObjectType => {
   if (info.type === "steps") {
     return stringProps(info.outputs);
   }
-  return reusableOutputs(env)(project)(info.uses);
+  return Option.match(info.uses, {
+    onNone: stringMap,
+    onSome: declaredOutputs(
+      env,
+      env.callees.workflow,
+    )(({ outputs }) => stringProps(Rec.keys(outputs))),
+  });
 };
 
 export const needsType =
   (env: ExprEnv) =>
-  (project: Project) =>
   (job: Job, infos: Readonly<Record<string, JobInfo>>): ObjectType => {
     let props: Readonly<Record<string, ObjectType>> = {};
     for (const need of job.needs) {
       const id = Str.toLowerCase(need.value);
       const info = Rec.get(infos, id);
       if (id !== job.id.value && !Rec.has(props, id) && Option.isSome(info)) {
-        const outputs = outputsOf(env, project, info.value);
+        const outputs = outputsOf(env, info.value);
         props = Rec.set(props, id, strict({ outputs, result: STRING }));
       }
     }

@@ -6,9 +6,9 @@
 - `../../zizmor-units-uses.boundary.test.ts`: `RepositoryUsesPattern` parsing, ordering and matching, `ControlExpr::eval`, and the configuration JSON Schema checks (compared with fu4's configuration loader).
 - `../../zizmor-units-matrix.boundary.test.ts`: `parse_fenced_expressions_from_routable` over whole workflows and actions, and matrix expansions.
 - `../../zizmor-units-usage.boundary.test.ts`: `ActionCoordinate::usage`.
-- `../../zizmor-units-remote.boundary.test.ts`: GitHub API hosts, `best_tag_for_commit`, and pkt-line encoding and decoding.
+- `../../zizmor-units-remote.boundary.test.ts`: `best_tag_for_commit`, and pkt-line encoding and decoding.
 
-The `yamlpatch` crate (fu4 writes its fixes itself) and the `github-actions-models` crate (fu4 decodes workflows itself) are not recorded, and neither are the tests that need a GitHub token.
+The GitHub API hosts are recorded but not compared, because fu4 asks only github.com. The `yamlpatch` crate (fu4 writes its fixes itself) and the `github-actions-models` crate (fu4 decodes workflows itself) are not recorded, and neither are the tests that need a GitHub token.
 
 ## Recording
 

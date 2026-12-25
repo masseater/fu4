@@ -9,7 +9,7 @@ import type {
   RepoModel,
 } from "#/audit-workflows/pre-commit-model.ts";
 
-import { anyScalar, required, sequence, string, struct } from "./decode.ts";
+import { anyScalar, mistake, required, sequence, string, struct } from "./decode.ts";
 import type { Decoder } from "./decode.ts";
 
 /** @hime5 fu4-rules.pre-commit-decode.special-repos */
@@ -22,7 +22,7 @@ const nonEmpty =
       Result.liftPredicate(
         items,
         (each) => Arr.isReadonlyArrayNonEmpty(each),
-        () => "expected at least one item in list",
+        () => mistake(node)("expected at least one item, but found none"),
       ),
     );
 
@@ -73,17 +73,19 @@ const targetOf = (text: string): Result.Result<RemoteTarget, string> =>
       ),
   });
 
+const remoteTarget: Decoder<RemoteTarget> = (node) =>
+  Result.flatMap(string(node), (text) => Result.mapError(targetOf(text), mistake(node)));
+
 const repo: Decoder<RepoModel> = struct((fields) =>
-  Result.flatMap(required("repo")(string)(fields), (name): Result.Result<RepoModel, string> => {
+  Result.gen(function* decode() {
+    const name = yield* required("repo")(string)(fields);
     if (SPECIAL.has(name)) {
-      return Result.succeed({ type: "special", repo: name });
+      return { type: "special", repo: name };
     }
-    return Result.gen(function* decode() {
-      const target = yield* targetOf(name);
-      const rev = yield* required("rev")(string)(fields);
-      yield* required("hooks")(nonEmpty(hook))(fields);
-      return { type: "remote", repo: name, target, rev };
-    });
+    const target = yield* required("repo")(remoteTarget)(fields);
+    const rev = yield* required("rev")(string)(fields);
+    yield* required("hooks")(nonEmpty(hook))(fields);
+    return { type: "remote", repo: name, target, rev };
   }),
 );
 

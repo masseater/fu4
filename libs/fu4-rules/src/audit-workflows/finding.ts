@@ -15,9 +15,9 @@ import type { RuleContext, Source } from "#/fu4.ts";
 import { optional } from "#/record/index.ts";
 import type { Document } from "#/yamlpath/index.ts";
 
-import { commentIgnores, concretize } from "./location.ts";
+import { concretize } from "./location.ts";
 
-export { SEVERITY } from "./finding-model.ts";
+export { PERSONA, SEVERITY } from "./finding-model.ts";
 export { addKeys, fixedBy, replaceValue, rewriteWithin, stripLastLineBreak } from "./fix.ts";
 
 /** @hime5 fu4-rules.finding.audit-meta */
@@ -104,11 +104,6 @@ const finished =
       Option.flatMap((fix) => fix(document)),
     ),
     locations,
-    ignored: pipe(
-      locations,
-      Arr.flatMap((each) => each.concrete.comments),
-      Arr.some(commentIgnores(draft.ident)),
-    ),
   });
 
 const withPrimary = (

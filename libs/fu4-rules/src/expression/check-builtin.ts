@@ -5,7 +5,6 @@ import { ofJson } from "#/expression/of-json.ts";
 import type { ExprType } from "#/expression/types.ts";
 import { quote, quotes } from "#/text/index.ts";
 
-import { SPECIAL } from "./availability.ts";
 import { formatPlaceholders } from "./format-placeholders.ts";
 import { checkJson } from "./json.ts";
 import { AVAILABILITY_DOCS } from "./scope.ts";
@@ -30,8 +29,8 @@ const PAIR = 2;
 const EVEN = 0;
 
 const checkSpecial = (scope: Scope, call: Builtin): void => {
-  for (const allowed of Option.toArray(Rec.get(SPECIAL, call.lower))) {
-    if (!Arr.contains(scope.env.special, call.lower)) {
+  for (const allowed of Option.toArray(Rec.get(scope.env.special, call.lower))) {
+    if (!Arr.contains(scope.env.functions, call.lower)) {
       scope.fail(
         call.expr,
         `calling function ${quote(call.callee)} is not allowed here. ${quote(call.callee)} is only available in ${quotes(allowed)}. ${AVAILABILITY_DOCS}`,

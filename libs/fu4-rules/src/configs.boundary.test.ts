@@ -8,11 +8,13 @@ import {
   FileSystem,
   ManagedRuntime,
   Record as Rec,
+  String as Str,
   pipe,
 } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { afterAll, expect, test } from "vite-plus/test";
 
+import { zizmorPlugin } from "#/audit-workflows/index.ts";
 import type { Fu4Config } from "#/fu4.ts";
 
 import { actionlint, recommended, zizmor } from "./configs.ts";
@@ -30,19 +32,36 @@ const services = ManagedRuntime.make(nodeServices);
 
 afterAll(() => services.dispose());
 
+const workflow = (runner: string, uses: string): string =>
+  `name: ci\non: push\npermissions: {}\njobs:\n  test:\n    name: test\n    runs-on: ${runner}\n    steps:\n      - uses: ${uses}\n`;
+
 /** @hime5 fu4-rules.test.configs.unpinned-workflow */
-const UNPINNED =
-  "name: ci\non: push\npermissions: {}\njobs:\n  test:\n    name: test\n    runs-on: gpu\n    steps:\n      - uses: actions/checkout@v4\n";
+const UNPINNED = workflow("gpu", "actions/checkout@v4");
+
+/** @hime5 fu4-rules.test.configs.ci */
+const CI = ".github/workflows/ci.yml";
 
 /** @hime5 fu4-rules.test.configs.not-found-status */
 const NOT_FOUND_STATUS = 404;
 
+/** @hime5 fu4-rules.test.configs.plugins */
+const PLUGINS = recommended().plugins ?? {};
+
 const ruleNames = (config: Fu4Config): readonly string[] => Rec.keys(config.rules ?? {});
 
-const reported = Effect.fn(function* reported(config: Fu4Config) {
+/** @hime5 fu4-rules.test.configs.written */
+interface Written {
+  readonly path?: string;
+  readonly text?: string;
+}
+
+const reported = Effect.fn(function* reported(
+  config: Fu4Config,
+  { path = CI, text = UNPINNED }: Written = {},
+) {
   const fileSystem = yield* FileSystem.FileSystem;
   const root = yield* fileSystem.makeTempDirectory({ prefix: "fu4-rules-" });
-  const found = yield* lintText({ root, path: ".github/workflows/ci.yml", text: UNPINNED, config });
+  const found = yield* lintText({ root, path, text, config });
   return pipe(
     found,
     Arr.map((each) => each.rule),
@@ -50,69 +69,191 @@ const reported = Effect.fn(function* reported(config: Fu4Config) {
   );
 });
 
-const reportedWithToken = Effect.fn(function* reportedWithToken(config: Fu4Config) {
+const queriesOf = Effect.fn(function* queriesOf(config: Fu4Config) {
   const queries: string[] = [];
   const fakeFetch: typeof globalThis.fetch = (input) => {
     queries.push(new Request(input).url);
     return Promise.resolve(new Response("", { status: NOT_FOUND_STATUS }));
   };
-  const rules = yield* reported(config).pipe(
+  yield* reported(config).pipe(
     Effect.provideService(FetchHttpClient.Fetch, fakeFetch),
     Effect.provideService(
       ConfigProvider.ConfigProvider,
       ConfigProvider.fromEnv({ env: { GH_TOKEN: "test-token" } }),
     ),
+    Effect.exit,
   );
-  return { rules, queries };
+  return queries;
 });
 
 const inServices =
   (body: Effect.Effect<void, Fu4Error | ToolError, ToolServices>) => (): Promise<void> =>
     services.runPromise(body);
 
-test(
-  "turns on only the audits of the chosen zizmor concerns",
-  inServices(
-    Effect.gen(function* chosenConcerns() {
-      const references = zizmor({ concerns: ["references"] });
-      const supplyChain = zizmor({ concerns: ["supply-chain"] });
-      const fromReferences = yield* reported(references);
-      const fromSupplyChain = yield* reported(supplyChain);
+/** @hime5 fu4-rules.test.configs.online-audits */
+const ONLINE = [
+  "zizmor/impostor-commit",
+  "zizmor/ref-confusion",
+  "zizmor/ref-version-mismatch",
+  "zizmor/stale-action-refs",
+  "zizmor/known-vulnerable-actions",
+];
 
-      expect(ruleNames(references)).toStrictEqual([
-        "zizmor/impostor-commit",
-        "zizmor/ref-confusion",
-        "zizmor/ref-version-mismatch",
-        "zizmor/stale-action-refs",
-        "zizmor/known-vulnerable-actions",
-      ]);
-      expect(fromReferences).toStrictEqual([]);
-      expect(fromSupplyChain).toStrictEqual(["zizmor/unpinned-uses"]);
+/** @hime5 fu4-rules.test.configs.forbidden */
+const FORBIDDEN = "zizmor/forbidden-uses";
+
+/** @hime5 fu4-rules.test.configs.undocumented */
+const UNDOCUMENTED = "zizmor/undocumented-permissions";
+
+/** @hime5 fu4-rules.test.configs.checkout-denied */
+const CHECKOUT_DENIED = { "forbidden-uses": { config: { deny: ["actions/checkout"] } } };
+
+/** @hime5 fu4-rules.test.configs.every-audit */
+const EVERY_AUDIT = pipe(
+  Rec.keys(zizmorPlugin.rules),
+  Arr.map((audit) => `zizmor/${audit}`),
+);
+
+const leftOutOf = (config: Fu4Config): readonly string[] =>
+  Arr.sort(Arr.difference(EVERY_AUDIT, ruleNames(config)), Str.Order);
+
+test.each([
+  {
+    preset: "zizmor()",
+    config: zizmor(),
+    leftOut: [...ONLINE, FORBIDDEN, UNDOCUMENTED],
+    asks: false,
+  },
+  {
+    preset: "recommended()",
+    config: recommended(),
+    leftOut: [...ONLINE, FORBIDDEN, UNDOCUMENTED],
+    asks: false,
+  },
+  {
+    preset: "zizmor({ online: true })",
+    config: zizmor({ online: true }),
+    leftOut: [FORBIDDEN, UNDOCUMENTED],
+    asks: true,
+  },
+  {
+    preset: "recommended({ zizmor: { online: true } })",
+    config: recommended({ zizmor: { online: true } }),
+    leftOut: [FORBIDDEN, UNDOCUMENTED],
+    asks: true,
+  },
+  {
+    preset: "recommended() with a list of forbidden actions",
+    config: recommended({ zizmor: { rules: CHECKOUT_DENIED } }),
+    leftOut: [...ONLINE, UNDOCUMENTED],
+    asks: false,
+  },
+])(
+  "turns on the audits that $preset lets report, and asks GitHub only for the online ones",
+  ({ config, leftOut, asks }) =>
+    Effect.gen(function* turnedOn() {
+      const queries = yield* queriesOf(config);
+
+      expect(leftOutOf(config)).toStrictEqual(Arr.sort(leftOut, Str.Order));
+      expect(Arr.isReadonlyArrayNonEmpty(queries)).toBe(asks);
+    }).pipe(services.runPromise),
+);
+
+test(
+  "reports what zizmor reports only to its strictest persona",
+  inServices(
+    Effect.gen(function* strictest() {
+      const rules = yield* reported(
+        { plugins: PLUGINS, rules: { "zizmor/self-hosted-runner": "error" } },
+        { text: workflow("[self-hosted, linux]", "actions/checkout@v4") },
+      );
+
+      expect(rules).toStrictEqual(["zizmor/self-hosted-runner"]);
+    }),
+  ),
+);
+
+/** @hime5 fu4-rules.test.configs.needs-online */
+const NEEDS_ONLINE = "settings: { zizmor: { online: true } }";
+
+/** @hime5 fu4-rules.test.configs.needs-list */
+const NEEDS_LIST =
+  'settings: { zizmor: { rules: { "forbidden-uses": { config: { deny: ["<owner>/<repository>"] } } } } }';
+
+/** @hime5 fu4-rules.test.configs.nothing-denied */
+const NOTHING_DENIED = { zizmor: { rules: { "forbidden-uses": { config: { deny: [] } } } } };
+
+test.each([
+  ...pipe(
+    ONLINE,
+    Arr.map((rule) => ({ rule, settings: {}, needs: NEEDS_ONLINE })),
+  ),
+  { rule: FORBIDDEN, settings: {}, needs: NEEDS_LIST },
+  { rule: FORBIDDEN, settings: NOTHING_DENIED, needs: NEEDS_LIST },
+])("stops when $rule is turned on without $needs", ({ rule, settings, needs }) =>
+  Effect.gen(function* withoutNeeds() {
+    const failure = yield* reported({
+      plugins: PLUGINS,
+      rules: { [rule]: "error" },
+      settings,
+    }).pipe(Effect.flip);
+
+    expect(failure.message).toContain(`\n  ${rule}: ${needs}`);
+  }).pipe(services.runPromise),
+);
+
+test(
+  "runs an audit that has the list it needs",
+  inServices(
+    Effect.gen(function* withList() {
+      const rules = yield* reported(zizmor({ rules: CHECKOUT_DENIED }));
+
+      expect(rules).toContain(FORBIDDEN);
     }),
   ),
 );
 
 test(
-  "turns on every zizmor audit by default",
-  inServices(
-    Effect.gen(function* everyConcern() {
-      const config = zizmor();
-      const rules = yield* reported(config);
-
-      expect(ruleNames(config)).toContain("zizmor/unpinned-uses");
-      expect(ruleNames(config)).toContain("zizmor/template-injection");
-      expect(rules).toStrictEqual(["zizmor/artipacked", "zizmor/unpinned-uses"]);
-    }),
-  ),
-);
-
-test(
-  "passes zizmor options to the audits as settings",
+  "takes how unpinned-uses judges a pin from its config",
   inServices(
     Effect.gen(function* zizmorSettings() {
-      const rules = yield* reported(zizmor({ rules: { "unpinned-uses": { disable: true } } }));
+      const policies = { "actions/*": "ref-pin" };
+      const byDefault = yield* reported(zizmor());
+      const loosened = yield* reported(
+        zizmor({ rules: { "unpinned-uses": { config: { policies } } } }),
+      );
 
-      expect(rules).not.toContain("zizmor/unpinned-uses");
+      expect(byDefault).toContain("zizmor/unpinned-uses");
+      expect(loosened).not.toContain("zizmor/unpinned-uses");
+    }),
+  ),
+);
+
+test(
+  "reports a line that has a comment for zizmor to ignore it",
+  inServices(
+    Effect.gen(function* commented() {
+      const text = workflow("ubuntu-latest", "actions/checkout@v4 # zizmor: ignore[unpinned-uses]");
+      const rules = yield* reported(zizmor(), { text });
+
+      expect(rules).toContain("zizmor/unpinned-uses");
+    }),
+  ),
+);
+
+test(
+  "leaves one file out of an audit through overrides",
+  inServices(
+    Effect.gen(function* overridden() {
+      const config: Fu4Config = {
+        extends: [zizmor()],
+        overrides: [{ files: [CI], rules: { "zizmor/unpinned-uses": "off" } }],
+      };
+      const here = yield* reported(config);
+      const elsewhere = yield* reported(config, { path: ".github/workflows/release.yml" });
+
+      expect(here).not.toContain("zizmor/unpinned-uses");
+      expect(elsewhere).toContain("zizmor/unpinned-uses");
     }),
   ),
 );
@@ -142,24 +283,6 @@ test(
   ),
 );
 
-test.each([
-  { preset: "zizmor()", config: zizmor(), asks: false },
-  { preset: "recommended()", config: recommended(), asks: false },
-  { preset: "zizmor({ online: true })", config: zizmor({ online: true }), asks: true },
-  {
-    preset: "recommended({ zizmor: { online: true } })",
-    config: recommended({ zizmor: { online: true } }),
-    asks: true,
-  },
-])("queries GitHub only when online is true, as $preset does", ({ config, asks }) =>
-  Effect.gen(function* asked() {
-    const { rules, queries } = yield* reportedWithToken(config);
-
-    expect(rules).toContain("zizmor/unpinned-uses");
-    expect(Arr.isReadonlyArrayNonEmpty(queries)).toBe(asks);
-  }).pipe(services.runPromise),
-);
-
 test(
   "forwards actionlint and zizmor options through recommended()",
   inServices(
@@ -167,7 +290,7 @@ test(
       const rules = yield* reported(
         recommended({
           actionlint: { "self-hosted-runner": { labels: ["gpu"] } },
-          zizmor: { rules: { "unpinned-uses": { disable: true } } },
+          zizmor: { rules: { "unpinned-uses": { config: { policies: { "*": "ref-pin" } } } } },
         }),
       );
 
@@ -178,11 +301,22 @@ test(
 );
 
 test.each([
-  {
-    wrong: "an option that zizmor does not have",
-    settings: { zizmor: { persnoa: "auditor" } },
-    message: 'invalid zizmor settings: Expected no excess property\n  at ["persnoa"]',
-  },
+  ...pipe(
+    ["concerns", "persona", "minSeverity", "minConfidence", "githubHost", "persnoa"],
+    Arr.map((option) => ({
+      wrong: `${option}, an option that zizmor does not have`,
+      settings: { zizmor: { [option]: "auditor" } },
+      message: `invalid zizmor settings: Expected no excess property\n  at ["${option}"]`,
+    })),
+  ),
+  ...pipe(
+    ["ignore", "disable", "remap"],
+    Arr.map((option) => ({
+      wrong: `${option}, which an audit does not take`,
+      settings: { zizmor: { rules: { "template-injection": { [option]: ["ci.yml:12"] } } } },
+      message: `at ["rules"]["template-injection"]["${option}"]`,
+    })),
+  ),
   {
     wrong: "a value that an option of zizmor does not take",
     settings: { zizmor: { online: "yes" } },
@@ -197,6 +331,11 @@ test.each([
     wrong: "a config for an audit that takes none",
     settings: { zizmor: { rules: { "template-injection": { config: { policies: {} } } } } },
     message: "invalid zizmor settings: template-injection takes no config",
+  },
+  {
+    wrong: "a config for an audit that zizmor does not have",
+    settings: { zizmor: { rules: { "unpined-uses": { config: { policies: {} } } } } },
+    message: "invalid zizmor settings: unknown audit: unpined-uses",
   },
   {
     wrong: "an option that actionlint does not have",
@@ -225,9 +364,8 @@ test.each([
   },
 ])("stops on $wrong", ({ settings, message }) =>
   Effect.gen(function* stopped() {
-    const { plugins = {} } = recommended();
     const failure = yield* reported({
-      plugins,
+      plugins: PLUGINS,
       rules: {
         "actionlint/syntax-check": "error",
         "zizmor/unpinned-uses": "error",
@@ -244,9 +382,8 @@ test.each(["actionlint/syntax-check", "zizmor/unpinned-uses", "practices/default
   "stops on options for %s, which takes none",
   (rule) =>
     Effect.gen(function* refused() {
-      const { plugins = {} } = recommended();
       const failure = yield* reported({
-        plugins,
+        plugins: PLUGINS,
         rules: { [rule]: ["error", { policies: {} }] },
       }).pipe(Effect.flip);
 

@@ -1,7 +1,7 @@
 import { Function as Fn, Option, Record as Rec } from "effect";
 
 import { defineRule } from "#/fu4.ts";
-import type { Rule, RuleContext } from "#/fu4.ts";
+import type { Rule, RuleContext, Source } from "#/fu4.ts";
 import { optional } from "#/record/index.ts";
 import { workflowOf } from "#/workflow/index.ts";
 import type { Job, Step, Workflow, Event } from "#/workflow/index.ts";
@@ -39,14 +39,24 @@ export const eachEvent =
     }
   };
 
-/** @hime5 fu4-rules.check-workflows.workflow-rule */
-export interface WorkflowRule {
+export interface VisitorRule<Visits extends Visitor> {
   readonly description: string;
   readonly docs?: string | undefined;
   readonly phase?: number | undefined;
   readonly readsOtherFiles?: boolean | undefined;
-  readonly visitor: (fail: Fail, context: RuleContext) => Visitor;
+  readonly visitor: (fail: Fail, context: RuleContext) => Visits;
 }
+
+export const failIn =
+  ({ report, source }: RuleContext): Fail =>
+  (at, message) => {
+    report({
+      line: at.line,
+      column: at.column,
+      message,
+      ...optional("length")(lengthAt(source)(at)),
+    });
+  };
 
 const visitJob = (visitor: Visitor, job: Job): void => {
   visitor.jobPre(job);
@@ -67,7 +77,13 @@ const visit = (visitor: Visitor, workflow: Workflow): void => {
   visitor.workflowPost(workflow);
 };
 
-export const workflowRule = (rule: WorkflowRule): Rule =>
+export const visitWorkflow = (visitor: Visitor, source: Source): void => {
+  for (const workflow of Option.toArray(Option.fromNullishOr(workflowOf(source).value))) {
+    visit(visitor, workflow);
+  }
+};
+
+export const workflowRule = (rule: VisitorRule<Visitor>): Rule =>
   defineRule({
     meta: {
       description: rule.description,
@@ -77,18 +93,6 @@ export const workflowRule = (rule: WorkflowRule): Rule =>
       readsOtherFiles: rule.readsOtherFiles ?? false,
     },
     check: (context) => {
-      for (const workflow of Option.toArray(
-        Option.fromNullishOr(workflowOf(context.source).workflow),
-      )) {
-        const fail: Fail = (at, message) => {
-          context.report({
-            line: at.line,
-            column: at.column,
-            message,
-            ...optional("length")(lengthAt(context.source)(at)),
-          });
-        };
-        visit(rule.visitor(fail, context), workflow);
-      }
+      visitWorkflow(rule.visitor(failIn(context), context), context.source);
     },
   });
