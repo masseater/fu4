@@ -26,7 +26,7 @@ catalog:
   hast-util-select: 7.0.0
   liquidjs: 10.31.1
   mdast-util-to-string: 4.0.0
-  minimatch: 11.0.21
+  minimatch: 11.0.22
   remark-gfm: 4.0.1
   remark-parse: 11.0.0
   unified: 11.0.5
