@@ -26,13 +26,18 @@ export type Transport = (exchange: Exchange) => GitHubEffect<Reply>;
 export const AGENT = "fu4-rules";
 
 /** @hime5 fu4-rules.transport.retries */
-const RETRIES = 3;
+const RETRIES = 5;
+
+/** @hime5 fu4-rules.transport.first-wait */
+const FIRST_WAIT = "1 second";
 
 /** @hime5 fu4-rules.transport.longest-wait */
 const LONGEST_WAIT = "10 seconds";
 
 /** @hime5 fu4-rules.transport.retry-schedule */
-const RETRY_SCHEDULE = Schedule.recurs(RETRIES).pipe(
+const RETRY_SCHEDULE = Schedule.exponential(FIRST_WAIT).pipe(
+  Schedule.jittered,
+  Schedule.upTo({ times: RETRIES }),
   Schedule.while(HttpClient.retryAfterAtMost(LONGEST_WAIT)),
 );
 
