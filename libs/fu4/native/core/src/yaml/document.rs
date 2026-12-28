@@ -20,6 +20,7 @@ enum Kind {
 struct Position {
     line: u32,
     column: u32,
+    offset: u32,
 }
 
 struct Problem {
@@ -66,10 +67,11 @@ const fn style_code(style: Style) -> u32 {
 
 impl<'t> Builder<'t, '_> {
     fn position(&self, mark: Mark) -> Position {
-        let units = self.tables.offset(mark.byte) - self.tables.offset(mark.row_start);
+        let offset = self.tables.offset(mark.byte);
         Position {
             line: mark.row as u32 + 1,
-            column: units + 1,
+            column: offset - self.tables.offset(mark.row_start) + 1,
+            offset,
         }
     }
 
@@ -115,7 +117,7 @@ impl<'t> Builder<'t, '_> {
         Ok(())
     }
 
-    fn close(&mut self, node: &Node<'t>) {
+    fn close(&mut self, node: &Node<'t>, end: usize) {
         let id = self.tables.semantic.len() as u32;
         let tag = self.tables.strings.id(node.tag);
         let value = self.tables.strings.id(node.value);
@@ -129,6 +131,8 @@ impl<'t> Builder<'t, '_> {
             node.at.column,
             start,
             count,
+            node.at.offset,
+            self.tables.offset(end).max(node.at.offset),
         ]);
         if let Some(anchor) = node.anchor {
             self.anchors[anchor].node = Some(id);
@@ -143,10 +147,14 @@ impl<'t> Builder<'t, '_> {
         self.siblings.push(id);
     }
 
-    fn alias(&mut self, mark: Mark, name: &'t str) -> Result<(), Problem> {
+    fn alias(&mut self, mark: Mark, name: &'t str, end: usize) -> Result<(), Problem> {
         let Some(id) = self.names.get(name) else {
             return Err(Problem {
-                at: Position { line: 0, column: 0 },
+                at: Position {
+                    line: 0,
+                    column: 0,
+                    offset: 0,
+                },
                 message: format!(
                     "could not parse as YAML: yaml: unknown anchor '{name}' referenced"
                 ),
@@ -166,21 +174,23 @@ impl<'t> Builder<'t, '_> {
         );
         let at = self.position(mark);
         self.problems.push(Problem { at, message });
-        self.close(&Node {
+        let node = Node {
             kind: Kind::Alias,
             ..self.scalar(at, "", "")
-        });
+        };
+        self.close(&node, end);
         Ok(())
     }
 
-    fn add(&mut self, event: Event<'t>) -> Result<(), Problem> {
+    fn add(&mut self, event: Event<'t>, end: usize) -> Result<(), Problem> {
         match event {
-            Event::Alias { at, name } => return self.alias(at, name),
+            Event::Alias { at, name } => return self.alias(at, name, end),
             Event::Missing { at: mark } => {
                 let mut at = self.position(mark);
                 let is_after_colon = self.text.as_bytes().get(mark.byte) == Some(&b':');
                 at.column += u32::from(is_after_colon);
-                self.close(&self.scalar(at, resolve(""), ""));
+                at.offset += u32::from(is_after_colon);
+                self.close(&self.scalar(at, resolve(""), ""), mark.byte);
             }
             Event::Scalar { node, style, text } => {
                 let at = self.position(node.at);
@@ -193,13 +203,13 @@ impl<'t> Builder<'t, '_> {
                     style,
                     ..self.scalar(at, tag, text)
                 };
-                self.close(&node);
+                self.close(&node, end);
             }
             Event::SequenceStart(node) => self.open(Kind::Sequence, node, "!!seq")?,
             Event::MappingStart(node) => self.open(Kind::Mapping, node, "!!map")?,
             Event::CollectionEnd => {
                 if let Some(node) = self.open.pop() {
-                    self.close(&node);
+                    self.close(&node, end);
                 }
             }
         }
@@ -212,6 +222,7 @@ impl<'t> Builder<'t, '_> {
             at: Position {
                 line: at.line as u32,
                 column,
+                offset: self.tables.offset(at.byte),
             },
             message: format!("could not parse as YAML: {info}"),
         }
@@ -219,7 +230,7 @@ impl<'t> Builder<'t, '_> {
 
     fn read(&mut self, parser: &mut Parser<'t>) -> Result<(), Problem> {
         while let Some(event) = parser.take().map_err(|error| self.refusal(&error))? {
-            self.add(event)?;
+            self.add(event, parser.end())?;
         }
         Ok(())
     }
@@ -275,6 +286,8 @@ mod tests {
     const COLUMN: usize = 5;
     const CHILDREN: usize = 6;
     const CHILD_COUNT: usize = 7;
+    const START: usize = 8;
+    const END: usize = 9;
 
     fn read<T>(text: &str, look: impl FnOnce(&Tables<'_>) -> T) -> T {
         let arena = Bump::new();
@@ -333,6 +346,60 @@ mod tests {
         assert_eq!(places("a:\n-   \n  # c\n- d\n"), [(2, 2), (2, 1)]);
         assert_eq!(places("-\n- \n"), [(1, 2), (2, 2), (1, 1)]);
         assert_eq!(places("a:\n- - b\n"), [(2, 3), (2, 1)]);
+    }
+
+    fn written(text: &str) -> Vec<String> {
+        let units: Vec<u16> = text.encode_utf16().collect();
+        read(text, |tables| {
+            tables
+                .semantic
+                .iter()
+                .map(|node| [node[START], node[END]].map(|unit| unit as usize))
+                .map(|[start, end]| String::from_utf16_lossy(&units[start..end]))
+                .collect()
+        })
+    }
+
+    #[test]
+    fn spans_each_node_from_its_first_character_to_its_last() {
+        let cases: [(&str, &[&str]); 12] = [
+            ("a: b # c\n", &["a", "b", "a: b"]),
+            ("é: 😀\n", &["é", "😀", "é: 😀"]),
+            ("a: 'b ' \n", &["a", "'b '", "a: 'b '"]),
+            ("a:\n", &["a", "", "a:"]),
+            (
+                "a: b\n  c\nd: 1\n",
+                &["a", "b\n  c", "d", "1", "a: b\n  c\nd: 1"],
+            ),
+            (
+                "a: |\n  b\n\n  c  \n\nd: 1\n",
+                &[
+                    "a",
+                    "|\n  b\n\n  c  ",
+                    "d",
+                    "1",
+                    "a: |\n  b\n\n  c  \n\nd: 1",
+                ],
+            ),
+            ("a: |\n", &["a", "|", "a: |"]),
+            (
+                "a:\n- b\n-\n\nc: d\n",
+                &["a", "b", "", "- b\n-", "c", "d", "a:\n- b\n-\n\nc: d"],
+            ),
+            (
+                "a: [b, c ] # d\n",
+                &["a", "b", "c", "[b, c ]", "a: [b, c ]"],
+            ),
+            ("[a: b , c]\n", &["a", "b", "a: b", "c", "[a: b , c]"]),
+            ("{a: b}\n", &["a", "b", "{a: b}"]),
+            (
+                "- !!str a\n- !!str\n",
+                &["!!str a", "!!str", "- !!str a\n- !!str"],
+            ),
+        ];
+        for (text, nodes) in cases {
+            assert_eq!(written(text), nodes, "{text}");
+        }
     }
 
     #[test]
@@ -486,6 +553,8 @@ mod tests {
                     let end = (node[CHILDREN] + node[CHILD_COUNT]) as usize;
                     assert!(end <= tables.children.len(), "{text:?}");
                     assert!(node[LINE] > 0 && node[COLUMN] > 0, "{text:?}");
+                    let units = text.encode_utf16().count() as u32;
+                    assert!(node[START] <= node[END] && node[END] <= units, "{text:?}");
                 }
             });
         }

@@ -49,7 +49,7 @@ const scheduleEntry =
         ["cron", setSome("cron", nonEmpty(sink))],
         ["timezone", setSome("timezone", nonEmpty(sink))],
       ],
-      unknown: rejecting({ sink, section: SCHEDULE_ELEMENT, expected: ["cron", "timezone"] }),
+      unknown: rejecting({ sink, section: SCHEDULE_ELEMENT, keys: "schedule" }),
     });
     return pipe(
       Option.fromNullishOr(state.cron),
@@ -92,7 +92,7 @@ export const parseRepositoryDispatch =
       entries: emptyableSection(sink)("repository_dispatch", node),
       initial: { type: "repository_dispatch", types: [] },
       handlers: [["types", setters<RepositoryDispatchEvent>().set("types", strings(sink))]],
-      unknown: rejecting({ sink, section: "repository_dispatch", expected: ["types"] }),
+      unknown: rejecting({ sink, section: "repository_dispatch", keys: "repositoryDispatch" }),
     });
 
 /** @hime5 fu4-rules.events.webhook-filters */
@@ -104,18 +104,6 @@ const WEBHOOK_FILTERS = [
   ["paths", "paths"],
   ["paths-ignore", "pathsIgnore"],
 ] as const;
-
-/** @hime5 fu4-rules.events.webhook-keys */
-const WEBHOOK_KEYS = [
-  "types",
-  "branches",
-  "branches-ignore",
-  "tags",
-  "tags-ignore",
-  "paths",
-  "paths-ignore",
-  "workflows",
-];
 
 export const emptyWebhook = (name: Text): WebhookEvent => ({
   type: "webhook",
@@ -149,5 +137,5 @@ export const parseWebhook =
       entries: emptyableSection(sink)(name.value, node),
       initial: emptyWebhook(name),
       handlers: webhookHandlers(sink),
-      unknown: rejecting({ sink, section: name.value, expected: WEBHOOK_KEYS }),
+      unknown: rejecting({ sink, section: name.value, keys: "webhook" }),
     });

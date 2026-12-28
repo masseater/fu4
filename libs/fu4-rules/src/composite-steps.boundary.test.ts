@@ -14,6 +14,7 @@ import { afterAll, expect, test } from "vite-plus/test";
 import type { Fu4Config } from "#/fu4.ts";
 
 import { actionlint, practices, recommended } from "./configs.ts";
+import { DOCS } from "./messages.test.fixture.ts";
 
 /** @hime5 fu4-rules.test.composite-steps.services */
 const services = ManagedRuntime.make(nodeServices);
@@ -95,7 +96,7 @@ ${listed("      ", steps)}
 const said = (findings: Effect.Success<ReturnType<typeof found>>): readonly string[] =>
   pipe(
     findings,
-    Arr.map(({ rule, message }) => `${rule} ${message}`),
+    Arr.map(({ rule, message }) => `${rule} ${Str.replace(DOCS, "")(message)}`),
     Arr.sortBy(Str.Order),
   );
 
@@ -372,7 +373,10 @@ test.each([
       expect(
         pipe(
           reported,
-          Arr.map(({ line, column, message }) => `${String(line)}:${String(column)} ${message}`),
+          Arr.map(
+            ({ line, column, message }) =>
+              `${String(line)}:${String(column)} ${Str.replace(DOCS, "")(message)}`,
+          ),
         ),
       ).toStrictEqual(findings);
     }).pipe(services.runPromise),

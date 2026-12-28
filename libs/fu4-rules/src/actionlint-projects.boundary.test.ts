@@ -20,7 +20,7 @@ import type { Fu4Config } from "#/fu4.ts";
 
 import { actionlintPlugin } from "./check-workflows/index.ts";
 import { actionlint } from "./configs.ts";
-import { UNREAD_BY_ZIZMOR } from "./unread-by-zizmor.test.fixture.ts";
+import { DOCS, UNREAD_BY_ZIZMOR } from "./messages.test.fixture.ts";
 
 type Diagnostic = Effect.Success<ReturnType<typeof lintText>>[number];
 
@@ -362,7 +362,10 @@ const readIn = Effect.fn(function* readIn(dir: string, name: string) {
 const shown =
   (file: string, root: string) =>
   (diagnostic: Diagnostic): string => {
-    const message = Str.replaceAll(root, "testdata/projects")(normalize(diagnostic.message));
+    const message = Str.replaceAll(
+      root,
+      "testdata/projects",
+    )(normalize(Str.replace(DOCS, "")(diagnostic.message)));
     return `${file}:${diagnostic.line}:${diagnostic.column}: ${message} [${Str.replace(PREFIX, "")(diagnostic.rule)}]`;
   };
 

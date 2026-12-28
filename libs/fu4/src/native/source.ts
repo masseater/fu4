@@ -22,7 +22,7 @@ export const NONE = 4_294_967_295;
 export const HEADER_WORDS = 8;
 
 /** @hime5 fu4.source.semantic-words */
-export const SEMANTIC_WORDS = 8;
+export const SEMANTIC_WORDS = 10;
 
 /** @hime5 fu4.source.concrete-words */
 export const CONCRETE_WORDS = 8;
@@ -52,6 +52,8 @@ export const SEMANTIC = {
   column: 5,
   childStart: 6,
   childCount: 7,
+  start: 8,
+  end: 9,
 } as const;
 
 /** @hime5 fu4.source.concrete */

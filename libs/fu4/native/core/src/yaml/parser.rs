@@ -54,6 +54,7 @@ pub struct Parser<'t> {
     scanner: Scanner<'t>,
     arena: &'t Bump,
     held: Option<Token<'t>>,
+    end: usize,
     state: State,
     outer: Vec<State>,
     tags: FxHashMap<&'t str, &'t str>,
@@ -76,6 +77,7 @@ impl<'t> Parser<'t> {
             scanner: Scanner::new(text, arena),
             arena,
             held: None,
+            end: 0,
             state: State::Document,
             outer: Vec::new(),
             tags: FxHashMap::default(),
@@ -123,7 +125,16 @@ impl<'t> Parser<'t> {
         Ok(token)
     }
 
+    pub const fn end(&self) -> usize {
+        self.end
+    }
+
     const fn skip(&mut self) {
+        if let Some(Token { at, end, .. }) = self.held
+            && end > at.byte
+        {
+            self.end = end;
+        }
         self.held = None;
     }
 

@@ -29,7 +29,7 @@ const parseCredentials =
         ["username", set("username", entryText(sink)(false))],
         ["password", set("password", entryText(sink)(false))],
       ],
-      unknown: rejecting({ sink, section: "credentials", expected: ["username", "password"] }),
+      unknown: rejecting({ sink, section: "credentials", keys: "credentials" }),
     });
     if (
       Predicate.isUndefined(credentials.username) ||
@@ -54,12 +54,9 @@ const strings =
       allowElementEmpty: false,
     });
 
-/** @hime5 fu4-rules.container.container-keys */
-const CONTAINER_KEYS = ["image", "credentials", "env", "ports", "volumes", "options"];
-
 export const parseContainer =
   (sink: Sink) =>
-  (name: string, at: Position, node: YamlNode): Container => {
+  (name: "container" | "services", at: Position, node: YamlNode): Container => {
     if (node.kind === YAML_KIND.scalar) {
       return { ports: [], volumes: [], image: parseString(sink)(node, false) };
     }
@@ -75,7 +72,7 @@ export const parseContainer =
         ["volumes", set("volumes", strings(sink, "volumes"))],
         ["options", set("options", entryText(sink)(true))],
       ],
-      unknown: rejecting({ sink, section: name, expected: CONTAINER_KEYS }),
+      unknown: rejecting({ sink, section: name, keys: name }),
     });
     reportMissing(sink)(container.image, at, `"image" is missing in ${quote(name)} section`);
     return container;

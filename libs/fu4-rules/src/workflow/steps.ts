@@ -1,64 +1,18 @@
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
 
 import type { YamlNode } from "#/fu4.ts";
 import type { Exec, Step } from "#/workflow/job-types.ts";
 
+import { controlOf, parseControl } from "./control-steps.ts";
 import { execAction, execRun } from "./exec.ts";
 import type { StepSyntax } from "./exec.ts";
-import { foldEntries, keep, setters } from "./fold.ts";
-import type { Handler, Handlers } from "./fold.ts";
+import { foldEntries, keep } from "./fold.ts";
 import { parseMapping } from "./mapping.ts";
 import type { Entry } from "./mapping.ts";
-import { parseBool, parseString, parseTimeoutMinutes } from "./scalar.ts";
-import { parseEnv } from "./sections.ts";
 import { checkSequence } from "./sequence.ts";
-import type { Sink } from "./sink.ts";
-
-/** @hime5 fu4-rules.steps.shape */
-type Shape = "unknown" | "action" | "docker" | "run";
-
-/** @hime5 fu4-rules.steps.step-state */
-interface StepState {
-  readonly step: Step;
-  readonly shape: Shape;
-}
-
-const lift =
-  (handler: Handler<Step>): Handler<StepState> =>
-  (state, entry) => ({ ...state, step: handler(state.step, entry) });
-
-const usesShape: Handler<StepState> = (state, entry) => {
-  if (Str.startsWith("docker://")(entry.value.value)) {
-    return { ...state, shape: "docker" };
-  }
-  return { ...state, shape: "action" };
-};
-
-const runShape: Handler<StepState> = (state) => ({ ...state, shape: "run" });
-
-const stepHandlers = (sink: Sink): Handlers<StepState> => {
-  const { set, setSome } = setters<Step>();
-  const text =
-    (allowEmpty: boolean) =>
-    (entry: Entry): NonNullable<Step["name"]> =>
-      parseString(sink)(entry.value, allowEmpty);
-  return [
-    ["id", lift(set("id", text(false)))],
-    ["if", lift(set("condition", text(false)))],
-    ["name", lift(set("name", text(true)))],
-    ["env", lift(set("env", (entry) => parseEnv(sink)(entry.value)))],
-    [
-      "continue-on-error",
-      lift(setSome("continueOnError", (entry) => parseBool(sink)(entry.value))),
-    ],
-    [
-      "timeout-minutes",
-      lift(setSome("timeoutMinutes", (entry) => parseTimeoutMinutes(sink)(entry.value))),
-    ],
-    ["uses", usesShape],
-    ["run", runShape],
-  ];
-};
+import type { SequenceInput } from "./sequence.ts";
+import { stepHandlers } from "./step-fields.ts";
+import type { Shape, StepState } from "./step-fields.ts";
 
 const execOf =
   (syntax: StepSyntax) =>
@@ -72,16 +26,10 @@ const execOf =
     return Option.some(execAction(syntax)(entries, shape === "docker"));
   };
 
-const parseStep =
+const parseExec =
   (syntax: StepSyntax) =>
-  (node: YamlNode): Step => {
+  (node: YamlNode, entries: readonly Entry[]): Step => {
     const { sink } = syntax;
-    const entries = parseMapping(sink)({
-      place: 'element of "steps" section',
-      node,
-      allowEmpty: false,
-      caseSensitive: true,
-    });
     const state = foldEntries<StepState>({
       entries,
       initial: { step: {}, shape: "unknown" },
@@ -97,6 +45,41 @@ const parseStep =
     });
   };
 
+/** @hime5 fu4-rules.steps.parallel */
+const PARALLEL = "parallel";
+
+const stepsIn =
+  (syntax: StepSyntax) =>
+  (input: SequenceInput): Option.Option<readonly Step[]> => {
+    const { sink } = syntax;
+    const stepsOf = (node: YamlNode): readonly Step[] => {
+      const entries = parseMapping(sink)({
+        place: 'element of "steps" section',
+        node,
+        allowEmpty: false,
+        caseSensitive: true,
+      });
+      const control = controlOf(syntax)(entries);
+      if (Option.isNone(control)) {
+        return [parseExec(syntax)(node, entries)];
+      }
+      const step = parseControl(sink, control.value, entries);
+      const { id, value } = control.value.entry;
+      if (id !== PARALLEL) {
+        return [step];
+      }
+      return Option.getOrElse(
+        stepsIn(syntax)({ section: PARALLEL, node: value, allowEmpty: false }),
+        Arr.empty<Step>,
+      );
+    };
+    return pipe(
+      input,
+      Option.liftPredicate(checkSequence(sink)),
+      Option.map(({ node }) => pipe(node.children, Arr.flatMap(stepsOf))),
+    );
+  };
+
 /** @hime5 fu4-rules.steps.steps-syntax */
 export interface StepsSyntax extends StepSyntax {
   readonly allowEmpty: boolean;
@@ -104,15 +87,5 @@ export interface StepsSyntax extends StepSyntax {
 
 export const parseSteps =
   (syntax: StepsSyntax) =>
-  (node: YamlNode): Option.Option<readonly Step[]> => {
-    const { sink, allowEmpty } = syntax;
-    if (!checkSequence(sink)({ section: "steps", node, allowEmpty })) {
-      return Option.none();
-    }
-    return Option.some(
-      pipe(
-        node.children,
-        Arr.map((child) => parseStep(syntax)(child)),
-      ),
-    );
-  };
+  (node: YamlNode): Option.Option<readonly Step[]> =>
+    stepsIn(syntax)({ section: "steps", node, allowEmpty: syntax.allowEmpty });

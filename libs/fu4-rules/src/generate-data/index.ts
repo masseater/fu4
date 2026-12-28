@@ -1,13 +1,6 @@
 import { Array as Arr, Effect, FileSystem, Path, Record as Rec, Schema, pipe } from "effect";
 
-import { actionVocabulary } from "./action-schema.ts";
-import { actionAvailability, availability } from "./availability.ts";
-import { contexts } from "./contexts.ts";
-import { permissions } from "./permissions.ts";
-import { popularActions } from "./popular.ts";
-import { runners } from "./runners.ts";
-import { shells } from "./shells.ts";
-import { webhooks } from "./webhooks.ts";
+import { shared } from "./shared.ts";
 import { zizmorData } from "./zizmor.ts";
 
 /** @hime5 fu4-rules.generate-data.indent */
@@ -19,25 +12,11 @@ const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown, { s
 export const generateData = Effect.fn(function* generateData(output: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const data = yield* Effect.all(
-    {
-      "availability.json": availability,
-      "action-availability.json": actionAvailability,
-      "contexts.json": contexts,
-      "webhooks.json": webhooks,
-      "popular-actions.json": popularActions,
-      "permissions.json": permissions,
-      "shells.json": shells,
-      "runners.json": runners,
-      "action.json": actionVocabulary,
-      zizmor: zizmorData,
-    },
-    { concurrency: "unbounded" },
-  );
-  const { zizmor, ...shared } = data;
+  const data = yield* Effect.all({ ...shared, zizmor: zizmorData }, { concurrency: "unbounded" });
+  const { zizmor, ...files } = data;
   yield* fileSystem.makeDirectory(path.join(output, "zizmor"), { recursive: true });
   yield* pipe(
-    [...Rec.toEntries(shared), ...Rec.toEntries(zizmor)],
+    [...Rec.toEntries(files), ...Rec.toEntries(zizmor)],
     Arr.map(([name, value]) =>
       encodeJson(value).pipe(
         Effect.flatMap((json) => fileSystem.writeFileString(path.join(output, name), `${json}\n`)),

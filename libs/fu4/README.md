@@ -82,7 +82,7 @@ export default defineConfig({
 });
 ```
 
-A report may carry `fix: { start, end, text }`, in offsets of `context.source.text`, and `--fix` writes it.
+A report may carry `fix: { start, end, text }`, in offsets of `context.source.text`, and `--fix` writes it. YAML nodes carry the same offsets as `start` and `end`. A finding ends with the `meta.docs` URL of its rule.
 
 A Rust rule implements `Rule` of the `fu4` crate, which this repository tags as `fu4-v<version>` for each release, and `nativePlugin(import.meta.url)` loads the crate that sits next to the module.
 

@@ -84,7 +84,7 @@ const dispatchInput =
       unknown: rejecting({
         sink,
         section: "inputs",
-        expected: ["description", "required", "default"],
+        keys: "dispatchInput",
       }),
     });
   };
@@ -110,7 +110,7 @@ export const parseWorkflowDispatch =
           ),
         ],
       ],
-      unknown: rejecting({ sink, section: "workflow_dispatch", expected: ["inputs"] }),
+      unknown: rejecting({ sink, section: "workflow_dispatch", keys: "dispatch" }),
     });
 
 /** @hime5 fu4-rules.dispatch.empty-image-version */
@@ -131,6 +131,6 @@ export const parseImageVersion =
         ["names", set("names", strings(sink, "names"))],
         ["versions", set("versions", strings(sink, "versions"))],
       ],
-      unknown: rejecting({ sink, section: "image_version", expected: ["names", "versions"] }),
+      unknown: rejecting({ sink, section: "image_version", keys: "imageVersion" }),
     });
   };

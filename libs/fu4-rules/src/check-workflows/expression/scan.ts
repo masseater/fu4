@@ -5,14 +5,10 @@ import type { AvailabilityKey, Checker, ExprType, Expr, ExprError } from "#/expr
 import type { Text } from "#/yaml/index.ts";
 
 import type { ExprEnv, Typed, Vars } from "./env.ts";
-import { contentColumn } from "./locate.ts";
 import type { Start } from "./locate.ts";
 
 /** @hime5 fu4-rules.scan.expression-open */
 const OPEN = "${{";
-
-/** @hime5 fu4-rules.scan.first-character */
-const FIRST = { offset: 0, line: 1, column: 1 };
 
 /** @hime5 fu4-rules.scan.zero-offset */
 const NONE = 0;
@@ -114,7 +110,7 @@ const START: Cursor = { rest: "", offset: NONE };
 
 const startAt =
   (text: Text) =>
-  (offset: number): Start => ({ text, offset, column: contentColumn(text) + offset });
+  (offset: number): Start => ({ text, offset });
 
 const scanAt = ({ env, site, text }: Scan, cursor: Cursor, open: number): Scanned => {
   const inner = open + OPEN.length;
@@ -131,7 +127,7 @@ const scanAt = ({ env, site, text }: Scan, cursor: Cursor, open: number): Scanne
     kind: "typed",
     typed: {
       ...env.locate(startAt(text)(cursor.offset + open))({
-        ...FIRST,
+        offset: NONE,
         length: OPEN.length + checked.offset,
       }),
       type: checked.type.value,

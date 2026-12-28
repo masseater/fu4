@@ -92,7 +92,7 @@ const callInput =
       unknown: rejecting({
         sink,
         section: "inputs at workflow_call event",
-        expected: ["description", "required", "default", "type"],
+        keys: "callInput",
       }),
     });
     if (!state.typed) {
@@ -115,7 +115,7 @@ const callSecret =
         ["description", set("description", entryText(sink)(true))],
         ["required", setSome("required", required(sink))],
       ],
-      unknown: rejecting({ sink, section: "secrets", expected: ["description", "required"] }),
+      unknown: rejecting({ sink, section: "secrets", keys: "callSecret" }),
     });
   };
 
@@ -133,7 +133,7 @@ const callOutput =
       unknown: rejecting({
         sink,
         section: "outputs at workflow_call event",
-        expected: ["description", "value"],
+        keys: "callOutput",
       }),
     });
     reportMissing(sink)(
@@ -182,7 +182,7 @@ export const parseWorkflowCall =
       unknown: rejecting({
         sink,
         section: "workflow_call",
-        expected: ["inputs", "secrets", "outputs"],
+        keys: "call",
       }),
     });
   };

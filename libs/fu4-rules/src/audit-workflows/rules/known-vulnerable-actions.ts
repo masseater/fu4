@@ -19,10 +19,10 @@ const meta = {
 } as const;
 
 const severityOf = (advisory: Advisory): Severity => {
-  if (advisory.severity === "low") {
+  if (advisory.severity === "LOW") {
     return SEVERITY.low;
   }
-  if (advisory.severity === "medium") {
+  if (advisory.severity === "MODERATE") {
     return SEVERITY.medium;
   }
   return SEVERITY.high;

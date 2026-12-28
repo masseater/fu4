@@ -117,10 +117,10 @@ test.each([
     marks: ["a: b # not"],
   },
   {
-    about: "nothing for a script of several lines",
+    about: "an expression on its own line of a script of several lines",
     rule: EXPRESSION,
     text: workflowOf("      - run: >-", `          echo \${{ ${TITLE} }}`, "          echo"),
-    marks: [""],
+    marks: [`${TITLE} }}`],
   },
   {
     about: "a repeated matrix value that is a mapping",
@@ -188,10 +188,27 @@ test.each([
     marks: ["github.foo"],
   },
   {
-    about: "an expression that a quoted condition holds, with the quote it is counted from",
+    about: "an expression that a quoted condition holds",
     rule: EXPRESSION,
     text: workflowOf(`      - if: "github.foo == 'a'" # typo`, "        run: echo"),
-    marks: [`"github.foo`],
+    marks: ["github.foo"],
+  },
+  {
+    about: "an expression on its own line of a condition of several lines",
+    rule: EXPRESSION,
+    text: workflowOf(
+      "      - if: |",
+      "          github.actor == 'a' &&",
+      "          github.foo == 'b'",
+      "        run: echo",
+    ),
+    marks: ["github.foo == 'b'"],
+  },
+  {
+    about: "a removed command on its own line of a script",
+    rule: "actionlint/deprecated-commands",
+    text: workflowOf("      - run: |", "          echo a", "          echo ::add-path::b"),
+    marks: ["::add-path::b"],
   },
   {
     about: "nothing after a condition that stops short",
@@ -209,7 +226,7 @@ test.each([
     about: "to the end of the line when the text is not written as it is read",
     rule: EXPRESSION,
     text: workflowOf(`      - run: "echo \\t\${{ ${TITLE} }}" # a tab`),
-    marks: [` ${TITLE} }}" # a tab`],
+    marks: [`${TITLE} }}" # a tab`],
   },
   {
     about: "a step that the audit reports, without the comment after it",

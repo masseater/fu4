@@ -1,15 +1,10 @@
 import { Array as Arr, Cache, Effect, Option, Schema } from "effect";
 
-import type {
-  Advisory,
-  FastPath,
-  GitHubClient,
-  Reachability,
-  RepoRefs,
-} from "#/audit-workflows/github.ts";
+import type { FastPath, GitHubClient, Reachability, RepoRefs } from "#/audit-workflows/github.ts";
 import { isOk } from "#/github/index.ts";
 import type { GitHubEffect, Reply } from "#/github/index.ts";
 
+import { advisoriesFor, vulnerabilitiesWith } from "./advisories.ts";
 import { listRefs } from "./refs.ts";
 import { WEB, apiGet, decoded, inaccessible, unlessMissing } from "./rest.ts";
 import type { Session } from "./rest.ts";
@@ -38,9 +33,6 @@ const Comparison = Schema.Struct({
   status: Schema.Literals(["ahead", "behind", "diverged", "identical"]),
 });
 
-/** @hime5 fu4-rules.client.advisories */
-const Advisories = Schema.Array(Schema.Struct({ ghsa_id: Schema.String, severity: Schema.String }));
-
 /** @hime5 fu4-rules.client.branch-commits */
 const BranchCommits = Schema.Struct({
   branches: Schema.Array(Schema.Struct({ branch: Schema.String })),
@@ -56,8 +48,6 @@ const readRepo = decoded(Schema.decodeEffect(Schema.fromJsonString(Repo)));
 const readTag = unlessMissing(decoded(decodeTag));
 
 const readComparison = unlessMissing(decoded(decodeComparison));
-
-const readAdvisories = decoded(Schema.decodeEffect(Schema.fromJsonString(Advisories)));
 
 const readBranchCommits = decoded(Schema.decodeEffect(Schema.fromJsonString(BranchCommits)));
 
@@ -143,19 +133,6 @@ const containsWith =
       Effect.map(isContained),
     );
 
-const advisoryOf = (advisory: (typeof Advisories.Type)[number]): Advisory => ({
-  id: advisory.ghsa_id,
-  severity: advisory.severity,
-});
-
-const advisoriesWith =
-  (session: Session) =>
-  ([slug, version]: Pair): GitHubEffect<readonly Advisory[]> =>
-    apiGet(session)("/advisories", { ecosystem: "actions", affects: `${slug}@${version}` }).pipe(
-      Effect.flatMap(readAdvisories),
-      Effect.map(Arr.map(advisoryOf)),
-    );
-
 const repoWith =
   (session: Session) =>
   (slug: string): GitHubEffect<typeof Repo.Type> =>
@@ -175,7 +152,7 @@ export const makeClient = Effect.fn(function* makeClient(
   const peeled = yield* cached(peelWith(session));
   const branchCommits = yield* cached(branchCommitsWith(session));
   const contains = yield* cached(containsWith(session));
-  const advisories = yield* cached(advisoriesWith(session));
+  const vulnerabilities = yield* cached(vulnerabilitiesWith(session));
   const client: GitHubClient = {
     refs: (slug) => Effect.flatMap(refs(slug), present(slug)),
     exists: (slug) => Effect.map(refs(slug), Option.isSome),
@@ -183,7 +160,8 @@ export const makeClient = Effect.fn(function* makeClient(
     peeled: (slug) => (sha) => peeled([slug, sha]),
     branchCommits: (slug) => (sha) => branchCommits([slug, sha]),
     contains: (slug) => (base, head) => contains([slug, `${base}...${head}`]),
-    advisories: (slug) => (version) => advisories([slug, version]),
+    advisories: (slug) => (version) =>
+      Effect.flatMap(vulnerabilities(slug), advisoriesFor(slug, version)),
     reachability,
   };
   return client;

@@ -67,7 +67,7 @@ const defaultsRun =
         ["shell", set("shell", entryText(sink)(false))],
         ["working-directory", set("workingDirectory", entryText(sink)(false))],
       ],
-      unknown: rejecting({ sink, section: "run", expected: ["shell", "working-directory"] }),
+      unknown: rejecting({ sink, section: "run", keys: "defaultsRun" }),
     });
   };
 
@@ -80,7 +80,7 @@ export const parseDefaults =
       handlers: [
         ["run", setters<Defaults>().set("run", (entry) => defaultsRun(sink)(entry.value))],
       ],
-      unknown: rejecting({ sink, section: "defaults", expected: ["run"] }),
+      unknown: rejecting({ sink, section: "defaults", keys: "defaults" }),
     });
     reportMissing(sink)(defaults.run, node, '"defaults" section should have "run" section');
     return defaults;
@@ -106,7 +106,7 @@ export const parseConcurrency =
       unknown: rejecting({
         sink,
         section: "concurrency",
-        expected: ["group", "cancel-in-progress"],
+        keys: "concurrency",
       }),
     });
     reportMissing(sink)(concurrency.group, at, 'group name is missing in "concurrency" section');
@@ -128,7 +128,7 @@ export const parseEnvironment =
         ["url", set("url", entryText(sink)(false))],
         ["deployment", setSome("deployment", (entry) => parseBool(sink)(entry.value))],
       ],
-      unknown: rejecting({ sink, section: "environment", expected: ["deployment", "name", "url"] }),
+      unknown: rejecting({ sink, section: "environment", keys: "environment" }),
     });
     reportMissing(sink)(environment.name, at, 'name is missing in "environment" section');
     return environment;

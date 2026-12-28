@@ -56,7 +56,7 @@ const stepsOf =
   (runs: YamlNode): readonly Step[] => {
     const steps = pipe(
       valueAt("steps")(runs),
-      Option.flatMap(parseSteps({ sink, common: COMPOSITE_STEP_KEYS, allowEmpty: true })),
+      Option.flatMap(parseSteps({ sink, keys: COMPOSITE_STEP_KEYS, allowEmpty: true })),
       Option.getOrElse((): readonly Step[] => []),
     );
     checkShells(sink)(steps);

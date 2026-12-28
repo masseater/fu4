@@ -55,13 +55,17 @@ interface Written {
   readonly text?: string;
 }
 
-const reported = Effect.fn(function* reported(
+const linted = Effect.fn(function* linted(
   config: Fu4Config,
   { path = CI, text = UNPINNED }: Written = {},
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const root = yield* fileSystem.makeTempDirectory({ prefix: "fu4-rules-" });
-  const found = yield* lintText({ root, path, text, config });
+  return yield* lintText({ root, path, text, config });
+});
+
+const reported = Effect.fn(function* reported(config: Fu4Config, written?: Written) {
+  const found = yield* linted(config, written);
   return pipe(
     found,
     Arr.map((each) => each.rule),
@@ -374,6 +378,7 @@ test.each([
       settings,
     }).pipe(Effect.flip);
 
+    expect(failure.message).toContain("動けないルールがある");
     expect(failure.message).toContain(message);
   }).pipe(services.runPromise),
 );
@@ -382,13 +387,18 @@ test.each(["actionlint/syntax-check", "zizmor/unpinned-uses", "practices/default
   "stops on options for %s, which takes none",
   (rule) =>
     Effect.gen(function* refused() {
-      const failure = yield* reported({
+      const found = yield* linted({
         plugins: PLUGINS,
         rules: { [rule]: ["error", { policies: {} }] },
-      }).pipe(Effect.flip);
+      });
 
-      expect(failure.message).toContain(
-        'invalid rule options: Expected no excess property\n  at ["policies"]',
-      );
+      expect(
+        pipe(
+          found,
+          Arr.map(({ message }) => message),
+        ),
+      ).toStrictEqual([
+        'the rule stopped with an error and did not check the whole file: Error: invalid rule options: Expected no excess property\n  at ["policies"]',
+      ]);
     }).pipe(services.runPromise),
 );

@@ -48,7 +48,7 @@ export const parseStrategy =
       unknown: rejecting({
         sink,
         section: "strategy",
-        expected: ["matrix", "fail-fast", "max-parallel"],
+        keys: "strategy",
       }),
     });
   };

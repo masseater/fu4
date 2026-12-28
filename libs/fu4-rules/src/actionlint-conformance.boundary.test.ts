@@ -15,7 +15,7 @@ import { afterAll, expect, test } from "vite-plus/test";
 
 import { actionlintPlugin } from "./check-workflows/index.ts";
 import { actionlint } from "./configs.ts";
-import { UNREAD_BY_ZIZMOR } from "./unread-by-zizmor.test.fixture.ts";
+import { DOCS, UNREAD_BY_ZIZMOR } from "./messages.test.fixture.ts";
 
 type Diagnostic = Effect.Success<ReturnType<typeof lintText>>[number];
 
@@ -205,10 +205,24 @@ const knownOf = (line: string): readonly Known[] => {
 
 const lines = (text: string): readonly string[] => Str.split("\n")(text);
 
+/** @hime5 fu4-rules.test.actionlint-conformance.placed-in-script */
+const PLACED_IN_SCRIPT = ["shellcheck", "deprecated-commands"];
+
+/** @hime5 fu4-rules.test.actionlint-conformance.position */
+const POSITION = /^(?<file>\/?test\\?\.yaml):\d+:\d+:/u;
+
+const withoutScriptPosition = (line: string): string => {
+  if (Option.exists(kindOf(line), isPorted(PLACED_IN_SCRIPT))) {
+    return Str.replace(POSITION, "$<file>:")(line);
+  }
+  return line;
+};
+
 const expectedOf = (text: string): readonly string[] =>
   pipe(
     lines(text),
     Arr.filter((line) => Option.exists(kindOf(line), isPorted(PORTED))),
+    Arr.map(withoutScriptPosition),
   );
 
 const differs = (outcome: Outcome): boolean => !sameLines(outcome.have)(outcome.want);
@@ -270,11 +284,22 @@ const verdictOf =
 /** @hime5 fu4-rules.test.actionlint-conformance.config-name */
 const CONFIG_NAME = "the fu4 section of vite.config.ts";
 
-/** @hime5 fu4-rules.test.actionlint-conformance.key-list */
-const KEY_LIST = "expected one of ";
-
 /** @hime5 fu4-rules.test.actionlint-conformance.newer-than-actionlint */
-const NEWER_THAN_ACTIONLINT = '"cache-mode", ';
+const NEWER_THAN_ACTIONLINT = [
+  ['one of "cache-mode", ', "one of "],
+  ['one of "cancel-timeout-minutes", ', "one of "],
+  ['one of "background", ', "one of "],
+  ['one of "command", "credentials", "entrypoint", ', 'one of "credentials", '],
+  ['"cancel-in-progress", "group", "queue"', '"cancel-in-progress", "group"'],
+  ['"defaults", "description", "env", "jobs"', '"defaults", "env", "jobs"'],
+  ['"description", "options", "required", "type"', '"description", "required"'],
+  ['"names", "types", "versions"', '"names", "versions"'],
+] as const;
+
+const withoutNewerKeys = (message: string): string =>
+  Arr.reduce(NEWER_THAN_ACTIONLINT, message, (rest, [ours, theirs]) =>
+    Str.replaceAll(ours, theirs)(rest),
+  );
 
 const normalize = (message: string): string =>
   pipe(
@@ -282,7 +307,7 @@ const normalize = (message: string): string =>
     Str.replaceAll(`variables in ${CONFIG_NAME} are`, "variables in actionlint.yaml are"),
     Str.replaceAll(`is empty in ${CONFIG_NAME}.`, "is empty in actionlint.yaml."),
     Str.replaceAll(CONFIG_NAME, "actionlint.yaml config file"),
-    Str.replaceAll(`${KEY_LIST}${NEWER_THAN_ACTIONLINT}`, KEY_LIST),
+    withoutNewerKeys,
   );
 
 /** @hime5 fu4-rules.test.actionlint-conformance.services */
@@ -319,7 +344,7 @@ const readIn = Effect.fn(function* readIn(dir: string, name: string) {
 });
 
 const shown = (diagnostic: Diagnostic): string =>
-  `test.yaml:${diagnostic.line}:${diagnostic.column}: ${normalize(diagnostic.message)} [${Str.replace(PREFIX, "")(diagnostic.rule)}]`;
+  `test.yaml:${diagnostic.line}:${diagnostic.column}: ${normalize(Str.replace(DOCS, "")(diagnostic.message))} [${Str.replace(PREFIX, "")(diagnostic.rule)}]`;
 
 const isUnread = ({ message }: Diagnostic): boolean => Str.startsWith(UNREAD_BY_ZIZMOR)(message);
 
@@ -353,6 +378,7 @@ const compare = Effect.fn(function* compare(dir: string, group: string, name: st
     Arr.filter((diagnostic) => !isUnread(diagnostic)),
     Arr.filter((diagnostic) => shellchecked || diagnostic.rule !== `${PREFIX}${SHELLCHECK}`),
     Arr.map(shown),
+    Arr.map(withoutScriptPosition),
   );
   return { id: `${group}/${stem}`, want, have, unread } satisfies Outcome;
 });

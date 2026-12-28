@@ -131,7 +131,7 @@ const checkoutRefs = (extra: readonly RefLine[]): Routes => ({
 });
 
 /** @hime5 fu4-rules.test.zizmor-online.no-advisories */
-const NO_ADVISORIES: Routes = { "GET api.github.com/advisories": json([]) };
+const NO_ADVISORIES: Routes = { "POST api.osv.dev/v1/query": json({}) };
 
 const serverOf = (routes: Routes): Server => {
   const calls: string[] = [];
@@ -296,9 +296,37 @@ test(
   ),
 );
 
-const advisoryRoutes = (): Routes => ({
+/** @hime5 fu4-rules.test.zizmor-online.event */
+type Event = Readonly<Record<"introduced" | "fixed" | "last_affected", string>>;
+
+/** @hime5 fu4-rules.test.zizmor-online.vulnerable */
+interface Vulnerable {
+  readonly events: readonly Partial<Event>[];
+  readonly lastKnown?: string;
+  readonly withdrawn?: string;
+}
+
+/** @hime5 fu4-rules.test.zizmor-online.fixed-later */
+const FIXED_LATER: Vulnerable = { events: [{ introduced: "4.0.0" }, { fixed: "4.3" }] };
+
+const advisoryRoutes = ({ events, lastKnown, ...rest }: Vulnerable = FIXED_LATER): Routes => ({
   ...checkoutRefs([]),
-  "GET api.github.com/advisories": json([{ ghsa_id: ADVISORY, severity: "medium" }]),
+  "POST api.osv.dev/v1/query": json({
+    vulns: [
+      {
+        id: ADVISORY,
+        ...rest,
+        affected: [
+          {
+            package: { name: "actions/checkout", ecosystem: "GitHub Actions" },
+            ranges: [{ type: "ECOSYSTEM", events }],
+            database_specific: { last_known_affected_version_range: lastKnown },
+          },
+        ],
+        database_specific: { severity: "MODERATE" },
+      },
+    ],
+  }),
 });
 
 test(
@@ -326,6 +354,61 @@ test(
       expect(rules(found)).not.toContain("zizmor/known-vulnerable-actions");
     }),
   ),
+);
+
+test.each<{ readonly range: string; readonly vulnerable: Vulnerable }>([
+  {
+    range: "that ends before the version",
+    vulnerable: { events: [{ introduced: "0" }, { fixed: "4.2.0" }] },
+  },
+  {
+    range: "that starts after the version",
+    vulnerable: { events: [{ introduced: "4.2.1" }] },
+  },
+  {
+    range: "that an advisory closes only in its last known range",
+    vulnerable: { events: [{ introduced: "2.26.11" }], lastKnown: "< 3.0.0" },
+  },
+  {
+    range: "whose last affected version is older",
+    vulnerable: { events: [{ introduced: "0" }, { last_affected: "4.1.9" }] },
+  },
+  {
+    range: "of a withdrawn advisory",
+    vulnerable: { ...FIXED_LATER, withdrawn: "2026-01-01T00:00:00Z" },
+  },
+])("does not flag a version for a range $range", ({ vulnerable }) =>
+  inServices(
+    Effect.gen(function* unaffected() {
+      const server = serverOf(advisoryRoutes(vulnerable));
+      const found = yield* lintedFresh({ uses: "actions/checkout@v4", server });
+
+      expect(rules(found)).not.toContain("zizmor/known-vulnerable-actions");
+    }),
+  )(),
+);
+
+test.each<{ readonly range: string; readonly vulnerable: Vulnerable }>([
+  {
+    range: "that starts again after a fix",
+    vulnerable: {
+      events: [{ introduced: "0" }, { fixed: "3" }, { introduced: "4.1" }, { fixed: "4.2.1" }],
+    },
+  },
+  {
+    range: "whose last affected version is this one",
+    vulnerable: { events: [{ introduced: "0" }, { last_affected: "4.2.0" }] },
+  },
+  { range: "that nothing closes", vulnerable: { events: [{ introduced: "4.2.0" }] } },
+])("flags a version in a range $range", ({ vulnerable }) =>
+  inServices(
+    Effect.gen(function* affected() {
+      const server = serverOf(advisoryRoutes(vulnerable));
+      const found = yield* lintedFresh({ uses: "actions/checkout@v4", server });
+
+      expect(messageOf("zizmor/known-vulnerable-actions")(found)).toContain(ADVISORY);
+    }),
+  )(),
 );
 
 const answering =
@@ -364,12 +447,14 @@ test.each([
 ])("fails and names the action when $trouble", ({ env, answer, reason }) =>
   Effect.gen(function* failed() {
     const server = serverOf({ [UPLOAD_PACK]: answer });
-    const failure = yield* lintedFresh({ uses: "actions/checkout@v4", server, env }).pipe(
-      Effect.flip,
+    const found = yield* lintedFresh({ uses: "actions/checkout@v4", server, env });
+    const stopped = pipe(
+      found,
+      Arr.map(({ message }) => message),
+      Arr.filter(Str.includes("cannot ask GitHub about actions/checkout@v4: ")),
     );
 
-    expect(failure.message).toContain("cannot ask GitHub about actions/checkout@v4: ");
-    expect(failure.message).toContain(reason);
+    expect(Arr.join(stopped, "\n")).toContain(reason);
   }).pipe(services.runPromise),
 );
 

@@ -1,7 +1,7 @@
 import { Option, Record as Rec, Result, Schema, pipe } from "effect";
 
 import { defineRule } from "#/fu4.ts";
-import type { Plugin, RuleContext } from "#/fu4.ts";
+import type { Plugin, Rule, RuleContext } from "#/fu4.ts";
 
 type Settings = RuleContext["settings"];
 
@@ -55,17 +55,22 @@ const refuseOptions = ({ options }: RuleContext): void => {
   Result.getOrThrowWith(noKeys(options), (reason) => new Error(`invalid rule options: ${reason}`));
 };
 
+const needsOf =
+  (read: (settings: Settings) => Decoded<unknown>, { needs = Option.none }: Rule) =>
+  (settings: Settings): Option.Option<string> =>
+    Result.match(read(settings), { onFailure: Option.some, onSuccess: () => needs(settings) });
+
 export const strictRules =
-  (settingsOf: (context: RuleContext) => unknown) =>
+  (read: (settings: Settings) => Decoded<unknown>) =>
   (rules: Plugin["rules"]): Plugin["rules"] =>
     pipe(
       rules,
       Rec.map((rule) =>
         defineRule({
           ...rule,
+          needs: needsOf(read, rule),
           check: (context) => {
             refuseOptions(context);
-            settingsOf(context);
             return rule.check(context);
           },
         }),

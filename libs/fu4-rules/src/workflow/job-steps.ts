@@ -2,7 +2,7 @@ import type { Job } from "#/workflow/job-types.ts";
 
 import { parseContainer } from "./container.ts";
 import { JOB_STEP_KEYS } from "./exec.ts";
-import { setters } from "./fold.ts";
+import { checking, setters } from "./fold.ts";
 import type { Handlers } from "./fold.ts";
 import { stepsOnly } from "./job-fields.ts";
 import type { JobState } from "./job-fields.ts";
@@ -14,7 +14,7 @@ import { parseSteps } from "./steps.ts";
 
 export const stepHandlers = (sink: Sink): Handlers<JobState> => {
   const { set, setSome } = setters<Job>();
-  const steps = parseSteps({ sink, common: JOB_STEP_KEYS, allowEmpty: false });
+  const steps = parseSteps({ sink, keys: JOB_STEP_KEYS, allowEmpty: false });
   return [
     ["runs-on", stepsOnly(set("runsOn", (entry) => parseRunsOn(sink)(entry.value)))],
     [
@@ -28,6 +28,14 @@ export const stepHandlers = (sink: Sink): Handlers<JobState> => {
     [
       "timeout-minutes",
       stepsOnly(setSome("timeoutMinutes", (entry) => parseTimeoutMinutes(sink)(entry.value))),
+    ],
+    [
+      "cancel-timeout-minutes",
+      stepsOnly(
+        checking((node) => {
+          parseTimeoutMinutes(sink)(node);
+        }),
+      ),
     ],
     [
       "continue-on-error",

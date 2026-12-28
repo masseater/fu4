@@ -61,6 +61,8 @@ const yamlTree = (view: SourceView): ((id: number) => YamlNode) => {
       style: pick(YAML_STYLES, field("style"), "plain"),
       line: field("line"),
       column: field("column"),
+      start: field("start"),
+      end: field("end"),
       get children(): readonly YamlNode[] {
         return children();
       },

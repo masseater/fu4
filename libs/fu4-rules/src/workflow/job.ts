@@ -13,31 +13,6 @@ import { parseMapping } from "./mapping.ts";
 import { reportMissing } from "./sink.ts";
 import type { Sink } from "./sink.ts";
 
-/** @hime5 fu4-rules.job.job-keys */
-const JOB_KEYS = [
-  "name",
-  "needs",
-  "runs-on",
-  "permissions",
-  "environment",
-  "concurrency",
-  "cache-mode",
-  "outputs",
-  "env",
-  "defaults",
-  "if",
-  "steps",
-  "timeout-minutes",
-  "strategy",
-  "continue-on-error",
-  "container",
-  "services",
-  "uses",
-  "with",
-  "secrets",
-  "snapshot",
-];
-
 const finishCall =
   (sink: Sink) =>
   (state: JobState): Job => {
@@ -80,7 +55,7 @@ export const parseJob =
       }),
       initial: { job: emptyJob(id), call: { inputs: {}, secrets: {}, inheritSecrets: false } },
       handlers: [...generalHandlers(sink), ...stepHandlers(sink)],
-      unknown: rejecting({ sink, section: "job", expected: JOB_KEYS }),
+      unknown: rejecting({ sink, section: "job", keys: "job" }),
     });
     if (Predicate.isUndefined(state.call.uses)) {
       return finishSteps(sink)(state);

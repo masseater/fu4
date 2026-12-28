@@ -1,5 +1,7 @@
 import { Array as Arr, Option, Record as Rec } from "effect";
 
+import { KEYS } from "./keys.ts";
+import type { Section } from "./keys.ts";
 import type { Entry } from "./mapping.ts";
 import { unexpectedKey } from "./sequence.ts";
 import type { Sink } from "./sink.ts";
@@ -26,13 +28,16 @@ export const foldEntries = <State>(input: FoldInput<State>): State => {
 export interface RejectInput {
   readonly sink: Sink;
   readonly section: string;
-  readonly expected: readonly string[];
+  readonly keys: Section;
 }
 
 export const rejecting =
   <State>(input: RejectInput): Handler<State> =>
   (state, entry) => {
-    unexpectedKey(input.sink)({ key: entry.key, section: input.section, expected: input.expected });
+    const expected = KEYS[input.keys];
+    if (!Arr.contains(expected, entry.id)) {
+      unexpectedKey(input.sink)({ key: entry.key, section: input.section, expected });
+    }
     return state;
   };
 
