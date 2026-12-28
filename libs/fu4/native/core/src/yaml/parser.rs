@@ -340,7 +340,7 @@ impl<'t> Parser<'t> {
                     self.peek()?.kind,
                     TokenKind::BlockEntry | TokenKind::BlockEnd
                 ) {
-                    return Ok(self.missing(token.at, State::BlockSequenceEntry));
+                    return Ok(self.missing(token.at.after_one_byte(), State::BlockSequenceEntry));
                 }
                 self.outer.push(State::BlockSequenceEntry);
                 self.node(true, false)
@@ -360,7 +360,7 @@ impl<'t> Parser<'t> {
             self.peek()?.kind,
             TokenKind::BlockEntry | TokenKind::Key | TokenKind::Value | TokenKind::BlockEnd
         ) {
-            return Ok(self.missing(token.at, State::IndentlessSequenceEntry));
+            return Ok(self.missing(token.at.after_one_byte(), State::IndentlessSequenceEntry));
         }
         self.outer.push(State::IndentlessSequenceEntry);
         self.node(true, false)
