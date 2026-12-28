@@ -46,4 +46,6 @@ The helpers for writing a workflow rule of your own, such as `workflowRule`, are
 
 ## Skills
 
+The package ships agent skills in `skills/`. Add `permissions: { "@r_masseater/fu4-rules": { skills: true } }` to `pnpm-workspace.yaml` and `vp install` links them into the skill directories of your agents.
+
 - [configure-official-rules](skills/configure-official-rules/SKILL.md): choose the official rules and set their options

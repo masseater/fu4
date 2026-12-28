@@ -92,5 +92,7 @@ A Rust rule sees the YAML tree and the syntax tree of each file, but not the tre
 
 ## Skills
 
+The package ships agent skills in `skills/`. Add `permissions: { "@r_masseater/fu4": { skills: true } }` to `pnpm-workspace.yaml` and `vp install` links them into the skill directories of your agents.
+
 - [lint-github-workflows](skills/lint-github-workflows/SKILL.md): set up fu4 and turn rules off for some files
 - [write-workflow-rules](skills/write-workflow-rules/SKILL.md): write a rule of your own in TypeScript
