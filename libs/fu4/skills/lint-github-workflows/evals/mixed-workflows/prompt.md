@@ -1,5 +1,3 @@
-# Lint the GitHub Actions workflows of this repository
-
 `start/` is a repository whose workflows are in `start/.github/workflows/`, with `@r_masseater/fu4` and `@r_masseater/fu4-rules` installed. Set it up in `start/vite.config.ts` so that `fu4`, run in `start/`, checks them like this:
 
 - Run every official check: actionlint's, zizmor's and the practices.
@@ -10,7 +8,3 @@
 - The lint runs in CI without network access, so no check may query GitHub.
 
 Write only `start/vite.config.ts`. The check runs with `FU4_TASK_DIR` set to the repository.
-
-## Check
-
-[The task check](../../../src/skill-tasks/lint-github-workflows/lint-github-workflows.boundary.test.ts) copies `start/`, writes the solution's `vite.config.ts` into it, runs the `fu4` check on the repository and checks each requirement above. To grade a solution, run `FU4_TASK_DIR=<repository> vp test run src/skill-tasks/lint-github-workflows/lint-github-workflows.boundary.test.ts` in the package directory. The expected configuration in [the fixture](../../../src/skill-tasks/lint-github-workflows/lint-github-workflows.test.fixture.ts) passes, and the same configuration with rule ids that leave out their plugin name fails.

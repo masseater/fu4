@@ -37,8 +37,10 @@ const services = ManagedRuntime.make(nodeServices);
 afterAll(() => services.dispose());
 
 /** @hime5 fu4.test.skill-lint.start */
-const START = new URL("../../../tests/skills/lint-github-workflows/start/", import.meta.url)
-  .pathname;
+const START = new URL(
+  "../../../skills/lint-github-workflows/evals/mixed-workflows/start/",
+  import.meta.url,
+).pathname;
 
 /** @hime5 fu4.test.skill-lint.package */
 const PACKAGE = new URL("../../../", import.meta.url).pathname;

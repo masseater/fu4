@@ -35,8 +35,10 @@ const services = ManagedRuntime.make(nodeServices);
 afterAll(() => services.dispose());
 
 /** @hime5 fu4.test.skill-rule.start */
-const START = new URL("../../../tests/skills/write-workflow-rules/start/", import.meta.url)
-  .pathname;
+const START = new URL(
+  "../../../skills/write-workflow-rules/evals/timeout-and-description/start/",
+  import.meta.url,
+).pathname;
 
 /** @hime5 fu4.test.skill-rule.package */
 const PACKAGE = new URL("../../../", import.meta.url).pathname;
