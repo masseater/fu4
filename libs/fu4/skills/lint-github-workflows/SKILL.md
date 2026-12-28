@@ -141,9 +141,9 @@ If the config fails to load, the message names the import that failed.
 
 ## 出典
 
-- [README.md](../../README.md)
-- [config/types.ts](../../src/config/types.ts)
-- [linter.ts](../../src/linter.ts)
-- [lint.ts](../../src/lint.ts)
-- [source/kind.ts](../../src/source/kind.ts)
-- [lint.boundary.test.ts](../../src/lint.boundary.test.ts)
+- [README.md](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/README.md)
+- [config/types.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/config/types.ts)
+- [linter.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/linter.ts)
+- [lint.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/lint.ts)
+- [source/kind.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/source/kind.ts)
+- [lint.boundary.test.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/lint.boundary.test.ts)

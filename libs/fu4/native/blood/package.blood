@@ -1,0 +1,22 @@
+Package {
+    name: "fu4"
+    entry: "fu4"
+    caps: [.Fs, .Scheduler]
+    ffi: Ffi {
+        symbols: ["fu4_*", "napi_register_module_v1", "ts_*", "tree_sitter_*"]
+        common: Link {
+            c_sources: [
+                "napi.c",
+                "grammars/runtime.c",
+                "grammars/yaml.c",
+                "grammars/yaml_scanner.c",
+                "grammars/bash.c",
+                "grammars/bash_scanner.c",
+                "grammars/powershell.c",
+                "grammars/powershell_scanner.c",
+            ]
+            include_dirs: ["grammars/include"]
+            c_flags: ["-D_POSIX_C_SOURCE=200112L", "-D_DEFAULT_SOURCE", "-D_BSD_SOURCE", "-D_DARWIN_C_SOURCE"]
+        }
+    }
+}

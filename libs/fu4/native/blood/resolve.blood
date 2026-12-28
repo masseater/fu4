@@ -1,0 +1,143 @@
+namespace fu4
+
+pub const TAGS: [str; 10] = [
+    "!!str", "!!null", "!!bool", "!!int", "!!float", "!!timestamp", "!!merge", "!!seq", "!!map", "",
+]
+
+pub const STR: u64 = 0
+pub const NULL: u64 = 1
+pub const BOOL: u64 = 2
+pub const INT: u64 = 3
+pub const FLOAT: u64 = 4
+pub const TIMESTAMP: u64 = 5
+pub const MERGE: u64 = 6
+pub const SEQ: u64 = 7
+pub const MAP: u64 = 8
+pub const UNTAGGED: u64 = 9
+
+priv const LONGEST_WORD: u64 = 5
+priv const MAX_INT: u64 = 18446744073709551615
+priv const MIN_INT: u64 = 9223372036854775808
+
+priv fn word_tag(value: str) -> Option<u64> {
+    match value {
+        "true" | "True" | "TRUE" | "false" | "False" | "FALSE" => .Some(BOOL),
+        "~" | "null" | "Null" | "NULL" => .Some(NULL),
+        ".nan" | ".NaN" | ".NAN" | ".inf" | ".Inf" | ".INF" => .Some(FLOAT),
+        "+.inf" | "+.Inf" | "+.INF" | "-.inf" | "-.Inf" | "-.INF" | "-0" | "-0.0" => .Some(FLOAT),
+        "<<" => .Some(MERGE),
+        _ => .None,
+    }
+}
+
+pub fn resolved(value: str) -> u64 {
+    if value.len() == 0 { return NULL }
+    if value.len() <= LONGEST_WORD && word_tag(value) is .Some(tag) { return tag }
+    let bytes: [u8] = value
+    let first = bytes[0]
+    if first == '.' { return if is_float(bytes) { FLOAT } else { STR } }
+    if first != '+' && first != '-' && !is_digit(first) { return STR }
+    if is_timestamp(bytes) { return TIMESTAMP }
+    if std.bytes.find_byte(bytes, 0, bytes.len(), '_') == bytes.len() { return number_tag(bytes) }
+    let plain: Vec<u8> = []
+    for byte in bytes { if byte != '_' { plain.push(byte) } }
+    number_tag(plain)
+}
+
+priv fn number_tag(plain: [u8]) -> u64 {
+    if is_int(plain) { INT } else if is_float(plain) { FLOAT } else { STR }
+}
+
+priv fn is_int(text: [u8]) -> bool {
+    if text.len() == 0 { return false }
+    let negative = text[0] == '-'
+    let at: u64 = if negative || text[0] == '+' { 1 } else { 0 }
+    let radix: u64 = 10
+    if at + 1 < text.len() && text[at] == '0' {
+        let mark = text[at + 1]
+        at += 2
+        if mark == 'x' || mark == 'X' { radix = 16 }
+        else if mark == 'o' || mark == 'O' { radix = 8 }
+        else if mark == 'b' || mark == 'B' { radix = 2 }
+        else {
+            radix = 8
+            at -= 1
+        }
+    }
+    if at >= text.len() { return false }
+    let limit = if negative { MIN_INT } else { MAX_INT }
+    let value: u64 = 0
+    for next in at..text.len() {
+        let .Some(digit) = hex_value(text[next]) else { return false }
+        let worth = digit.to_u64()
+        if worth >= radix || value > (limit - worth) / radix { return false }
+        value = value * radix + worth
+    }
+    true
+}
+
+priv fn digits_end(text: [u8], from: u64) -> u64 {
+    let end = from
+    while end < text.len() && is_digit(text[end]) { end += 1 }
+    end
+}
+
+priv fn is_float(text: [u8]) -> bool {
+    let at: u64 = 0
+    if text.len() > 0 && (text[0] == '+' || text[0] == '-') { at = 1 }
+    let whole = digits_end(text, at)
+    if whole < text.len() && text[whole] == '.' {
+        let end = digits_end(text, whole + 1)
+        if whole == at && end == whole + 1 { return false }
+        whole = end
+    } else if whole == at {
+        return false
+    }
+    if whole < text.len() && (text[whole] == 'e' || text[whole] == 'E') {
+        let from = whole + 1
+        if from < text.len() && (text[from] == '+' || text[from] == '-') { from += 1 }
+        whole = digits_end(text, from)
+        if whole == from { return false }
+    }
+    whole == text.len()
+}
+
+priv fn split_at(text: [u8], from: u64, mark: u8) -> u64 {
+    std.bytes.find_byte(text, from, text.len(), mark)
+}
+
+priv fn in_range(text: [u8], from: u64, to: u64, least: u64, most: u64) -> bool {
+    if to <= from || to - from > 2 { return false }
+    let value: u64 = 0
+    for at in from..to {
+        if !is_digit(text[at]) { return false }
+        value = value * 10 + (text[at] - '0').to_u64()
+    }
+    value >= least && value <= most
+}
+
+priv fn is_timestamp(text: [u8]) -> bool {
+    if text.len() < 5 || digits_end(text, 0) != 4 || text[4] != '-' { return false }
+    let date_end: u64 = 5
+    while date_end < text.len() && text[date_end] != 'T' && text[date_end] != 't' && text[date_end] != ' ' {
+        date_end += 1
+    }
+    let date = text[0..date_end]
+    let month_end = split_at(date, 5, '-')
+    if month_end == date.len() || !in_range(date, 5, month_end, 1, 12) { return false }
+    if !in_range(date, month_end + 1, date.len(), 1, 31) { return false }
+    if date_end == text.len() { return true }
+    let end = text.len()
+    while end > date_end + 1 && text[end - 1] == 'Z' { end -= 1 }
+    let from = date_end + 1
+    let clock_end = from
+    while clock_end < end && text[clock_end] != '+' && text[clock_end] != '-' { clock_end += 1 }
+    let clock = text[0..clock_end]
+    let hour_end = split_at(clock, from, ':')
+    if hour_end == clock.len() || !in_range(clock, from, hour_end, 0, 23) { return false }
+    let minute_end = split_at(clock, hour_end + 1, ':')
+    if minute_end == clock.len() || !in_range(clock, hour_end + 1, minute_end, 0, 59) { return false }
+    let second_end = minute_end + 1
+    while second_end < clock.len() && clock[second_end] != ':' && clock[second_end] != '.' { second_end += 1 }
+    in_range(clock, minute_end + 1, second_end, 0, 59)
+}

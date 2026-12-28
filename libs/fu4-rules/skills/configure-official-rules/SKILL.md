@@ -136,9 +136,9 @@ Run `vp run fu4` and check that:
 
 ## 出典
 
-- [README.md](../../README.md)
-- [configs.ts](../../src/configs.ts)
-- [configs.boundary.test.ts](../../src/configs.boundary.test.ts)
-- [zizmor-online.boundary.test.ts](../../src/zizmor-online.boundary.test.ts)
-- [pinned-commits.boundary.test.ts](../../src/pinned-commits.boundary.test.ts)
-- [unreadable-scripts.boundary.test.ts](../../src/unreadable-scripts.boundary.test.ts)
+- [README.md](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4-rules/README.md)
+- [configs.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4-rules/src/configs.ts)
+- [configs.boundary.test.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4-rules/src/configs.boundary.test.ts)
+- [zizmor-online.boundary.test.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4-rules/src/zizmor-online.boundary.test.ts)
+- [pinned-commits.boundary.test.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4-rules/src/pinned-commits.boundary.test.ts)
+- [unreadable-scripts.boundary.test.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4-rules/src/unreadable-scripts.boundary.test.ts)

@@ -1,4 +1,4 @@
-use fu4::{Context, Documents, Finding, InputKind, Rule, plugin};
+use fu4::{Context, Documents, Finding, InputKind, NoOptions, Refused, Rule, plugin};
 
 #[global_allocator]
 static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -7,10 +7,11 @@ pub struct WorkflowName;
 
 impl Rule for WorkflowName {
     type Read = Documents;
+    type Options = NoOptions;
     const NAME: &'static str = "workflow-name";
     const DESCRIPTION: &'static str = "A workflow sets its name";
 
-    fn check(&self, context: &mut Context<'_, Self::Read>) {
+    fn check(&self, context: &mut Context<'_, Self>) -> Result<(), Refused> {
         for document in &context.read().documents {
             let is_unnamed = document.yaml.as_ref().is_some_and(|yaml| {
                 yaml.children
@@ -28,6 +29,7 @@ impl Rule for WorkflowName {
                 });
             }
         }
+        Ok(())
     }
 }
 
