@@ -1,4 +1,4 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { ancestorsBy } from "#/collections.ts";
 import type { SyntaxNode } from "#/fu4.ts";
@@ -14,6 +14,14 @@ export const sameNode =
   (node: SyntaxNode) =>
   (other: SyntaxNode): boolean =>
     other.id === node.id;
+
+export const contains =
+  (node: SyntaxNode) =>
+  (word: SyntaxNode): boolean =>
+    word.start <= node.start && node.end <= word.end;
+
+export const isArithmeticCommand = (node: SyntaxNode): boolean =>
+  node.type === "compound_statement" && Str.startsWith("((")(node.text);
 
 const isMissingName = (node: SyntaxNode): boolean =>
   node.isMissing &&

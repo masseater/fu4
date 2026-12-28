@@ -1,0 +1,2 @@
+SC2223:info:1:3: This default assignment may cause DoS due to globbing. Quote it
+SC2086:info:1:12: Double quote to prevent globbing and word splitting

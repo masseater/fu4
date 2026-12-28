@@ -1,0 +1,4 @@
+SC2068:error:1:6: Double quote array expansions to avoid re-splitting elements
+SC2086:info:1:15: Double quote to prevent globbing and word splitting
+SC2086:info:1:24: Double quote to prevent globbing and word splitting
+SC2086:info:1:31: Double quote to prevent globbing and word splitting

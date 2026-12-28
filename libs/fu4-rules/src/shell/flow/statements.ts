@@ -1,7 +1,7 @@
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { SyntaxNode } from "#/fu4.ts";
-import { fieldOf, fieldsOf } from "#/syntax/index.ts";
+import { fieldOf, fieldsOf, namedOfType } from "#/syntax/index.ts";
 
 import type { Analysis, Execute } from "./analysis.ts";
 import { STATUS, joinAll, mergeAll, scopeOf, setStatus } from "./scope.ts";
@@ -122,24 +122,40 @@ const cStyleFor: Execute = (analysis, flow, node) => {
   return joinAll([flow, looped, again]);
 };
 
+const isDefaultItem = (item: SyntaxNode): boolean =>
+  item.type === "case_item" &&
+  pipe(
+    fieldsOf("value")(item),
+    Arr.some(({ text }) => text === "*"),
+  );
+
+const caseItem = (
+  analysis: Analysis,
+  flow: Option.Option<Scope>,
+  item: SyntaxNode,
+): Option.Option<Scope> => {
+  for (const value of fieldsOf("value")(item)) {
+    analysis.scan(flow, value);
+  }
+  const statements = pipe(
+    item.namedChildren,
+    Arr.filter((child) => child.field !== "value"),
+  );
+  return analysis.block(flow, statements);
+};
+
 const caseOf: Execute = (analysis, flow, node) => {
   for (const value of fieldsOf("value")(node)) {
     analysis.scan(flow, value);
   }
-  const outcomes = [flow];
-  for (const item of node.namedChildren) {
-    if (item.type === "case_item") {
-      for (const value of fieldsOf("value")(item)) {
-        analysis.scan(flow, value);
-      }
-      const statements = pipe(
-        item.namedChildren,
-        Arr.filter((child) => child.field !== "value"),
-      );
-      outcomes.push(analysis.block(flow, statements));
-    }
+  const outcomes = pipe(
+    namedOfType("case_item")(node),
+    Arr.map((item) => caseItem(analysis, flow, item)),
+  );
+  if (pipe(node.namedChildren, Arr.some(isDefaultItem))) {
+    return joinAll(outcomes);
   }
-  return joinAll(outcomes);
+  return joinAll([flow, ...outcomes]);
 };
 
 const redirected: Execute = (analysis, flow, node) => {

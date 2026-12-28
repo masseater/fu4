@@ -1,0 +1,2 @@
+case $x in *) G=a ;; esac
+echo $G

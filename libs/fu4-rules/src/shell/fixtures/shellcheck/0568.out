@@ -1,0 +1,2 @@
+SC2163:warning:1:8: This does not export 'a'. Remove $/${} for that, or use ${var?} to quiet
+SC2086:info:1:8: Double quote to prevent globbing and word splitting

@@ -1,7 +1,7 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { SyntaxNode } from "#/fu4.ts";
-import { fieldOf } from "#/syntax/index.ts";
+import { descendants, descendantsOfType, fieldOf, isType } from "#/syntax/index.ts";
 
 import { isAppending, targetOf } from "./assignment.ts";
 import { findingAt, report } from "./finding.ts";
@@ -24,6 +24,19 @@ const declarationFlags = (node: SyntaxNode): string =>
     Arr.map((child) => Str.slice(FLAG)(child.text)),
     Arr.join(""),
   );
+
+const declaresAssociative = (node: SyntaxNode): boolean =>
+  node.type === "declaration_command" && Str.includes("A")(declarationFlags(node));
+
+export const associativeNames = (root: SyntaxNode): ReadonlySet<string> => {
+  const names = pipe(
+    descendants(root),
+    Arr.filter(declaresAssociative),
+    Arr.flatMap(descendantsOfType("variable_name")),
+    Arr.map(({ text }) => text),
+  );
+  return new Set(names);
+};
 
 const isAssignmentOnly = (command: SyntaxNode): boolean =>
   Option.exists(fieldOf("name")(command), (name) =>
@@ -51,10 +64,18 @@ const assignedName = (node: SyntaxNode): Option.Option<string> =>
     Option.filter((name) => !Str.startsWith("_")(name)),
   );
 
+const declaredHere = (node: SyntaxNode): Option.Option<string> =>
+  Option.filter(assignedName(node), () =>
+    Option.exists(parentOf(node), isType("declaration_command")),
+  );
+
 export const checkAssignment =
   (state: State) =>
   (node: SyntaxNode): void => {
     if (isExported(node)) {
+      for (const name of Option.toArray(declaredHere(node))) {
+        state.use(name);
+      }
       return;
     }
     if (isAppending(node)) {
@@ -82,10 +103,13 @@ const isLoopVariable = (node: SyntaxNode): boolean =>
   node.field === "variable" &&
   Option.exists(parentOf(node), (parent) => parent.type === "for_statement");
 
+const isUnset = (node: SyntaxNode): boolean =>
+  Option.exists(parentOf(node), isType("unset_command"));
+
 export const checkName =
   (state: State) =>
   (node: SyntaxNode): void => {
-    if (isAssignedName(node) || isLoopVariable(node)) {
+    if (isAssignedName(node) || isLoopVariable(node) || isUnset(node)) {
       return;
     }
     const declaration = pipe(

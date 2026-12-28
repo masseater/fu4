@@ -27,6 +27,7 @@ export interface Finding {
 export interface State {
   readonly source: string;
   readonly cleanReads: ReadonlySet<number>;
+  readonly associative: ReadonlySet<string>;
   readonly add: (finding: Finding) => void;
   readonly assign: (finding: Finding) => void;
   readonly use: (name: string) => void;

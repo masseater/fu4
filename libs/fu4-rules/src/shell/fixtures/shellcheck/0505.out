@@ -1,0 +1,2 @@
+SC2034:warning:1:1: x appears unused. Verify use (or export if used externally)
+SC2004:style:1:7: $/${} is unnecessary on arithmetic variables

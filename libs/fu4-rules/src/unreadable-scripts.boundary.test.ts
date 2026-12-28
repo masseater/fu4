@@ -159,6 +159,18 @@ test.each([
     reason: '";;" is not expected here',
   },
   {
+    wrong: "a parenthesis that nothing closes",
+    script: "print(\n",
+    at: "7:16",
+    reason: '")" is missing for this "("',
+  },
+  {
+    wrong: "a test that no bracket closes",
+    script: "[ -f a\n",
+    at: "7:11",
+    reason: '"]" is missing for this "["',
+  },
+  {
     wrong: "a call written as in Python",
     script: "import os\nprint(os)\n",
     at: "8:16",
@@ -196,6 +208,15 @@ test.each([
   }).pipe(services.runPromise),
 );
 
+test("still reports what comes before a statement that the parser misreads", () =>
+  Effect.gen(function* misread() {
+    const messages = yield* found(`run: |\n          echo $A\n          echo "\${a:$b}"\n`);
+
+    expect(messages).toStrictEqual([
+      "6:9 shellcheck reported issue in this script: SC2086:info:1:6: Double quote to prevent globbing and word splitting",
+    ]);
+  }).pipe(services.runPromise));
+
 test("still reports a variable without quotes in a script that bash can read", () =>
   Effect.gen(function* unquoted() {
     const messages = yield* found("run: echo $A\n");
@@ -208,6 +229,15 @@ test("still reports a variable without quotes in a script that bash can read", (
 test.each([
   { readable: "a script that bash can read", step: "run: if a; then echo b; fi\n" },
   { readable: "a dollar sign before a backslash", step: 'run: echo "$\\(a"\n' },
+  { readable: "an offset read from a variable", step: `run: echo "\${a:$b}"\n` },
+  { readable: "a number built from a variable", step: 'run: echo "$((10#$a)) $((0x$b))"\n' },
+  { readable: "a quoted slash in a substitution", step: `run: echo "\${a//'/'/'_'}"\n` },
+  { readable: "a here-string after a redirect", step: 'run: grep a >/dev/null <<<"$b"\n' },
+  { readable: "an array named _", step: "run: _=(a b)\n" },
+  {
+    readable: "a loop over the arguments of a function",
+    step: 'run: |\n          f() { for a do echo "$a"; done; }\n          f b\n',
+  },
   { readable: "a script for PowerShell", step: "run: if ($a) { b }\n        shell: pwsh\n" },
   { readable: "a script for Python", step: "run: print('it''s')\n        shell: python\n" },
   { readable: "a script for Node.js", step: "run: f(`a`)\n        shell: node {0}\n" },

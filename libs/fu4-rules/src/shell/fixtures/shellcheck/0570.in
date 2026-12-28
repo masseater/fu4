@@ -1,0 +1,1 @@
+declare -A m; m[$k]=1; echo "${m[a]}"

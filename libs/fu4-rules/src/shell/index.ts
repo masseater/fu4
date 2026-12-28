@@ -1,26 +1,15 @@
-import { Array as Arr, Option, Record as Rec, Result, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
 import type { Source, SyntaxNode } from "#/fu4.ts";
 
-import { checkCommand } from "./commands.ts";
+import { visit } from "./checks.ts";
 import { sortedFindings } from "./finding.ts";
 import type { Finding, State } from "./finding.ts";
 import { cleanReads } from "./flow/index.ts";
-import { checkSingleQuoted } from "./quotes.ts";
-import { checkPipeline, checkRedirect, checkSequence } from "./sequences.ts";
-import { unreadableIn } from "./unreadable.ts";
-import type { Unreadable } from "./unreadable.ts";
-import {
-  checkAssignment,
-  checkCommandWrites,
-  checkDeclaration,
-  checkLoopVariable,
-  checkMaskedReturns,
-  checkName,
-  checkTestUse,
-  unusedReported,
-} from "./variables.ts";
-import { checkExpansion, checkSubstitution } from "./words.ts";
+import { hasError } from "./node.ts";
+import type { Unreadable } from "./refusal.ts";
+import { soundIn, unreadableIn } from "./unreadable.ts";
+import { associativeNames, unusedReported } from "./variables.ts";
 
 export { CODES } from "./codes.ts";
 
@@ -35,43 +24,6 @@ export const parseableScript = (script: string): string =>
 export type { Finding } from "./finding.ts";
 export { messageOf } from "./finding.ts";
 
-/** @hime5 fu4-rules.shell.check */
-type Check = (state: State) => (node: SyntaxNode) => void;
-
-/** @hime5 fu4-rules.shell.checks */
-const CHECKS: Readonly<Record<string, Check>> = {
-  simple_expansion: checkExpansion,
-  expansion: checkExpansion,
-  command_substitution: checkSubstitution,
-  command: (state) => (node) => {
-    checkCommand(state)(node);
-    checkCommandWrites(state)(node);
-  },
-  for_statement: checkLoopVariable,
-  unary_expression: checkTestUse,
-  declaration_command: (state) => (node) => {
-    checkDeclaration(state)(node);
-    checkMaskedReturns(state)(node);
-  },
-  raw_string: checkSingleQuoted,
-  pipeline: checkPipeline,
-  redirected_statement: checkRedirect,
-  variable_assignment: checkAssignment,
-  variable_name: checkName,
-};
-
-const visit =
-  (state: State) =>
-  (node: SyntaxNode): void => {
-    checkSequence(state)(node);
-    for (const check of Option.toArray(Rec.get(CHECKS, node.type))) {
-      check(state)(node);
-    }
-    for (const child of node.namedChildren) {
-      visit(state)(child);
-    }
-  };
-
 const findingsIn = (source: string, root: SyntaxNode): readonly Finding[] => {
   const findings: Finding[] = [];
   const assigned = new Map<string, Finding>();
@@ -79,6 +31,7 @@ const findingsIn = (source: string, root: SyntaxNode): readonly Finding[] => {
   const state: State = {
     source,
     cleanReads: cleanReads(root),
+    associative: associativeNames(root),
     add: (finding) => {
       findings.push(finding);
     },
@@ -90,6 +43,9 @@ const findingsIn = (source: string, root: SyntaxNode): readonly Finding[] => {
     },
   };
   visit(state)(root);
+  if (hasError(root)) {
+    return sortedFindings(soundIn(root, findings));
+  }
   const reported = unusedReported(root);
   const unused = pipe(
     Arr.fromIterable(assigned.values()),
@@ -102,7 +58,7 @@ const checkRoot =
   (source: string) =>
   (root: SyntaxNode): Result.Result<readonly Finding[], Unreadable> =>
     pipe(
-      unreadableIn(root),
+      unreadableIn(source, root),
       Option.match({
         onNone: () => Result.succeed(findingsIn(source, root)),
         onSome: Result.fail,

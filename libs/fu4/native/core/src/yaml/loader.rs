@@ -1,5 +1,5 @@
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
 use saphyr_parser::{Event, Marker, Parser, ScalarStyle, Span, Tag};
@@ -33,13 +33,68 @@ struct Frame {
     content: Vec<Rc<Node>>,
 }
 
+#[derive(Clone)]
+struct Widened {
+    spaces: usize,
+    added: BTreeMap<usize, usize>,
+}
+
+impl Widened {
+    fn new(text: &str) -> Self {
+        let indentation = |line: &str| line.len() - line.trim_start_matches(' ').len();
+        Self {
+            spaces: 1 + text.lines().map(indentation).max().unwrap_or(0),
+            added: BTreeMap::new(),
+        }
+    }
+
+    fn spaces_before(&self, line: usize) -> usize {
+        self.added.get(&line).copied().unwrap_or(0)
+    }
+
+    fn apply<'t>(&self, text: &'t str) -> Cow<'t, str> {
+        if self.added.is_empty() {
+            return Cow::Borrowed(text);
+        }
+        let line = |(index, line): (usize, &str)| {
+            format!("{}{line}", " ".repeat(self.spaces_before(index + 1)))
+        };
+        text.split_inclusive('\n')
+            .enumerate()
+            .map(line)
+            .collect::<String>()
+            .into()
+    }
+
+    fn widen(&mut self, line: usize, lines: usize) -> bool {
+        if line > lines || self.added.contains_key(&line) {
+            return false;
+        }
+        self.added.insert(line, self.spaces);
+        true
+    }
+
+    fn accept(&mut self, info: &str, line: usize, lines: usize) -> bool {
+        match info {
+            "invalid indentation" | "invalid indentation in flow construct" => {
+                self.widen(line, lines)
+            }
+            "invalid indentation in quoted scalar" => (line + 1..=lines)
+                .find(|next| !self.added.contains_key(next))
+                .is_some_and(|next| self.widen(next, lines)),
+            _ => false,
+        }
+    }
+}
+
 struct Source {
     chars: Vec<char>,
     line_starts: Vec<usize>,
+    widened: Widened,
 }
 
 impl Source {
-    fn new(text: &str) -> Self {
+    fn new(text: &str, widened: Widened) -> Self {
         let chars: Vec<char> = text.chars().collect();
         let after_breaks = chars
             .iter()
@@ -47,7 +102,11 @@ impl Source {
             .filter(|(_, character)| **character == '\n')
             .map(|(index, _)| index + 1);
         let line_starts = std::iter::once(0).chain(after_breaks).collect();
-        Self { chars, line_starts }
+        Self {
+            chars,
+            line_starts,
+            widened,
+        }
     }
 
     fn token_at(&self, index: usize) -> String {
@@ -90,16 +149,22 @@ impl Source {
     }
 
     fn position(&self, index: usize) -> Pos {
+        let line = self.line(index);
+        let units = self.utf16_units(self.line_start(index), index);
         Pos::new(
-            self.line(index),
-            self.utf16_units(self.line_start(index), index) + 1,
+            line,
+            units.saturating_sub(self.widened.spaces_before(line)) + 1,
         )
     }
 
     fn error_position(&self, marker: &Marker) -> Pos {
         let end = marker.index().min(self.chars.len());
         let start = end.saturating_sub(marker.col());
-        Pos::new(marker.line(), self.utf16_units(start, end))
+        let units = self.utf16_units(start, end);
+        Pos::new(
+            marker.line(),
+            units.saturating_sub(self.widened.spaces_before(marker.line())),
+        )
     }
 }
 
@@ -291,10 +356,34 @@ fn scan_error(source: &Source, info: &str, index: usize, pos: Pos) -> LoadError 
     }
 }
 
+struct Failure {
+    info: String,
+    line: usize,
+    error: LoadError,
+}
+
 #[must_use]
 pub fn load(text: &str) -> Loaded {
+    let lines = text.lines().count();
+    let mut widened = Widened::new(text);
+    loop {
+        match load_widened(&widened.apply(text), widened.clone()) {
+            Ok(loaded) => return loaded,
+            Err(failure) => {
+                if !widened.accept(&failure.info, failure.line, lines) {
+                    return Loaded {
+                        root: None,
+                        errors: vec![failure.error],
+                    };
+                }
+            }
+        }
+    }
+}
+
+fn load_widened(text: &str, widened: Widened) -> Result<Loaded, Failure> {
     let mut builder = Builder {
-        source: Source::new(text),
+        source: Source::new(text, widened),
         anchors: HashMap::new(),
         stack: Vec::new(),
         root: None,
@@ -308,11 +397,11 @@ pub fn load(text: &str) -> Loaded {
             Err(error) => {
                 let marker = error.marker();
                 let pos = builder.source.error_position(marker);
-                let failure = scan_error(&builder.source, error.info(), marker.index(), pos);
-                return Loaded {
-                    root: None,
-                    errors: vec![failure],
-                };
+                return Err(Failure {
+                    info: error.info().to_owned(),
+                    line: marker.line(),
+                    error: scan_error(&builder.source, error.info(), marker.index(), pos),
+                });
             }
         };
         match event {
@@ -352,10 +441,10 @@ pub fn load(text: &str) -> Loaded {
             crate::text::quote(&anchor.name)
         ),
     }));
-    Loaded {
+    Ok(Loaded {
         root: builder.root,
         errors,
-    }
+    })
 }
 
 #[cfg(test)]
@@ -396,6 +485,27 @@ mod tests {
             position_of("a: !!str &x >-2\n  c\nb: *x\n", "c"),
             Pos::new(1, 4)
         );
+    }
+
+    #[test]
+    fn reads_a_flow_collection_or_a_quoted_text_that_goes_on_left_of_its_key() {
+        assert_eq!(
+            position_of("a:\n  b: [\n    c,\n  ]\n  d: e\n", "e"),
+            Pos::new(5, 6)
+        );
+        assert_eq!(position_of("a:\n  b: [\nc, d\n]\n", "d"), Pos::new(3, 4));
+        assert_eq!(
+            position_of("a:\n  b: \"c\nd\n\n  e\"\n", "c d\ne"),
+            Pos::new(2, 6)
+        );
+    }
+
+    #[test]
+    fn places_an_error_on_a_line_left_of_its_key_where_it_is_written() {
+        let errors = load("a:\n  b: [\n c, ] ]\n").errors;
+        assert_eq!(errors.len(), 1);
+        assert_eq!(errors[0].pos.line, 3);
+        assert!(errors[0].pos.col <= 7, "{:?}", errors[0].pos);
     }
 
     #[test]

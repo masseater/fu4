@@ -111,11 +111,14 @@ A misspelled option (`onlin`), a value outside the options (`online: "yes"`) and
 
 ### MEDIUM: turning `actionlint/shellcheck` off for a script that it cannot read
 
-`this script cannot be read as bash` has one of three causes:
+`this script cannot be read as bash` has one of two causes:
 
 - The script is broken, such as an `if` without its `fi`. `bash -n` refuses it too.
 - The script is for another shell. A step without `shell` is read as bash unless `defaults` or a `windows-...` label in `runs-on` says otherwise, and an expression or a label of the team's own does not. Write `shell: pwsh` on the step.
-- `bash -n` accepts the script, and the parser misreads it. Write the place that the finding points to in the other form, which bash reads the same way:
+
+### MEDIUM: expecting shellcheck's findings after a statement that the parser misreads
+
+A script that `bash -n` accepts is never reported as unreadable. When the parser that looks for shellcheck's findings misreads one of its statements, though, `actionlint/shellcheck` reports only what comes before that statement, and no unused variables. Write the statement in the other form, which bash reads the same way:
 
 | Misread                        | Read                           |
 | ------------------------------ | ------------------------------ |

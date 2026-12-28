@@ -1,10 +1,12 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { SyntaxNode } from "#/fu4.ts";
+import { fieldTextOf, isType } from "#/syntax/index.ts";
 
 import type { CodeName } from "./codes.ts";
 import { commandNameOf, effectiveWordOf } from "./command-name.ts";
 import { contextOf } from "./context.ts";
+import type { Context } from "./context.ts";
 import { report } from "./finding.ts";
 import type { State } from "./finding.ts";
 import { ancestors, parentOf, sameNode } from "./node.ts";
@@ -15,8 +17,17 @@ const NUMERIC = new Set(["$#", "$?", "$$", "$!", "$-"]);
 const isNumeric = (expansion: string): boolean =>
   NUMERIC.has(expansion) || Str.startsWith("${#")(expansion);
 
-const isArray = (expansion: string): boolean =>
-  expansion === "$@" || Str.endsWith("[@]}")(expansion);
+/** @hime5 fu4-rules.shell-words.array */
+const ARRAY = /^\$(?:@$|\{(?:!?\w+\[@\]|@)(?!:?\+))/u;
+
+/** @hime5 fu4-rules.shell-words.arithmetic-variable */
+const ARITHMETIC_VARIABLE = /^\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*(?:\[[^\]]*\])?\})$/u;
+
+/** @hime5 fu4-rules.shell-words.assigning */
+const ASSIGNING = /^\$\{\w+(?:\[[^\]]*\])?:?=/u;
+
+/** @hime5 fu4-rules.shell-words.keyed-element */
+const KEYED = /^\[[^\]]*\]\+?=/u;
 
 /** @hime5 fu4-rules.shell-words.quoted-alternative */
 const QUOTED_ALTERNATIVE = /^\$\{[^:+]*(?:\[[^\]]*\])?:?\+/u;
@@ -113,14 +124,26 @@ const shouldBeSplit = (node: SyntaxNode): boolean =>
     Option.exists((name) => SPLIT_COMMANDS.has(name)),
   );
 
+const isAssigningDefault = (node: SyntaxNode): boolean =>
+  ASSIGNING.test(node.text) &&
+  pipe(
+    ancestors(node),
+    Arr.findFirst(isType("command")),
+    Option.flatMap(commandNameOf),
+    Option.contains(":"),
+  );
+
 const isQuiet = (state: State, node: SyntaxNode): boolean =>
-  state.cleanReads.has(node.id) || isCommandName(node) || QUOTED_ALTERNATIVE.test(node.text);
+  isAssigningDefault(node) ||
+  state.cleanReads.has(node.id) ||
+  isCommandName(node) ||
+  QUOTED_ALTERNATIVE.test(node.text);
 
 const wordCode = (
   state: State,
   node: SyntaxNode,
 ): Option.Option<Extract<ExpansionCode, "unquotedArray" | "unquotedExpansion">> => {
-  if (isArray(node.text)) {
+  if (ARRAY.test(node.text)) {
     return Option.some("unquotedArray");
   }
   return pipe(
@@ -134,26 +157,46 @@ type ExpansionCode = Extract<
   "arithmeticDollar" | "unquotedArray" | "unquotedArrayElement" | "unquotedExpansion"
 >;
 
-const expansionCode = (state: State, node: SyntaxNode): Option.Option<ExpansionCode> => {
-  const context = contextOf(node);
-  if (context === "word") {
-    return wordCode(state, node);
-  }
-  if (context === "array") {
-    return Option.some("unquotedArrayElement" as const);
-  }
-  const arithmetic =
-    context === "arithmetic" && node.type === "simple_expansion" && !isNumeric(node.text);
-  return pipe(
-    Option.some("arithmeticDollar" as const),
-    Option.filter(() => arithmetic),
+const arrayCode = (node: SyntaxNode): Option.Option<ExpansionCode> => {
+  const keyed = Option.exists(parentOf(node), ({ text }) => KEYED.test(text));
+  return Option.liftPredicate(
+    "unquotedArrayElement" as const,
+    () => !keyed && !isNumeric(node.text),
   );
+};
+
+const listCode = (node: SyntaxNode): Option.Option<ExpansionCode> =>
+  Option.liftPredicate("unquotedArray" as const, () => ARRAY.test(node.text));
+
+const arithmeticCode = (node: SyntaxNode): Option.Option<ExpansionCode> =>
+  Option.liftPredicate("arithmeticDollar" as const, () => ARITHMETIC_VARIABLE.test(node.text));
+
+const isAssociativeIndex = (state: State, node: SyntaxNode): boolean =>
+  pipe(
+    ancestors(node),
+    Arr.findFirst(isType("subscript")),
+    Option.flatMap(fieldTextOf("name")),
+    Option.exists((name) => state.associative.has(name)),
+  );
+
+/** @hime5 fu4-rules.shell-words.expansion-code-reader */
+type ReadCode = (state: State, node: SyntaxNode) => Option.Option<ExpansionCode>;
+
+/** @hime5 fu4-rules.shell-words.expansion-codes */
+const EXPANSION_CODES: Readonly<Record<Context, ReadCode>> = {
+  word: wordCode,
+  array: (_state, node) => arrayCode(node),
+  list: (_state, node) => listCode(node),
+  arithmetic: (_state, node) => arithmeticCode(node),
+  index: (state, node) =>
+    Option.filter(arithmeticCode(node), () => !isAssociativeIndex(state, node)),
+  quiet: Option.none,
 };
 
 export const checkExpansion =
   (state: State) =>
   (node: SyntaxNode): void => {
-    for (const code of Option.toArray(expansionCode(state, node))) {
+    for (const code of Option.toArray(EXPANSION_CODES[contextOf(node)](state, node))) {
       report({ state, code })(node);
     }
   };

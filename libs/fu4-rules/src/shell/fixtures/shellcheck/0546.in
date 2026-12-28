@@ -1,0 +1,4 @@
+D=$(a) || true
+case $D in *[!0-9]*|'') D=80 ;; esac
+f() { echo ${C:-$D}; }
+f

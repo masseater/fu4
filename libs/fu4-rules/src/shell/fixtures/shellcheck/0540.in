@@ -1,0 +1,3 @@
+s=
+if b; then s=-Z; fi
+cp $s x

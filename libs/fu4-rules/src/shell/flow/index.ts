@@ -5,7 +5,7 @@ import type { SyntaxNode } from "#/fu4.ts";
 import { makeAnalysis } from "./analysis.ts";
 import type { Execute } from "./analysis.ts";
 import { ASSIGN_HANDLERS } from "./assign.ts";
-import { CALL_HANDLERS } from "./calls.ts";
+import { CALL_HANDLERS, callUncalled } from "./calls.ts";
 import { initialScope, setAll } from "./scope.ts";
 import type { Scope } from "./scope.ts";
 import { STATEMENT_HANDLERS } from "./statements.ts";
@@ -64,6 +64,7 @@ const execute: Execute = (analysis, flow, node) =>
 
 export const cleanReads = (root: SyntaxNode): ReadonlySet<number> => {
   const analysis = makeAnalysis(execute);
-  analysis.exec(Option.some(initialScope()), root);
+  const last = analysis.exec(Option.some(initialScope()), root);
+  callUncalled(analysis, last);
   return analysis.cleanReads();
 };

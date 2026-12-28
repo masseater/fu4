@@ -12,6 +12,9 @@ const STRING_ESCAPE = /\\(?<char>[$`"\\\n])/gu;
 /** @hime5 fu4-rules.command-name.quote-length */
 const QUOTE = 1;
 
+/** @hime5 fu4-rules.command-name.one */
+const ONE = 1;
+
 /** @hime5 fu4-rules.command-name.wrappers */
 const WRAPPERS = new Set(["busybox", "builtin", "command", "run"]);
 
@@ -108,6 +111,16 @@ export const effectiveWordOf = (node: SyntaxNode): Option.Option<SyntaxNode> =>
       Option.orElse(wrapped, () => Arr.head(name.namedChildren)),
     ),
   );
+
+export const argumentsOf = (node: SyntaxNode): readonly SyntaxNode[] => {
+  const args = fieldsOf("argument")(node);
+  return pipe(
+    targetOf(node),
+    Option.flatMap(({ wrapped }) => wrapped),
+    Option.flatMap((word) => Arr.findFirstIndex(args, ({ id }) => id === word.id)),
+    Option.match({ onNone: () => args, onSome: (index) => Arr.drop(args, index + ONE) }),
+  );
+};
 
 export const commandNameOf = (node: SyntaxNode): Option.Option<string> =>
   pipe(

@@ -1,0 +1,2 @@
+case $x in a) G=a ;; *) exit 1 ;; esac
+echo $G

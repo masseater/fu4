@@ -1,0 +1,4 @@
+m=0
+f() { local s l; l=${#s}; if [ $l -gt $m ]; then m=$l; fi; }
+f
+p=$(printf "%s" $m $s)

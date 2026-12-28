@@ -4,13 +4,10 @@ import type { SyntaxNode } from "#/fu4.ts";
 import { descendants, isType } from "#/syntax/index.ts";
 import { quote } from "#/text/index.ts";
 
+import type { Finding } from "./finding.ts";
 import { hasError, isBroken, keywordOf, parentOf } from "./node.ts";
-
-/** @hime5 fu4-rules.shell-unreadable.unreadable */
-export interface Unreadable {
-  readonly start: number;
-  readonly reason: string;
-}
+import { refusedByBash } from "./refusal.ts";
+import type { Unreadable } from "./refusal.ts";
 
 /** @hime5 fu4-rules.shell-unreadable.token */
 interface Token {
@@ -319,7 +316,7 @@ const refusedOf = (node: SyntaxNode): Option.Option<Unreadable> =>
     Option.flatMap((read) => read(node)),
   );
 
-export const unreadableIn = (root: SyntaxNode): Option.Option<Unreadable> => {
+const describedIn = (root: SyntaxNode): Option.Option<Unreadable> => {
   const nodes = descendants(root);
   if (hasError(root)) {
     return pipe(
@@ -331,4 +328,22 @@ export const unreadableIn = (root: SyntaxNode): Option.Option<Unreadable> => {
     return unbalancedIn(nodes);
   }
   return pipe(nodes, Arr.map(refusedOf), Arr.getSomes, Arr.head);
+};
+
+export const unreadableIn = (source: string, root: SyntaxNode): Option.Option<Unreadable> =>
+  pipe(
+    refusedByBash(source),
+    Option.map((refused) => Option.getOrElse(describedIn(root), () => refused)),
+  );
+
+export const soundIn = (root: SyntaxNode, findings: readonly Finding[]): readonly Finding[] => {
+  const cut = pipe(
+    root.children,
+    Arr.findFirst(hasError),
+    Option.match({ onNone: () => root.start, onSome: ({ start }) => start }),
+  );
+  return pipe(
+    findings,
+    Arr.filter(({ start }) => start < cut),
+  );
 };

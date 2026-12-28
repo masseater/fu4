@@ -1,0 +1,1 @@
+for i in 1; do f[i]=2; done; echo "${f[@]}"

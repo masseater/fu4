@@ -1,0 +1,4 @@
+SC2086:info:2:32: Double quote to prevent globbing and word splitting
+SC2034:warning:4:1: p appears unused. Verify use (or export if used externally)
+SC2086:info:4:17: Double quote to prevent globbing and word splitting
+SC2086:info:4:20: Double quote to prevent globbing and word splitting

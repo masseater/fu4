@@ -3,7 +3,7 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 import type { SyntaxNode } from "#/fu4.ts";
 import { fieldsOf } from "#/syntax/index.ts";
 
-import { commandNameOf } from "./command-name.ts";
+import { argumentsOf, commandNameOf } from "./command-name.ts";
 
 /** @hime5 fu4-rules.writes.write */
 export interface Write {
@@ -21,6 +21,9 @@ const IDENTIFIER = /^[A-Za-z_]\w*$/u;
 /** @hime5 fu4-rules.writes.descriptor */
 const DESCRIPTOR = /^\{(?<name>[A-Za-z_]\w*)\}$/u;
 
+/** @hime5 fu4-rules.writes.option-cluster */
+const CLUSTER = /^-[A-Za-z]+$/u;
+
 /** @hime5 fu4-rules.writes.read-options-with-value */
 const READ_OPTIONS_WITH_VALUE = new Set(["-a", "-d", "-i", "-n", "-N", "-p", "-t", "-u"]);
 
@@ -30,13 +33,18 @@ const MAPFILE_OPTIONS_WITH_VALUE = new Set(["-d", "-n", "-O", "-s", "-u", "-C", 
 const isIdentifier = (node: SyntaxNode): boolean =>
   node.type === "word" && IDENTIFIER.test(node.text);
 
+const takesNext =
+  (withValue: ReadonlySet<string>) =>
+  (text: string): boolean =>
+    CLUSTER.test(text) && withValue.has(`-${Str.takeRight(NEXT)(text)}`);
+
 const operands = (args: readonly SyntaxNode[], withValue: ReadonlySet<string>): SyntaxNode[] => {
   const found: SyntaxNode[] = [];
   let skip = false;
   for (const arg of args) {
     if (skip) {
       skip = false;
-    } else if (withValue.has(arg.text)) {
+    } else if (takesNext(withValue)(arg.text)) {
       skip = true;
     } else if (!Str.startsWith("-")(arg.text)) {
       found.push(arg);
@@ -86,15 +94,14 @@ export const descriptorOf = (node: SyntaxNode): Option.Option<string> =>
 
 export const commandWrites = (command: SyntaxNode): readonly Write[] => {
   const name = Option.getOrElse(commandNameOf(command), () => "");
-  const args = fieldsOf("argument")(command);
   const integer = name === "wait";
   const named = pipe(
-    targetsOf(name, args),
+    targetsOf(name, argumentsOf(command)),
     Arr.filter(isIdentifier),
     Arr.map((node): Write => ({ node, name: node.text, integer })),
   );
   const descriptors = pipe(
-    args,
+    fieldsOf("argument")(command),
     Arr.flatMap((node) =>
       pipe(
         descriptorOf(node),

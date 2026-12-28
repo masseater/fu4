@@ -1,8 +1,9 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { SyntaxNode } from "#/fu4.ts";
-import { fieldOf, fieldsOf } from "#/syntax/index.ts";
+import { fieldOf, fieldsOf, isType } from "#/syntax/index.ts";
 
+import { literalOf } from "./command-name.ts";
 import { report } from "./finding.ts";
 import type { State } from "./finding.ts";
 import { firstNamed } from "./node.ts";
@@ -15,6 +16,12 @@ const QUOTES = 2;
 
 /** @hime5 fu4-rules.shell-commands.comparisons */
 const COMPARISONS = new Set(["test", "expr"]);
+
+/** @hime5 fu4-rules.shell-commands.assigned */
+const ASSIGNED = /^=(?!=)/u;
+
+/** @hime5 fu4-rules.shell-commands.unquoted-words */
+const UNQUOTED = new Set(["word", "concatenation"]);
 
 /** @hime5 fu4-rules.shell-commands.command */
 interface Command {
@@ -30,18 +37,16 @@ const nameText = (command: Command): string =>
     Option.getOrElse(() => ""),
   );
 
-const onlyArgument = (command: Command): Option.Option<SyntaxNode> =>
-  pipe(
-    Arr.head(command.arguments),
-    Option.filter(() => command.arguments.length === SINGLE),
-  );
+const onlyOf = (nodes: readonly SyntaxNode[]): Option.Option<SyntaxNode> =>
+  Option.filter(Arr.head(nodes), () => nodes.length === SINGLE);
+
+const isTrailingDot = (name: string): boolean => name.length > SINGLE && Str.endsWith(".")(name);
 
 const checkTrailingDot = (state: State, command: Command): void => {
-  const name = nameText(command);
   const dotted = pipe(
     command.name,
     Option.filter((node) => Option.exists(firstNamed(node), (word) => word.type === "word")),
-    Option.filter(() => name.length > SINGLE && Str.endsWith(".")(name)),
+    Option.filter((node) => Option.exists(literalOf(node), isTrailingDot)),
   );
   for (const node of Option.toArray(dotted)) {
     report({ state, code: "trailingDot" })(node);
@@ -51,7 +56,7 @@ const checkTrailingDot = (state: State, command: Command): void => {
 const checkSpacedAssignment = (state: State, command: Command): void => {
   const first = pipe(
     Arr.head(command.arguments),
-    Option.filter((node) => node.text === "=" && node.type === "word"),
+    Option.filter((node) => UNQUOTED.has(node.type) && ASSIGNED.test(node.text)),
     Option.filter(() => Option.isSome(command.name) && !COMPARISONS.has(nameText(command))),
   );
   for (const node of Option.toArray(first)) {
@@ -68,11 +73,25 @@ const isQuotedSubstitution = (node: SyntaxNode): boolean =>
       child.type === "command_substitution" && node.text.length === child.text.length + QUOTES,
   );
 
+const substitutionIn = (node: SyntaxNode): Option.Option<SyntaxNode> => {
+  if (isQuotedSubstitution(node)) {
+    return firstNamed(node);
+  }
+  return Option.liftPredicate(node, isType("command_substitution"));
+};
+
 const checkUselessEcho = (state: State, command: Command): void => {
   const only = pipe(
-    onlyArgument(command),
+    onlyOf(command.arguments),
     Option.filter(() => nameText(command) === "echo"),
-    Option.filter((node) => node.type === "command_substitution" || isQuotedSubstitution(node)),
+    Option.filter((node) =>
+      Option.exists(substitutionIn(node), ({ namedChildren }) =>
+        Option.exists(
+          onlyOf(namedChildren),
+          ({ type }) => type !== "file_redirect" && type !== "comment",
+        ),
+      ),
+    ),
   );
   for (const node of Option.toArray(only)) {
     report({ state, code: "uselessEcho" })(node);

@@ -5,15 +5,9 @@ import { commandNameOf } from "#/shell/command-name.ts";
 import { commandWrites } from "#/shell/writes.ts";
 import { fieldOf } from "#/syntax/index.ts";
 
-import type { Analysis, Execute } from "./analysis.ts";
+import type { Analysis, Callee, Execute } from "./analysis.ts";
 import { STATUS, functionKey, joinAll, scopeOf, setAll, setStatus, statusOf } from "./scope.ts";
 import type { Change, Scope, Status } from "./scope.ts";
-
-/** @hime5 fu4-rules.shell-flow-calls.callee */
-interface Callee {
-  readonly name: string;
-  readonly body: SyntaxNode;
-}
 
 const restore = (before: Scope, locals: ReadonlySet<string>, after: Scope): Scope => {
   const statuses = new Map(after.statuses);
@@ -31,13 +25,14 @@ const restore = (before: Scope, locals: ReadonlySet<string>, after: Scope): Scop
 const callFunction = (
   analysis: Analysis,
   flow: Option.Option<Scope>,
-  { name, body }: Callee,
+  callee: Callee,
 ): Option.Option<Scope> => {
-  analysis.enter(name);
-  const after = analysis.exec(flow, body);
-  const locals = analysis.leave(name);
+  const { name, body } = callee;
+  analysis.enter(callee);
+  const last = analysis.exec(flow, body);
+  const { locals, returned } = analysis.leave(name);
   return pipe(
-    after,
+    joinAll([last, ...returned]),
     Option.map((scope) => restore(scopeOf(flow), locals, scope)),
   );
 };
@@ -76,6 +71,9 @@ const writeStatus = (integer: boolean): Status => {
   return STATUS.dirty;
 };
 
+/** @hime5 fu4-rules.shell-flow-calls.leaving-commands */
+const LEAVING = new Set(["exit", "return"]);
+
 const command: Execute = (analysis, flow, node) => {
   if (isAssignmentOnly(node)) {
     return analysis.block(
@@ -88,7 +86,10 @@ const command: Execute = (analysis, flow, node) => {
   }
   analysis.scan(flow, node);
   const name = Option.getOrElse(commandNameOf(node), () => "");
-  if (name === "exit") {
+  if (name === "return") {
+    analysis.addReturn(flow);
+  }
+  if (LEAVING.has(name)) {
     return Option.none();
   }
   const changes = pipe(
@@ -106,9 +107,14 @@ const defineFunction: Execute = (analysis, flow, node) => {
   );
   for (const body of Option.toArray(fieldOf("body")(node))) {
     analysis.define(name, body);
-    callFunction(analysis, flow, { name, body });
   }
   return setStatus({ name: functionKey(name), status: STATUS.clean })(flow);
+};
+
+export const callUncalled = (analysis: Analysis, flow: Option.Option<Scope>): void => {
+  for (const callee of analysis.uncalled()) {
+    callFunction(analysis, flow, callee);
+  }
 };
 
 /** @hime5 fu4-rules.shell-flow-calls.call-handlers */

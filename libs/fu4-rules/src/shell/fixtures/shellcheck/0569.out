@@ -1,0 +1,2 @@
+SC2168:error:1:1: 'local' is only valid in functions
+SC2086:info:1:7: Double quote to prevent globbing and word splitting

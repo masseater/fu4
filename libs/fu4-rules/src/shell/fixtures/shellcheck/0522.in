@@ -1,0 +1,1 @@
+f() { local a=x$(b)y; echo $a; }

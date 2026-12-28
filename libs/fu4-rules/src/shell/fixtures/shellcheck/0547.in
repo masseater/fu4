@@ -1,0 +1,2 @@
+t=$(mktemp -d)
+trap 'rm -rf "$t"' EXIT

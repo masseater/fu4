@@ -6,6 +6,20 @@ import { scopeOf } from "./scope.ts";
 import type { Scope } from "./scope.ts";
 import { isCleanRead } from "./values.ts";
 
+/** @hime5 fu4-rules.shell-flow-analysis.callee */
+export interface Callee {
+  readonly name: string;
+  readonly body: SyntaxNode;
+}
+
+/** @hime5 fu4-rules.shell-flow-analysis.frame */
+interface Frame {
+  readonly locals: Set<string>;
+  readonly returned: Option.Option<Scope>[];
+}
+
+const makeFrame = (): Frame => ({ locals: new Set(), returned: [] });
+
 /** @hime5 fu4-rules.shell-flow-analysis.analysis */
 export interface Analysis {
   readonly exec: (flow: Option.Option<Scope>, node: SyntaxNode) => Option.Option<Scope>;
@@ -17,8 +31,10 @@ export interface Analysis {
   readonly define: (name: string, body: SyntaxNode) => void;
   readonly bodyOf: (name: string) => Option.Option<SyntaxNode>;
   readonly isCalling: (name: string) => boolean;
-  readonly enter: (name: string) => void;
-  readonly leave: (name: string) => ReadonlySet<string>;
+  readonly enter: (callee: Callee) => void;
+  readonly leave: (name: string) => Frame;
+  readonly addReturn: (flow: Option.Option<Scope>) => void;
+  readonly uncalled: () => Iterable<Callee>;
   readonly addLocal: (name: string) => void;
   readonly inFunction: () => boolean;
   readonly cleanReads: () => ReadonlySet<number>;
@@ -39,30 +55,54 @@ const SUBSHELLS = new Set(["command_substitution", "process_substitution"]);
 
 type Calls = Pick<
   Analysis,
-  "define" | "bodyOf" | "isCalling" | "enter" | "leave" | "addLocal" | "inFunction"
+  | "define"
+  | "bodyOf"
+  | "isCalling"
+  | "enter"
+  | "leave"
+  | "addLocal"
+  | "addReturn"
+  | "uncalled"
+  | "inFunction"
 >;
 
 const callsOf = (): Calls => {
   const functions = new Map<string, SyntaxNode>();
   const calling = new Set<string>();
-  const frames: Set<string>[] = [];
+  const defined: Callee[] = [];
+  const called = new Set<SyntaxNode>();
+  const frames: Frame[] = [];
   return {
     define: (name, body): void => {
       functions.set(name, body);
+      defined.push({ name, body });
     },
     bodyOf: (name) => Option.fromNullishOr(functions.get(name)),
     isCalling: (name) => calling.has(name),
-    enter: (name): void => {
+    enter: ({ name, body }): void => {
+      called.add(body);
       calling.add(name);
-      frames.push(new Set());
+      frames.push(makeFrame());
     },
-    leave: (name): ReadonlySet<string> => {
+    leave: (name): Frame => {
       calling.delete(name);
-      return frames.pop() ?? new Set();
+      return frames.pop() ?? makeFrame();
     },
     addLocal: (name): void => {
       for (const frame of Option.toArray(Arr.last(frames))) {
-        frame.add(name);
+        frame.locals.add(name);
+      }
+    },
+    addReturn: (flow): void => {
+      for (const frame of Option.toArray(Arr.last(frames))) {
+        frame.returned.push(flow);
+      }
+    },
+    *uncalled(): Iterable<Callee> {
+      for (const callee of defined) {
+        if (!called.has(callee.body)) {
+          yield callee;
+        }
       }
     },
     inFunction: () => Arr.isArrayNonEmpty(frames),

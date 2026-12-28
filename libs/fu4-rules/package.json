@@ -73,6 +73,7 @@
     "remark-gfm": "catalog:",
     "remark-parse": "catalog:",
     "string-width": "catalog:",
+    "unbash": "catalog:",
     "unified": "catalog:",
     "unist-util-visit": "catalog:",
     "vite": "catalog:",

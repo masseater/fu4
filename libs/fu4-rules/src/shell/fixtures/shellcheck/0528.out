@@ -1,0 +1,8 @@
+SC2068:error:1:6: Double quote array expansions to avoid re-splitting elements
+SC2068:error:1:14: Double quote array expansions to avoid re-splitting elements
+SC2068:error:1:21: Double quote array expansions to avoid re-splitting elements
+SC2068:error:1:31: Double quote array expansions to avoid re-splitting elements
+SC2068:error:1:43: Double quote array expansions to avoid re-splitting elements
+SC2068:error:1:50: Double quote array expansions to avoid re-splitting elements
+SC2068:error:1:60: Double quote array expansions to avoid re-splitting elements
+SC2068:error:1:71: Double quote array expansions to avoid re-splitting elements

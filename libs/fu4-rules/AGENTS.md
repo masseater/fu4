@@ -5,7 +5,7 @@ This workspace holds the official rules of fu4: `actionlint` for actionlint's ch
 The rules return the same results as actionlint and zizmor, except where those tools pass over something without a word:
 
 - A file that the audits cannot read, which zizmor skips, is reported by `actionlint/syntax-check`.
-- A `run` script that bash cannot read is reported by `actionlint/shellcheck`. Of the other codes of shellcheck it reports those in `src/shell/codes.ts`, and it does not read `# shellcheck disable=`.
+- A `run` script that bash cannot read is reported by `actionlint/shellcheck`. unbash decides that, because tree-sitter misreads some scripts that bash accepts; in such a script the rule reports only what comes before the misread statement. Of the other codes of shellcheck it reports those in `src/shell/codes.ts`, and it does not read `# shellcheck disable=`.
 - The rules that look at steps check the steps of a composite `action.yml` too.
 - A `uses` pinned to a commit is compared with the definition at that commit, which `src/pinned` fetches once and keeps for the user.
 - The audits always report what zizmor reports with `--persona auditor`, no option or comment hides a finding, and an audit that gets no answer from GitHub fails the run.

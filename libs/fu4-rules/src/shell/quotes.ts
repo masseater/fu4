@@ -7,7 +7,8 @@ import { fieldOf, fieldsOf } from "#/syntax/index.ts";
 import { commandNameOf, literalOf } from "./command-name.ts";
 import { report } from "./finding.ts";
 import type { State } from "./finding.ts";
-import { ancestors, assignmentNameOf, keywordOf } from "./node.ts";
+import { ancestors, assignmentNameOf, contains, keywordOf } from "./node.ts";
+import { PROMPT_VARIABLES } from "./prompt-variables.ts";
 
 /** @hime5 fu4-rules.shell-quotes.quote-length */
 const QUOTE = 1;
@@ -21,9 +22,6 @@ const EXPRESSION = /\$[{(0-9a-zA-Z_]|`[^`]+`/u;
 /** @hime5 fu4-rules.shell-quotes.sed-contra */
 const SED_CONTRA =
   /\$[acdgGilpPsxy](?:$|[^a-zA-Z])|\$\{[ \t\n\v\f\r]*(?:$|\/|[acdgGilpPsxy](?:$|[^a-zA-Z]))/u;
-
-/** @hime5 fu4-rules.shell-quotes.commonly-quoted */
-const COMMONLY_QUOTED = new Set(["PS1", "PS2", "PS3", "PS4", "PROMPT_COMMAND"]);
 
 /** @hime5 fu4-rules.shell-quotes.exec-flags */
 const EXEC_FLAGS = new Set(["-exec", "-execdir", "-ok", "-okdir"]);
@@ -215,11 +213,6 @@ const anyTail = (words: readonly string[]): boolean =>
   Arr.isReadonlyArrayNonEmpty(words) &&
   (isShellInvocation(words) || anyTail(Arr.drop(words, VALUE)));
 
-const contains =
-  (node: SyntaxNode) =>
-  (word: SyntaxNode): boolean =>
-    word.start <= node.start && node.end <= word.end;
-
 const isShellScriptArgument = (node: SyntaxNode, command: SyntaxNode): boolean => {
   if (command.type !== "command") {
     return false;
@@ -239,7 +232,7 @@ const isOkAssignment = (node: SyntaxNode): boolean =>
     Arr.take(PATH_DEPTH),
     Arr.some(
       (parent) =>
-        Option.exists(assignmentNameOf(parent), (name) => COMMONLY_QUOTED.has(name)) ||
+        Option.exists(assignmentNameOf(parent), (name) => PROMPT_VARIABLES.has(name)) ||
         (parent.type === "unary_expression" &&
           pipe(
             parent.children,
