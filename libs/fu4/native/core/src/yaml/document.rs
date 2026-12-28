@@ -314,6 +314,28 @@ mod tests {
     }
 
     #[test]
+    fn puts_a_sequence_at_its_first_dash_and_an_empty_entry_after_its_dash() {
+        let places = |text: &str| {
+            read(text, |tables| {
+                tables
+                    .semantic
+                    .iter()
+                    .filter(|node| {
+                        node[KIND] == Kind::Sequence as u32
+                            || tables.strings.text(node[TAG]) == "!!null"
+                    })
+                    .map(|node| (node[LINE], node[COLUMN]))
+                    .collect::<Vec<_>>()
+            })
+        };
+        assert_eq!(places("a:\n- b\n"), [(2, 1)]);
+        assert_eq!(places("a:\n  - b\n"), [(2, 3)]);
+        assert_eq!(places("a:\n-   \n  # c\n- d\n"), [(2, 2), (2, 1)]);
+        assert_eq!(places("-\n- \n"), [(1, 2), (2, 2), (1, 1)]);
+        assert_eq!(places("a:\n- - b\n"), [(2, 3), (2, 1)]);
+    }
+
+    #[test]
     fn refuses_nesting_past_the_limit() {
         let refusal = "could not parse as YAML: recursion limit exceeded".to_owned();
         let blocks = |depth: usize| problems(&format!("{}a\n", "- ".repeat(depth)));

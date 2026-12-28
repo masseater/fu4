@@ -22,6 +22,16 @@ pub struct Mark {
     pub row_start: usize,
 }
 
+impl Mark {
+    pub const fn after_one_byte(self) -> Self {
+        Self {
+            byte: self.byte + 1,
+            column: self.column + 1,
+            ..self
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct ScanError {
     pub at: Mark,
@@ -906,7 +916,8 @@ impl<'t> Scanner<'t> {
         {
             return error(*at, "invalid indentation for anchor");
         }
-        self.roll_indent(None, TokenKind::BlockSequenceStart, self.at);
+        let start = self.at;
+        self.roll_indent(None, TokenKind::BlockSequenceStart, start);
         self.take_ascii(1);
         let blanks = self.skip_to_line_end()?;
         if blanks.tab && self.peek() == b'-' && is_in(self.peek_at(1), BLANKZ) {
@@ -917,7 +928,7 @@ impl<'t> Scanner<'t> {
         }
         self.drop_key()?;
         self.key_allowed = true;
-        self.push(TokenKind::BlockEntry, self.at);
+        self.push(TokenKind::BlockEntry, start);
         Ok(())
     }
 
