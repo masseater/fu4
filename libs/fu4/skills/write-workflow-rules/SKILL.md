@@ -10,10 +10,10 @@ A fu4 rule is a plain object with `meta` and `check`, grouped in a plugin. A plu
 ## 前提
 
 - <skill:@r_masseater/fu4#lint-github-workflows>
-- [config/types.ts](../../src/config/types.ts)
-- [fu4.ts](../../src/fu4.ts)
-- [run-rules/run.ts](../../src/run-rules/run.ts)
-- [lint.boundary.test.ts](../../src/lint.boundary.test.ts)
+- [config/types.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/config/types.ts)
+- [fu4.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/fu4.ts)
+- [run-rules/run.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/run-rules/run.ts)
+- [lint.boundary.test.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/lint.boundary.test.ts)
 
 ## Setup
 
@@ -231,7 +231,7 @@ fu4 = { git = "https://github.com/masseater/fu4", tag = "fu4-v<version>" }
 ```
 
 ```rust
-use fu4::{Context, Documents, Finding, InputKind, Rule, plugin};
+use fu4::{Context, Documents, Finding, InputKind, Refused, Rule, plugin};
 
 pub struct WorkflowName;
 
@@ -240,7 +240,7 @@ impl Rule for WorkflowName {
     const NAME: &'static str = "workflow-name";
     const DESCRIPTION: &'static str = "A workflow sets its name";
 
-    fn check(&self, context: &mut Context<'_, Self::Read>) {
+    fn check(&self, context: &mut Context<'_, Self::Read>) -> Result<(), Refused> {
         for document in &context.read().documents {
             let is_unnamed = document.yaml.as_ref().is_some_and(|yaml| {
                 yaml.children.iter().step_by(2).all(|key| key.value != "name")
@@ -255,11 +255,14 @@ impl Rule for WorkflowName {
                 });
             }
         }
+        Ok(())
     }
 }
 
 plugin!(WorkflowName);
 ```
+
+`check` returns `Err(Refused::new(message))` for an input it cannot judge, and the run stops with the rule's id and that message.
 
 Load the crate with `nativePlugin(import.meta.url)` from `@r_masseater/fu4` in a module that sits next to its `Cargo.toml`, register it under `plugins` and turn the rule on as `<plugin>/workflow-name`. The first run builds the crate with Cargo.
 
@@ -298,11 +301,11 @@ test("reports a job without timeout-minutes", async () => {
 
 ### HIGH: throwing from `check`
 
-An exception or a failed Effect in `check` stops the whole lint with `fu4 rule <plugin>/<rule> failed on <path>`, and no file gets any finding. Treat `context.source.yaml === undefined`, a missing key or an unexpected shape as "nothing to report", and use `context.report` for findings. Source: `runRule` in [run.ts](../../src/run-rules/run.ts) and the `crashes` test in [lint.boundary.test.ts](../../src/lint.boundary.test.ts).
+An exception or a failed Effect in `check` stops the whole lint with `fu4 rule <plugin>/<rule> failed on <path>`, and no file gets any finding. Treat `context.source.yaml === undefined`, a missing key or an unexpected shape as "nothing to report", and use `context.report` for findings. Source: `runRule` in [run.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/run-rules/run.ts) and the `crashes` test in [lint.boundary.test.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/lint.boundary.test.ts).
 
 ### HIGH: using `context.project` without `readsOtherFiles`
 
-The first use stops the lint with `fu4 rule <plugin>/<rule> failed on <path>` and names the missing `meta.readsOtherFiles: true`. A rule that reads a file with `node:fs`, calls the network or looks at the environment is not caught: without the flag its findings stay as they were until the linted file changes. Source: `projectFor` in [run.ts](../../src/run-rules/run.ts) and [lint.boundary.test.ts](../../src/lint.boundary.test.ts).
+The first use stops the lint with `fu4 rule <plugin>/<rule> failed on <path>` and names the missing `meta.readsOtherFiles: true`. A rule that reads a file with `node:fs`, calls the network or looks at the environment is not caught: without the flag its findings stay as they were until the linted file changes. Source: `projectFor` in [run.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/run-rules/run.ts) and [lint.boundary.test.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/lint.boundary.test.ts).
 
 ### HIGH: carrying something from one file to the next
 
@@ -310,7 +313,7 @@ A rule that reports a problem "only once" with a variable outside `check` report
 
 ### MEDIUM: importing the workflow helpers from the linter
 
-`workflowRule`, `noop`, `runOf`, `actionOf`, `valueAt`, `pairsOf` and `keysOf` are exported by `@r_masseater/fu4-rules/rules`, not by `@r_masseater/fu4`; from the linter they are `undefined` and loading the config fails with `workflowRule is not a function`. Source: [index.ts](../../src/index.ts).
+`workflowRule`, `noop`, `runOf`, `actionOf`, `valueAt`, `pairsOf` and `keysOf` are exported by `@r_masseater/fu4-rules/rules`, not by `@r_masseater/fu4`; from the linter they are `undefined` and loading the config fails with `workflowRule is not a function`. Source: [index.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/index.ts).
 
 ## Completion
 

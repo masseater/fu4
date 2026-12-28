@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-pub use vpa_lintframe::{Context, Finding, Rule, plugin};
+pub use vpa_lintframe::{Context, Finding, Refused, Rule, plugin};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
