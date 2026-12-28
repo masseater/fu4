@@ -4,5 +4,7 @@ pub use parse_sources::{
     ParsedFile, parse_paths, parse_script, parse_text, path_exists, read_text,
 };
 
+vpa_lintframe::telemetry!();
+
 #[global_allocator]
 static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;

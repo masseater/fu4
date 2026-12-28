@@ -1,19 +1,17 @@
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use std::time::Instant;
 
 use fu4_core::{ScriptLanguage, encode_document, encode_script};
 use napi::JsString;
 use napi::bindgen_prelude::{Buffer, Result};
 use napi_derive::napi;
 use rayon::prelude::*;
+use tracing::info_span;
 
 #[napi(object)]
 pub struct ParsedFile {
     pub path: String,
     pub source: Option<Buffer>,
-    pub started_at: f64,
-    pub ended_at: f64,
 }
 
 fn encoded_file(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
@@ -26,21 +24,20 @@ fn encoded_file(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
 
 #[napi]
 pub fn parse_paths(root: String, paths: Vec<String>) -> Result<Vec<ParsedFile>> {
-    let called_at = Instant::now();
-    let now = || called_at.elapsed().as_nanos() as f64;
     let base = PathBuf::from(root);
     let encoded: Vec<_> = paths
         .into_par_iter()
-        .map(|path| (now(), encoded_file(&base.join(&path)), now(), path))
+        .map(|path| {
+            let span = info_span!("fu4.parse_file", code.file.path = path);
+            (span.in_scope(|| encoded_file(&base.join(&path))), path)
+        })
         .collect();
     let mut files = Vec::with_capacity(encoded.len());
-    for (started_at, encoded, ended_at, path) in encoded {
+    for (encoded, path) in encoded {
         match encoded {
             Ok(bytes) => files.push(ParsedFile {
                 path,
                 source: bytes.map(Into::into),
-                started_at,
-                ended_at,
             }),
             Err(error) if error.kind() == ErrorKind::NotFound => {}
             Err(error) => return Err(napi::Error::from_reason(format!("{path}: {error}"))),
