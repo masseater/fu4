@@ -101,55 +101,6 @@ impl Source {
         let start = end.saturating_sub(marker.col());
         Pos::new(marker.line(), self.utf16_units(start, end))
     }
-
-    fn block_header(&self, content_start: usize) -> Option<usize> {
-        let mut index = content_start.min(self.chars.len());
-        loop {
-            index = self.chars[..index].iter().rposition(|c| *c == '\n')?;
-            let start = self.line_start(index);
-            let line: String = self.chars[start..index].iter().collect();
-            let code = strip_comment(&line);
-            let trimmed = code
-                .trim_end()
-                .trim_end_matches(|c: char| c == '-' || c == '+' || c.is_ascii_digit());
-            if let Some(last) = trimmed.chars().last()
-                && matches!(last, '|' | '>')
-            {
-                let mut at = start + trimmed.chars().count() - 1;
-                loop {
-                    let before = self.chars[start..at]
-                        .iter()
-                        .rposition(|c| !matches!(c, ' ' | '\t'))
-                        .map(|offset| start + offset);
-                    let Some(end) = before else { break };
-                    let token_start = self.chars[start..=end]
-                        .iter()
-                        .rposition(|c| matches!(c, ' ' | '\t'))
-                        .map_or(start, |offset| start + offset + 1);
-                    if matches!(self.chars[token_start], '&' | '!') {
-                        at = token_start;
-                    } else {
-                        break;
-                    }
-                }
-                return Some(at);
-            }
-            if !code.trim().is_empty() {
-                return None;
-            }
-        }
-    }
-}
-
-fn strip_comment(line: &str) -> &str {
-    let mut previous = ' ';
-    for (index, character) in line.char_indices() {
-        if character == '#' && (previous == ' ' || previous == '\t') {
-            return &line[..index];
-        }
-        previous = character;
-    }
-    line
 }
 
 fn short_tag(tag: &Tag) -> String {
@@ -228,13 +179,7 @@ impl Builder {
     ) {
         let style = style_of(style);
         let start = span.start.index();
-        let mut pos = if matches!(style, Style::Literal | Style::Folded)
-            && let Some(header) = self.source.block_header(start)
-        {
-            self.source.position(header)
-        } else {
-            self.start_pos(span)
-        };
+        let mut pos = self.start_pos(span);
         let empty = value.is_empty() && style == Style::Plain && tag.is_none() && id == 0;
         if empty && start == span.end.index() && self.source.chars.get(start) == Some(&':') {
             pos.col += 1;
@@ -435,6 +380,22 @@ mod tests {
         assert_eq!(position_of("{ é: a, b: c }", "b"), Pos::new(1, 9));
         assert_eq!(position_of("{ 😀: a, b: c }", "b"), Pos::new(1, 10));
         assert_eq!(position_of("x: 😀\n😀: |\n  b\n", "b\n"), Pos::new(2, 5));
+    }
+
+    #[test]
+    fn places_a_block_scalar_at_its_own_header() {
+        for text in [
+            "a: |\nb: |\n  c\n",
+            "a: |\n  one |\nb: |\n  c\n",
+            "a: |\n  one >\n\nb: |\n  c\n",
+        ] {
+            let line = text.lines().count() - 1;
+            assert_eq!(position_of(text, "c\n"), Pos::new(line, 4), "{text}");
+        }
+        assert_eq!(
+            position_of("a: !!str &x >-2\n  c\nb: *x\n", "c"),
+            Pos::new(1, 4)
+        );
     }
 
     #[test]
