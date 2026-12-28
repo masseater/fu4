@@ -220,7 +220,7 @@ export const ciRules = (): Fu4Config => ({
 
 ### Write a rule in Rust
 
-A rule that is too heavy for TypeScript can be a Rust crate that builds to a `cdylib`. Depend on the `fu4` crate of this repository at the tag of the `@r_masseater/fu4` version you use, and implement `Rule` with `type Read = Documents`; `Documents` holds, for each linted file, its path, its kind, its parse errors, the YAML tree and the syntax tree. Rust rules do not see the trees of `run` scripts.
+A rule that is too heavy for TypeScript can be a Rust crate that builds to a `cdylib`. Depend on the `fu4` crate of this repository at the tag of the `@r_masseater/fu4` version you use, and implement `Rule` with `type Read = Documents` and `type Options`, the serde type of the rule's options or `NoOptions`; `Documents` holds, for each linted file, its path, its kind, its parse errors, the YAML tree and the syntax tree. Rust rules do not see the trees of `run` scripts.
 
 ```toml
 [lib]
@@ -231,16 +231,17 @@ fu4 = { git = "https://github.com/masseater/fu4", tag = "fu4-v<version>" }
 ```
 
 ```rust
-use fu4::{Context, Documents, Finding, InputKind, Refused, Rule, plugin};
+use fu4::{Context, Documents, Finding, InputKind, NoOptions, Refused, Rule, plugin};
 
 pub struct WorkflowName;
 
 impl Rule for WorkflowName {
     type Read = Documents;
+    type Options = NoOptions;
     const NAME: &'static str = "workflow-name";
     const DESCRIPTION: &'static str = "A workflow sets its name";
 
-    fn check(&self, context: &mut Context<'_, Self::Read>) -> Result<(), Refused> {
+    fn check(&self, context: &mut Context<'_, Self>) -> Result<(), Refused> {
         for document in &context.read().documents {
             let is_unnamed = document.yaml.as_ref().is_some_and(|yaml| {
                 yaml.children.iter().step_by(2).all(|key| key.value != "name")

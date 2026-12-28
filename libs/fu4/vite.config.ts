@@ -1,10 +1,14 @@
 import { addonTest, addonTasks } from "@r_masseater/msch/addon-tasks";
 import { cargoInputs } from "@r_masseater/msch/cargo-inputs";
 import { library } from "@r_masseater/msch/library";
+import { Match } from "effect";
 import { defineConfig } from "vite-plus";
 
 /** @hime5 fu4.build.command */
-const BUILD = "build-addon --crate native/blood/package.blood";
+const BUILD = Match.value(process.platform).pipe(
+  Match.when("win32", () => "build-addon"),
+  Match.orElse(() => "build-addon --crate native/blood/package.blood"),
+);
 
 /** @hime5 fu4.build.inputs */
 const inputs = await cargoInputs({
