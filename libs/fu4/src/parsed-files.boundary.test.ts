@@ -4,6 +4,7 @@ import {
   Effect,
   FileSystem,
   Option,
+  Order,
   Path,
   Predicate,
   String as Str,
@@ -63,11 +64,13 @@ test("records how long each file took inside the span of the native call", () =>
         parent: parentOf(spans, span),
         tookTime: tookTime(span),
       })),
+      Arr.sortWith(({ name, file }) => `${name} ${file}`, Order.String),
     );
 
     expect(found).toStrictEqual([
       { name: "fu4.native", file: "undefined", parent: "none", tookTime: true },
       { name: "fu4.parse_file", file: "a.yml", parent: "fu4.native", tookTime: true },
       { name: "fu4.parse_file", file: "b.yml", parent: "fu4.native", tookTime: true },
+      { name: "fu4.parse_file", file: "missing.yml", parent: "fu4.native", tookTime: true },
     ]);
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
