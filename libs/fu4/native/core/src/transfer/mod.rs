@@ -1,170 +1,153 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
-pub const VERSION: u32 = 1;
+const VERSION: u32 = 1;
+const HEADER_WORDS: usize = 8;
+const SPAN_WORDS: usize = 2;
+const ERROR_WORDS: usize = 3;
+const RECORD_WORDS: usize = 8;
 pub const NONE: u32 = u32::MAX;
-pub const HEADER_WORDS: usize = 8;
-pub const SEMANTIC_WORDS: usize = 8;
-pub const CONCRETE_WORDS: usize = 8;
-pub const ERROR_WORDS: usize = 3;
 
-pub const NAMED: u32 = 1;
-pub const ERROR: u32 = 2;
-pub const MISSING: u32 = 4;
-pub const EXTRA: u32 = 8;
-pub const HAS_ERROR: u32 = 16;
+pub type Record = [u32; RECORD_WORDS];
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SemanticRecord {
-    pub kind: u32,
-    pub tag: u32,
-    pub value: u32,
-    pub style: u32,
-    pub line: u32,
-    pub column: u32,
-    pub children: (u32, u32),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ConcreteRecord {
-    pub kind: u32,
-    pub flags: u32,
-    pub start: u32,
-    pub end: u32,
-    pub field: u32,
-    pub parent: u32,
-    pub children: (u32, u32),
-}
-
-#[derive(Default)]
-pub struct Buffer {
-    semantic: Vec<SemanticRecord>,
-    semantic_root: Option<u32>,
-    concrete: Vec<ConcreteRecord>,
-    concrete_root: Option<u32>,
-    children: Vec<u32>,
-    errors: Vec<[u32; ERROR_WORDS]>,
-    spans: Vec<u32>,
+pub struct Strings<'t> {
+    whole: &'t str,
+    ids: FxHashMap<&'t str, u32>,
+    spans: Vec<[u32; SPAN_WORDS]>,
     blob: Vec<u16>,
-    interned: HashMap<String, u32>,
 }
 
-#[must_use]
-pub fn utf16_offsets(text: &str) -> Vec<u32> {
-    let mut offsets = Vec::with_capacity(text.len() + 1);
-    let mut units = 0u32;
-    for character in text.chars() {
-        for _ in 0..character.len_utf8() {
-            offsets.push(units);
-        }
-        units += character.len_utf16() as u32;
+fn append(spans: &mut Vec<[u32; SPAN_WORDS]>, blob: &mut Vec<u16>, value: &str) -> u32 {
+    let start = blob.len();
+    if value.is_ascii() {
+        blob.extend(value.bytes().map(u16::from));
+    } else {
+        blob.extend(value.encode_utf16());
     }
-    offsets.push(units);
-    offsets
+    spans.push([start as u32, (blob.len() - start) as u32]);
+    (spans.len() - 1) as u32
 }
 
-impl Buffer {
-    pub fn string(&mut self, value: &str) -> u32 {
-        if let Some(index) = self.interned.get(value) {
-            return *index;
+impl<'t> Strings<'t> {
+    fn new(whole: &'t str) -> Self {
+        let mut spans = Vec::new();
+        let mut blob = Vec::with_capacity(whole.len() + whole.len() / 2);
+        append(&mut spans, &mut blob, whole);
+        Self {
+            whole,
+            ids: FxHashMap::default(),
+            spans,
+            blob,
         }
-        let index = (self.spans.len() / 2) as u32;
-        self.spans.push(self.blob.len() as u32);
-        let start = self.blob.len();
-        self.blob.extend(value.encode_utf16());
-        self.spans.push((self.blob.len() - start) as u32);
-        self.interned.insert(value.to_owned(), index);
-        index
     }
 
-    pub fn children(&mut self, ids: &[u32]) -> (u32, u32) {
-        let start = self.children.len() as u32;
-        self.children.extend_from_slice(ids);
-        (start, ids.len() as u32)
+    pub fn id(&mut self, value: &'t str) -> u32 {
+        if value.len() == self.whole.len() && value == self.whole {
+            return 0;
+        }
+        let Self {
+            ids, spans, blob, ..
+        } = self;
+        *ids.entry(value)
+            .or_insert_with(|| append(spans, blob, value))
     }
 
-    pub fn semantic(&mut self, record: SemanticRecord) -> u32 {
-        self.semantic.push(record);
-        (self.semantic.len() - 1) as u32
+    #[cfg(test)]
+    pub fn text(&self, id: u32) -> String {
+        let [start, count] = self.spans[id as usize].map(|units| units as usize);
+        String::from_utf16_lossy(&self.blob[start..][..count])
+    }
+}
+
+struct Offsets(Vec<u32>);
+
+impl Offsets {
+    fn new(text: &str) -> Self {
+        if text.is_ascii() {
+            return Self(Vec::new());
+        }
+        let mut offsets = Vec::with_capacity(text.len() + 1);
+        let mut units = 0;
+        for character in text.chars() {
+            offsets.extend(std::iter::repeat_n(units, character.len_utf8()));
+            units += character.len_utf16() as u32;
+        }
+        offsets.push(units);
+        Self(offsets)
     }
 
-    pub const fn set_semantic_root(&mut self, root: u32) {
-        self.semantic_root = Some(root);
+    fn at(&self, byte: usize) -> u32 {
+        self.0.get(byte).copied().unwrap_or(byte as u32)
+    }
+}
+
+pub struct Tables<'t> {
+    pub strings: Strings<'t>,
+    pub semantic: Vec<Record>,
+    pub semantic_root: u32,
+    pub concrete: Vec<Record>,
+    pub concrete_root: u32,
+    pub children: Vec<u32>,
+    pub errors: Vec<[u32; ERROR_WORDS]>,
+    offsets: Offsets,
+}
+
+impl<'t> Tables<'t> {
+    #[must_use]
+    pub fn new(text: &'t str) -> Self {
+        Self {
+            strings: Strings::new(text),
+            semantic: Vec::new(),
+            semantic_root: NONE,
+            concrete: Vec::new(),
+            concrete_root: NONE,
+            children: Vec::new(),
+            errors: Vec::new(),
+            offsets: Offsets::new(text),
+        }
     }
 
-    pub fn concrete(&mut self, record: ConcreteRecord) -> u32 {
-        self.concrete.push(record);
-        (self.concrete.len() - 1) as u32
+    pub fn offset(&self, byte: usize) -> u32 {
+        self.offsets.at(byte)
     }
 
-    pub fn concrete_mut(&mut self, id: u32) -> &mut ConcreteRecord {
-        &mut self.concrete[id as usize]
+    pub fn adopt(&mut self, siblings: &mut Vec<u32>, from: usize) -> [u32; 2] {
+        let start = self.children.len();
+        self.children.extend(siblings.drain(from..));
+        [start as u32, (self.children.len() - start) as u32]
     }
 
-    pub const fn set_concrete_root(&mut self, root: u32) {
-        self.concrete_root = Some(root);
-    }
-
-    pub fn error(&mut self, line: u32, column: u32, message: &str) {
-        let message = self.string(message);
+    pub fn error(&mut self, line: u32, column: u32, message: &'t str) {
+        let message = self.strings.id(message);
         self.errors.push([line, column, message]);
     }
 
     #[must_use]
-    pub fn finish(self) -> Vec<u8> {
-        let mut words = Vec::with_capacity(
-            HEADER_WORDS
-                + self.semantic.len() * SEMANTIC_WORDS
-                + self.concrete.len() * CONCRETE_WORDS
-                + self.children.len()
-                + self.errors.len() * ERROR_WORDS
-                + self.spans.len(),
-        );
-        words.extend([
+    pub fn encode(&self) -> Vec<u8> {
+        let header: [u32; HEADER_WORDS] = [
             VERSION,
             self.semantic.len() as u32,
-            self.semantic_root.unwrap_or(NONE),
+            self.semantic_root,
             self.concrete.len() as u32,
-            self.concrete_root.unwrap_or(NONE),
+            self.concrete_root,
             self.children.len() as u32,
             self.errors.len() as u32,
-            (self.spans.len() / 2) as u32,
-        ]);
-        for record in &self.semantic {
-            words.extend([
-                record.kind,
-                record.tag,
-                record.value,
-                record.style,
-                record.line,
-                record.column,
-                record.children.0,
-                record.children.1,
-            ]);
+            self.strings.spans.len() as u32,
+        ];
+        let words = [
+            &header,
+            self.semantic.as_flattened(),
+            self.concrete.as_flattened(),
+            &self.children,
+            self.errors.as_flattened(),
+            self.strings.spans.as_flattened(),
+        ];
+        let count: usize = words.iter().map(|part| part.len()).sum();
+        let blob = &self.strings.blob;
+        let mut bytes = Vec::with_capacity(count * size_of::<u32>() + size_of_val(&blob[..]));
+        for part in words {
+            bytes.extend(part.iter().flat_map(|word| word.to_le_bytes()));
         }
-        for record in &self.concrete {
-            words.extend([
-                record.kind,
-                record.flags,
-                record.start,
-                record.end,
-                record.field,
-                record.parent,
-                record.children.0,
-                record.children.1,
-            ]);
-        }
-        words.extend_from_slice(&self.children);
-        for error in &self.errors {
-            words.extend_from_slice(error);
-        }
-        words.extend_from_slice(&self.spans);
-        let mut bytes = Vec::with_capacity(words.len() * 4 + self.blob.len() * 2);
-        for word in words {
-            bytes.extend_from_slice(&word.to_le_bytes());
-        }
-        for unit in self.blob {
-            bytes.extend_from_slice(&unit.to_le_bytes());
-        }
+        bytes.extend(blob.iter().flat_map(|unit| unit.to_le_bytes()));
         bytes
     }
 }
@@ -174,61 +157,45 @@ mod tests {
     use super::*;
 
     fn words(bytes: &[u8]) -> Vec<u32> {
-        bytes
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|chunk| u32::from_le_bytes(*chunk))
-            .collect()
+        let (chunks, _) = bytes.as_chunks();
+        chunks.iter().copied().map(u32::from_le_bytes).collect()
     }
 
     #[test]
-    fn interns_strings_once_and_writes_utf16() {
-        let mut buffer = Buffer::default();
-        let first = buffer.string("é");
-        let again = buffer.string("é");
-        let second = buffer.string("ab");
-        assert_eq!((first, again, second), (0, 0, 1));
-        let bytes = buffer.finish();
-        let header = words(&bytes[..HEADER_WORDS * 4]);
-        assert_eq!(header, vec![VERSION, 0, NONE, 0, NONE, 0, 0, 2]);
-        let spans = words(&bytes[HEADER_WORDS * 4..(HEADER_WORDS + 4) * 4]);
-        assert_eq!(spans, vec![0, 1, 1, 2]);
-        let blob = &bytes[(HEADER_WORDS + 4) * 4..];
-        assert_eq!(blob, &[0xe9, 0, b'a', 0, b'b', 0]);
+    fn keeps_a_string_once_and_writes_utf16() {
+        let mut tables = Tables::new("whole");
+        let ids = ["é", "é", "ab", "whole"].map(|value| tables.strings.id(value));
+        assert_eq!(ids, [1, 1, 2, 0]);
+        let bytes = tables.encode();
+        let (header, rest) = bytes.split_at(HEADER_WORDS * 4);
+        assert_eq!(words(header), [VERSION, 0, NONE, 0, NONE, 0, 0, 3]);
+        let (spans, blob) = rest.split_at(3 * SPAN_WORDS * 4);
+        assert_eq!(words(spans), [0, 5, 5, 1, 6, 2]);
+        assert_eq!(blob, b"w\0h\0o\0l\0e\0\xe9\0a\0b\0");
     }
 
     #[test]
     fn maps_byte_offsets_to_utf16_units() {
-        assert_eq!(utf16_offsets("aé😀"), vec![0, 1, 1, 2, 2, 2, 2, 4]);
+        let offsets = Offsets::new("aé😀");
+        assert_eq!(offsets.0, [0, 1, 1, 2, 2, 2, 2, 4]);
+        assert_eq!(Offsets::new("ascii").at(3), 3);
     }
 
     #[test]
     fn lays_out_records_children_and_errors() {
-        let mut buffer = Buffer::default();
-        let kind = buffer.string("k");
-        let children = buffer.children(&[1]);
-        let root = buffer.semantic(SemanticRecord {
-            kind: 2,
-            tag: kind,
-            value: kind,
-            style: 0,
-            line: 1,
-            column: 1,
-            children,
-        });
-        buffer.set_semantic_root(root);
-        buffer.error(3, 4, "bad");
-        let all = words(&buffer.finish());
-        assert_eq!(&all[..HEADER_WORDS], &[VERSION, 1, 0, 0, NONE, 1, 1, 2]);
+        let mut tables = Tables::new("k");
+        let mut siblings = vec![7, 1];
+        let [start, count] = tables.adopt(&mut siblings, 1);
+        assert_eq!(siblings, [7]);
+        tables.semantic.push([2, 0, 0, 0, 1, 1, start, count]);
+        tables.semantic_root = 0;
+        tables.error(3, 4, "bad");
+        let words = words(&tables.encode());
+        assert_eq!(words[..HEADER_WORDS], [VERSION, 1, 0, 0, NONE, 1, 1, 2]);
         assert_eq!(
-            &all[HEADER_WORDS..HEADER_WORDS + SEMANTIC_WORDS],
-            &[2, 0, 0, 0, 1, 1, 0, 1]
+            words[HEADER_WORDS..][..RECORD_WORDS],
+            [2, 0, 0, 0, 1, 1, 0, 1]
         );
-        assert_eq!(all[HEADER_WORDS + SEMANTIC_WORDS], 1);
-        assert_eq!(
-            &all[HEADER_WORDS + SEMANTIC_WORDS + 1..HEADER_WORDS + SEMANTIC_WORDS + 4],
-            &[3, 4, 1]
-        );
+        assert_eq!(words[HEADER_WORDS + RECORD_WORDS..][..4], [1, 3, 4, 1]);
     }
 }

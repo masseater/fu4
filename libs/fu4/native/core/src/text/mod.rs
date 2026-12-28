@@ -4,46 +4,50 @@ use std::fmt::Write;
 pub fn quote(text: &str) -> String {
     let mut out = String::with_capacity(text.len() + 2);
     out.push('"');
-    push_escaped(&mut out, text, '"');
+    for character in text.chars() {
+        push_escaped(&mut out, character);
+    }
     out.push('"');
     out
 }
 
-fn push_escaped(out: &mut String, text: &str, delimiter: char) {
-    for character in text.chars() {
-        match character {
-            '\x07' => out.push_str("\\a"),
-            '\x08' => out.push_str("\\b"),
-            '\x0c' => out.push_str("\\f"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            '\x0b' => out.push_str("\\v"),
-            '\\' => out.push_str("\\\\"),
-            c if c == delimiter => {
-                out.push('\\');
-                out.push(c);
-            }
-            c if is_printable(c) => out.push(c),
-            c if (c as u32) < 0x80 => {
-                let _ = write!(out, "\\x{:02x}", c as u32);
-            }
-            c if (c as u32) < 0x1_0000 => {
-                let _ = write!(out, "\\u{:04x}", c as u32);
-            }
-            c => {
-                let _ = write!(out, "\\U{:08x}", c as u32);
-            }
+fn push_escaped(out: &mut String, character: char) {
+    let code = u32::from(character);
+    match character {
+        '\x07' => out.push_str("\\a"),
+        '\x08' => out.push_str("\\b"),
+        '\x0c' => out.push_str("\\f"),
+        '\n' => out.push_str("\\n"),
+        '\r' => out.push_str("\\r"),
+        '\t' => out.push_str("\\t"),
+        '\x0b' => out.push_str("\\v"),
+        '\\' => out.push_str("\\\\"),
+        '"' => out.push_str("\\\""),
+        _ if is_printable(character) => out.push(character),
+        _ => {
+            let _ = match code {
+                0..0x80 => write!(out, "\\x{code:02x}"),
+                0x80..0x1_0000 => write!(out, "\\u{code:04x}"),
+                _ => write!(out, "\\U{code:08x}"),
+            };
         }
     }
 }
 
 const fn is_printable(character: char) -> bool {
-    if character == ' ' {
-        return true;
+    character == ' '
+        || !(character.is_control()
+            || character.is_whitespace()
+            || matches!(character, '\u{feff}' | '\u{fff9}'..='\u{fffb}' | '\u{e000}'..='\u{f8ff}'))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::quote;
+
+    #[test]
+    fn escapes_what_go_escapes() {
+        assert_eq!(quote("a \"b\"\\\n"), r#""a \"b\"\\\n""#);
+        assert_eq!(quote("é\u{85}\u{1}\u{feff}"), r#""é\u0085\x01\ufeff""#);
     }
-    if character.is_control() || character.is_whitespace() {
-        return false;
-    }
-    !matches!(character as u32, 0xfeff | 0xfff9..=0xfffb | 0xe000..=0xf8ff | 0x2028 | 0x2029)
 }

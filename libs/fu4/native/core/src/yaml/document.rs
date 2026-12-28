@@ -1,0 +1,471 @@
+use bumpalo::Bump;
+use rustc_hash::FxHashMap;
+
+use super::depth::{MAX_DEPTH, TOO_DEEP, may_nest_too_deep};
+use super::parser::{Event, Parser, Properties};
+use super::resolve::resolve;
+use super::scanner::{Mark, ScanError, Style};
+use crate::text::quote;
+use crate::transfer::Tables;
+
+#[derive(Clone, Copy)]
+enum Kind {
+    Scalar,
+    Sequence,
+    Mapping,
+    Alias,
+}
+
+#[derive(Clone, Copy)]
+struct Position {
+    line: u32,
+    column: u32,
+}
+
+struct Problem {
+    at: Position,
+    message: String,
+}
+
+struct Anchor<'t> {
+    name: &'t str,
+    at: Position,
+    node: Option<u32>,
+    is_used: bool,
+}
+
+struct Node<'t> {
+    kind: Kind,
+    at: Position,
+    anchor: Option<usize>,
+    tag: &'t str,
+    value: &'t str,
+    style: Style,
+    from: usize,
+}
+
+struct Builder<'t, 'b> {
+    tables: &'b mut Tables<'t>,
+    text: &'t str,
+    anchors: Vec<Anchor<'t>>,
+    names: FxHashMap<&'t str, usize>,
+    open: Vec<Node<'t>>,
+    siblings: Vec<u32>,
+    problems: Vec<Problem>,
+}
+
+const fn style_code(style: Style) -> u32 {
+    match style {
+        Style::Plain => 0,
+        Style::SingleQuoted => 1,
+        Style::DoubleQuoted => 2,
+        Style::Literal => 3,
+        Style::Folded => 4,
+    }
+}
+
+impl<'t> Builder<'t, '_> {
+    fn position(&self, mark: Mark) -> Position {
+        let units = self.tables.offset(mark.byte) - self.tables.offset(mark.row_start);
+        Position {
+            line: mark.row as u32 + 1,
+            column: units + 1,
+        }
+    }
+
+    const fn scalar(&self, at: Position, tag: &'t str, value: &'t str) -> Node<'t> {
+        Node {
+            kind: Kind::Scalar,
+            at,
+            anchor: None,
+            tag,
+            value,
+            style: Style::Plain,
+            from: self.siblings.len(),
+        }
+    }
+
+    fn define(&mut self, node: Properties<'t>, at: Position) -> Option<usize> {
+        let name = node.anchor?;
+        let id = self.anchors.len();
+        self.anchors.push(Anchor {
+            name,
+            at,
+            node: None,
+            is_used: false,
+        });
+        self.names.insert(name, id);
+        Some(id)
+    }
+
+    fn open(&mut self, kind: Kind, node: Properties<'t>, tag: &'static str) -> Result<(), Problem> {
+        if self.open.len() == MAX_DEPTH {
+            return Err(self.refusal(&ScanError {
+                at: node.at,
+                info: TOO_DEEP,
+            }));
+        }
+        let at = self.position(node.at);
+        let node = Node {
+            kind,
+            anchor: self.define(node, at),
+            ..self.scalar(at, node.tag.unwrap_or(tag), "")
+        };
+        self.open.push(node);
+        Ok(())
+    }
+
+    fn close(&mut self, node: &Node<'t>) {
+        let id = self.tables.semantic.len() as u32;
+        let tag = self.tables.strings.id(node.tag);
+        let value = self.tables.strings.id(node.value);
+        let [start, count] = self.tables.adopt(&mut self.siblings, node.from);
+        self.tables.semantic.push([
+            node.kind as u32,
+            tag,
+            value,
+            style_code(node.style),
+            node.at.line,
+            node.at.column,
+            start,
+            count,
+        ]);
+        if let Some(anchor) = node.anchor {
+            self.anchors[anchor].node = Some(id);
+        }
+        self.place(id);
+    }
+
+    fn place(&mut self, id: u32) {
+        if self.open.is_empty() {
+            self.tables.semantic_root = id;
+        }
+        self.siblings.push(id);
+    }
+
+    fn alias(&mut self, mark: Mark, name: &'t str) -> Result<(), Problem> {
+        let Some(id) = self.names.get(name) else {
+            return Err(Problem {
+                at: Position { line: 0, column: 0 },
+                message: format!(
+                    "could not parse as YAML: yaml: unknown anchor '{name}' referenced"
+                ),
+            });
+        };
+        let anchor = &mut self.anchors[*id];
+        anchor.is_used = true;
+        if let Some(node) = anchor.node {
+            self.place(node);
+            return Ok(());
+        }
+        let message = format!(
+            "recursive alias {} is found. anchor was declared at line:{}, column:{}",
+            quote(name),
+            anchor.at.line,
+            anchor.at.column
+        );
+        let at = self.position(mark);
+        self.problems.push(Problem { at, message });
+        self.close(&Node {
+            kind: Kind::Alias,
+            ..self.scalar(at, "", "")
+        });
+        Ok(())
+    }
+
+    fn add(&mut self, event: Event<'t>) -> Result<(), Problem> {
+        match event {
+            Event::Alias { at, name } => return self.alias(at, name),
+            Event::Missing { at: mark } => {
+                let mut at = self.position(mark);
+                let is_after_colon = self.text.as_bytes().get(mark.byte) == Some(&b':');
+                at.column += u32::from(is_after_colon);
+                self.close(&self.scalar(at, resolve(""), ""));
+            }
+            Event::Scalar { node, style, text } => {
+                let at = self.position(node.at);
+                let tag = node.tag.unwrap_or_else(|| match style {
+                    Style::Plain => resolve(text),
+                    _ => "!!str",
+                });
+                let node = Node {
+                    anchor: self.define(node, at),
+                    style,
+                    ..self.scalar(at, tag, text)
+                };
+                self.close(&node);
+            }
+            Event::SequenceStart(node) => self.open(Kind::Sequence, node, "!!seq")?,
+            Event::MappingStart(node) => self.open(Kind::Mapping, node, "!!map")?,
+            Event::CollectionEnd => {
+                if let Some(node) = self.open.pop() {
+                    self.close(&node);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn refusal(&self, ScanError { at, info }: &ScanError) -> Problem {
+        let column = self.tables.offset(at.byte) - self.tables.offset(at.line_start);
+        Problem {
+            at: Position {
+                line: at.line as u32,
+                column,
+            },
+            message: format!("could not parse as YAML: {info}"),
+        }
+    }
+
+    fn read(&mut self, parser: &mut Parser<'t>) -> Result<(), Problem> {
+        while let Some(event) = parser.take().map_err(|error| self.refusal(&error))? {
+            self.add(event)?;
+        }
+        Ok(())
+    }
+
+    fn into_problems(self) -> Vec<Problem> {
+        let unused = self
+            .anchors
+            .iter()
+            .filter(|anchor| !anchor.is_used)
+            .map(|anchor| Problem {
+                at: anchor.at,
+                message: format!("anchor {} is defined but not used", quote(anchor.name)),
+            });
+        self.problems.into_iter().chain(unused).collect()
+    }
+}
+
+#[must_use]
+pub fn write<'t>(tables: &mut Tables<'t>, arena: &'t Bump, text: &'t str) -> bool {
+    let mut builder = Builder {
+        tables,
+        text,
+        anchors: Vec::new(),
+        names: FxHashMap::default(),
+        open: Vec::new(),
+        siblings: Vec::new(),
+        problems: Vec::new(),
+    };
+    let mut parser = Parser::new(text, arena);
+    let read = builder.read(&mut parser);
+    let is_whole = read.is_ok() && parser.is_at_end();
+    let problems = match read {
+        Ok(()) => builder.into_problems(),
+        Err(problem) => {
+            *tables = Tables::new(text);
+            vec![problem]
+        }
+    };
+    for Problem { at, message } in problems {
+        tables.error(at.line, at.column, arena.alloc_str(&message));
+    }
+    is_whole || !may_nest_too_deep(text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const KIND: usize = 0;
+    const TAG: usize = 1;
+    const VALUE: usize = 2;
+    const LINE: usize = 4;
+    const COLUMN: usize = 5;
+    const CHILDREN: usize = 6;
+    const CHILD_COUNT: usize = 7;
+
+    fn read<T>(text: &str, look: impl FnOnce(&Tables<'_>) -> T) -> T {
+        let arena = Bump::new();
+        let mut tables = Tables::new(text);
+        let _ = write(&mut tables, &arena, text);
+        look(&tables)
+    }
+
+    fn scalars(text: &str) -> Vec<(String, String, (u32, u32))> {
+        read(text, |tables| {
+            tables
+                .semantic
+                .iter()
+                .filter(|node| node[KIND] == Kind::Scalar as u32)
+                .map(|node| {
+                    let [tag, value] = [TAG, VALUE].map(|word| tables.strings.text(node[word]));
+                    (tag, value, (node[LINE], node[COLUMN]))
+                })
+                .collect()
+        })
+    }
+
+    fn position_of(text: &str, value: &str) -> Option<(u32, u32)> {
+        scalars(text)
+            .into_iter()
+            .find_map(|(_, found, at)| (found == value).then_some(at))
+    }
+
+    fn problems(text: &str) -> Vec<((u32, u32), String)> {
+        read(text, |tables| {
+            tables
+                .errors
+                .iter()
+                .map(|[line, column, message]| ((*line, *column), tables.strings.text(*message)))
+                .collect()
+        })
+    }
+
+    #[test]
+    fn refuses_nesting_past_the_limit() {
+        let refusal = "could not parse as YAML: recursion limit exceeded".to_owned();
+        let blocks = |depth: usize| problems(&format!("{}a\n", "- ".repeat(depth)));
+        let flows =
+            |depth: usize| problems(&format!("{}{}\n", "[".repeat(depth), "]".repeat(depth)));
+        assert_eq!(blocks(250), []);
+        assert_eq!(blocks(251), [((1, 500), refusal.clone())]);
+        assert_eq!(flows(250), []);
+        assert_eq!(flows(251), [((1, 250), refusal)]);
+    }
+
+    #[test]
+    fn counts_columns_in_utf16_units() {
+        for (text, value, at) in [
+            ("{ é: a, b: c }", "b", (1, 9)),
+            ("{ 😀: a, b: c }", "b", (1, 10)),
+            ("x: 😀\n😀: |\n  b\n", "b\n", (2, 5)),
+        ] {
+            assert_eq!(position_of(text, value), Some(at), "{text}");
+        }
+    }
+
+    #[test]
+    fn places_a_block_scalar_at_its_own_header() {
+        for (text, value, at) in [
+            ("a: |\nb: |\n  c\n", "c\n", (2, 4)),
+            ("a: |\n  one |\nb: |\n  c\n", "c\n", (3, 4)),
+            ("a: |\n  one >\n\nb: |\n  c\n", "c\n", (4, 4)),
+            ("a: !!str &x >-2\n  c\nb: *x\n", "c", (1, 4)),
+        ] {
+            assert_eq!(position_of(text, value), Some(at), "{text}");
+        }
+    }
+
+    #[test]
+    fn reads_a_flow_collection_or_a_quoted_text_that_goes_on_left_of_its_key() {
+        for (text, value, at) in [
+            ("a:\n  b: [\n    c,\n  ]\n  d: e\n", "e", (5, 6)),
+            ("a:\n  b: [\nc, d\n]\n", "d", (3, 4)),
+            ("a:\n  b: \"c\nd\n\n  e\"\n", "c d\ne", (2, 6)),
+            ("- a: \"b\nc\"\n", "b c", (1, 6)),
+            ("- - [\na]\n", "a", (2, 1)),
+            ("a:\r  b: 'c\rd'\r", "c d", (1, 9)),
+        ] {
+            assert_eq!(position_of(text, value), Some(at), "{text}");
+        }
+    }
+
+    #[test]
+    fn folds_and_chomps_the_text_of_a_scalar() {
+        for (text, value) in [
+            ("|\n a\n  b\n\n c\n\n", "a\n b\n\nc\n"),
+            (">\n a\n b\n\n c\n  d\n e\n", "a b\nc\n d\ne\n"),
+            ("|+\n a\n\n", "a\n\n"),
+            ("|-\n a\n\n", "a"),
+            ("|2-\n   a\n", " a"),
+            ("a\n  b\n\n  c", "a b\nc"),
+            ("'it''s\n\n  x'", "it's\nx"),
+            ("\"a\\x41\\u00e9\\\n  b\\tc\"", "aAéb\tc"),
+        ] {
+            assert_eq!(scalars(text)[0].1, value, "{text}");
+        }
+    }
+
+    #[test]
+    fn places_an_error_in_utf16_units_where_it_is_written() {
+        for (text, at) in [
+            ("{ é: ] }", (1, 7)),
+            ("{ 😀: ] }", (1, 8)),
+            ("a:\n  b: [\n c, ] ]\n", (3, 6)),
+        ] {
+            assert_eq!(problems(text)[0].0, at, "{text}");
+        }
+    }
+
+    #[test]
+    fn reads_a_directive_that_holds_a_character_outside_ascii() {
+        for text in ["%é x\n---\na: b\n", "%\u{85}\n---\na: b\n"] {
+            assert_eq!(position_of(text, "b"), Some((3, 4)), "{text}");
+        }
+    }
+
+    #[test]
+    fn spells_out_a_tag() {
+        for (text, tag) in [
+            ("!!str a", "!!str"),
+            ("!a b", "!a"),
+            ("! b", "!"),
+            ("!<x:y> b", "x:y"),
+            ("!%C3%A9 b", "!é"),
+            ("%TAG !e! tag:x,2000:\n---\n!e!y b", "tag:x,2000:y"),
+            ("%TAG !y! tag:yaml.org,2002:\n---\n!y!int b", "!!int"),
+            ("'1'", "!!str"),
+            ("1", "!!int"),
+        ] {
+            assert_eq!(scalars(text)[0].0, tag, "{text}");
+        }
+    }
+
+    #[test]
+    fn shares_an_aliased_node() {
+        read("a: &x 1\nb: *x\n", |tables| {
+            assert_eq!((tables.semantic.len(), tables.errors.len()), (4, 0));
+            let root = tables.semantic[tables.semantic_root as usize];
+            assert_eq!((root[KIND], root[CHILD_COUNT]), (Kind::Mapping as u32, 4));
+            let children = &tables.children[root[CHILDREN] as usize..];
+            assert_eq!(children[1], children[3]);
+        });
+    }
+
+    #[test]
+    fn reports_the_anchors_that_do_not_fit() {
+        for (text, at, message) in [
+            ("- &a 1\n", (1, 3), "anchor \"a\" is defined but not used"),
+            (
+                "&a [*a]\n",
+                (1, 5),
+                "recursive alias \"a\" is found. anchor was declared at line:1, column:1",
+            ),
+            (
+                "- *a\n",
+                (0, 0),
+                "could not parse as YAML: yaml: unknown anchor 'a' referenced",
+            ),
+        ] {
+            assert_eq!(problems(text), [(at, message.to_owned())], "{text}");
+        }
+    }
+
+    #[test]
+    fn reads_every_short_run_of_indicators() {
+        let parts = [
+            "a", "- ", "? ", ": ", ":", ",", "[", "]", "{", "}", "&a ", "*a", "!t ", "|", ">-",
+            "'", "\"", "\\", "#", " ", "\t", "\n", "\r", "\n  ", "---", "...\n", "%", "%é", "é",
+            "\u{feff}", "\0",
+        ];
+        let count = parts.len();
+        for run in 0..count.pow(3) {
+            let digits = [run / count.pow(2), run / count, run];
+            let text = digits.map(|digit| parts[digit % count]).concat();
+            read(&text, |tables| {
+                let nodes = tables.semantic.len() as u32;
+                assert!(
+                    tables.children.iter().all(|child| *child < nodes),
+                    "{text:?}"
+                );
+                for node in &tables.semantic {
+                    let end = (node[CHILDREN] + node[CHILD_COUNT]) as usize;
+                    assert!(end <= tables.children.len(), "{text:?}");
+                    assert!(node[LINE] > 0 && node[COLUMN] > 0, "{text:?}");
+                }
+            });
+        }
+    }
+}

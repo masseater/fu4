@@ -8,16 +8,13 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
-saphyr-parser = "=0.4.1"
-serde = { version = "=1.0.230", features = ["derive"] }
-tracing = "=0.1.45"
+bumpalo = { version = "=3.20.4", features = ["collections"] }
+memchr = "=2.8.4"
+rustc-hash = "=2.1.5"
 tree-sitter = "=0.27.3"
 tree-sitter-bash = "=0.25.1"
 tree-sitter-yaml = "=0.7.2"
 tree-sitter-powershell = { package = "woodruffw-trough-tree-sitter-powershell", version = "=0.1.6" }
-
-[dev-dependencies]
-tempfile = "=3.27.0"
 
 [lints]
 workspace = true

@@ -1,8 +1,7 @@
-use tracing::info_span;
 use tree_sitter::Language;
 
 use crate::concrete;
-use crate::transfer::Buffer;
+use crate::transfer::Tables;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScriptLanguage {
@@ -30,11 +29,10 @@ impl ScriptLanguage {
 
 #[must_use]
 pub fn encode_script(language: ScriptLanguage, text: &str) -> Vec<u8> {
-    let _span = info_span!("fu4.encode_script", "fu4.bytes" = text.len()).entered();
-    let mut buffer = Buffer::default();
-    buffer.string(text);
-    concrete::write(&mut buffer, &language.grammar(), text);
-    buffer.finish()
+    let grammar = language.grammar();
+    let mut tables = Tables::new(text);
+    concrete::write(&mut tables, &grammar, text);
+    tables.encode()
 }
 
 #[cfg(test)]

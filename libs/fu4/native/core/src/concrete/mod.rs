@@ -1,60 +1,137 @@
-use tree_sitter::{Language, Node, Parser, TreeCursor};
+use tree_sitter::{Language, Parser, TreeCursor};
 
-use crate::transfer::{
-    Buffer, ConcreteRecord, ERROR, EXTRA, HAS_ERROR, MISSING, NAMED, NONE, utf16_offsets,
-};
+use crate::transfer::{NONE, Record, Tables};
 
-fn flags(node: Node<'_>) -> u32 {
-    let mut flags = 0;
-    if node.is_named() {
-        flags |= NAMED;
-    }
-    if node.is_error() {
-        flags |= ERROR | HAS_ERROR;
-    }
-    if node.is_missing() {
-        flags |= MISSING | HAS_ERROR;
-    }
-    if node.is_extra() {
-        flags |= EXTRA;
-    }
-    flags
+const NAMED: u32 = 1;
+const ERROR: u32 = 2;
+const MISSING: u32 = 4;
+const EXTRA: u32 = 8;
+const HAS_ERROR: u32 = 16;
+
+const FLAGS: usize = 1;
+const CHILDREN: usize = 6;
+const CHILD_COUNT: usize = 7;
+
+const ERROR_KIND: u16 = u16::MAX;
+
+#[derive(Clone, Copy)]
+struct Kind {
+    name: u32,
+    flags: u32,
 }
 
-fn encode(buffer: &mut Buffer, cursor: &mut TreeCursor<'_>, offsets: &[u32], parent: u32) -> u32 {
-    let node = cursor.node();
-    let kind = buffer.string(node.kind());
-    let field = cursor.field_name().map_or(NONE, |name| buffer.string(name));
-    let id = buffer.concrete(ConcreteRecord {
-        kind,
-        flags: flags(node),
-        start: offsets[node.start_byte()],
-        end: offsets[node.end_byte()],
-        field,
-        parent,
-        children: (0, 0),
-    });
-    let mut ids = Vec::new();
-    let mut held = 0;
-    if cursor.goto_first_child() {
+struct Open {
+    id: u32,
+    from: usize,
+}
+
+struct Writer<'t, 'w> {
+    tables: &'w mut Tables<'t>,
+    cursor: TreeCursor<'w>,
+    language: &'t Language,
+    kinds: Vec<Option<Kind>>,
+    fields: Vec<Option<u32>>,
+    has_error: bool,
+}
+
+impl Writer<'_, '_> {
+    fn kind(&mut self, id: u16) -> Kind {
+        let slot = usize::from(id.wrapping_add(1));
+        if let Some(kind) = self.kinds[slot] {
+            return kind;
+        }
+        let name = self.language.node_kind_for_id(id).unwrap_or_default();
+        let named = u32::from(self.language.node_kind_is_named(id)) * NAMED;
+        let error = u32::from(id == ERROR_KIND) * (ERROR | HAS_ERROR);
+        let kind = Kind {
+            name: self.tables.strings.id(name),
+            flags: named | error,
+        };
+        self.kinds[slot] = Some(kind);
+        kind
+    }
+
+    fn field(&mut self) -> u32 {
+        let Some(id) = self.cursor.field_id() else {
+            return NONE;
+        };
+        let slot = usize::from(id.get());
+        if let Some(name) = self.fields[slot] {
+            return name;
+        }
+        let name = self
+            .language
+            .field_name_for_id(id.get())
+            .unwrap_or_default();
+        let name = self.tables.strings.id(name);
+        self.fields[slot] = Some(name);
+        name
+    }
+
+    fn node(&mut self, parent: u32) -> u32 {
+        let node = self.cursor.node();
+        let Kind { name, mut flags } = self.kind(node.kind_id());
+        if self.has_error && node.is_missing() {
+            flags |= MISSING | HAS_ERROR;
+        }
+        if node.is_extra() {
+            flags |= EXTRA;
+        }
+        let record: Record = [
+            name,
+            flags,
+            self.tables.offset(node.start_byte()),
+            self.tables.offset(node.end_byte()),
+            self.field(),
+            parent,
+            self.tables.children.len() as u32,
+            0,
+        ];
+        self.tables.concrete.push(record);
+        (self.tables.concrete.len() - 1) as u32
+    }
+
+    fn close(&mut self, siblings: &mut Vec<u32>, Open { id, from }: &Open) {
+        let concrete = &mut self.tables.concrete;
+        let held = siblings[*from..]
+            .iter()
+            .fold(0, |held, child| held | concrete[*child as usize][FLAGS]);
+        let [start, count] = self.tables.adopt(siblings, *from);
+        let record = &mut self.tables.concrete[*id as usize];
+        record[FLAGS] |= held & HAS_ERROR;
+        record[CHILDREN] = start;
+        record[CHILD_COUNT] = count;
+    }
+
+    fn write(mut self) {
+        let mut open: Vec<Open> = Vec::new();
+        let mut siblings = Vec::new();
+        self.tables.concrete_root = 0;
         loop {
-            let child = encode(buffer, cursor, offsets, id);
-            held |= buffer.concrete_mut(child).flags & HAS_ERROR;
-            ids.push(child);
-            if !cursor.goto_next_sibling() {
-                break;
+            let mut id = self.node(open.last().map_or(NONE, |parent| parent.id));
+            if self.cursor.goto_first_child() {
+                let from = siblings.len();
+                open.push(Open { id, from });
+                continue;
+            }
+            loop {
+                let Some(parent) = open.last() else {
+                    return;
+                };
+                siblings.push(id);
+                if self.cursor.goto_next_sibling() {
+                    break;
+                }
+                self.close(&mut siblings, parent);
+                id = parent.id;
+                open.pop();
+                self.cursor.goto_parent();
             }
         }
-        cursor.goto_parent();
     }
-    let children = buffer.children(&ids);
-    let record = buffer.concrete_mut(id);
-    record.children = children;
-    record.flags |= held;
-    id
 }
 
-pub fn write(buffer: &mut Buffer, language: &Language, text: &str) {
+pub fn write<'t>(tables: &mut Tables<'t>, language: &'t Language, text: &'t str) {
     let mut parser = Parser::new();
     if parser.set_language(language).is_err() {
         return;
@@ -62,75 +139,64 @@ pub fn write(buffer: &mut Buffer, language: &Language, text: &str) {
     let Some(tree) = parser.parse(text, None) else {
         return;
     };
-    let offsets = utf16_offsets(text);
-    let mut cursor = tree.walk();
-    let root = encode(buffer, &mut cursor, &offsets, NONE);
-    buffer.set_concrete_root(root);
+    let writer = Writer {
+        tables,
+        cursor: tree.walk(),
+        language,
+        kinds: vec![None; language.node_kind_count() + 1],
+        fields: vec![None; language.field_count() + 1],
+        has_error: tree.root_node().has_error(),
+    };
+    writer.write();
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::transfer::{CONCRETE_WORDS, HEADER_WORDS};
 
-    fn nodes(text: &str) -> Vec<Vec<u32>> {
-        let mut buffer = Buffer::default();
-        buffer.string(text);
-        write(&mut buffer, &tree_sitter_yaml::LANGUAGE.into(), text);
-        let bytes = buffer.finish();
-        let words: Vec<u32> = bytes
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|chunk| u32::from_le_bytes(*chunk))
-            .collect();
-        words[HEADER_WORDS..]
-            .chunks(CONCRETE_WORDS)
-            .take(words[3] as usize)
-            .map(<[u32]>::to_vec)
-            .collect()
+    const START: usize = 2;
+    const END: usize = 3;
+    const FIELD: usize = 4;
+    const PARENT: usize = 5;
+
+    fn nodes(text: &str) -> Vec<Record> {
+        let language = tree_sitter_yaml::LANGUAGE.into();
+        let mut tables = Tables::new(text);
+        write(&mut tables, &language, text);
+        tables.concrete
     }
 
     #[test]
     fn marks_the_nodes_that_hold_an_error() {
-        for (text, broken) in [("a: [1]\n", false), ("a: [1\n", true), ("a: }\n", true)] {
+        for (text, is_broken) in [("a: [1]\n", false), ("a: [1\n", true), ("a: }\n", true)] {
             let nodes = nodes(text);
             let mut holds = vec![false; nodes.len()];
             for (id, node) in nodes.iter().enumerate() {
-                if node[1] & (ERROR | MISSING) != 0 {
+                if node[FLAGS] & (ERROR | MISSING) != 0 {
                     let mut at = id as u32;
                     while at != NONE {
                         holds[at as usize] = true;
-                        at = nodes[at as usize][5];
+                        at = nodes[at as usize][PARENT];
                     }
                 }
             }
-            let marked: Vec<bool> = nodes.iter().map(|node| node[1] & HAS_ERROR != 0).collect();
-            assert_eq!((holds[0], &marked), (broken, &holds), "{text}");
+            let marked: Vec<bool> = nodes
+                .iter()
+                .map(|node| node[FLAGS] & HAS_ERROR != 0)
+                .collect();
+            assert_eq!((holds[0], &marked), (is_broken, &holds), "{text}");
         }
     }
 
     #[test]
     fn writes_the_tree_with_parents_fields_and_utf16_spans() {
-        let mut buffer = Buffer::default();
-        let text = "é: 1\n";
-        buffer.string(text);
-        write(&mut buffer, &tree_sitter_yaml::LANGUAGE.into(), text);
-        let bytes = buffer.finish();
-        let words: Vec<u32> = bytes
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|chunk| u32::from_le_bytes(*chunk))
-            .collect();
-        let count = words[3] as usize;
-        assert!(count > 3);
-        assert_eq!(words[4], 0);
-        let root = &words[HEADER_WORDS..HEADER_WORDS + CONCRETE_WORDS];
-        assert_eq!((root[2], root[3], root[5]), (0, 5, NONE));
-        let fields: Vec<u32> = (0..count)
-            .map(|index| words[HEADER_WORDS + index * CONCRETE_WORDS + 4])
-            .collect();
-        assert!(fields.iter().any(|field| *field != NONE));
+        let nodes = nodes("é: 1\n");
+        assert!(nodes.len() > 3);
+        assert_eq!(nodes[0][START..=END], [0, 5]);
+        assert_eq!(nodes[0][PARENT], NONE);
+        assert!(nodes.iter().any(|node| node[FIELD] != NONE));
+        for (id, node) in nodes.iter().enumerate().skip(1) {
+            assert!((node[PARENT] as usize) < id);
+        }
     }
 }
