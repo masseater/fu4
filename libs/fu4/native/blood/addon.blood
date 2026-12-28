@@ -1,0 +1,152 @@
+namespace fu4
+
+priv const BASH: u8 = 0
+
+pub shareable extern service Reply {
+    priv fn encoded(
+        slots: u64,
+        index: u64,
+        header: [u32],
+        semantic: [u32],
+        concrete: [u32],
+        children: [u32],
+        errors: [u32],
+        spans: [u32],
+        blob: [u16],
+    ) = "fu4_reply_encoded"
+    priv fn unreadable(slots: u64, index: u64) = "fu4_reply_unreadable"
+    priv fn failed(slots: u64, index: u64, code: i32) = "fu4_reply_failed"
+    priv fn timed(slots: u64, index: u64, from: u64, to: u64) = "fu4_reply_timed"
+}
+
+priv fn send(tables: Tables, slots: u64, index: u64) needs { Reply } {
+    let header = tables.header()
+    Reply.encoded(
+        slots,
+        index,
+        header,
+        tables.semantic,
+        tables.concrete,
+        tables.children,
+        tables.errors,
+        tables.strings.spans,
+        tables.strings.blob,
+    )
+}
+
+priv fn encode_document(text: str) -> Tables needs { TreeSitter, Grammars } {
+    if is_byte_order_mark(text, 0) { return encode_body(text[3..text.len()].clone()) }
+    encode_body(text)
+}
+
+priv fn encode_body(text: str) -> Tables needs { TreeSitter, Grammars } {
+    let tables = Tables.new(text)
+    write_document(mut tables, text)
+    write_syntax(mut tables, Grammars.yaml(), text)
+    tables
+}
+
+priv fn received(text: [u8]) -> str { std.text.from_utf8_lossy(text) }
+
+@export("fu4_parse_document")
+pub fn parse_document(text: [u8], slots: u64) needs { TreeSitter, Grammars, Reply } {
+    send(encode_document(received(text)), slots, 0)
+}
+
+@export("fu4_parse_script")
+pub fn parse_script(language: u8, text: [u8], slots: u64) needs { TreeSitter, Grammars, Reply } {
+    let script = received(text)
+    let tables = Tables.new(script)
+    write_syntax(mut tables, if language == BASH { Grammars.bash() } else { Grammars.powershell() }, script)
+    send(tables, slots, 0)
+}
+
+priv fn joined(root: str, path: str) -> str {
+    let bytes: [u8] = path
+    if root.len() == 0 || (bytes.len() > 0 && (bytes[0] == '/' || bytes[0] == '\\')) { return path.clone() }
+    if bytes.len() > 1 && bytes[1] == ':' { return path.clone() }
+    if root.ends_with("/") { return "$root$path" }
+    "$root/$path"
+}
+
+priv fn error_code(kind: std.sys.IoKind) -> i32 {
+    match kind {
+        .NotPermitted => 1,
+        .NotFound => 2,
+        .Denied => 13,
+        .Exists => 17,
+        .NotDir => 20,
+        .IsDir => 21,
+        .Invalid => 22,
+        .Other { code } => code,
+        _ => 5,
+    }
+}
+
+priv fn parse_file(path: str, slots: u64, index: u64) needs { std.sys.Fs, TreeSitter, Grammars, Reply } {
+    try {
+        send(encode_document(std.sys.Fs.read_text(path)?), slots, index)
+    } catch {
+        std.Malformed { .. } => Reply.unreadable(slots, index),
+        std.sys.IoError { kind, .. } => {
+            if kind != .NotFound { Reply.failed(slots, index, error_code(kind)) }
+        },
+    }
+}
+
+@export("fu4_parse_paths")
+pub fn parse_paths(root: [u8], paths: [u8], ends: [u32], slots: u64) {
+    let base = received(root)
+    let files: Vec<File> = Vec.with_capacity(ends.len())
+    let from: u64 = 0
+    for index in 0..ends.len() {
+        let to = ends[index].to_u64()
+        files.push(File { index, path: joined(base, received(paths[from..to])) })
+        from = to
+    }
+    let origin = std.perf.now_ns()
+    provide { std.tasks.PoolTasks, std.sys.SystemFs, TreeSitter, Grammars, Reply } {
+        let _ = std.tasks.par_map_dynamic(files, 1, |file: File| -> u8 {
+            let started = std.perf.now_ns()
+            parse_file(file.path, slots, file.index)
+            Reply.timed(slots, file.index, started - origin, std.perf.now_ns() - origin)
+            0
+        })
+    }
+}
+
+priv struct File {
+    index: u64
+    path: str
+}
+
+@export("fu4_read_text")
+pub fn read_text(root: [u8], path: [u8], slots: u64) {
+    provide { std.sys.SystemFs, Contents } {
+        try {
+            let text = std.sys.Fs.read_text(joined(received(root), received(path)))?
+            Contents.text(slots, text)
+        } catch { _ => {} }
+    }
+}
+
+pub extern service Contents {
+    priv fn text(slots: u64, bytes: [u8]) = "fu4_reply_text"
+}
+
+@export("fu4_path_exists")
+pub fn path_exists(root: [u8], path: [u8]) -> bool {
+    provide { std.sys.SystemFs } {
+        try {
+            let _ = std.sys.Fs.stat_follow_os(std.path.OsPath.from_str(joined(received(root), received(path))))?
+            true
+        } catch { _ => false }
+    }
+}
+
+pub extern service Bridge {
+    priv fn init(env: u64, exports: u64) -> u64 = "fu4_napi_init"
+}
+
+@export("napi_register_module_v1")
+pub fn register(env: u64, exports: u64) -> u64 needs { Bridge } { Bridge.init(env, exports) }

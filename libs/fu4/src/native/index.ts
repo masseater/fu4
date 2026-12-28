@@ -11,20 +11,17 @@ export type { SourceView } from "./source.ts";
 export interface ParsedFile {
   readonly path: string;
   readonly source?: Uint8Array;
+  readonly startedAt: number;
+  readonly endedAt: number;
 }
 
 /** @hime5 fu4.native.native */
 export interface Native {
-  readonly parsePaths: (
-    root: string,
-    paths: readonly string[],
-    options: { readonly traceparent: string | undefined },
-  ) => readonly ParsedFile[];
+  readonly parsePaths: (root: string, paths: readonly string[]) => readonly ParsedFile[];
   readonly parseText: (text: string) => Uint8Array;
   readonly parseScript: (language: string, text: string) => Uint8Array;
   readonly readText: (root: string, path: string) => string | null;
   readonly pathExists: (root: string, path: string) => boolean;
-  readonly flushTelemetry: () => Promise<void>;
 }
 
 /** @hime5 fu4.native.native-functions */
@@ -34,7 +31,6 @@ const NATIVE_FUNCTIONS = [
   "parseScript",
   "readText",
   "pathExists",
-  "flushTelemetry",
 ] as const;
 
 const isNative = exposes<Native>(NATIVE_FUNCTIONS);

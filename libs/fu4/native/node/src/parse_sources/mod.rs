@@ -1,60 +1,52 @@
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
 use fu4_core::{ScriptLanguage, encode_document, encode_script};
 use napi::JsString;
 use napi::bindgen_prelude::{Buffer, Result};
 use napi_derive::napi;
 use rayon::prelude::*;
-use tracing::info_span;
-
-use vpa_lintframe::telemetry;
 
 #[napi(object)]
 pub struct ParsedFile {
     pub path: String,
     pub source: Option<Buffer>,
+    pub started_at: f64,
+    pub ended_at: f64,
 }
 
-#[napi(object)]
-pub struct ParseOptions {
-    pub traceparent: Option<String>,
+fn encoded_file(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => Ok(Some(encode_document(&text))),
+        Err(error) if error.kind() == ErrorKind::InvalidData => Ok(None),
+        Err(error) => Err(error),
+    }
 }
 
 #[napi]
-pub fn parse_paths(
-    root: String,
-    paths: Vec<String>,
-    options: ParseOptions,
-) -> Result<Vec<ParsedFile>> {
-    telemetry::init("fu4", env!("CARGO_PKG_VERSION"));
-    let span = info_span!("fu4.parse_paths", "fu4.files" = paths.len());
-    let ParseOptions { traceparent } = options;
-    telemetry::adopt(&span, traceparent.as_deref());
-    let _entered = span.enter();
-    let parent = tracing::Span::current();
-    let base = std::path::PathBuf::from(root);
-    let encoded = paths
+pub fn parse_paths(root: String, paths: Vec<String>) -> Result<Vec<ParsedFile>> {
+    let called_at = Instant::now();
+    let now = || called_at.elapsed().as_nanos() as f64;
+    let base = PathBuf::from(root);
+    let encoded: Vec<_> = paths
         .into_par_iter()
-        .map(|path| {
-            let _file =
-                info_span!(parent: &parent, "fu4.parse_file", "code.file.path" = path.as_str())
-                    .entered();
-            match std::fs::read_to_string(base.join(&path)) {
-                Ok(text) => Ok(Some((path, Some(encode_document(&text))))),
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-                Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
-                    Ok(Some((path, None)))
-                }
-                Err(error) => Err(napi::Error::from_reason(format!("{path}: {error}"))),
-            }
-        })
-        .collect::<Result<Vec<_>>>()?;
-    Ok(encoded
-        .into_iter()
-        .flatten()
-        .map(|(path, bytes)| ParsedFile {
-            path,
-            source: bytes.map(Into::into),
-        })
-        .collect())
+        .map(|path| (now(), encoded_file(&base.join(&path)), now(), path))
+        .collect();
+    let mut files = Vec::with_capacity(encoded.len());
+    for (started_at, encoded, ended_at, path) in encoded {
+        match encoded {
+            Ok(bytes) => files.push(ParsedFile {
+                path,
+                source: bytes.map(Into::into),
+                started_at,
+                ended_at,
+            }),
+            Err(error) if error.kind() == ErrorKind::NotFound => {}
+            Err(error) => return Err(napi::Error::from_reason(format!("{path}: {error}"))),
+        }
+    }
+    Ok(files)
 }
 
 #[napi]
@@ -77,11 +69,11 @@ pub fn parse_script(language: JsString<'_>, text: JsString<'_>) -> Result<Buffer
 #[napi]
 #[must_use]
 pub fn read_text(root: String, path: String) -> Option<String> {
-    std::fs::read_to_string(std::path::PathBuf::from(root).join(path)).ok()
+    std::fs::read_to_string(PathBuf::from(root).join(path)).ok()
 }
 
 #[napi]
 #[must_use]
 pub fn path_exists(root: String, path: String) -> bool {
-    std::path::PathBuf::from(root).join(path).exists()
+    PathBuf::from(root).join(path).exists()
 }
