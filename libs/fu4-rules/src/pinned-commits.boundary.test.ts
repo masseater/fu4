@@ -1,11 +1,14 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import type { NodeServices } from "@effect/platform-node/NodeServices";
 import { fu4 } from "@r_masseater/fu4";
 import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
+  Clock,
   ConfigProvider,
   Effect,
   FileSystem,
+  Layer,
   ManagedRuntime,
   Option,
   Record as Rec,
@@ -13,6 +16,7 @@ import {
   pipe,
 } from "effect";
 import { FetchHttpClient } from "effect/http";
+import { TestClock } from "effect/testing";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 
 import { actionlint } from "./configs.ts";
@@ -21,7 +25,22 @@ import { DOCS } from "./messages.test.fixture.ts";
 /** @hime5 fu4-rules.test.pinned-commits.services */
 const services = ManagedRuntime.make(nodeServices);
 
-afterAll(() => services.dispose());
+/** @hime5 fu4-rules.test.pinned-commits.outage-services */
+const outageServices = nodeServices.pipe(Layer.merge(TestClock.layer()), ManagedRuntime.make);
+
+afterAll(() => Promise.all([services.dispose(), outageServices.dispose()]));
+
+/** @hime5 fu4-rules.test.pinned-commits.real-moment */
+const realMoment = TestClock.withLive(Effect.sleep("20 millis"));
+
+/** @hime5 fu4-rules.test.pinned-commits.seconds-passing */
+const secondsPassing = realMoment.pipe(
+  Effect.andThen(TestClock.adjust("1 second")),
+  Effect.forever,
+);
+
+const throughWaits = <Failure>(body: Effect.Effect<void, Failure, NodeServices>): Promise<void> =>
+  outageServices.runPromise(Effect.raceFirst(body, secondsPassing));
 
 /** @hime5 fu4-rules.test.pinned-commits.commit */
 const COMMIT = "1111111111111111111111111111111111111111";
@@ -58,6 +77,12 @@ const NOT_FOUND = 404;
 
 /** @hime5 fu4-rules.test.pinned-commits.too-many-status */
 const TOO_MANY = 429;
+
+/** @hime5 fu4-rules.test.pinned-commits.unavailable-status */
+const UNAVAILABLE = 503;
+
+/** @hime5 fu4-rules.test.pinned-commits.outage-millis */
+const OUTAGE = 8000;
 
 /** @hime5 fu4-rules.test.pinned-commits.respond */
 type Respond = () => Response;
@@ -406,7 +431,29 @@ test.each([
 
     expect(message).toContain(`cannot read what ${CHECKOUT} declares: `);
     expect(message).toContain(reason);
-  }).pipe(services.runPromise),
+  }).pipe(throughWaits),
+);
+
+test.each([
+  { trouble: "says nothing about when it is back", headers: {}, asks: 5 },
+  { trouble: "says when it is back", headers: { "Retry-After": "8" }, asks: 2 },
+])("waits for a GitHub that is down for seconds and $trouble", ({ headers, asks }) =>
+  Effect.gen(function* recovered() {
+    const clock = yield* Clock.Clock;
+    const back = clock.currentTimeMillisUnsafe() + OUTAGE;
+    const action = publicFile("actions/checkout/action.yml");
+    const answer: Respond = () => {
+      if (clock.currentTimeMillisUnsafe() < back) {
+        return refusing(UNAVAILABLE, headers)();
+      }
+      return saying(ONLY_REF)();
+    };
+    const github = gitHubWith({ [action]: answer });
+    const findings = yield* linted({ text: MISSPELLED, github });
+
+    expect(said(findings)).toStrictEqual([notDefined('"ref"')]);
+    expect(github.asked().length).toBeLessThanOrEqual(asks);
+  }).pipe(throughWaits),
 );
 
 test("asks nothing about what is not pinned to a commit of a repository", () =>

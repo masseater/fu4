@@ -5,6 +5,7 @@ import {
   Array as Arr,
   ConfigProvider,
   Effect,
+  Layer,
   ManagedRuntime,
   Option,
   Record as Rec,
@@ -13,6 +14,7 @@ import {
 } from "effect";
 import type { Scope } from "effect";
 import { FetchHttpClient } from "effect/http";
+import { TestClock } from "effect/testing";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { zizmor } from "./configs.ts";
@@ -194,7 +196,22 @@ const count =
 /** @hime5 fu4-rules.test.zizmor-online.services */
 const services = ManagedRuntime.make(nodeServices);
 
-afterAll(() => services.dispose());
+/** @hime5 fu4-rules.test.zizmor-online.outage-services */
+const outageServices = nodeServices.pipe(Layer.merge(TestClock.layer()), ManagedRuntime.make);
+
+afterAll(() => Promise.all([services.dispose(), outageServices.dispose()]));
+
+/** @hime5 fu4-rules.test.zizmor-online.real-moment */
+const realMoment = TestClock.withLive(Effect.sleep("20 millis"));
+
+/** @hime5 fu4-rules.test.zizmor-online.seconds-passing */
+const secondsPassing = realMoment.pipe(
+  Effect.andThen(TestClock.adjust("1 second")),
+  Effect.forever,
+);
+
+const throughWaits = (body: Effect.Effect<void, Failure, ToolServices>): Promise<void> =>
+  outageServices.runPromise(Effect.raceFirst(body, secondsPassing));
 
 const lintedFresh = (run: Run): ReturnType<Repository["lint"]> =>
   testRepository(fu4(), {}).pipe(
@@ -450,7 +467,7 @@ test.each([
     );
 
     expect(Arr.join(stopped, "\n")).toContain(reason);
-  }).pipe(services.runPromise),
+  }).pipe(throughWaits),
 );
 
 const reachableByMain = (): Routes => ({
