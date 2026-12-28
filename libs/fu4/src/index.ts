@@ -7,6 +7,5 @@ declare module "vite" {
 }
 
 export { fu4, definePlugin, defineRule, nativePlugin } from "./fu4.ts";
-export { lintText } from "./lint-text.ts";
 export { lineStartsOf } from "#/source/index.ts";
 export { inputKind, scriptLanguage, yamlKind, yamlStyle } from "#/config/index.ts";

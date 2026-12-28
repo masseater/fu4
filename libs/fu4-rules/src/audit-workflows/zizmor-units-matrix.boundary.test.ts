@@ -1,11 +1,10 @@
-import { isDeepStrictEqual } from "node:util";
-
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { defineRule, lintText } from "@r_masseater/fu4";
-import type { fu4 } from "@r_masseater/fu4";
+import { defineRule, fu4 } from "@r_masseater/fu4";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
   Effect,
+  Equal,
   FileSystem,
   ManagedRuntime,
   Option,
@@ -27,8 +26,6 @@ import { matrixOf, normalJobsOf } from "./workflow.ts";
 type Fu4Config = ReturnType<typeof fu4>["settings"]["Type"];
 
 type RuleContext = Parameters<Parameters<typeof defineRule>[0]["check"]>[0];
-
-type InputKind = RuleContext["kind"];
 
 type AuditInput = Result.Result.Success<ReturnType<ReturnType<ReturnType<typeof inputOf>>>>;
 type WorkflowInput = Extract<AuditInput, { readonly kind: "workflow" }>;
@@ -101,7 +98,7 @@ interface Outcome {
 /** @hime5 fu4-rules.test.zizmor-units-matrix.fixture */
 const FIXTURE = "fixtures/zizmor-units/units.json";
 
-const differs = (outcome: Outcome): boolean => !isDeepStrictEqual(outcome.want, outcome.have);
+const differs = (outcome: Outcome): boolean => !Equal.equals(outcome.want, outcome.have);
 
 const verdictOf =
   (known: readonly string[]) =>
@@ -132,8 +129,8 @@ const verdictOf =
 
 type Checked = Effect.Effect<
   Outcome,
-  Effect.Error<ReturnType<typeof lintText>>,
-  Effect.Services<ReturnType<typeof lintText>>
+  Effect.Error<ReturnType<typeof lintFiles>>,
+  Effect.Services<ReturnType<typeof lintFiles>>
 >;
 
 /** @hime5 fu4-rules.test.zizmor-units-matrix.captured */
@@ -159,18 +156,16 @@ const CONFIG: Fu4Config = {
 
 /** @hime5 fu4-rules.test.zizmor-units-matrix.lintable */
 interface Lintable {
-  readonly root: string;
   readonly path: string;
-  readonly kind: InputKind;
   readonly text: string;
 }
 
 /** @hime5 fu4-rules.test.zizmor-units-matrix.not-built */
 const NOT_BUILT = "fu4 built no input";
 
-const inputFor = Effect.fn(function* inputFor(lintable: Lintable) {
-  yield* lintText({ ...lintable, config: CONFIG });
-  return Option.fromNullishOr(captured.get(lintable.path));
+const inputFor = Effect.fn(function* inputFor({ path, text }: Lintable) {
+  yield* lintFiles(fu4(), { files: { [path]: text }, settings: CONFIG });
+  return Option.fromNullishOr(captured.get(path));
 });
 
 const workflowOf = (input: AuditInput): Option.Option<WorkflowInput> => {
@@ -226,54 +221,38 @@ const matrixJson =
       Option.match({ onNone: () => NOT_BUILT, onSome: viewJson(found) }),
     );
 
-const inputKindOf = (input: Case<"fencedInInput">["input"]): InputKind => {
+const pathOf = ({ id: name, input }: Case<"fencedInInput">): string => {
   if (input === "Action") {
-    return "action";
+    return `${name}/action.yml`;
   }
-  return "workflow";
+  return `.github/workflows/${name}.yml`;
 };
 
-const fencedOutcome =
-  (root: string) =>
-  (found: Case<"fencedInInput">): Checked => {
-    const kind = inputKindOf(found.input);
-    return Effect.map(
-      inputFor({
-        root,
-        path: `${found.id}/${kind}.yml`,
-        kind,
-        text: found.source,
-      }),
-      (input): Outcome => ({
-        id: found.id,
-        want: found.result,
-        have: Option.match(input, { onNone: () => NOT_BUILT, onSome: fencedOf }),
-      }),
-    );
-  };
+const fencedOutcome = (found: Case<"fencedInInput">): Checked =>
+  Effect.map(inputFor({ path: pathOf(found), text: found.source }), (input): Outcome => ({
+    id: found.id,
+    want: found.result,
+    have: Option.match(input, { onNone: () => NOT_BUILT, onSome: fencedOf }),
+  }));
 
-const matrixOutcome =
-  (root: string) =>
-  (found: Case<"matrix">): Checked =>
-    Effect.map(
-      inputFor({
-        root,
-        path: `.github/workflows/${found.id}.yml`,
-        kind: "workflow",
-        text: found.source,
-      }),
-      (input): Outcome => ({
-        id: found.id,
-        want: {
-          expansions: found.expansions,
-          indirectlyExpanded: found.indirectlyExpanded,
-          indirectInclusions: found.indirectInclusions,
-          indirectExclusions: found.indirectExclusions,
-          static: found.static,
-        },
-        have: Option.match(input, { onNone: () => NOT_BUILT, onSome: matrixJson(found) }),
-      }),
-    );
+const matrixOutcome = (found: Case<"matrix">): Checked =>
+  Effect.map(
+    inputFor({
+      path: `.github/workflows/${found.id}.yml`,
+      text: found.source,
+    }),
+    (input): Outcome => ({
+      id: found.id,
+      want: {
+        expansions: found.expansions,
+        indirectlyExpanded: found.indirectlyExpanded,
+        indirectInclusions: found.indirectInclusions,
+        indirectExclusions: found.indirectExclusions,
+        static: found.static,
+      },
+      have: Option.match(input, { onNone: () => NOT_BUILT, onSome: matrixJson(found) }),
+    }),
+  );
 
 /** @hime5 fu4-rules.test.zizmor-units-matrix.here */
 const here = Effect.gen(function* here() {
@@ -294,8 +273,8 @@ test("matches zizmor's unit tests for fenced expressions in inputs and matrices"
     const dir = yield* here;
     const text = yield* fileSystem.readFileString(path.join(dir, FIXTURE));
     const units = yield* Schema.decodeEffect(Recorded)(text);
-    const fenced = yield* pipe(units.fencedInInput, Effect.forEach(fencedOutcome(dir), SEQUENTIAL));
-    const matrices = yield* pipe(units.matrix, Effect.forEach(matrixOutcome(dir), SEQUENTIAL));
+    const fenced = yield* Effect.forEach(units.fencedInInput, fencedOutcome, SEQUENTIAL);
+    const matrices = yield* Effect.forEach(units.matrix, matrixOutcome, SEQUENTIAL);
     const verdict = verdictOf([])([...fenced, ...matrices]);
 
     expect(verdict).toStrictEqual({ unexpected: [], fixed: [] });

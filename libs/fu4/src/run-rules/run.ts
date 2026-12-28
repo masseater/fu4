@@ -1,5 +1,5 @@
 import type { defineLinter } from "@r_masseater/vpa-lintframe";
-import { Array as Arr, Cause, Effect, Option, Order, String as Str, pipe } from "effect";
+import { Array as Arr, Cause, Effect, Order, String as Str, pipe } from "effect";
 
 import type {
   Diagnostic,
@@ -58,15 +58,6 @@ const appliesTo =
       Arr.some((each) => each === kind),
     );
 
-const fixOf = (fix: Report["fix"]): Pick<Diagnostic, "fix"> =>
-  pipe(
-    Option.fromNullishOr(fix),
-    Option.match({
-      onNone: () => ({}),
-      onSome: ({ start, end, text }) => ({ fix: { range: [start, end], text } }),
-    }),
-  );
-
 const documented = ({ meta: { docs = "" } }: Rule, message: string): string => {
   if (Str.includes(docs)(message)) {
     return message;
@@ -76,9 +67,8 @@ const documented = ({ meta: { docs = "" } }: Rule, message: string): string => {
 
 const diagnosticOf =
   (input: FileInput, { id, rule }: ActiveRule<Rule>) =>
-  ({ fix, message, ...report }: Report): Diagnostic => ({
+  ({ message, ...report }: Report): Diagnostic => ({
     ...report,
-    ...fixOf(fix),
     message: documented(rule, message),
     path: input.path,
     rule: id,

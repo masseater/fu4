@@ -1,7 +1,8 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
+import { fu4 } from "@r_masseater/fu4";
 import { includesAny } from "@r_masseater/quinvaro";
-import { Array as Arr, Effect, FileSystem, ManagedRuntime, String as Str, pipe } from "effect";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
+import { Array as Arr, Effect, ManagedRuntime, String as Str, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import type { Fu4Config } from "#/fu4.ts";
@@ -27,9 +28,10 @@ const found = Effect.fn(function* found(
   file: { readonly kind: keyof typeof PATHS; readonly text: string },
   config: Fu4Config,
 ) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const root = yield* fileSystem.makeTempDirectory({ prefix: "fu4-unreadable-files-" });
-  const findings = yield* lintText({ root, path: PATHS[file.kind], text: file.text, config });
+  const findings = yield* lintFiles(fu4(), {
+    files: { [PATHS[file.kind]]: file.text },
+    settings: config,
+  });
   return pipe(
     findings,
     Arr.map(

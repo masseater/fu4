@@ -1,16 +1,17 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
+import { defineRule, fu4 } from "@r_masseater/fu4";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Array as Arr, Effect, ManagedRuntime, Option, Result, Schema, pipe } from "effect";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 
 import RAW_CASES from "#/audit-workflows/fixtures/script-cases.json" with { type: "json" };
 import type { Dialect, ScriptParser } from "#/audit-workflows/script.ts";
-import { defineRule } from "#/fu4.ts";
-import type { RuleContext } from "#/fu4.ts";
 
 import { installCommands, isAdhocInstall } from "./adhoc-packages.ts";
 import { environmentWrites } from "./github-env.ts";
 import { isPublishCommand, publishCommands } from "./use-trusted-publishing.ts";
+
+type RuleContext = Parameters<Parameters<typeof defineRule>[0]["check"]>[0];
 
 /** @hime5 fu4-rules.test.script-commands.services */
 const services = ManagedRuntime.make(nodeServices);
@@ -26,12 +27,12 @@ const scriptParser = Effect.gen(function* scriptParser() {
       parsers.push(context.parseScript);
     },
   });
-  yield* lintText({
-    root: ".",
-    path: "capture.yml",
-    kind: "workflow",
-    text: "",
-    config: { plugins: { capture: { rules: { capture } } }, rules: { "capture/capture": "error" } },
+  yield* lintFiles(fu4(), {
+    files: { ".github/workflows/capture.yml": "" },
+    settings: {
+      plugins: { capture: { rules: { capture } } },
+      rules: { "capture/capture": "error" },
+    },
   });
   return Option.getOrThrow(Arr.head(parsers));
 });

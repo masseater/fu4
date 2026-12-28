@@ -1,11 +1,11 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
+import { fu4 } from "@r_masseater/fu4";
 import type { installAll, defineTool } from "@r_masseater/vpa";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
   ConfigProvider,
   Effect,
-  FileSystem,
   ManagedRuntime,
   Record as Rec,
   String as Str,
@@ -19,7 +19,7 @@ import type { Fu4Config } from "#/fu4.ts";
 
 import { actionlint, recommended, zizmor } from "./configs.ts";
 
-type Fu4Error = Effect.Error<ReturnType<typeof lintText>>;
+type Fu4Error = Effect.Error<ReturnType<typeof lintFiles>>;
 
 type ToolError = Effect.Error<typeof installAll>;
 
@@ -59,9 +59,7 @@ const linted = Effect.fn(function* linted(
   config: Fu4Config,
   { path = CI, text = UNPINNED }: Written = {},
 ) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const root = yield* fileSystem.makeTempDirectory({ prefix: "fu4-rules-" });
-  return yield* lintText({ root, path, text, config });
+  return yield* lintFiles(fu4(), { files: { [path]: text }, settings: config });
 });
 
 const reported = Effect.fn(function* reported(config: Fu4Config, written?: Written) {

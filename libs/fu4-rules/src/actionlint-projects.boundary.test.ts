@@ -1,5 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
+import { fu4 } from "@r_masseater/fu4";
+import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
   Effect,
@@ -16,13 +17,16 @@ import { minimatch } from "minimatch";
 import { afterAll, expect, test } from "vite-plus/test";
 import { parse } from "yaml";
 
-import type { Fu4Config } from "#/fu4.ts";
-
 import { actionlintPlugin } from "./check-workflows/index.ts";
 import { actionlint } from "./configs.ts";
 import { DOCS, UNREAD_BY_ZIZMOR } from "./messages.test.fixture.ts";
 
-type Diagnostic = Effect.Success<ReturnType<typeof lintText>>[number];
+type Fu4Config = ReturnType<typeof fu4>["settings"]["Type"];
+
+type Repository = Effect.Success<ReturnType<typeof testRepository<Fu4Config>>>;
+
+/** @hime5 fu4-rules.actionlint-projects-boundary-test.diagnostic */
+type Diagnostic = Effect.Success<ReturnType<Repository["lint"]>>[number];
 
 /** @hime5 fu4-rules.test.actionlint-projects.backslash */
 const BACKSLASH = "\\";
@@ -359,34 +363,39 @@ const readIn = Effect.fn(function* readIn(dir: string, name: string) {
   return yield* fileSystem.readFileString(path.join(dir, name));
 });
 
+/** @hime5 fu4-rules.test.actionlint-projects.workflow */
+const WORKFLOW = ".github/workflows/test.yaml";
+
 const shown =
-  (file: string, root: string) =>
+  (file: string, root: string, name: string) =>
   (diagnostic: Diagnostic): string => {
     const message = Str.replaceAll(
       root,
-      "testdata/projects",
+      `testdata/projects/${name}`,
     )(normalize(Str.replace(DOCS, "")(diagnostic.message)));
     return `${file}:${diagnostic.line}:${diagnostic.column}: ${message} [${Str.replace(PREFIX, "")(diagnostic.rule)}]`;
   };
 
-const lintFile = Effect.fn(function* lintFile(dir: string, project: ProjectConfig, file: string) {
-  const path = yield* Path.Path;
-  const text = yield* readIn(dir, file);
-  const found = yield* lintText({
-    root: dir,
-    path: file,
-    kind: "workflow",
-    text,
-    config: project.config,
-  });
-  const root = path.dirname(dir);
+/** @hime5 fu4-rules.test.actionlint-projects.checked-project */
+interface CheckedProject extends Repository {
+  readonly name: string;
+  readonly project: ProjectConfig;
+}
+
+const lintFile = Effect.fn(function* lintFile(
+  { root, write, lint, name, project }: CheckedProject,
+  file: string,
+) {
+  const text = yield* readIn(root, file);
+  yield* write({ [WORKFLOW]: text });
+  const found = yield* lint(project.config, [WORKFLOW]);
   return pipe(
     found,
     Arr.filter(
       ({ message }) =>
         !Str.startsWith(UNREAD_BY_ZIZMOR)(message) && !project.ignored(file, message),
     ),
-    Arr.map(shown(file, root)),
+    Arr.map(shown(file, root, name)),
   );
 });
 
@@ -420,18 +429,25 @@ const workflowsIn = Effect.fn(function* workflowsIn(dir: string) {
 });
 
 const compare = Effect.fn(function* compare(root: string, name: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const dir = path.join(root, name);
   const project = yield* configIn(dir);
   const files = yield* workflowsIn(dir);
-  const have = yield* Effect.forEach(files, (file) => lintFile(dir, project, file), SEQUENTIAL);
+  const repository = yield* testRepository(fu4(), {});
+  yield* fileSystem.copy(dir, repository.root);
+  const have = yield* Effect.forEach(
+    files,
+    (file) => lintFile({ ...repository, name, project }, file),
+    SEQUENTIAL,
+  );
   const expected = yield* readIn(root, `${name}.out`);
   return {
     id: `projects/${name}`,
     want: expectedOf(expected),
     have: Arr.flatten(have),
   } satisfies Outcome;
-});
+}, Effect.scoped);
 
 test("matches actionlint on its project fixtures", () =>
   Effect.gen(function* projects() {

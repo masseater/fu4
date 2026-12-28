@@ -1,5 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
+import { fu4 } from "@r_masseater/fu4";
+import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
   Effect,
@@ -18,7 +19,10 @@ import { actionlintPlugin } from "./check-workflows/index.ts";
 import { actionlint } from "./configs.ts";
 import { DOCS } from "./messages.test.fixture.ts";
 
-type Diagnostic = Effect.Success<ReturnType<typeof lintText>>[number];
+type Repository = Effect.Success<ReturnType<typeof testRepository<ReturnType<typeof actionlint>>>>;
+
+/** @hime5 fu4-rules.actionlint-lint-calls-boundary-test.diagnostic */
+type Diagnostic = Effect.Success<ReturnType<Repository["lint"]>>[number];
 
 /** @hime5 fu4-rules.test.actionlint-lint-calls.backslash */
 const BACKSLASH = "\\";
@@ -259,7 +263,10 @@ const wantOf = (call: Call): readonly string[] =>
     ),
   );
 
-const outcomeOf = Effect.fn(function* outcomeOf(dir: string, call: Call) {
+/** @hime5 fu4-rules.test.actionlint-lint-calls.workflow */
+const WORKFLOW = ".github/workflows/test.yaml";
+
+const outcomeOf = Effect.fn(function* outcomeOf({ write, lint }: Repository, call: Call) {
   if (Str.isNonEmpty(call.unsupported)) {
     return {
       id: call.id,
@@ -267,13 +274,8 @@ const outcomeOf = Effect.fn(function* outcomeOf(dir: string, call: Call) {
       have: [`not run: ${call.unsupported}`],
     } satisfies Outcome;
   }
-  const found = yield* lintText({
-    root: dir,
-    path: "test.yaml",
-    kind: "workflow",
-    text: call.content,
-    config: actionlint(),
-  });
+  yield* write({ [WORKFLOW]: call.content });
+  const found = yield* lint(actionlint());
   return { id: call.id, want: wantOf(call), have: pipe(found, Arr.map(shown)) } satisfies Outcome;
 });
 
@@ -289,8 +291,13 @@ test("matches actionlint on the workflows its Go tests lint outside testdata", (
     const dir = yield* here;
     const text = yield* fileSystem.readFileString(path.join(dir, CALLS));
     const calls = yield* Schema.decodeEffect(Recorded)(text);
-    const outcomes = yield* Effect.forEach(calls, (call) => outcomeOf(dir, call), SEQUENTIAL);
+    const repository = yield* testRepository(fu4(), {});
+    const outcomes = yield* Effect.forEach(
+      calls,
+      (call) => outcomeOf(repository, call),
+      SEQUENTIAL,
+    );
     const known = yield* fileSystem.readFileString(path.join(dir, KNOWN));
 
     expect(verdictOf(known)(outcomes)).toStrictEqual({ unexpected: [], fixed: [] });
-  }).pipe(services.runPromise));
+  }).pipe(Effect.scoped, services.runPromise));

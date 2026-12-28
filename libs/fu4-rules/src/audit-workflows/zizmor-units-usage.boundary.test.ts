@@ -1,10 +1,10 @@
-import { isDeepStrictEqual } from "node:util";
-
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
+import { fu4 } from "@r_masseater/fu4";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
   Effect,
+  Equal,
   FileSystem,
   ManagedRuntime,
   Option,
@@ -16,7 +16,7 @@ import {
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { defineRule } from "#/fu4.ts";
-import type { Fu4Config, InputKind, RuleContext } from "#/fu4.ts";
+import type { Fu4Config, RuleContext } from "#/fu4.ts";
 
 import { configurable, fixed, usageOf } from "./coordinate.ts";
 import { inputOf } from "./input.ts";
@@ -102,7 +102,7 @@ interface Outcome {
 /** @hime5 fu4-rules.test.zizmor-units-usage.fixture */
 const FIXTURE = "fixtures/zizmor-units/units.json";
 
-const differs = (outcome: Outcome): boolean => !isDeepStrictEqual(outcome.want, outcome.have);
+const differs = (outcome: Outcome): boolean => !Equal.equals(outcome.want, outcome.have);
 
 const verdictOf =
   (known: readonly string[]) =>
@@ -133,8 +133,8 @@ const verdictOf =
 
 type Checked = Effect.Effect<
   Outcome,
-  Effect.Error<ReturnType<typeof lintText>>,
-  Effect.Services<ReturnType<typeof lintText>>
+  Effect.Error<ReturnType<typeof lintFiles>>,
+  Effect.Services<ReturnType<typeof lintFiles>>
 >;
 
 /** @hime5 fu4-rules.test.zizmor-units-usage.captured */
@@ -160,18 +160,16 @@ const CONFIG: Fu4Config = {
 
 /** @hime5 fu4-rules.test.zizmor-units-usage.lintable */
 interface Lintable {
-  readonly root: string;
   readonly path: string;
-  readonly kind: InputKind;
   readonly text: string;
 }
 
 /** @hime5 fu4-rules.test.zizmor-units-usage.not-built */
 const NOT_BUILT = "fu4 built no input";
 
-const inputFor = Effect.fn(function* inputFor(lintable: Lintable) {
-  yield* lintText({ ...lintable, config: CONFIG });
-  return Option.fromNullishOr(captured.get(lintable.path));
+const inputFor = Effect.fn(function* inputFor({ path, text }: Lintable) {
+  yield* lintFiles(fu4(), { files: { [path]: text }, settings: CONFIG });
+  return Option.fromNullishOr(captured.get(path));
 });
 
 const workflowOf = (input: AuditInput): Option.Option<WorkflowInput> => {
@@ -204,22 +202,18 @@ const usageJson =
       Option.getOrElse((): unknown => NOT_BUILT),
     );
 
-const usageOutcome =
-  (root: string) =>
-  (found: Case<"coordinateUsage">): Checked =>
-    Effect.map(
-      inputFor({
-        root,
-        path: `.github/workflows/${found.id}.yml`,
-        kind: "workflow",
-        text: found.source,
-      }),
-      (input): Outcome => ({
-        id: found.id,
-        want: found.result,
-        have: Option.match(input, { onNone: () => NOT_BUILT, onSome: usageJson(found) }),
-      }),
-    );
+const usageOutcome = (found: Case<"coordinateUsage">): Checked =>
+  Effect.map(
+    inputFor({
+      path: `.github/workflows/${found.id}.yml`,
+      text: found.source,
+    }),
+    (input): Outcome => ({
+      id: found.id,
+      want: found.result,
+      have: Option.match(input, { onNone: () => NOT_BUILT, onSome: usageJson(found) }),
+    }),
+  );
 
 /** @hime5 fu4-rules.test.zizmor-units-usage.test-directory */
 const here = Effect.gen(function* here() {
@@ -240,10 +234,7 @@ test("matches zizmor's unit tests for action coordinate usage", () =>
     const dir = yield* here;
     const text = yield* fileSystem.readFileString(path.join(dir, FIXTURE));
     const units = yield* Schema.decodeEffect(Recorded)(text);
-    const outcomes = yield* pipe(
-      units.coordinateUsage,
-      Effect.forEach(usageOutcome(dir), SEQUENTIAL),
-    );
+    const outcomes = yield* Effect.forEach(units.coordinateUsage, usageOutcome, SEQUENTIAL);
 
     expect(verdictOf([])(outcomes)).toStrictEqual({ unexpected: [], fixed: [] });
   }).pipe(services.runPromise));

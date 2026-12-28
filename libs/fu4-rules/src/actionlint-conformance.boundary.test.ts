@@ -1,5 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
+import { fu4 } from "@r_masseater/fu4";
+import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
   Effect,
@@ -17,7 +18,10 @@ import { actionlintPlugin } from "./check-workflows/index.ts";
 import { actionlint } from "./configs.ts";
 import { DOCS, UNREAD_BY_ZIZMOR } from "./messages.test.fixture.ts";
 
-type Diagnostic = Effect.Success<ReturnType<typeof lintText>>[number];
+type Repository = Effect.Success<ReturnType<typeof testRepository<ReturnType<typeof actionlint>>>>;
+
+/** @hime5 fu4-rules.actionlint-conformance-boundary-test.diagnostic */
+type Diagnostic = Effect.Success<ReturnType<Repository["lint"]>>[number];
 
 /** @hime5 fu4-rules.test.actionlint-conformance.backslash */
 const BACKSLASH = "\\";
@@ -359,17 +363,25 @@ const expectedIn = Effect.fn(function* expectedIn(dir: string, group: string, st
   return expectedOf(text);
 });
 
-const compare = Effect.fn(function* compare(dir: string, group: string, name: string) {
+/** @hime5 fu4-rules.test.actionlint-conformance.workflow */
+const WORKFLOW = ".github/workflows/test.yaml";
+
+/** @hime5 fu4-rules.test.actionlint-conformance.sample */
+interface Sample {
+  readonly dir: string;
+  readonly group: string;
+  readonly name: string;
+}
+
+const compare = Effect.fn(function* compare(
+  { write, lint }: Repository,
+  { dir, group, name }: Sample,
+) {
   const path = yield* Path.Path;
   const stem = path.basename(name, path.extname(name));
   const text = yield* readIn(dir, name);
-  const found = yield* lintText({
-    root: dir,
-    path: "test.yaml",
-    kind: "workflow",
-    text,
-    config: actionlint(),
-  });
+  yield* write({ [WORKFLOW]: text });
+  const found = yield* lint(actionlint(), [WORKFLOW]);
   const want = yield* expectedIn(dir, group, stem);
   const shellchecked = group === PASSING || Str.includes(SHELLCHECK)(stem);
   const unread = pipe(found, Arr.filter(isUnread));
@@ -389,8 +401,14 @@ const groupOutcomes = Effect.fn(function* groupOutcomes(root: string, group: str
   const dir = path.join(root, group);
   const entries = yield* fileSystem.readDirectory(dir);
   const names = Arr.sort(pipe(entries, Arr.filter(isWorkflow)), Str.Order);
-  return yield* Effect.forEach(names, (name) => compare(dir, group, name), SEQUENTIAL);
-});
+  const repository = yield* testRepository(fu4(), {});
+  yield* fileSystem.copy(dir, repository.root);
+  return yield* Effect.forEach(
+    names,
+    (name) => compare(repository, { dir, group, name }),
+    SEQUENTIAL,
+  );
+}, Effect.scoped);
 
 test("matches actionlint on its workflow fixtures", () =>
   Effect.gen(function* conformance() {

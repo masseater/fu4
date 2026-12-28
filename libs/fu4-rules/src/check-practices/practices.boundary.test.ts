@@ -1,6 +1,7 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
-import { Array as Arr, Effect, FileSystem, ManagedRuntime, pipe } from "effect";
+import { fu4 } from "@r_masseater/fu4";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
+import { Array as Arr, Effect, ManagedRuntime, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { practicesPlugin } from "./index.ts";
@@ -14,13 +15,9 @@ const workflow = (head: string, checkout = ""): string =>
   `name: ci\n${head}jobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n${checkout}`;
 
 const reported = Effect.fn(function* reported(text: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const root = yield* fileSystem.makeTempDirectory({ prefix: "fu4-practices-" });
-  const found = yield* lintText({
-    root,
-    path: ".github/workflows/ci.yml",
-    text,
-    config: {
+  const found = yield* lintFiles(fu4(), {
+    files: { ".github/workflows/ci.yml": text },
+    settings: {
       plugins: { practices: practicesPlugin },
       rules: {
         "practices/workflow-cancel": "error",

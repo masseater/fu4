@@ -88,26 +88,28 @@ Options for actionlint's checks and zizmor's audits, the audits that `recommende
 
 ### Lint from code
 
-`lintText({ root, path, text, config, kind })` returns, as an Effect, the diagnostics that the command has for a file at `path` with that text, rules written in Rust included. It lints every text it is given, also at a path that `ignores` leaves out; `kind` sets the input kind when the path does not imply it (the default is a workflow).
+`checkSettings(fu4(), { root, settings, selected })` from `@r_masseater/vpa/run` runs the linter on the repository at `root` with the given settings instead of those in its `vite.config.ts`, as an Effect, and gives the same findings as the command, rules written in Rust included. `selected` lists the files to lint; an empty list lints them all.
 
 ```ts
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
+import { fu4 } from "@r_masseater/fu4";
 import { recommended } from "@r_masseater/fu4-rules";
+import { checkSettings } from "@r_masseater/vpa/run";
 import { Effect } from "effect";
 
-const diagnostics = await Effect.runPromise(
-  lintText({
+const { findings } = await Effect.runPromise(
+  checkSettings(fu4(), {
     root: process.cwd(),
-    path: ".github/workflows/ci.yml",
-    text: "on: push\njobs: {}\n",
-    config: { extends: [recommended()] },
+    settings: recommended(),
+    selected: [".github/workflows/ci.yml"],
   }).pipe(Effect.provide(nodeServices)),
 );
-for (const { path, line, column, rule, message } of diagnostics) {
-  console.log(`${path}:${line}:${column} ${rule} ${message}`);
+for (const { file, line, column, rule, message } of findings) {
+  console.log(`${file}:${line}:${column} ${rule} ${message}`);
 }
 ```
+
+To lint text that is not in a repository, such as in a test, use `lintFiles` from `@r_masseater/vpa-lintframe/testing` as <skill:@r_masseater/fu4#write-workflow-rules> shows.
 
 ## Common Mistakes
 

@@ -1,5 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
+import { fu4 } from "@r_masseater/fu4";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Array as Arr, Effect, ManagedRuntime, Option, String as Str, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
@@ -29,12 +30,10 @@ interface Given {
 
 const lintedBy =
   (rule: string) =>
-  (path: string, text: string): ReturnType<typeof lintText> =>
-    lintText({
-      root: process.cwd(),
-      path,
-      text,
-      config: {
+  (path: string, text: string): ReturnType<typeof lintFiles> =>
+    lintFiles(fu4(), {
+      files: { [path]: text },
+      settings: {
         plugins: { actionlint: actionlintPlugin, zizmor: zizmorPlugin },
         rules: { [rule]: "error" },
       },
@@ -46,12 +45,11 @@ const fixed = Effect.fn(function* fixed({ path, rule, before }: Given) {
   const audited = lintedBy(`zizmor/${rule}`);
   const found = yield* audited(path, before);
   let text = before;
-  for (const { range, text: written } of pipe(
+  for (const { start, end, text: written } of pipe(
     found,
     Arr.flatMap(({ fix }) => Option.toArray(Option.fromNullishOr(fix))),
     Arr.reverse,
   )) {
-    const [start, end] = range;
     text = `${Str.slice(START, start)(text)}${written}${Str.slice(end)(text)}`;
   }
   const left = yield* audited(path, text);

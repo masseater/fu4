@@ -1,5 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
+import { fu4 } from "@r_masseater/fu4";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Array as Arr, Effect, ManagedRuntime, String as Str, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
@@ -21,11 +22,9 @@ const inCall = (mode: string): string =>
   `on: push\njobs:\n  test:\n    cache-mode: ${mode}\n    uses: octo-org/example/.github/workflows/test.yml@v1\n`;
 
 const reportsOf = Effect.fn(function* reportsOf(text: string) {
-  const found = yield* lintText({
-    root: ".",
-    path: ".github/workflows/ci.yml",
-    text,
-    config: actionlint(),
+  const found = yield* lintFiles(fu4(), {
+    files: { ".github/workflows/ci.yml": text },
+    settings: actionlint(),
   });
   return pipe(
     found,

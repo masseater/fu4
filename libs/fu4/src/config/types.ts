@@ -183,5 +183,5 @@ export interface Diagnostic {
   readonly length?: number | undefined;
   readonly rule: string;
   readonly message: string;
-  readonly fix?: { readonly range: readonly [number, number]; readonly text: string } | undefined;
+  readonly fix?: Report["fix"];
 }

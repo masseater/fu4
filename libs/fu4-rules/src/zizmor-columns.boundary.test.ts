@@ -1,5 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
+import { fu4 } from "@r_masseater/fu4";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Array as Arr, Effect, FileSystem, ManagedRuntime, Path, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
@@ -23,12 +24,9 @@ test("reports zizmor findings after Japanese text at the columns that zizmor pri
     const file = yield* path.fromFileUrl(new URL(import.meta.url));
     const root = path.join(path.dirname(file), "audit-workflows/fixtures/inputs");
     const text = yield* fileSystem.readFileString(path.join(root, INPUT));
-    const found = yield* lintText({
-      root,
-      path: INPUT,
-      kind: "workflow",
-      text,
-      config: zizmor(),
+    const found = yield* lintFiles(fu4(), {
+      files: { ".github/workflows/ci.yml": text },
+      settings: zizmor(),
     });
     const places = pipe(
       found,

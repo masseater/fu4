@@ -1,6 +1,7 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
-import { Array as Arr, Effect, FileSystem, ManagedRuntime, String as Str, pipe } from "effect";
+import { fu4 } from "@r_masseater/fu4";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
+import { Array as Arr, Effect, ManagedRuntime, String as Str, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { actionlint } from "./configs.ts";
@@ -12,13 +13,11 @@ const services = ManagedRuntime.make(nodeServices);
 afterAll(() => services.dispose());
 
 const found = Effect.fn(function* found(step: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const root = yield* fileSystem.makeTempDirectory({ prefix: "fu4-unreadable-scripts-" });
-  const findings = yield* lintText({
-    root,
-    path: ".github/workflows/ci.yml",
-    text: `on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - ${step}`,
-    config: actionlint(),
+  const findings = yield* lintFiles(fu4(), {
+    files: {
+      ".github/workflows/ci.yml": `on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - ${step}`,
+    },
+    settings: actionlint(),
   });
   return pipe(
     findings,

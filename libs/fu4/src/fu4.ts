@@ -13,6 +13,7 @@ const FU4: ReturnType<typeof defineTool<"fu4", Frame["settings"]["Type"], unknow
   module: import.meta.url,
   settings: linter.settings,
   check: linter.check,
+  rules: linter.rules,
 });
 
 /** @stability experimental */

@@ -1,5 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
+import { fu4 } from "@r_masseater/fu4";
+import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
   Effect,
@@ -90,6 +91,8 @@ const probe = defineRule({
   },
 });
 
+type Repository = Effect.Success<ReturnType<typeof testRepository<Fu4Config>>>;
+
 const configOf = (script: string): Fu4Config => ({
   plugins: { probe: { rules: { probe } } },
   rules: { "probe/probe": "error" },
@@ -116,19 +119,13 @@ const here = Effect.gen(function* here() {
   return path.dirname(file);
 });
 
-const compare = Effect.fn(function* compare(dir: string, name: string) {
+const compare = Effect.fn(function* compare({ lint }: Repository, dir: string, name: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const script = yield* fileSystem.readFileString(path.join(dir, name));
   const out = `${path.basename(name, SCRIPT)}.out`;
   const expected = yield* fileSystem.readFileString(path.join(dir, out));
-  const found = yield* lintText({
-    root: dir,
-    path: "test.yaml",
-    kind: "workflow",
-    text: "",
-    config: configOf(script),
-  });
+  const found = yield* lint(configOf(script));
   const have = pipe(
     found,
     Arr.map((diagnostic) => diagnostic.message),
@@ -149,9 +146,14 @@ const corpusOutcomes = Effect.fn(function* corpusOutcomes(directory: string) {
   const entries = yield* fileSystem.readDirectory(dir);
   const isScript = Str.endsWith(".in");
   const scripts = sortedLines(pipe(entries, Arr.filter(isScript)));
-  const outcomes = yield* Effect.forEach(scripts, (name) => compare(dir, name), SEQUENTIAL);
+  const repository = yield* testRepository(fu4(), { ".github/workflows/test.yaml": "" });
+  const outcomes = yield* Effect.forEach(
+    scripts,
+    (name) => compare(repository, dir, name),
+    SEQUENTIAL,
+  );
   return { scripts: scripts.length, differing: pipe(outcomes, Arr.filter(differs)) };
-});
+}, Effect.scoped);
 
 test("matches shellcheck on its recorded corpus", () =>
   Effect.gen(function* recordedCorpus() {

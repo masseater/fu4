@@ -1,7 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { definePlugin, defineRule, lintText } from "@r_masseater/fu4";
-import type { fu4 } from "@r_masseater/fu4";
-import { lineStartAt } from "@r_masseater/quinvaro";
+import { definePlugin, defineRule, fu4 } from "@r_masseater/fu4";
+import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
   Effect,
@@ -420,11 +419,14 @@ const unhandledArgs = (args: readonly string[]): readonly string[] =>
 
 type Fu4Config = ReturnType<typeof fu4>["settings"]["Type"];
 
+type Repository = Effect.Success<ReturnType<typeof testRepository<Fu4Config>>>;
+
+/** @hime5 fu4-rules.audit-workflows.integration-boundary-test.diagnostic */
+type Diagnostic = Effect.Success<ReturnType<Repository["lint"]>>[number];
+
 type Rule = Parameters<typeof defineRule>[0];
 
 type RuleContext = Parameters<Rule["check"]>[0];
-
-type InputKind = RuleContext["kind"];
 
 type Audit = (typeof AUDITS)[number];
 
@@ -437,21 +439,21 @@ type Finding = Effect.Success<ReturnType<ReturnType<typeof findingsOf>>>[number]
 /** @hime5 fu4-rules.test.integration.first */
 const FIRST = 1;
 
-const kindOf = (path: string): InputKind => {
+const placeOf = (path: string): string => {
   const base = pathBase(path);
   if (Str.endsWith(".github/workflows")(pathParent(path))) {
-    return "workflow";
+    return `.github/workflows/${base}`;
   }
   if (base === "action.yml" || base === "action.yaml") {
-    return "action";
+    return path;
   }
   if (base === "dependabot.yml" || base === "dependabot.yaml") {
-    return "dependabot";
+    return `.github/${base}`;
   }
   if (Str.startsWith(".pre-commit-")(base)) {
-    return "pre-commit";
+    return base;
   }
-  return "workflow";
+  return `.github/workflows/${base}`;
 };
 
 /** @hime5 fu4-rules.test.integration.expected-finding */
@@ -642,27 +644,34 @@ interface Target {
   readonly shown: string;
 }
 
-const printedColumn = (text: string, offset: number): number =>
-  Arr.fromIterable(Str.slice(lineStartAt(text, offset), offset)(text)).length + ONE_BASED;
+const printedColumn = (text: string, offset: number): number => {
+  const before = pipe(text, Str.slice(START, offset), Str.split("\n"), Arr.lastNonEmpty);
+  return Arr.fromIterable(before).length + ONE_BASED;
+};
+
+const lintedAs =
+  ({ write, lint }: Repository, config: Fu4Config) =>
+  (file: string, text: string): ReturnType<Repository["lint"]> => {
+    const place = placeOf(file);
+    return write({ [place]: text }).pipe(Effect.andThen(lint(config, [place])));
+  };
 
 /** @hime5 fu4-rules.test.integration.linted */
 interface Linted {
   readonly root: string;
+  readonly repository: Repository;
   readonly config: Fu4Config;
   readonly args: readonly string[];
 }
 
-const lintTarget = Effect.fn(function* lintTarget({ root, config, args }: Linted, target: Target) {
+const lintTarget = Effect.fn(function* lintTarget(
+  { root, repository, config, args }: Linted,
+  target: Target,
+) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const text = yield* fileSystem.readFileString(path.join(root, target.file));
-  const found = yield* lintText({
-    root,
-    path: target.file,
-    kind: kindOf(target.file),
-    text,
-    config,
-  });
+  const found = yield* lintedAs(repository, config)(target.file, text);
   return pipe(
     found,
     Arr.map((diagnostic) => probedOf(diagnostic.message)),
@@ -709,17 +718,15 @@ const patched = ({ before, diff }: FixedFile): readonly string[] => {
   return [...written, ...lines.slice(at)];
 };
 
-type Diagnostic = Effect.Success<ReturnType<typeof lintText>>[number];
-
 type Fix = NonNullable<Diagnostic["fix"]>;
 
 const fromTheEnd: Order.Order<Fix> = pipe(
   Order.Number,
-  Order.mapInput(({ range: [start] }: Fix) => start),
+  Order.mapInput(({ start }: Fix) => start),
   Order.flip,
 );
 
-const corrected = (written: string, { range: [start, end], text }: Fix): string =>
+const corrected = (written: string, { start, end, text }: Fix): string =>
   `${Str.slice(START, start)(written)}${text}${Str.slice(end)(written)}`;
 
 const correctedBy = (text: string, found: readonly Diagnostic[]): string => {
@@ -731,9 +738,9 @@ const correctedBy = (text: string, found: readonly Diagnostic[]): string => {
   return Arr.reduce(fixes, text, corrected);
 };
 
-const fixCase = Effect.fn(function* fixCase(root: string, id: string, fixes: FixedFile) {
+const fixCase = Effect.fn(function* fixCase(repository: Repository, id: string, fixes: FixedFile) {
   const { path, before } = fixes;
-  const found = yield* lintText({ root, path, text: before, config: probing({}) });
+  const found = yield* lintedAs(repository, probing({}))(path, before);
   const shown = pipe(
     found,
     Arr.filter(({ message }) => zizmorShows([])(probedOf(message).finding)),
@@ -749,7 +756,11 @@ const reasonsOf = (invocation: Invocation): readonly string[] => [
   ),
 ];
 
-const findingCase = Effect.fn(function* findingCase(root: string, entry: SnapshotCase) {
+const findingCase = Effect.fn(function* findingCase(
+  repository: Repository,
+  root: string,
+  entry: SnapshotCase,
+) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const reasons = reasonsOf(entry.invocation);
@@ -762,7 +773,7 @@ const findingCase = Effect.fn(function* findingCase(root: string, entry: Snapsho
       Option.map((file) => fileSystem.readFileString(path.join(root, file))),
     ),
   );
-  const linted = { root, config: configOf(config), args: entry.invocation.args };
+  const linted = { root, repository, config: configOf(config), args: entry.invocation.args };
   const targets = yield* Effect.forEach(
     entry.invocation.inputs,
     (input) => filesUnder(root, input),
@@ -777,11 +788,11 @@ const findingCase = Effect.fn(function* findingCase(root: string, entry: Snapsho
 });
 
 const run =
-  (root: string) =>
+  (repository: Repository, root: string) =>
   (entry: SnapshotCase): ReturnType<typeof findingCase> | ReturnType<typeof fixCase> =>
     Option.match(entry.fixes, {
-      onNone: () => findingCase(root, entry),
-      onSome: (fixes) => fixCase(root, entry.id, fixes),
+      onNone: () => findingCase(repository, root, entry),
+      onSome: (fixes) => fixCase(repository, entry.id, fixes),
     });
 
 /** @hime5 fu4-rules.test.integration.outcome */
@@ -811,6 +822,7 @@ const keyOf = (entry: Expected): string =>
   Result.getOrThrow(Schema.encodeResult(RecordedFinding)(entry));
 
 const recordedOutcome = Effect.fn(function* recordedOutcome(
+  repository: Repository,
   inputs: string,
   entry: typeof RecordedCase.Type,
 ) {
@@ -821,13 +833,7 @@ const recordedOutcome = Effect.fn(function* recordedOutcome(
     Option.map((file) => fileSystem.readFileString(path.join(inputs, file))),
     Effect.transposeOption,
   );
-  const found = yield* lintText({
-    root: inputs,
-    path: entry.input,
-    kind: kindOf(entry.input),
-    text,
-    config: configOf(config),
-  });
+  const found = yield* lintedAs(repository, configOf(config))(entry.input, text);
   const have = pipe(
     found,
     Arr.map((diagnostic) => keyOf(probedOf(diagnostic.message).finding)),
@@ -855,14 +861,15 @@ test("matches zizmor on its recorded corpus, apart from what a zizmor comment hi
       RecordedCase.pipe(Schema.Array, Schema.fromJsonString),
     )(raw);
     const inputs = path.join(base, INPUTS);
+    const repository = yield* testRepository(fu4(), {});
     const outcomes = yield* Effect.forEach(
       cases,
-      (entry) => recordedOutcome(inputs, entry),
+      (entry) => recordedOutcome(repository, inputs, entry),
       SEQUENTIAL,
     );
 
     expect(pipe(outcomes, Arr.filter(differs))).toStrictEqual([]);
-  }).pipe(services.runPromise));
+  }).pipe(Effect.scoped, services.runPromise));
 
 /** @hime5 fu4-rules.test.integration.rust-extension */
 const RUST = ".rs";
@@ -914,9 +921,14 @@ test("matches zizmor on its own integration tests, apart from what its own flags
     const file = yield* path.fromFileUrl(new URL(import.meta.url));
     const base = path.dirname(file);
     const cases = yield* casesOf(path.join(base, ZIZMOR_TESTS));
-    const outcomes = yield* Effect.forEach(cases, run(path.join(base, INPUTS)), SEQUENTIAL);
+    const repository = yield* testRepository(fu4(), {});
+    const outcomes = yield* Effect.forEach(
+      cases,
+      run(repository, path.join(base, INPUTS)),
+      SEQUENTIAL,
+    );
     const knownText = yield* fileSystem.readFileString(path.join(base, KNOWN));
 
     expect(cases.length).toBeGreaterThan(MINIMUM_CASES);
     expect(verdictOf(knownIds(knownText), outcomes)).toStrictEqual({ unexpected: [], fixed: [] });
-  }).pipe(services.runPromise));
+  }).pipe(Effect.scoped, services.runPromise));

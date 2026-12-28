@@ -1,15 +1,12 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import type { mergeOutcomes, installAll, defineTool } from "@r_masseater/vpa";
-import type { Scope } from "effect";
+import { lintFiles, testRepository } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
   Effect,
-  FileSystem,
   Function as Fn,
   ManagedRuntime,
   Option,
   Order,
-  Path,
   Predicate,
   Record,
   Schema,
@@ -17,8 +14,6 @@ import {
   Struct,
   pipe,
 } from "effect";
-import type { PlatformError } from "effect/PlatformError";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { afterAll, expect, expectTypeOf, test } from "vite-plus/test";
 
 import { scriptLanguage } from "#/config/index.ts";
@@ -33,27 +28,18 @@ import type {
   YamlNode,
 } from "#/config/index.ts";
 
-import { definePlugin, defineRule, inputKind, lintText, nativePlugin } from "./index.ts";
+import { definePlugin, defineRule, fu4, inputKind, nativePlugin } from "./index.ts";
 import { linter } from "./linter.ts";
 
 /** @hime5 fu4.test.lint.bash */
 const BASH = scriptLanguage().bash;
 
-type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
-
-type ToolError = Effect.Error<typeof installAll>;
-
-type ToolServices = Effect.Services<
-  ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>
->;
+type Finding = Effect.Success<ReturnType<typeof lintFiles>>[number];
 
 /** @hime5 fu4.test.lint.services */
 const services = ManagedRuntime.make(nodeServices);
 
 afterAll(() => services.dispose());
-
-/** @hime5 fu4.test.lint.no-rules */
-const NO_RULES = 0;
 
 /** @hime5 fu4.test.lint.workflow-path */
 const WORKFLOW = ".github/workflows/ci.yml";
@@ -341,38 +327,10 @@ const NATIVE = new URL("../test-plugin/Cargo.toml", import.meta.url).href;
 /** @hime5 fu4.test.lint.native-timeout */
 const NATIVE_TIMEOUT = 600_000;
 
-/** @hime5 fu4.test.lint.checked */
-type Checked = Effect.Effect<readonly Finding[], ToolError, ToolServices>;
+type Checked = ReturnType<typeof lintFiles>;
 
-const repositoryOf = (
-  files: Readonly<Record<string, string>>,
-): Effect.Effect<
-  string,
-  PlatformError,
-  FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | Scope.Scope
-> =>
-  Effect.gen(function* fixture() {
-    const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const root = yield* fileSystem.makeTempDirectoryScoped();
-    for (const [name, text] of Record.toEntries(files)) {
-      const file = path.join(root, name);
-      yield* fileSystem.makeDirectory(path.dirname(file), { recursive: true });
-      yield* fileSystem.writeFileString(file, text);
-    }
-    yield* spawner.exitCode(ChildProcess.make("git", ["init", "-q"], { cwd: root }));
-    return root;
-  });
-
-const lintFiles = (files: Readonly<Record<string, string>>, settings: Fu4Config): Checked =>
-  repositoryOf(files).pipe(
-    Effect.flatMap((root) =>
-      linter.check({ key: "fu4", root, configFiles: [], settings, arguments: [] }),
-    ),
-    Effect.map(({ findings }) => findings),
-    Effect.scoped,
-  );
+const linted = (files: Parameters<typeof testRepository>[1], settings: Fu4Config): Checked =>
+  lintFiles(fu4(), { files, settings });
 
 const messagesOf = (findings: readonly Finding[]): readonly string[] =>
   pipe(
@@ -382,21 +340,10 @@ const messagesOf = (findings: readonly Finding[]): readonly string[] =>
 
 test("reports a workflow that is not UTF-8 instead of stopping the run", () =>
   Effect.gen(function* notUtf8() {
-    const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const root = yield* fileSystem.makeTempDirectoryScoped();
-    const file = path.join(root, ".github/workflows/bad.yml");
-    yield* fileSystem.makeDirectory(path.dirname(file), { recursive: true });
-    yield* fileSystem.writeFile(file, Buffer.from("fffe", "hex"));
-    yield* spawner.exitCode(ChildProcess.make("git", ["init", "-q"], { cwd: root }));
-    const { findings } = yield* linter.check({
-      key: "fu4",
-      root,
-      configFiles: [],
-      settings: configWith({ "example/first-key": "error" }),
-      arguments: [],
-    });
+    const findings = yield* linted(
+      { ".github/workflows/bad.yml": Buffer.from("fffe", "hex") },
+      configWith({ "example/first-key": "error" }),
+    );
 
     expect(
       pipe(
@@ -404,11 +351,11 @@ test("reports a workflow that is not UTF-8 instead of stopping the run", () =>
         Arr.map(({ rule }) => rule),
       ),
     ).toStrictEqual(["utf8"]);
-  }).pipe(Effect.scoped, services.runPromise));
+  }).pipe(services.runPromise));
 
 test("runs enabled plugin rules and names each finding by plugin and rule", () =>
   Effect.gen(function* reports() {
-    const findings = yield* lintFiles(
+    const findings = yield* linted(
       { [WORKFLOW]: SOURCE },
       configWith({ "example/first-key": "error" }),
     );
@@ -426,7 +373,7 @@ test("runs enabled plugin rules and names each finding by plugin and rule", () =
 
 test("runs a rule only on the input kinds it declares", () =>
   Effect.gen(function* kinds() {
-    const findings = yield* lintFiles(
+    const findings = yield* linted(
       { [WORKFLOW]: SOURCE, [ACTION]: "name: setup\n" },
       configWith({ "example/action-name": "error" }),
     );
@@ -436,7 +383,7 @@ test("runs a rule only on the input kinds it declares", () =>
 
 test("applies overrides and ignores by path", () =>
   Effect.gen(function* overrides() {
-    const findings = yield* lintFiles(
+    const findings = yield* linted(
       {
         [WORKFLOW]: SOURCE,
         ".github/workflows/other.yml": SOURCE,
@@ -456,7 +403,7 @@ test("applies overrides and ignores by path", () =>
 
 test("gives rules the project's files, script and YAML parsing and Effect results", () =>
   Effect.gen(function* context() {
-    const findings = yield* lintFiles(
+    const findings = yield* linted(
       { [WORKFLOW]: SOURCE, "notes.txt": "hello" },
       configWith({
         "example/reads-project": "error",
@@ -477,13 +424,9 @@ test("reports the findings of a later run in the order of the first run", () =>
       "example/effect-rule": "error",
       "example/says-hello": "error",
     });
-    const runs = yield* repositoryOf({ [WORKFLOW]: SOURCE, "notes.txt": "hello" }).pipe(
-      Effect.map((root) =>
-        linter.check({ key: "fu4", root, configFiles: [], settings, arguments: [] }),
-      ),
-      Effect.flatMap((check) => Effect.all([check, check], { concurrency: 1 })),
-      Effect.scoped,
-    );
+    const { lint } = yield* testRepository(fu4(), { [WORKFLOW]: SOURCE, "notes.txt": "hello" });
+    const first = yield* lint(settings);
+    const second = yield* lint(settings);
     const inOrder = [
       ["from effect", "example/effect-rule"],
       ["hello", "example/reads-project"],
@@ -493,8 +436,8 @@ test("reports the findings of a later run in the order of the first run", () =>
 
     expect(
       pipe(
-        runs,
-        Arr.map(({ findings }) =>
+        [first, second],
+        Arr.map((findings) =>
           pipe(
             findings,
             Arr.map(({ message, rule }) => [message, rule]),
@@ -502,11 +445,11 @@ test("reports the findings of a later run in the order of the first run", () =>
         ),
       ),
     ).toStrictEqual([inOrder, inOrder]);
-  }).pipe(services.runPromise));
+  }).pipe(Effect.scoped, services.runPromise));
 
 test("reports a rule that throws, what it found before that, and what the other rules find", () =>
   Effect.gen(function* crash() {
-    const findings = yield* lintFiles(
+    const findings = yield* linted(
       { [WORKFLOW]: SOURCE, [OTHER]: SOURCE },
       configWith({
         "example/crashes": "error",
@@ -552,7 +495,7 @@ test.each([
         report({ message, line: TOP, column: TOP });
       },
     });
-    const findings = yield* lintFiles(
+    const findings = yield* linted(
       { [WORKFLOW]: SOURCE },
       { plugins: { docs: definePlugin({ rules: { says } }) }, rules: { "docs/says": "error" } },
     );
@@ -578,15 +521,13 @@ test("gives a YAML node the offsets that a fix replaces", () =>
       },
     });
     const text = 'env: { "😀": "a", FOO: b c } # d\non: |\n  e\n\n  f\n\njobs: g\n';
-    const diagnostics = yield* lintText({
-      root: ".",
-      path: WORKFLOW,
-      text,
-      config: {
+    const diagnostics = yield* linted(
+      { [WORKFLOW]: text },
+      {
         plugins: { yaml: definePlugin({ rules: { texts } }) },
         rules: { "yaml/texts": "error" },
       },
-    });
+    );
 
     expect(
       pipe(
@@ -604,7 +545,7 @@ test("takes the plugins, rules, settings and overrides of the configs a config e
         { files: [".github/workflows/quiet.yml"], rules: { "example/first-key": "off" } },
       ],
     };
-    const findings = yield* lintFiles(
+    const findings = yield* linted(
       { [WORKFLOW]: SOURCE, ".github/workflows/quiet.yml": SOURCE },
       { extends: [base, quiet], rules: { "example/first-key": "error" } },
     );
@@ -617,41 +558,11 @@ test("takes the plugins, rules, settings and overrides of the configs a config e
     ).toStrictEqual([WORKFLOW]);
   }).pipe(services.runPromise));
 
-test("enables no rule when the settings name none", () =>
-  Effect.gen(function* none() {
-    const outcome = yield* repositoryOf({ [WORKFLOW]: SOURCE }).pipe(
-      Effect.flatMap((root) =>
-        linter.check({ key: "fu4", root, configFiles: [], settings: {}, arguments: [] }),
-      ),
-      Effect.scoped,
-    );
-
-    expect(outcome.rules).toBe(NO_RULES);
-  }).pipe(services.runPromise));
-
-test("lints a text with an explicit input kind", () =>
-  Effect.gen(function* text() {
-    const diagnostics = yield* lintText({
-      root: ".",
-      path: "test.yaml",
-      kind: "workflow",
-      text: SOURCE,
-      config: configWith({ "example/first-key": "error" }),
-    });
-
-    expect(
-      pipe(
-        diagnostics,
-        Arr.map(({ message }) => message),
-      ),
-    ).toStrictEqual(["on"]);
-  }).pipe(services.runPromise));
-
 test(
   "runs a rule written in Rust next to the TypeScript rules",
   () =>
     Effect.gen(function* native() {
-      const findings = yield* lintFiles(
+      const findings = yield* linted(
         {
           [WORKFLOW]: SOURCE,
           ".github/workflows/named.yml": "name: named\non: push\n",
@@ -678,12 +589,10 @@ test(
 
 test("counts the column of a YAML node in the units of positionOf", () =>
   Effect.gen(function* columns() {
-    const diagnostics = yield* lintText({
-      root: ".",
-      path: WORKFLOW,
-      text: AFTER_EMOJI,
-      config: { extends: [outsideWith("key-by-node"), outsideWith("key-by-offset")] },
-    });
+    const diagnostics = yield* linted(
+      { [WORKFLOW]: AFTER_EMOJI },
+      { extends: [outsideWith("key-by-node"), outsideWith("key-by-offset")] },
+    );
 
     expect(
       pipe(
@@ -699,23 +608,13 @@ test("stops when the settings name a plugin that the config does not have", () =
       extends: [outsideWith("setting"), { settings: { outside: true, outsdie: true } }],
       settings: { chosen: true },
     };
-    const command = yield* lintFiles({ [WORKFLOW]: SOURCE }, config).pipe(Effect.flip);
-    const text = yield* lintText({ root: ".", path: WORKFLOW, text: SOURCE, config }).pipe(
-      Effect.flip,
-    );
+    const command = yield* linted({ [WORKFLOW]: SOURCE }, config).pipe(Effect.flip);
 
     expect(command.message).toBe("fu4: settings の名前が plugins に無い\n  outsdie\n  chosen");
-    expect(text.message).toBe(command.message);
   }).pipe(services.runPromise));
 
 const refusalOf = Effect.fn(function* refusalOf(config: Fu4Config) {
-  const command = yield* lintFiles({}, config).pipe(Effect.flip);
-  const text = yield* lintText({ root: ".", path: WORKFLOW, text: SOURCE, config }).pipe(
-    Effect.flip,
-  );
-
-  expect(text.message).toBe(command.message);
-
+  const command = yield* linted({}, config).pipe(Effect.flip);
   return command.message;
 });
 
@@ -762,10 +661,10 @@ test("runs a rule that has what it needs, and lets a rule that is off need anyth
   Effect.gen(function* satisfied() {
     const files = { [WORKFLOW]: SOURCE };
     const needy = outsideWith("needy");
-    const given = yield* lintFiles(files, {
+    const given = yield* linted(files, {
       extends: [needy, { settings: { outside: { names: ["a"] } } }],
     });
-    const off = yield* lintFiles(files, { extends: [needy], rules: { "outside/needy": "off" } });
+    const off = yield* linted(files, { extends: [needy], rules: { "outside/needy": "off" } });
 
     expect(messagesOf(given)).toStrictEqual(["needy"]);
     expect(messagesOf(off)).toStrictEqual([]);
@@ -773,7 +672,7 @@ test("runs a rule that has what it needs, and lets a rule that is off need anyth
 
 test("reads a file as the kind that its place has for GitHub", () =>
   Effect.gen(function* kinds() {
-    const findings = yield* lintFiles(
+    const findings = yield* linted(
       {
         ".github/workflows/action.yml": SOURCE,
         ".github/workflows/action.yaml": SOURCE,
@@ -801,7 +700,7 @@ test("reads a file as the kind that its place has for GitHub", () =>
 
 test("starts a later phase when every rule of the earlier one is over", () =>
   Effect.gen(function* phases() {
-    const findings = yield* lintFiles(
+    const findings = yield* linted(
       { [WORKFLOW]: SOURCE },
       { extends: [outsideWith("later-phase"), outsideWith("waits")] },
     );
@@ -811,7 +710,7 @@ test("starts a later phase when every rule of the earlier one is over", () =>
 
 test("keeps what a rule remembers under the project from reaching another file", () =>
   Effect.gen(function* perFile() {
-    const findings = yield* lintFiles(
+    const findings = yield* linted(
       { [WORKFLOW]: SOURCE, [OTHER]: SOURCE },
       outsideWith("first-of-project"),
     );
@@ -826,48 +725,12 @@ test.each(["root", "exists", "read", "parse"])(
   "stops a rule that uses the project's %s without declaring it",
   (member) =>
     Effect.gen(function* refused() {
-      const findings = yield* lintFiles(
-        { [WORKFLOW]: SOURCE, [NOTES]: "hello" },
-        outsideWith(member),
-      );
+      const findings = yield* linted({ [WORKFLOW]: SOURCE, [NOTES]: "hello" }, outsideWith(member));
       const [message] = messagesOf(findings);
 
       expect(findings).toMatchObject([{ rule: `outside/${member}`, file: WORKFLOW }]);
       expect(message).toContain("meta.readsOtherFiles");
     }).pipe(services.runPromise),
-);
-
-test(
-  "gives lintText the findings that the command has for the same file",
-  () =>
-    Effect.gen(function* alike() {
-      const config: Fu4Config = {
-        extends: [outsideWith("kind"), outsideWith("setting"), { settings: { outside: true } }],
-        plugins: { rs: nativePlugin(NATIVE) },
-        rules: { "rs/workflow-name": "error" },
-      };
-      const command = yield* lintFiles({ [WORKFLOW]: SOURCE }, config);
-      const text = yield* lintText({ root: ".", path: WORKFLOW, text: SOURCE, config });
-
-      expect(
-        pipe(
-          command,
-          Arr.map(({ rule }) => rule),
-        ),
-      ).toStrictEqual(["outside/setting", "rs/workflow-name", "outside/kind"]);
-      expect(
-        pipe(
-          text,
-          Arr.map(({ rule, path, line, column, message }) => [rule, path, line, column, message]),
-        ),
-      ).toStrictEqual(
-        pipe(
-          command,
-          Arr.map(({ rule, file, line, column, message }) => [rule, file, line, column, message]),
-        ),
-      );
-    }).pipe(services.runPromise),
-  NATIVE_TIMEOUT,
 );
 
 test("finds the same with a byte order mark in front of the text", () =>
@@ -877,10 +740,8 @@ test("finds the same with a byte order mark in front of the text", () =>
       rules: { "places/scalars": "error", "places/root": "error" },
     };
     const text = `\uFEFF${SOURCE}`;
-    const plain = yield* lintFiles({ [WORKFLOW]: SOURCE }, config);
-    const file = yield* lintFiles({ [WORKFLOW]: text }, config);
-    const diagnostics = yield* lintText({ root: ".", path: WORKFLOW, text, config });
+    const plain = yield* linted({ [WORKFLOW]: SOURCE }, config);
+    const file = yield* linted({ [WORKFLOW]: text }, config);
 
     expect(placesIn(file)).toStrictEqual(placesIn(plain));
-    expect(placesIn(diagnostics)).toStrictEqual(placesIn(plain));
   }).pipe(services.runPromise));

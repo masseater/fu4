@@ -1,14 +1,7 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
-import {
-  Array as Arr,
-  Effect,
-  FileSystem,
-  ManagedRuntime,
-  Path,
-  String as Str,
-  pipe,
-} from "effect";
+import { fu4 } from "@r_masseater/fu4";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
+import { Array as Arr, Effect, ManagedRuntime, String as Str, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import type { Fu4Config } from "#/fu4.ts";
@@ -52,12 +45,11 @@ runs:
 const BOTH: Fu4Config = { extends: [actionlint(), practices()] };
 
 const found = Effect.fn(function* found(path: string, text: string, config: Fu4Config = BOTH) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const paths = yield* Path.Path;
-  const root = yield* fileSystem.makeTempDirectory({ prefix: "fu4-composite-steps-" });
-  yield* fileSystem.makeDirectory(paths.join(root, NEIGHBOR), { recursive: true });
-  yield* fileSystem.writeFileString(paths.join(root, NEIGHBOR, "action.yml"), GREET);
-  return yield* lintText({ root, path, text, config });
+  return yield* lintFiles(fu4(), {
+    files: { [`${NEIGHBOR}/action.yml`]: GREET, [path]: text },
+    settings: config,
+    selected: [path],
+  });
 });
 
 const listed = (indent: string, steps: string): string =>

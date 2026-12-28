@@ -1,11 +1,12 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
+import { fu4 } from "@r_masseater/fu4";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Array as Arr, Effect, ManagedRuntime, Option, String as Str, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { recommended } from "./configs.ts";
 
-type Diagnostic = Effect.Success<ReturnType<typeof lintText>>[number];
+type Diagnostic = Effect.Success<ReturnType<typeof lintFiles>>[number];
 
 /** @hime5 fu4-rules.test.marked-values.services */
 const services = ManagedRuntime.make(nodeServices);
@@ -47,7 +48,7 @@ const branchesOf = (branches: string): string =>
 
 const markIn =
   (text: string) =>
-  ({ line, column, length }: Diagnostic): string => {
+  ({ line = FIRST, column = FIRST, length }: Diagnostic): string => {
     const rest = pipe(
       Arr.get(Str.split("\n")(text), line - FIRST),
       Option.getOrElse(() => ""),
@@ -57,11 +58,9 @@ const markIn =
   };
 
 const marksOf = Effect.fn(function* marksOf(text: string, rule: string) {
-  const found = yield* lintText({
-    root: ".",
-    path: ".github/workflows/ci.yml",
-    text,
-    config: recommended(),
+  const found = yield* lintFiles(fu4(), {
+    files: { ".github/workflows/ci.yml": text },
+    settings: recommended(),
   });
   return pipe(
     found,

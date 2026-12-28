@@ -1,5 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
+import { fu4 } from "@r_masseater/fu4";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
   ConfigProvider,
@@ -149,11 +150,9 @@ const linted = Effect.fn(function* linted({ text, github, path, cache, env }: Ru
     onSome: Effect.succeed,
   });
   const provider = ConfigProvider.fromEnv({ env: { XDG_CACHE_HOME: directory, ...env } });
-  return yield* lintText({
-    root: directory,
-    path: path ?? ".github/workflows/ci.yml",
-    text,
-    config: actionlint(),
+  return yield* lintFiles(fu4(), {
+    files: { [path ?? ".github/workflows/ci.yml"]: text },
+    settings: actionlint(),
   }).pipe(
     Effect.provideService(FetchHttpClient.Fetch, github.fetch),
     Effect.provideService(ConfigProvider.ConfigProvider, provider),

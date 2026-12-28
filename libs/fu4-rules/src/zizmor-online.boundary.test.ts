@@ -1,33 +1,34 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
-import type { installAll, defineTool } from "@r_masseater/vpa";
+import { fu4 } from "@r_masseater/fu4";
+import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
   ConfigProvider,
   Effect,
-  FileSystem,
   ManagedRuntime,
   Option,
   Record as Rec,
   String as Str,
   pipe,
 } from "effect";
+import type { Scope } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { zizmor } from "./configs.ts";
 
-type Diagnostic = Effect.Success<ReturnType<typeof lintText>>[number];
+type Repository = Effect.Success<ReturnType<typeof testRepository<ReturnType<typeof zizmor>>>>;
 
-type Fu4Error = Effect.Error<ReturnType<typeof lintText>>;
+/** @hime5 fu4-rules.zizmor-online-boundary-test.diagnostic */
+type Diagnostic = Effect.Success<ReturnType<Repository["lint"]>>[number];
+
+/** @hime5 fu4-rules.zizmor-online-boundary-test.failure */
+type Failure = Effect.Error<ReturnType<Repository["lint"]>>;
+
+/** @hime5 fu4-rules.zizmor-online-boundary-test.tool-services */
+type ToolServices = Effect.Services<ReturnType<Repository["lint"]>>;
 
 type ZizmorOptions = NonNullable<Parameters<typeof zizmor>[0]>;
-
-type ToolError = Effect.Error<typeof installAll>;
-
-type ToolServices = Effect.Services<
-  ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>
->;
 
 /** @hime5 fu4-rules.test.zizmor-online.tagged-commit */
 const TAGGED = "1111111111111111111111111111111111111111";
@@ -158,20 +159,18 @@ const fetchFor = (server: Server): typeof globalThis.fetch => {
 };
 
 const linted =
-  (root: string) =>
-  (run: Run): Effect.Effect<readonly Diagnostic[], Fu4Error | ToolError, ToolServices> =>
-    lintText({
-      root,
-      path: ".github/workflows/ci.yml",
-      text: workflow(run.uses),
-      config: zizmor({ online: true, ...run.zizmor }),
-    }).pipe(
+  ({ write, lint }: Repository) =>
+  (run: Run): ReturnType<Repository["lint"]> => {
+    const settings = zizmor({ online: true, ...run.zizmor });
+    return write({ ".github/workflows/ci.yml": workflow(run.uses) }).pipe(
+      Effect.andThen(lint(settings)),
       Effect.provideService(FetchHttpClient.Fetch, fetchFor(run.server)),
       Effect.provideService(
         ConfigProvider.ConfigProvider,
         ConfigProvider.fromEnv({ env: run.env ?? { GH_TOKEN: "test-token" } }),
       ),
     );
+  };
 
 const rules = (found: readonly Diagnostic[]): readonly string[] =>
   pipe(
@@ -197,19 +196,15 @@ const services = ManagedRuntime.make(nodeServices);
 
 afterAll(() => services.dispose());
 
-/** @hime5 fu4-rules.test.zizmor-online.failure */
-type Failure = Fu4Error | ToolError;
+const lintedFresh = (run: Run): ReturnType<Repository["lint"]> =>
+  testRepository(fu4(), {}).pipe(
+    Effect.flatMap((repository) => linted(repository)(run)),
+    Effect.scoped,
+  );
 
-/** @hime5 fu4-rules.test.zizmor-online.temp-root */
-const tempRoot = FileSystem.FileSystem.pipe(
-  Effect.flatMap((fileSystem) => fileSystem.makeTempDirectory({ prefix: "fu4-online-" })),
-);
-
-const lintedFresh = (run: Run): Effect.Effect<readonly Diagnostic[], Failure, ToolServices> =>
-  tempRoot.pipe(Effect.flatMap((root) => linted(root)(run)));
-
-const inServices = (body: Effect.Effect<void, Failure, ToolServices>) => (): Promise<void> =>
-  services.runPromise(body);
+const inServices =
+  (body: Effect.Effect<void, Failure, ToolServices | Scope.Scope>) => (): Promise<void> =>
+    services.runPromise(Effect.scoped(body));
 
 test(
   "flags a ref that names both a branch and a tag",
@@ -474,9 +469,9 @@ test(
       const cold = serverOf(reachableByMain());
       const warm = serverOf(reachableByMain());
       const uses = `actions/checkout@${ORPHAN}`;
-      const root = yield* tempRoot;
-      const first = yield* linted(root)({ uses, server: cold });
-      const second = yield* linted(root)({
+      const repository = yield* testRepository(fu4(), {});
+      const first = yield* linted(repository)({ uses, server: cold });
+      const second = yield* linted(repository)({
         uses,
         server: warm,
         env: { GH_TOKEN: "another-token" },
@@ -537,28 +532,13 @@ test(
 /** @hime5 fu4-rules.test.zizmor-online.lockfile */
 const LOCKFILE = ".github/workflows/actions.lock";
 
-/** @hime5 fu4-rules.test.zizmor-online.locked-root */
-const lockedRoot = FileSystem.FileSystem.pipe(
-  Effect.flatMap((fileSystem) =>
-    tempRoot.pipe(
-      Effect.tap((root) =>
-        fileSystem.makeDirectory(`${root}/.github/workflows`, { recursive: true }),
-      ),
-      Effect.tap((root) =>
-        fileSystem.writeFileString(
-          `${root}/${LOCKFILE}`,
-          "workflows:\n  '.github/workflows/ci.yml': []\n",
-        ),
-      ),
-    ),
-  ),
-);
-
 test(
   "skips the ref and commit checks of a workflow that the lockfile covers",
   inServices(
     Effect.gen(function* locked() {
-      const root = yield* lockedRoot;
+      const repository = yield* testRepository(fu4(), {
+        [LOCKFILE]: "workflows:\n  '.github/workflows/ci.yml': []\n",
+      });
       const server = serverOf({
         ...checkoutRefs([[BRANCH_HEAD, "refs/heads/v4"]]),
         [`GET github.com/actions/checkout/branch_commits/${ORPHAN}`]: json({
@@ -566,8 +546,8 @@ test(
           tags: [],
         }),
       });
-      const confused = yield* linted(root)({ uses: "actions/checkout@v4", server });
-      const impostor = yield* linted(root)({ uses: `actions/checkout@${ORPHAN}`, server });
+      const confused = yield* linted(repository)({ uses: "actions/checkout@v4", server });
+      const impostor = yield* linted(repository)({ uses: `actions/checkout@${ORPHAN}`, server });
 
       expect(rules(confused)).not.toContain("zizmor/ref-confusion");
       expect(rules(impostor)).not.toContain("zizmor/impostor-commit");

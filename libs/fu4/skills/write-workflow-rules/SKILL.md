@@ -269,11 +269,12 @@ Load the crate with `nativePlugin(import.meta.url)` from `@r_masseater/fu4` in a
 
 ### Test a rule
 
-`lintText` returns the diagnostics that the command has for a file with that text, as an Effect that needs Node.js services; `kind` sets the input kind when the path does not imply it (the default is a workflow).
+`lintFiles`, which every linter of the frame shares, writes the given files into a temporary Git repository, runs the linter on it and gives the findings, as an Effect that needs Node.js services. The path decides the input kind, as in a real repository.
 
 ```ts
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { lintText } from "@r_masseater/fu4";
+import { fu4 } from "@r_masseater/fu4";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Effect } from "effect";
 import { expect, test } from "vite-plus/test";
 
@@ -281,11 +282,12 @@ import { ci } from "./rules.ts";
 
 test("reports a job without timeout-minutes", async () => {
   const found = await Effect.runPromise(
-    lintText({
-      root: process.cwd(),
-      path: ".github/workflows/ci.yml",
-      text: "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n",
-      config: { plugins: { ci }, rules: { "ci/job-timeout": "error" } },
+    lintFiles(fu4(), {
+      files: {
+        ".github/workflows/ci.yml":
+          "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n",
+      },
+      settings: { plugins: { ci }, rules: { "ci/job-timeout": "error" } },
     }).pipe(Effect.provide(nodeServices)),
   );
   expect(found.map(({ rule, line, column }) => `${rule}:${line}:${column}`)).toStrictEqual([
