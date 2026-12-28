@@ -8,6 +8,7 @@ import {
   Function as Fn,
   ManagedRuntime,
   Option,
+  Order,
   Path,
   Predicate,
   Record,
@@ -62,6 +63,9 @@ const ACTION = "actions/setup/action.yml";
 
 /** @hime5 fu4.test.lint.workflow-source */
 const SOURCE = "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n";
+
+/** @hime5 fu4.test.lint.docs */
+const DOCS = "https://example.com/docs#rule";
 
 /** @hime5 fu4.test.lint.top */
 const TOP = 1;
@@ -142,6 +146,13 @@ const example = definePlugin({
       meta: { description: "Throws", kinds: ["workflow"] },
       check: () => {
         throw new Error("boom");
+      },
+    }),
+    "effect-crashes": defineRule({
+      meta: { description: "Reports, then dies", kinds: ["workflow"] },
+      check: ({ report }) => {
+        report({ message: "found before the error", line: TOP, column: TOP });
+        return Effect.die(new Error("later boom"));
       },
     }),
   },
@@ -493,14 +504,96 @@ test("reports the findings of a later run in the order of the first run", () =>
     ).toStrictEqual([inOrder, inOrder]);
   }).pipe(services.runPromise));
 
-test("fails with the rule and file when a rule throws", () =>
+test("reports a rule that throws, what it found before that, and what the other rules find", () =>
   Effect.gen(function* crash() {
-    const failure = yield* lintFiles(
-      { [WORKFLOW]: SOURCE },
-      configWith({ "example/crashes": "error" }),
-    ).pipe(Effect.flip);
+    const findings = yield* lintFiles(
+      { [WORKFLOW]: SOURCE, [OTHER]: SOURCE },
+      configWith({
+        "example/crashes": "error",
+        "example/effect-crashes": "error",
+        "example/first-key": "error",
+      }),
+    );
+    const stopped = "the rule stopped with an error and did not check the whole file: Error:";
+    const inEachFile = [
+      ["example/crashes", `${stopped} boom`],
+      ["example/effect-crashes", "found before the error"],
+      ["example/effect-crashes", `${stopped} later boom`],
+      ["example/first-key", "on"],
+    ];
 
-    expect(failure.message).toContain(`fu4 rule example/crashes failed on ${WORKFLOW}`);
+    expect(
+      pipe(
+        [WORKFLOW, OTHER],
+        Arr.map((path) =>
+          pipe(
+            findings,
+            Arr.filter(({ file }) => file === path),
+            Arr.map(({ rule, message }) => [rule, message]),
+            Arr.sortBy(Order.mapInput(Str.Order, ([rule = ""]: readonly string[]) => rule)),
+          ),
+        ),
+      ),
+    ).toStrictEqual([inEachFile, inEachFile]);
+  }).pipe(services.runPromise));
+
+test.each([
+  { about: "adds the docs of the rule to a message", message: "wrong", shown: `wrong (${DOCS})` },
+  {
+    about: "leaves a message that names the docs already as it is",
+    message: `see ${DOCS}`,
+    shown: `see ${DOCS}`,
+  },
+])("$about", ({ message, shown }) =>
+  Effect.gen(function* documented() {
+    const says = defineRule({
+      meta: { description: "Says it", kinds: ["workflow"], docs: DOCS },
+      check: ({ report }) => {
+        report({ message, line: TOP, column: TOP });
+      },
+    });
+    const findings = yield* lintFiles(
+      { [WORKFLOW]: SOURCE },
+      { plugins: { docs: definePlugin({ rules: { says } }) }, rules: { "docs/says": "error" } },
+    );
+
+    expect(messagesOf(findings)).toStrictEqual([shown]);
+  }).pipe(services.runPromise),
+);
+
+test("gives a YAML node the offsets that a fix replaces", () =>
+  Effect.gen(function* spans() {
+    const texts = defineRule({
+      meta: { description: "Reports the text of every scalar", kinds: ["workflow"] },
+      check: ({ source, report }) => {
+        for (const { kind, start, end, line, column } of pipe(
+          Arr.fromNullishOr(source.yaml),
+          Arr.flatMap(nodesOf),
+        )) {
+          if (kind === "scalar") {
+            const message = Str.slice(start, end)(source.text);
+            report({ message, line, column, fix: { start, end, text: "" } });
+          }
+        }
+      },
+    });
+    const text = 'env: { "😀": "a", FOO: b c } # d\non: |\n  e\n\n  f\n\njobs: g\n';
+    const diagnostics = yield* lintText({
+      root: ".",
+      path: WORKFLOW,
+      text,
+      config: {
+        plugins: { yaml: definePlugin({ rules: { texts } }) },
+        rules: { "yaml/texts": "error" },
+      },
+    });
+
+    expect(
+      pipe(
+        diagnostics,
+        Arr.map(({ message }) => message),
+      ),
+    ).toStrictEqual(["env", '"😀"', '"a"', "FOO", "b c", "on", "|\n  e\n\n  f", "jobs", "g"]);
   }).pipe(services.runPromise));
 
 test("takes the plugins, rules, settings and overrides of the configs a config extends", () =>
@@ -646,7 +739,7 @@ test.each([
 
 /** @hime5 fu4.test.lint.needy-refusal */
 const NEEDY_REFUSAL =
-  "fu4: 設定が足りず、何も報告できないルールがある。書いてある設定を足す\n  outside/needy: settings: { outside: { names: [...] } }";
+  "fu4: 設定が足りないか間違っていて、動けないルールがある。書いてあるとおりに直す\n  outside/needy: settings: { outside: { names: [...] } }";
 
 test.each([
   { written: "for every file", config: outsideWith("needy") },
@@ -733,13 +826,14 @@ test.each(["root", "exists", "read", "parse"])(
   "stops a rule that uses the project's %s without declaring it",
   (member) =>
     Effect.gen(function* refused() {
-      const failure = yield* lintFiles(
+      const findings = yield* lintFiles(
         { [WORKFLOW]: SOURCE, [NOTES]: "hello" },
         outsideWith(member),
-      ).pipe(Effect.flip);
+      );
+      const [message] = messagesOf(findings);
 
-      expect(failure.message).toContain(`fu4 rule outside/${member} failed on ${WORKFLOW}`);
-      expect(failure.message).toContain("meta.readsOtherFiles");
+      expect(findings).toMatchObject([{ rule: `outside/${member}`, file: WORKFLOW }]);
+      expect(message).toContain("meta.readsOtherFiles");
     }).pipe(services.runPromise),
 );
 

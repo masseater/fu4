@@ -1,6 +1,6 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation } from "@tanstack/oracles";
-import { Array as Arr, pipe } from "effect";
+import { Array as Arr, String as Str, pipe } from "effect";
 import { array, constantFrom, record } from "fast-check";
 
 import { commandsIn } from "./deprecated-commands.ts";
@@ -49,11 +49,31 @@ const isDeprecated = ({ command, gap, name, value }: Line): boolean =>
   (command === PATH ||
     (command !== "warning" && Arr.contains(SPACES, gap) && Arr.contains(NAMES, name)));
 
-const deprecatedIn = (lines: readonly Line[]): readonly string[] =>
+const breaksIn = (text: string): number =>
+  pipe(
+    Str.split("")(text),
+    Arr.filter((char) => char === "\n"),
+    Arr.length,
+  );
+
+const lineOf = (script: string, offset: number): number =>
+  breaksIn(Str.takeLeft(offset)(script)) + ONE;
+
+/** @hime5 fu4-rules.test.deprecated-commands.placed */
+interface Placed {
+  readonly command: string;
+  readonly line: number;
+}
+
+const deprecatedIn = (lines: readonly Line[]): readonly Placed[] =>
   pipe(
     lines,
-    Arr.filter(isDeprecated),
-    Arr.map(({ command }) => command),
+    Arr.map((each, index) => ({
+      each,
+      line: ONE + index + breaksIn(pipe(lines, Arr.take(index), Arr.map(written), Arr.join(""))),
+    })),
+    Arr.filter(({ each }) => isDeprecated(each)),
+    Arr.map(({ each, line }) => ({ command: each.command, line })),
   );
 
 /** @hime5 fu4-rules.test.deprecated-commands.line-arbitrary */
@@ -68,7 +88,7 @@ oracleProperty<readonly Line[], readonly Observation[]>({
   id: "fu4-rules.deprecated-commands.commands",
   owns: ["src/check-workflows/rules/deprecated-commands.ts#commandsIn"],
   law: {
-    statement: String.raw`commandsIn names every deprecated workflow command of a script in order: add-path with a value, and save-state, set-output and set-env with white space, a name of letters, underscores and hyphens that starts with a letter, and a value. White space is what \s means in Go, so a vertical tab and a no-break space are none.`,
+    statement: String.raw`commandsIn names every deprecated workflow command of a script in order: add-path with a value, and save-state, set-output and set-env with white space, a name of letters, underscores and hyphens that starts with a letter, and a value, and gives the line of each. White space is what \s means in Go, so a vertical tab and a no-break space are none.`,
     authority: "rule_deprecated_commands.go of actionlint",
     limits: "One command on each line.",
   },
@@ -80,7 +100,13 @@ oracleProperty<readonly Line[], readonly Observation[]>({
   model: (lines) => [{ checkpoint: COMMANDS, value: deprecatedIn(lines) }],
   driver: (lines, observe) => {
     const script = pipe(lines, Arr.map(written), Arr.join("\n"));
-    observe(COMMANDS, commandsIn(script));
+    observe(
+      COMMANDS,
+      pipe(
+        commandsIn(script),
+        Arr.map(({ command, offset }) => ({ command, line: lineOf(script, offset) })),
+      ),
+    );
   },
   check: (_lines, observations, expected) =>
     differs(COMMANDS, "deprecated commands", observations, expected) ?? pass,

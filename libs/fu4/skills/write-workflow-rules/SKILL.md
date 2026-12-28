@@ -1,6 +1,6 @@
 ---
 name: write-workflow-rules
-description: Use when a team needs a GitHub Actions check of its own that actionlint and zizmor do not have, run by @r_masseater/fu4 next to the official rules of @r_masseater/fu4-rules - for example every job must set timeout-minutes, every action.yml must have a description, a run script must not pipe curl into a shell, or a setting must stay within the team's policy - and when such a rule has to be grouped in a plugin, turned on, given options, shared as a config or tested. Also use when a custom fu4 rule never reports, never runs on action.yml, Dependabot or pre-commit files, or stops the whole lint with "fu4 rule ... failed on ...". For setting up fu4 and tuning its official rules, use lint-github-workflows.
+description: Use when a team needs a GitHub Actions check of its own that actionlint and zizmor do not have, run by @r_masseater/fu4 next to the official rules of @r_masseater/fu4-rules - for example every job must set timeout-minutes, every action.yml must have a description, a run script must not pipe curl into a shell, or a setting must stay within the team's policy - and when such a rule has to be grouped in a plugin, turned on, given options, shared as a config or tested. Also use when a custom fu4 rule never reports, never runs on action.yml, Dependabot or pre-commit files, or is reported with "the rule stopped with an error and did not check the whole file". For setting up fu4 and tuning its official rules, use lint-github-workflows.
 ---
 
 # write-workflow-rules
@@ -151,7 +151,7 @@ export const currentRunner = defineRule({
 });
 ```
 
-`start` and `end` are offsets in `context.source.text`. Leave `fix` out when the correction changes what the workflow does or is a choice between several.
+`start` and `end` are offsets in `context.source.text`. Every YAML node has them, quotes included, so `{ start: node.start, end: node.end, text }` replaces a node. Leave `fix` out when the correction changes what the workflow does or is a choice between several.
 
 ### Take options and settings
 
@@ -302,11 +302,11 @@ test("reports a job without timeout-minutes", async () => {
 
 ### HIGH: throwing from `check`
 
-An exception or a failed Effect in `check` stops the whole lint with `fu4 rule <plugin>/<rule> failed on <path>`, and no file gets any finding. Treat `context.source.yaml === undefined`, a missing key or an unexpected shape as "nothing to report", and use `context.report` for findings. Source: `runRule` in [run.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/run-rules/run.ts) and the `crashes` test in [lint.boundary.test.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/lint.boundary.test.ts).
+An exception or a failed Effect in `check` becomes a finding of that rule at 1:1, `the rule stopped with an error and did not check the whole file: <error>`. What the rule reported before stays, the other rules go on, and the lint fails. Treat `context.source.yaml === undefined`, a missing key or an unexpected shape as "nothing to report", and use `context.report` for findings. Source: `runRule` in [run.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/run-rules/run.ts) and the `crashes` test in [lint.boundary.test.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/lint.boundary.test.ts).
 
 ### HIGH: using `context.project` without `readsOtherFiles`
 
-The first use stops the lint with `fu4 rule <plugin>/<rule> failed on <path>` and names the missing `meta.readsOtherFiles: true`. A rule that reads a file with `node:fs`, calls the network or looks at the environment is not caught: without the flag its findings stay as they were until the linted file changes. Source: `projectFor` in [run.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/run-rules/run.ts) and [lint.boundary.test.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/lint.boundary.test.ts).
+The first use stops the rule for that file, and the finding at 1:1 names the missing `meta.readsOtherFiles: true`. A rule that reads a file with `node:fs`, calls the network or looks at the environment is not caught: without the flag its findings stay as they were until the linted file changes. Source: `projectFor` in [run.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/run-rules/run.ts) and [lint.boundary.test.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/lint.boundary.test.ts).
 
 ### HIGH: carrying something from one file to the next
 

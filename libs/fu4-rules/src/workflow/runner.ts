@@ -48,7 +48,7 @@ export const parseRunsOn =
         ["labels", labelsHandler(sink)],
         ["group", setters<Runner>().set("group", entryText(sink)(false))],
       ],
-      unknown: rejecting({ sink, section: "runs-on", expected: ["labels", "group"] }),
+      unknown: rejecting({ sink, section: "runs-on", keys: "runsOn" }),
     });
   };
 
@@ -64,7 +64,7 @@ const snapshotMapping =
         ["version", set("version", entryText(sink)(false))],
         ["if", set("condition", entryText(sink)(false))],
       ],
-      unknown: rejecting({ sink, section: "snapshot", expected: ["image-name", "version", "if"] }),
+      unknown: rejecting({ sink, section: "snapshot", keys: "snapshot" }),
     });
     reportMissing(sink)(
       snapshot.imageName,

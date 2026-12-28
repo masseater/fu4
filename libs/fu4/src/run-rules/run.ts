@@ -1,5 +1,5 @@
 import type { defineLinter } from "@r_masseater/vpa-lintframe";
-import { Array as Arr, Cause, Effect, Option, Order, pipe } from "effect";
+import { Array as Arr, Cause, Effect, Option, Order, String as Str, pipe } from "effect";
 
 import type {
   Diagnostic,
@@ -11,8 +11,6 @@ import type {
   ScriptLanguage,
   Source,
 } from "#/config/index.ts";
-import { failedWith } from "#/errors.ts";
-import type { Fu4Error } from "#/errors.ts";
 import { CLOSED } from "#/project.ts";
 
 type ActiveRule<Given> = Omit<
@@ -45,6 +43,9 @@ const ONE_BY_ONE = { concurrency: 1 } as const;
 /** @hime5 fu4.run.default-phase */
 const DEFAULT_PHASE = 0;
 
+/** @hime5 fu4.run.file-start */
+const FILE_START = { line: 1, column: 1 } as const;
+
 const phaseOf = ({ rule }: ActiveRule<Rule>): number => rule.meta.phase ?? DEFAULT_PHASE;
 
 const byPhase: Order.Order<ActiveRule<Rule>> = Order.mapInput(Order.Number, phaseOf);
@@ -66,13 +67,30 @@ const fixOf = (fix: Report["fix"]): Pick<Diagnostic, "fix"> =>
     }),
   );
 
+const documented = ({ meta: { docs = "" } }: Rule, message: string): string => {
+  if (Str.includes(docs)(message)) {
+    return message;
+  }
+  return `${message} (${docs})`;
+};
+
 const diagnosticOf =
-  (input: FileInput, active: ActiveRule<Rule>) =>
-  ({ fix, ...report }: Report): Diagnostic => ({
+  (input: FileInput, { id, rule }: ActiveRule<Rule>) =>
+  ({ fix, message, ...report }: Report): Diagnostic => ({
     ...report,
     ...fixOf(fix),
+    message: documented(rule, message),
     path: input.path,
-    rule: active.id,
+    rule: id,
+  });
+
+const stopped =
+  (input: FileInput, { id }: ActiveRule<Rule>) =>
+  (cause: Cause.Cause<never>): Diagnostic => ({
+    ...FILE_START,
+    message: `the rule stopped with an error and did not check the whole file: ${String(Cause.squash(cause))}`,
+    path: input.path,
+    rule: id,
   });
 
 const projectFor = ({ project }: FileInput, { rule }: ActiveRule<Rule>): Project => {
@@ -93,8 +111,9 @@ const checked = (active: ActiveRule<Rule>, context: RuleContext): Effect.Effect<
 
 const runRule =
   (input: FileInput) =>
-  (active: ActiveRule<Rule>): Effect.Effect<readonly Diagnostic[], Fu4Error> => {
-    const reports: Report[] = [];
+  (active: ActiveRule<Rule>): Effect.Effect<readonly Diagnostic[]> => {
+    const found: Diagnostic[] = [];
+    const diagnosed = diagnosticOf(input, active);
     const context: RuleContext = {
       filename: input.path,
       kind: input.kind,
@@ -105,18 +124,14 @@ const runRule =
       parseScript: input.parseScript,
       parseYaml: input.parseYaml,
       report: (report) => {
-        reports.push(report);
+        found.push(diagnosed(report));
       },
     };
     return checked(active, context).pipe(
-      Effect.catchCause((cause) =>
-        pipe(
-          Cause.squash(cause),
-          failedWith(`fu4 rule ${active.id} failed on ${input.path}`),
-          Effect.fail,
-        ),
-      ),
-      Effect.map(() => pipe(reports, Arr.map(diagnosticOf(input, active)))),
+      Effect.matchCause({
+        onFailure: (cause) => [...found, stopped(input, active)(cause)],
+        onSuccess: () => found,
+      }),
       Effect.withSpan("fu4.rule", {
         captureStackTrace: false,
         attributes: { "fu4.rule.id": active.id, "code.file.path": input.path },
@@ -126,7 +141,7 @@ const runRule =
 
 const runPhase =
   (input: FileInput, active: readonly ActiveRule<Rule>[]) =>
-  (phase: number): Effect.Effect<readonly (readonly Diagnostic[])[], Fu4Error> =>
+  (phase: number): Effect.Effect<readonly (readonly Diagnostic[])[]> =>
     Effect.forEach(
       pipe(
         active,

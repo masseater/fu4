@@ -4,6 +4,7 @@ import { Array as Arr, Effect, FileSystem, ManagedRuntime, String as Str, pipe }
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { actionlint } from "./configs.ts";
+import { DOCS } from "./messages.test.fixture.ts";
 
 /** @hime5 fu4-rules.test.unreadable-scripts.services */
 const services = ManagedRuntime.make(nodeServices);
@@ -21,7 +22,10 @@ const found = Effect.fn(function* found(step: string) {
   });
   return pipe(
     findings,
-    Arr.map(({ line, column, message }) => `${String(line)}:${String(column)} ${message}`),
+    Arr.map(
+      ({ line, column, message }) =>
+        `${String(line)}:${String(column)} ${Str.replace(DOCS, "")(message)}`,
+    ),
   );
 });
 
@@ -213,7 +217,7 @@ test("still reports what comes before a statement that the parser misreads", () 
     const messages = yield* found(`run: |\n          echo $A\n          echo "\${a:$b}"\n`);
 
     expect(messages).toStrictEqual([
-      "6:9 shellcheck reported issue in this script: SC2086:info:1:6: Double quote to prevent globbing and word splitting",
+      "7:16 shellcheck reported issue in this script: SC2086:info:1:6: Double quote to prevent globbing and word splitting",
     ]);
   }).pipe(services.runPromise));
 
@@ -222,7 +226,7 @@ test("still reports a variable without quotes in a script that bash can read", (
     const messages = yield* found("run: echo $A\n");
 
     expect(messages).toStrictEqual([
-      "6:9 shellcheck reported issue in this script: SC2086:info:1:6: Double quote to prevent globbing and word splitting",
+      "6:19 shellcheck reported issue in this script: SC2086:info:1:6: Double quote to prevent globbing and word splitting",
     ]);
   }).pipe(services.runPromise));
 

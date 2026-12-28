@@ -10,11 +10,11 @@ import {
   TRIGGER_RULES,
   WORKFLOW_RULES,
 } from "./rules/index.ts";
-import { settingsOf } from "./settings.ts";
+import { readSettings } from "./settings.ts";
 
 /** @hime5 fu4-rules.check-workflows.actionlint-plugin */
 export const actionlintPlugin: Plugin = definePlugin({
-  rules: strictRules(settingsOf)({
+  rules: strictRules(readSettings)({
     "syntax-check": syntaxCheck,
     ...WORKFLOW_RULES,
     ...TRIGGER_RULES,

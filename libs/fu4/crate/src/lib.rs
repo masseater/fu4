@@ -26,6 +26,8 @@ pub struct YamlNode {
     pub style: String,
     pub line: u32,
     pub column: u32,
+    pub start: usize,
+    pub end: usize,
     pub children: Vec<Self>,
 }
 

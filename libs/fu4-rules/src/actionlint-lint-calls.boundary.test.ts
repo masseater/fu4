@@ -16,6 +16,7 @@ import { afterAll, expect, test } from "vite-plus/test";
 
 import { actionlintPlugin } from "./check-workflows/index.ts";
 import { actionlint } from "./configs.ts";
+import { DOCS } from "./messages.test.fixture.ts";
 
 type Diagnostic = Effect.Success<ReturnType<typeof lintText>>[number];
 
@@ -247,7 +248,7 @@ const here = Effect.gen(function* here() {
 });
 
 const shown = (diagnostic: Diagnostic): string =>
-  `${String(diagnostic.line)}:${String(diagnostic.column)}: ${normalize(diagnostic.message)} [${Str.replace(PREFIX, "")(diagnostic.rule)}]`;
+  `${String(diagnostic.line)}:${String(diagnostic.column)}: ${normalize(Str.replace(DOCS, "")(diagnostic.message))} [${Str.replace(PREFIX, "")(diagnostic.rule)}]`;
 
 const wantOf = (call: Call): readonly string[] =>
   pipe(

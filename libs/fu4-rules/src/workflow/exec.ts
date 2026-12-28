@@ -1,37 +1,44 @@
-import { Array as Arr, pipe } from "effect";
-
 import { sortedRecord } from "#/collections.ts";
 import type { ExecAction, ExecRun, Input } from "#/workflow/job-types.ts";
 
-import { foldEntries, keep, rejecting, setters } from "./fold.ts";
-import type { Handler, Handlers } from "./fold.ts";
+import { foldEntries, rejecting, setters } from "./fold.ts";
+import type { Handler } from "./fold.ts";
+import type { Section } from "./keys.ts";
 import { caselessSection, entryText } from "./mapping.ts";
 import type { Entry } from "./mapping.ts";
 import type { Sink } from "./sink.ts";
 
+/** @hime5 fu4-rules.exec.step-keys */
+export interface StepKeys {
+  readonly run: Section;
+  readonly action: Section;
+  readonly control: Readonly<Record<string, Section>>;
+}
+
 /** @hime5 fu4-rules.exec.composite-step-keys */
-export const COMPOSITE_STEP_KEYS: readonly string[] = [
-  "id",
-  "if",
-  "name",
-  "env",
-  "continue-on-error",
-];
+export const COMPOSITE_STEP_KEYS: StepKeys = {
+  run: "compositeRunStep",
+  action: "compositeActionStep",
+  control: {},
+};
 
 /** @hime5 fu4-rules.exec.job-step-keys */
-export const JOB_STEP_KEYS: readonly string[] = [...COMPOSITE_STEP_KEYS, "timeout-minutes"];
+export const JOB_STEP_KEYS: StepKeys = {
+  run: "runStep",
+  action: "actionStep",
+  control: {
+    wait: "waitStep",
+    "wait-all": "waitAllStep",
+    cancel: "cancelStep",
+    parallel: "parallelStep",
+  },
+};
 
 /** @hime5 fu4-rules.exec.step-syntax */
 export interface StepSyntax {
   readonly sink: Sink;
-  readonly common: readonly string[];
+  readonly keys: StepKeys;
 }
-
-const kept = <State>(common: readonly string[]): Handlers<State> =>
-  pipe(
-    common,
-    Arr.map((key): readonly [string, Handler<State>] => [key, keep]),
-  );
 
 /** @hime5 fu4-rules.exec.with-state */
 interface WithState {
@@ -65,20 +72,19 @@ const parseWith =
   };
 
 export const execAction =
-  ({ sink, common }: StepSyntax) =>
+  ({ sink, keys }: StepSyntax) =>
   (entries: readonly Entry[], docker: boolean): ExecAction =>
     foldEntries<ExecAction>({
       entries,
       initial: { type: "action" },
       handlers: [
-        ...kept<ExecAction>(common),
         ["uses", setters<ExecAction>().set("uses", entryText(sink)(false))],
         ["with", parseWith(sink, docker)],
       ],
       unknown: rejecting({
         sink,
         section: "step to execute action",
-        expected: [...common, "uses", "with"],
+        keys: keys.action,
       }),
     });
 
@@ -87,14 +93,13 @@ const runHandler =
   (state, entry) => ({ ...state, run: entryText(sink)(false)(entry), runPosition: entry.key });
 
 export const execRun =
-  ({ sink, common }: StepSyntax) =>
+  ({ sink, keys }: StepSyntax) =>
   (entries: readonly Entry[]): ExecRun => {
     const { set } = setters<ExecRun>();
     return foldEntries<ExecRun>({
       entries,
       initial: { type: "run" },
       handlers: [
-        ...kept<ExecRun>(common),
         ["run", runHandler(sink)],
         ["shell", set("shell", entryText(sink)(false))],
         ["working-directory", set("workingDirectory", entryText(sink)(false))],
@@ -102,7 +107,7 @@ export const execRun =
       unknown: rejecting({
         sink,
         section: "step to run shell command",
-        expected: [...common, "run", "shell", "working-directory"],
+        keys: keys.run,
       }),
     });
   };

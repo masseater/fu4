@@ -100,7 +100,7 @@ const embedded = (env: ExprEnv, text: Text, key: Key): Option.Option<ExprType> =
 };
 
 const bare = (env: ExprEnv, text: Text, key: Key): Option.Option<ExprType> => {
-  const start: Start = { text, offset: START, column: text.column };
+  const start: Start = { text, offset: START };
   const parsed = parse(`${text.value}${CLOSE}`).result;
   if (Result.isFailure(parsed)) {
     report(env)(start)(parsed.failure);

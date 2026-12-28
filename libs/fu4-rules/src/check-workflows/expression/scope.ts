@@ -5,9 +5,9 @@ import { INPUT_KIND } from "#/fu4.ts";
 import type { RuleContext } from "#/fu4.ts";
 
 import type { Vars } from "./env.ts";
-import { countedInJob, exactIn } from "./locate.ts";
-import type { Locate } from "./locate.ts";
+import { locateIn } from "./locate.ts";
 import { COMPOSITE_STEP, JOB_STEP } from "./step-keys.ts";
+import type { StepKeys } from "./step-keys.ts";
 import type { StepScope } from "./step.ts";
 
 /** @hime5 fu4-rules.scope.target */
@@ -17,20 +17,15 @@ export interface Target {
   readonly callees: Callees;
 }
 
-/** @hime5 fu4-rules.scope.dialect */
-interface Dialect extends Pick<StepScope, "keys"> {
-  readonly locate: Locate;
-}
-
-const dialectOf = ({ kind, source }: RuleContext): Dialect => {
+const keysFor = ({ kind }: RuleContext): StepKeys => {
   if (kind === INPUT_KIND.action) {
-    return { keys: COMPOSITE_STEP, locate: exactIn(source) };
+    return COMPOSITE_STEP;
   }
-  return { keys: JOB_STEP, locate: countedInJob };
+  return JOB_STEP;
 };
 
 export const scopeOf = ({ fail, context, callees }: Target, vars: () => Vars): StepScope => {
-  const { keys, locate } = dialectOf(context);
   const { configVariables: configVars } = settingsOf(context);
-  return { keys, env: { fail, locate, configVars, callees, vars } };
+  const locate = locateIn(context.source);
+  return { keys: keysFor(context), env: { fail, locate, configVars, callees, vars } };
 };

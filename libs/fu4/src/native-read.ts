@@ -10,6 +10,8 @@ export interface YamlJson {
   readonly style: string;
   readonly line: number;
   readonly column: number;
+  readonly start: number;
+  readonly end: number;
   readonly children: readonly YamlJson[];
 }
 
@@ -47,6 +49,8 @@ const yamlJson = (node: YamlNode): YamlJson => ({
   style: node.style,
   line: node.line,
   column: node.column,
+  start: node.start,
+  end: node.end,
   children: pipe(node.children, Arr.map(yamlJson)),
 });
 

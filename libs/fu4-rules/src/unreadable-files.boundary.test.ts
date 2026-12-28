@@ -1,12 +1,13 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { lintText } from "@r_masseater/fu4";
 import { includesAny } from "@r_masseater/quinvaro";
-import { Array as Arr, Effect, FileSystem, ManagedRuntime, pipe } from "effect";
+import { Array as Arr, Effect, FileSystem, ManagedRuntime, String as Str, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import type { Fu4Config } from "#/fu4.ts";
 
 import { recommended, zizmor } from "./configs.ts";
+import { DOCS } from "./messages.test.fixture.ts";
 
 /** @hime5 fu4-rules.test.unreadable-files.services */
 const services = ManagedRuntime.make(nodeServices);
@@ -32,7 +33,8 @@ const found = Effect.fn(function* found(
   return pipe(
     findings,
     Arr.map(
-      ({ rule, line, column, message }) => `${String(line)}:${String(column)} ${rule} ${message}`,
+      ({ rule, line, column, message }) =>
+        `${String(line)}:${String(column)} ${rule} ${Str.replace(DOCS, "")(message)}`,
     ),
   );
 });

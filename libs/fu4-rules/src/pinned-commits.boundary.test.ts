@@ -15,6 +15,7 @@ import { FetchHttpClient } from "effect/http";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 
 import { actionlint } from "./configs.ts";
+import { DOCS } from "./messages.test.fixture.ts";
 
 /** @hime5 fu4-rules.test.pinned-commits.services */
 const services = ManagedRuntime.make(nodeServices);
@@ -162,7 +163,10 @@ const linted = Effect.fn(function* linted({ text, github, path, cache, env }: Ru
 const said = (findings: Effect.Success<ReturnType<typeof linted>>): readonly string[] =>
   pipe(
     findings,
-    Arr.map(({ line, column, rule, message }) => `${line}:${column} ${rule} ${message}`),
+    Arr.map(
+      ({ line, column, rule, message }) =>
+        `${line}:${column} ${rule} ${Str.replace(DOCS, "")(message)}`,
+    ),
   );
 
 const indented = (indent: string, text: string): string =>
@@ -398,9 +402,8 @@ test.each([
 ])("fails and names the action and its commit when $trouble", ({ answer, env, reason }) =>
   Effect.gen(function* failed() {
     const github = gitHubWith({ [publicFile("actions/checkout/action.yml")]: answer });
-    const { message } = yield* linted({ text: MISSPELLED, github, env: env ?? {} }).pipe(
-      Effect.flip,
-    );
+    const findings = yield* linted({ text: MISSPELLED, github, env: env ?? {} });
+    const [message] = said(findings);
 
     expect(message).toContain(`cannot read what ${CHECKOUT} declares: `);
     expect(message).toContain(reason);

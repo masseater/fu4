@@ -91,7 +91,7 @@ export default defineConfig({
 
 ### MEDIUM: turning an audit on without the option it needs
 
-`rules: { "zizmor/impostor-commit": "error" }` without `online: true`, or `"zizmor/forbidden-uses": "error"` without a list, fails the run before any file is read, with `設定が足りず、何も報告できないルールがある` and the setting to write.
+`rules: { "zizmor/impostor-commit": "error" }` without `online: true`, or `"zizmor/forbidden-uses": "error"` without a list, fails the run before any file is read, with `設定が足りないか間違っていて、動けないルールがある` and the setting to write.
 
 ### MEDIUM: giving `online: true` or the list of forbidden actions in a later layer
 
@@ -103,11 +103,11 @@ export default defineConfig({
 
 ### MEDIUM: an option that the plugin does not take
 
-A misspelled option (`onlin`), a value outside the options (`online: "yes"`) and a `config` for an audit that takes none do not get ignored: the first rule of the plugin fails the whole run with `fu4 rule <plugin>/<rule> failed on <file>: ... invalid <plugin> settings`. An entry of `settings` whose name is not a key of `plugins` (`zizmro`) fails it with `fu4: settings の名前が plugins に無い`. Fix what the message names.
+A misspelled option (`onlin`), a value outside the options (`online: "yes"`) and a `config` for an audit that takes none do not get ignored: the run fails before any file is read, with `設定が足りないか間違っていて、動けないルールがある` and the setting that is wrong. An entry of `settings` whose name is not a key of `plugins` (`zizmro`) fails it with `fu4: settings の名前が plugins に無い`. Fix what the message names.
 
 ### MEDIUM: options on a rule entry
 
-`rules: { "zizmor/unpinned-uses": ["error", { policies: { "*": "ref-pin" } }] }` fails the run with `invalid rule options`, because no official rule takes options of its own. Pass them to the function of the plugin, as in `zizmor({ rules: { "unpinned-uses": { config: { policies: { "*": "ref-pin" } } } } })`. `practices` takes none.
+`rules: { "zizmor/unpinned-uses": ["error", { policies: { "*": "ref-pin" } }] }` makes the rule stop with `invalid rule options` on every file, because no official rule takes options of its own. Pass them to the function of the plugin, as in `zizmor({ rules: { "unpinned-uses": { config: { policies: { "*": "ref-pin" } } } } })`. `practices` takes none.
 
 ### MEDIUM: turning `actionlint/shellcheck` off for a script that it cannot read
 

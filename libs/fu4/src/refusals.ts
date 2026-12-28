@@ -127,6 +127,21 @@ export const needingIn = (config: Fu4Config): readonly NeedingRule[] => {
   );
 };
 
+/** @hime5 fu4.refusals.refused */
+interface Refused {
+  readonly id: string;
+  readonly reason: string;
+}
+
+const namesOf = (refused: Arr.NonEmptyReadonlyArray<Refused>): string => {
+  const { id } = Arr.headNonEmpty(refused);
+  const others = Arr.tailNonEmpty(refused);
+  if (Arr.isReadonlyArrayEmpty(others)) {
+    return id;
+  }
+  return `${id} と、ほか ${String(others.length)} 件`;
+};
+
 /** @stability experimental */
 export const refuseNeeding =
   (key: string, rules: readonly NeedingRule[]) =>
@@ -136,9 +151,12 @@ export const refuseNeeding =
       Arr.map(({ id, needs }) =>
         pipe(
           needs(settings),
-          Option.map((missing) => `${id}: ${missing}`),
+          Option.map((reason) => ({ id, reason })),
         ),
       ),
       Arr.getSomes,
-      refusedFor(key, "設定が足りず、何も報告できないルールがある。書いてある設定を足す"),
+      Arr.groupBy(({ reason }) => reason),
+      Rec.values,
+      Arr.map((same) => `${namesOf(same)}: ${Arr.headNonEmpty(same).reason}`),
+      refusedFor(key, "設定が足りないか間違っていて、動けないルールがある。書いてあるとおりに直す"),
     );

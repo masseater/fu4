@@ -14,45 +14,26 @@ import { stepRule } from "#/check-workflows/step-rule.ts";
 import { runOf } from "#/check-workflows/step.ts";
 import { noop } from "#/check-workflows/workflow-rule.ts";
 import type { Visitor } from "#/check-workflows/workflow-rule.ts";
-import { INPUT_KIND, SCRIPT_LANGUAGE } from "#/fu4.ts";
-import type { Position, Rule, RuleContext } from "#/fu4.ts";
+import { SCRIPT_LANGUAGE } from "#/fu4.ts";
+import type { Position, Rule, Source } from "#/fu4.ts";
 import { checkShell, parseableScript } from "#/shell/index.ts";
-import type { Finding } from "#/shell/index.ts";
 import type { Step } from "#/workflow/index.ts";
 import type { Text } from "#/yaml/index.ts";
 import { positionIn } from "#/yamlpath/index.ts";
 
 const checkedRun =
   (shells: Readonly<Shells>) =>
-  (step: Step): Option.Option<readonly [Text, Position]> =>
+  (step: Step): Option.Option<Text> =>
     pipe(
       runOf(step),
       Option.filter((run) => isChecked(stepShell(shells)(run))),
-      Option.flatMap((run) =>
-        Option.all([Option.fromNullishOr(run.run), Option.fromNullishOr(run.runPosition)]),
-      ),
+      Option.flatMap((run) => Option.fromNullishOr(run.run)),
     );
 
-/** @hime5 fu4-rules.check-shellcheck.script */
-interface Script {
-  readonly context: RuleContext;
-  readonly script: Text;
-  readonly at: Position;
-}
-
 const placeIn =
-  ({ context, script }: Script) =>
+  (source: Source, script: Text) =>
   (offset: number): Position =>
-    positionIn(context.source)(script, unsanitized(script.value)(offset));
-
-const placeOf =
-  (found: Script) =>
-  ({ start }: Finding): Position => {
-    if (found.context.kind === INPUT_KIND.action) {
-      return placeIn(found)(start);
-    }
-    return found.at;
-  };
+    positionIn(source)(script, unsanitized(script.value)(offset));
 
 /** @hime5 fu4-rules.check-shellcheck.rule */
 export const shellcheck: Rule = stepRule({
@@ -75,16 +56,16 @@ export const shellcheck: Rule = stepRule({
         shells.runner = Option.none();
       },
       step: (step): void => {
-        for (const [script, at] of Option.toArray(checkedRun(shells)(step))) {
-          const found = { context, script, at };
+        for (const script of Option.toArray(checkedRun(shells)(step))) {
+          const placeOf = placeIn(context.source, script);
           const parseable = parseableScript(sanitize(script.value));
           Result.match(checkShell(context.parseScript(SCRIPT_LANGUAGE.bash, parseable)), {
             onFailure: ({ start, reason }) => {
-              fail(placeIn(found)(start), `this script cannot be read as bash: ${reason}`);
+              fail(placeOf(start), `this script cannot be read as bash: ${reason}`);
             },
             onSuccess: (findings) => {
               for (const finding of findings) {
-                fail(placeOf(found)(finding), shown(finding));
+                fail(placeOf(finding.start), shown(finding));
               }
             },
           });

@@ -8,6 +8,7 @@ import type { Rule } from "#/fu4.ts";
 import { quote } from "#/text/index.ts";
 import type { Step } from "#/workflow/index.ts";
 import type { Text } from "#/yaml/index.ts";
+import { positionIn } from "#/yamlpath/index.ts";
 
 /** @hime5 fu4-rules.check-deprecated-commands.delimiter */
 const DELIMITER = "::";
@@ -112,18 +113,36 @@ const matchAfterDelimiter = (rest: string): Option.Option<Matched> =>
     Option.flatMap((attempt) => attempt(rest)),
   );
 
-export const commandsIn = (text: string): readonly string[] =>
+/** @hime5 fu4-rules.check-deprecated-commands.found */
+export interface Found {
+  readonly command: string;
+  readonly offset: number;
+}
+
+const laterBy =
+  (count: number) =>
+  (found: readonly Found[]): readonly Found[] =>
+    pipe(
+      found,
+      Arr.map(({ command, offset }) => ({ command, offset: offset + count })),
+    );
+
+export const commandsIn = (text: string): readonly Found[] =>
   pipe(
     Str.indexOf(DELIMITER)(text),
     Option.match({
       onNone: () => [],
       onSome: (at) => {
-        const rest = Str.slice(at + DELIMITER.length)(text);
+        const from = at + DELIMITER.length;
+        const rest = Str.slice(from)(text);
         return pipe(
           matchAfterDelimiter(rest),
           Option.match({
-            onNone: () => commandsIn(Str.slice(at + ONE)(text)),
-            onSome: ({ command, consumed }) => [command, ...commandsIn(Str.slice(consumed)(rest))],
+            onNone: () => laterBy(at + ONE)(commandsIn(Str.slice(at + ONE)(text))),
+            onSome: ({ command, consumed }) => [
+              { command, offset: at },
+              ...laterBy(from + consumed)(commandsIn(Str.slice(consumed)(rest))),
+            ],
           }),
         );
       },
@@ -141,17 +160,17 @@ export const scriptOf = (step: Step): readonly Text[] =>
 export const deprecatedCommands: Rule = stepRule({
   description: "Reports workflow commands GitHub removed, such as set-output",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-deprecated-workflow-commands",
-  visitor: (fail): Visitor => ({
+  visitor: (fail, { source }): Visitor => ({
     ...noop(),
     step: (step): void => {
       for (const script of scriptOf(step)) {
-        for (const command of commandsIn(script.value)) {
+        for (const { command, offset } of commandsIn(script.value)) {
           const alternative = Option.getOrElse(
             Rec.get(ALTERNATIVES, command),
             () => PATH_ALTERNATIVE,
           );
           fail(
-            script,
+            { ...positionIn(source)(script, offset), within: script },
             `workflow command ${quote(command)} was deprecated. use \`${alternative}\` instead: https://docs.github.com/en/actions/using-workflows/workflow-commands-for-github-actions`,
           );
         }

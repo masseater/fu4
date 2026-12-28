@@ -20,7 +20,7 @@ export interface Settings {
   readonly configVariables: Option.Option<readonly string[]>;
 }
 
-const read = settingsReader(
+export const readSettings = settingsReader(
   "actionlint",
   ActionlintSettings,
 )((raw): Result.Result<Settings, string> =>
@@ -34,4 +34,4 @@ const read = settingsReader(
   }),
 );
 
-export const settingsOf = settingsFrom(read);
+export const settingsOf = settingsFrom(readSettings);

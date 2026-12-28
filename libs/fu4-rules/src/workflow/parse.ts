@@ -12,19 +12,6 @@ import { parseConcurrency, parseDefaults, parseEnv, parsePermissions } from "./s
 import { reportMissing } from "./sink.ts";
 import type { Sink } from "./sink.ts";
 
-/** @hime5 fu4-rules.workflow.parse.workflow-keys */
-const WORKFLOW_KEYS = [
-  "name",
-  "run-name",
-  "on",
-  "permissions",
-  "env",
-  "defaults",
-  "concurrency",
-  "cache-mode",
-  "jobs",
-];
-
 /** @hime5 fu4-rules.workflow.parse.first */
 const FIRST = 1;
 
@@ -59,7 +46,7 @@ const parseRoot =
         ],
         ["run-name", set("runName", (entry) => parseString(sink)(entry.value, false))],
       ],
-      unknown: rejecting({ sink, section: "workflow", expected: WORKFLOW_KEYS }),
+      unknown: rejecting({ sink, section: "workflow", keys: "workflow" }),
     });
     reportMissing(sink)(workflow.on, root, '"on" section is missing in workflow');
     reportMissing(sink)(workflow.jobs, root, '"jobs" section is missing in workflow');

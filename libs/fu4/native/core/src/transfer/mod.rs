@@ -5,9 +5,11 @@ const HEADER_WORDS: usize = 8;
 const SPAN_WORDS: usize = 2;
 const ERROR_WORDS: usize = 3;
 const RECORD_WORDS: usize = 8;
+const SEMANTIC_WORDS: usize = 10;
 pub const NONE: u32 = u32::MAX;
 
 pub type Record = [u32; RECORD_WORDS];
+pub type SemanticRecord = [u32; SEMANTIC_WORDS];
 
 pub struct Strings<'t> {
     whole: &'t str,
@@ -82,7 +84,7 @@ impl Offsets {
 
 pub struct Tables<'t> {
     pub strings: Strings<'t>,
-    pub semantic: Vec<Record>,
+    pub semantic: Vec<SemanticRecord>,
     pub semantic_root: u32,
     pub concrete: Vec<Record>,
     pub concrete_root: u32,
@@ -187,15 +189,15 @@ mod tests {
         let mut siblings = vec![7, 1];
         let [start, count] = tables.adopt(&mut siblings, 1);
         assert_eq!(siblings, [7]);
-        tables.semantic.push([2, 0, 0, 0, 1, 1, start, count]);
+        tables.semantic.push([2, 0, 0, 0, 1, 1, start, count, 0, 1]);
         tables.semantic_root = 0;
         tables.error(3, 4, "bad");
         let words = words(&tables.encode());
         assert_eq!(words[..HEADER_WORDS], [VERSION, 1, 0, 0, NONE, 1, 1, 2]);
         assert_eq!(
-            words[HEADER_WORDS..][..RECORD_WORDS],
-            [2, 0, 0, 0, 1, 1, 0, 1]
+            words[HEADER_WORDS..][..SEMANTIC_WORDS],
+            [2, 0, 0, 0, 1, 1, 0, 1, 0, 1]
         );
-        assert_eq!(words[HEADER_WORDS + RECORD_WORDS..][..4], [1, 3, 4, 1]);
+        assert_eq!(words[HEADER_WORDS + SEMANTIC_WORDS..][..4], [1, 3, 4, 1]);
     }
 }

@@ -79,6 +79,7 @@ pub enum TokenKind<'t> {
 pub struct Token<'t> {
     pub kind: TokenKind<'t>,
     pub at: Mark,
+    pub end: usize,
 }
 
 #[derive(Clone, Copy)]
@@ -369,11 +370,17 @@ impl<'t> Scanner<'t> {
     }
 
     fn push(&mut self, kind: TokenKind<'t>, at: Mark) {
-        self.queue.push_back(Token { kind, at });
+        self.push_until(kind, at, at.byte);
+    }
+
+    fn push_until(&mut self, kind: TokenKind<'t>, at: Mark, end: usize) {
+        self.queue.push_back(Token { kind, at, end });
     }
 
     fn insert(&mut self, number: usize, kind: TokenKind<'t>, at: Mark) {
-        self.queue.insert(number - self.taken, Token { kind, at });
+        let end = at.byte;
+        self.queue
+            .insert(number - self.taken, Token { kind, at, end });
     }
 
     fn spelling(&self) -> Spelling<'t> {
@@ -785,7 +792,7 @@ impl<'t> Scanner<'t> {
                 "while scanning a tag, did not find expected whitespace or line break",
             );
         }
-        self.push(kind, start);
+        self.push_until(kind, start, self.at.byte);
         Ok(())
     }
 
@@ -839,7 +846,7 @@ impl<'t> Scanner<'t> {
                 "while scanning an anchor or alias, did not find expected alphabetic or numeric character",
             );
         }
-        self.push(kind(name), start);
+        self.push_until(kind(name), start, self.at.byte);
         Ok(())
     }
 
@@ -856,7 +863,7 @@ impl<'t> Scanner<'t> {
             pair: if mapping { Pair::Never } else { Pair::Possible },
         });
         self.key_allowed = true;
-        self.push(kind, self.at);
+        self.push_until(kind, self.at, self.at.byte + 1);
         self.take_ascii(1);
         self.skip_to_line_end()?;
         Ok(())
@@ -871,7 +878,7 @@ impl<'t> Scanner<'t> {
         }
         self.key = level.outer_key;
         self.key_allowed = false;
-        self.push(kind, self.at);
+        self.push_until(kind, self.at, self.at.byte + 1);
         self.take_ascii(1);
         self.skip_to_line_end()?;
         if self.in_flow() {
@@ -909,6 +916,7 @@ impl<'t> Scanner<'t> {
         if let Some(Token {
             kind: TokenKind::Anchor(_) | TokenKind::Tag { .. },
             at,
+            ..
         }) = self.queue.back()
             && at.column == 0
             && self.at.column == 0
@@ -928,7 +936,7 @@ impl<'t> Scanner<'t> {
         }
         self.drop_key()?;
         self.key_allowed = true;
-        self.push(TokenKind::BlockEntry, start);
+        self.push_until(TokenKind::BlockEntry, start, start.byte + 1);
         Ok(())
     }
 
@@ -937,8 +945,19 @@ impl<'t> Scanner<'t> {
         self.key_allowed = true;
         let start = self.at;
         let text = self.scan_block_scalar(style)?;
-        self.push(TokenKind::Scalar { style, text }, start);
+        let end = self.end_of_block();
+        self.push_until(TokenKind::Scalar { style, text }, start, end);
         Ok(())
+    }
+
+    fn end_of_block(&self) -> usize {
+        let read = &self.text[..self.at.byte];
+        let written = read.trim_end_matches([' ', '\n', '\r']).len();
+        let blanks = self.source[written..]
+            .iter()
+            .take_while(|byte| **byte == b' ')
+            .count();
+        written + blanks
     }
 
     fn take_block_indicators(&mut self, start: Mark) -> Scan<(Chomping, usize)> {
@@ -1088,14 +1107,14 @@ impl<'t> Scanner<'t> {
         self.save_key();
         self.key_allowed = false;
         let start = self.at;
-        let text = self.scan_quoted(style)?;
-        self.push(TokenKind::Scalar { style, text }, start);
+        let (text, end) = self.scan_quoted(style)?;
+        self.push_until(TokenKind::Scalar { style, text }, start, end);
         self.skip_to_next_token()?;
         self.adjacent = Some(self.at.byte);
         Ok(())
     }
 
-    fn scan_quoted(&mut self, style: Style) -> Scan<&'t str> {
+    fn scan_quoted(&mut self, style: Style) -> Scan<(&'t str, usize)> {
         let start = self.at;
         let quote = self.peek();
         self.take_ascii(1);
@@ -1125,6 +1144,7 @@ impl<'t> Scanner<'t> {
         }
         let text = text.finish(self.at.byte);
         self.take_ascii(1);
+        let end = self.at.byte;
         self.skip_to_line_end()?;
         let is_closed = match self.peek() {
             b',' | b'}' | b']' => self.in_flow(),
@@ -1137,7 +1157,7 @@ impl<'t> Scanner<'t> {
                 "invalid trailing content after double-quoted scalar",
             );
         }
-        Ok(text)
+        Ok((text, end))
     }
 
     fn skip_quoted_run(&mut self, stops: impl Fn(u8) -> bool) {
@@ -1308,7 +1328,7 @@ impl<'t> Scanner<'t> {
             style: Style::Plain,
             text: text.finish(end),
         };
-        self.push(kind, start);
+        self.push_until(kind, start, end);
         Ok(())
     }
 
@@ -1346,7 +1366,7 @@ impl<'t> Scanner<'t> {
         }
         self.drop_key()?;
         self.key_allowed = !self.in_flow();
-        self.push(TokenKind::Key, self.at);
+        self.push_until(TokenKind::Key, self.at, self.at.byte + 1);
         self.take_ascii(1);
         if self.in_flow() {
             return self.skip_to_next_token();
@@ -1406,7 +1426,7 @@ impl<'t> Scanner<'t> {
             self.key_allowed = !self.in_flow() && !is_tabbed;
         }
         self.roll_one_column();
-        self.push(TokenKind::Value, start);
+        self.push_until(TokenKind::Value, start, start.byte + 1);
         Ok(())
     }
 

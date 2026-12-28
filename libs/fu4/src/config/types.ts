@@ -64,6 +64,8 @@ export interface YamlNode {
   readonly style: YamlStyle;
   readonly line: number;
   readonly column: number;
+  readonly start: number;
+  readonly end: number;
   readonly children: readonly YamlNode[];
 }
 
