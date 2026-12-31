@@ -24,7 +24,7 @@ catalog:
   fast-check: 4.11.1
   hast-util-from-html: 2.1.0
   hast-util-select: 7.0.0
-  liquidjs: 10.31.1
+  liquidjs: 10.31.2
   mdast-util-to-string: 4.0.0
   minimatch: 11.0.28
   remark-gfm: 4.0.1
