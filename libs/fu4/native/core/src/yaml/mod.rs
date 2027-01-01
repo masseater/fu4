@@ -1,9 +1,9 @@
 mod bytes;
 mod depth;
-mod document;
 mod parser;
-mod resolve;
 mod scanner;
 
 pub use bytes::BYTE_ORDER_MARK;
-pub use document::write;
+pub use depth::{MAX_DEPTH, TOO_DEEP, may_nest_too_deep};
+pub use parser::{Event, Parser, Properties};
+pub use scanner::{Mark, ScanError, Style};

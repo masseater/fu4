@@ -1,7 +1,7 @@
 mod concrete;
 mod encode_document;
 mod encode_script;
-mod text;
+mod semantic;
 mod transfer;
 mod yaml;
 

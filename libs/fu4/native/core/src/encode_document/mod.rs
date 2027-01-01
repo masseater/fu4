@@ -1,7 +1,7 @@
 use bumpalo::Bump;
 
 use crate::transfer::Tables;
-use crate::{concrete, yaml};
+use crate::{concrete, semantic, yaml};
 
 #[must_use]
 pub fn encode_document(text: &str) -> Vec<u8> {
@@ -9,7 +9,7 @@ pub fn encode_document(text: &str) -> Vec<u8> {
     let language = tree_sitter_yaml::LANGUAGE.into();
     let arena = Bump::new();
     let mut tables = Tables::new(text);
-    if yaml::write(&mut tables, &arena, text) {
+    if semantic::write(&mut tables, &arena, text) == semantic::Nesting::WithinLimit {
         concrete::write(&mut tables, &language, text);
     }
     tables.encode()
