@@ -1,8 +1,8 @@
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
-import { splitOnce } from "#/common/index.ts";
 import { anyScalar, mistake, required, sequence, string, struct } from "#/decoding/index.ts";
 import type { Decoder } from "#/decoding/index.ts";
+import { splitOnce } from "#/uses/index.ts";
 
 import type {
   PreCommitConfigModel,

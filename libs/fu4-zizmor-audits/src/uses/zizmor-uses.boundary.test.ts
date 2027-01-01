@@ -1,7 +1,7 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { AS_RECORDED, verdictOf, zizmorUnits } from "@r_masseater/fu4-upstream-cases/cases";
 import type { Outcome } from "@r_masseater/fu4-upstream-cases/cases";
-import { parseRepository } from "@r_masseater/fu4-zizmor-documents/common";
+import { parseUses } from "@r_masseater/fu4-zizmor-documents/uses";
 import { Array as Arr, Effect, ManagedRuntime, Schema, Option, Order, Result, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
@@ -204,10 +204,14 @@ const compared = (found: Case<"versionCompare">): Outcome => ({
 const usesMatched = (found: Case<"usesPatternMatchesUses">): Outcome => ({
   id: found.id,
   want: found.result,
-  have: Result.match(parseRepository(found.uses), {
-    onFailure: () => "unparsed",
-    onSuccess: (uses) => patternMatches(patternOf(found.pattern))(usesRef(uses)),
-  }),
+  have: pipe(
+    Result.getSuccess(parseUses(found.uses)),
+    Option.filter((uses) => uses.type === "repository"),
+    Option.match({
+      onNone: () => "unparsed",
+      onSome: (uses) => patternMatches(patternOf(found.pattern))(usesRef(uses)),
+    }),
+  ),
 });
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-uses.services */

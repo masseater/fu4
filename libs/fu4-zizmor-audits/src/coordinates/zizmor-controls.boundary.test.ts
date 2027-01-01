@@ -6,8 +6,8 @@ import {
   zizmorUnits,
 } from "@r_masseater/fu4-upstream-cases/cases";
 import type { Outcome } from "@r_masseater/fu4-upstream-cases/cases";
-import { parseRepository } from "@r_masseater/fu4-zizmor-documents/common";
 import { inputOf } from "@r_masseater/fu4-zizmor-documents/input";
+import { parseUses } from "@r_masseater/fu4-zizmor-documents/uses";
 import { Array as Arr, Effect, ManagedRuntime, Schema, Option, Result, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
@@ -138,11 +138,15 @@ const coordinateOf = (found: Case<"coordinateUsage">): Coordinate => {
 const evaluated = (found: Case<"controlEval">): Outcome => ({
   id: found.id,
   want: found.result,
-  have: Result.match(parseRepository(found.uses), {
-    onFailure: () => "unparsed",
-    onSuccess: (uses) =>
-      evaluateControl({ uses, comments: [], inputs: new Map(found.inputs) })(found.control),
-  }),
+  have: pipe(
+    Result.getSuccess(parseUses(found.uses)),
+    Option.filter((uses) => uses.type === "repository"),
+    Option.match({
+      onNone: () => "unparsed",
+      onSome: (uses) =>
+        evaluateControl({ uses, comments: [], inputs: new Map(found.inputs) })(found.control),
+    }),
+  ),
 });
 
 const usageOutcome = Effect.fn(function* usageOutcome(found: Case<"coordinateUsage">) {

@@ -4,8 +4,9 @@ import {
   matchesPattern,
 } from "@r_masseater/fu4-expression-tree/contexts";
 import type { ContextExpr, Spanned } from "@r_masseater/fu4-expression-tree/model";
-import { parseDocker } from "@r_masseater/fu4-zizmor-documents/common";
-import type { DockerUses, LoE } from "@r_masseater/fu4-zizmor-documents/common";
+import type { LoE } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
+import { parseDocker } from "@r_masseater/fu4-zizmor-documents/uses";
+import type { DockerUses } from "@r_masseater/fu4-zizmor-documents/uses";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { parseBare } from "#/expressions/index.ts";

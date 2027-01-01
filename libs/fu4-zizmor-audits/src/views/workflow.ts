@@ -1,14 +1,13 @@
 import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import { CACHE_MODE, DISPATCH_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/model";
-import type { Permissions } from "@r_masseater/fu4-zizmor-documents/common";
 import type {
   Job,
   NormalJob,
   ReusableJob,
   WorkflowInput,
 } from "@r_masseater/fu4-zizmor-documents/input";
+import type { Permissions, DispatchInputType } from "@r_masseater/fu4-zizmor-documents/workflow";
 import { BARE_EVENT } from "@r_masseater/fu4-zizmor-documents/workflow";
-import type { DispatchInputType } from "@r_masseater/fu4-zizmor-documents/workflow";
 import { Array as Arr, Boolean as Bool, Option, pipe } from "effect";
 
 import { keepsRunning } from "#/expressions/index.ts";

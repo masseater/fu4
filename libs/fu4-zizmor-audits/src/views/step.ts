@@ -1,12 +1,9 @@
 import type { ContextExpr } from "@r_masseater/fu4-expression-tree/model";
-import type {
-  StepHead,
-  EnvValue,
-  LoE,
-  RepositoryUses,
-  Uses,
-} from "@r_masseater/fu4-zizmor-documents/common";
+import type { EnvValue } from "@r_masseater/fu4-zizmor-documents/env";
 import type { ActionInput, AuditInput, NormalJob } from "@r_masseater/fu4-zizmor-documents/input";
+import type { LoE } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
+import type { RepositoryUses, Uses } from "@r_masseater/fu4-zizmor-documents/uses";
+import type { StepModel } from "@r_masseater/fu4-zizmor-documents/workflow";
 import type { Document } from "@r_masseater/fu4-zizmor-documents/yamlpath";
 import { Option } from "effect";
 
@@ -52,7 +49,7 @@ export interface MatrixView {
 }
 
 /** @hime5 fu4-zizmor-audits.views.step-view */
-export interface StepView extends StepHead {
+export interface StepView extends Pick<StepModel, "id" | "if" | "name"> {
   readonly kind: "workflow" | "composite";
   readonly input: AuditInput;
   readonly document: Document;

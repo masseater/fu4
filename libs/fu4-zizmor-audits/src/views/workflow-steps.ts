@@ -1,6 +1,6 @@
 import { SHELL } from "@r_masseater/fu4-rule-kit/commands";
-import type { If, LoE } from "@r_masseater/fu4-zizmor-documents/common";
 import type { NormalJob, Step } from "@r_masseater/fu4-zizmor-documents/input";
+import type { If, LoE } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
 import type { Defaults } from "@r_masseater/fu4-zizmor-documents/workflow";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 

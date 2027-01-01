@@ -1,8 +1,8 @@
 import type { ContextExpr } from "@r_masseater/fu4-expression-tree/model";
 import { RUNS_KIND } from "@r_masseater/fu4-workflow-model/action";
 import type { ActionStepModel } from "@r_masseater/fu4-zizmor-documents/action";
-import type { If } from "@r_masseater/fu4-zizmor-documents/common";
 import type { ActionInput } from "@r_masseater/fu4-zizmor-documents/input";
+import type { If } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
 import { Array as Arr, Option, pipe } from "effect";
 
 import { envIsStatic, keepsRunning } from "#/expressions/index.ts";

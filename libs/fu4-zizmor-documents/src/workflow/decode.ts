@@ -3,21 +3,6 @@ import { CACHE_MODES } from "@r_masseater/fu4-workflow-model/model";
 import { Array as Arr, Option, Result } from "effect";
 
 import {
-  DEFAULT_PERMISSIONS,
-  boolOrString,
-  emptyEnv,
-  env,
-  ifCondition,
-  loe,
-  noStrings,
-  permissions,
-  reusableUses,
-  stepHead,
-  stepUses,
-  strings,
-} from "#/common/index.ts";
-import type { EnvValue } from "#/common/index.ts";
-import {
   anyScalar,
   boolean,
   defaulted,
@@ -36,6 +21,15 @@ import {
   untagged,
 } from "#/decoding/index.ts";
 import type { Decoder, Fields, Mistake } from "#/decoding/index.ts";
+import {
+  emptyEnv,
+  env,
+  ifCondition,
+  loe,
+  reusableUses,
+  stepHead,
+  stepUses,
+} from "#/field-decoding/index.ts";
 
 import { container, services, strategy } from "./job-decode.ts";
 import type {
@@ -52,6 +46,8 @@ import type {
   StepModel,
   WorkflowModel,
 } from "./model.ts";
+import { DEFAULT_PERMISSIONS, permissions } from "./permissions-decode.ts";
+import { noStrings, strings } from "./strings.ts";
 import { nullAsTrue, trigger } from "./trigger-decode.ts";
 
 const runDefaults = struct((fields) =>
@@ -130,6 +126,8 @@ const usesStep: Decoder<StepModel> = struct((fields) =>
     };
   }),
 );
+
+const boolOrString: Decoder<string> = untagged<string>(map(boolean)(String), string);
 
 const runStep: Decoder<StepModel> = struct((fields) =>
   Result.gen(function* decode() {
@@ -226,9 +224,9 @@ const normalJob: Decoder<JobModel> = struct((fields) =>
   ),
 );
 
-const nullAsEmptyEnv = map(unit)((): ReadonlyMap<string, EnvValue> => new Map());
+const noSecrets = map(unit)(() => new Map<string, never>());
 
-const secretsEnv = untagged<ReadonlyMap<string, EnvValue>>(env, nullAsEmptyEnv);
+const secretsEnv = untagged(env, noSecrets);
 
 const inherit = literal(["inherit"]);
 

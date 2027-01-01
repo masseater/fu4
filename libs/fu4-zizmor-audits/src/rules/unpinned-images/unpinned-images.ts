@@ -1,5 +1,5 @@
 import { RUNS_KIND } from "@r_masseater/fu4-workflow-model/action";
-import { literalItems } from "@r_masseater/fu4-zizmor-documents/common";
+import { literalItems } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";

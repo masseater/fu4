@@ -1,4 +1,4 @@
-import type { EnvValue } from "@r_masseater/fu4-zizmor-documents/common";
+import type { EnvValue } from "@r_masseater/fu4-zizmor-documents/env";
 import { Option } from "effect";
 
 import { extracted, toolkitBool } from "#/expressions/index.ts";

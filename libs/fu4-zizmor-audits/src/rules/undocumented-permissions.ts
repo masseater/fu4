@@ -1,5 +1,5 @@
 import { CACHE_MODE } from "@r_masseater/fu4-workflow-model/model";
-import type { Permissions } from "@r_masseater/fu4-zizmor-documents/common";
+import type { Permissions } from "@r_masseater/fu4-zizmor-documents/workflow";
 import type { Document } from "@r_masseater/fu4-zizmor-documents/yamlpath";
 import { Array as Arr, Result, pipe } from "effect";
 

@@ -1,5 +1,5 @@
-import { literalItems } from "@r_masseater/fu4-zizmor-documents/common";
 import type { NormalJob } from "@r_masseater/fu4-zizmor-documents/input";
+import { literalItems } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
 import type { Container } from "@r_masseater/fu4-zizmor-documents/workflow";
 import { Array as Arr, Option, pipe } from "effect";
 

@@ -1,7 +1,7 @@
 import { matchesPattern } from "@r_masseater/fu4-expression-tree/contexts";
 import type { ContextExpr } from "@r_masseater/fu4-expression-tree/model";
-import { literalItems } from "@r_masseater/fu4-zizmor-documents/common";
-import type { LoE } from "@r_masseater/fu4-zizmor-documents/common";
+import { literalItems } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
+import type { LoE } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
 import type { Matrix, MatrixRow, MatrixValue } from "@r_masseater/fu4-zizmor-documents/workflow";
 import { Array as Arr, Match, Option, pipe } from "effect";
 

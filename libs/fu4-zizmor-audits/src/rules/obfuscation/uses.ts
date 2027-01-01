@@ -1,4 +1,4 @@
-import type { RepositoryUses } from "@r_masseater/fu4-zizmor-documents/common";
+import type { RepositoryUses } from "@r_masseater/fu4-zizmor-documents/uses";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { Drafts } from "#/auditing/index.ts";

@@ -1,5 +1,5 @@
 import { CACHE_MODE } from "@r_masseater/fu4-workflow-model/model";
-import type { BasePermission, Permissions } from "@r_masseater/fu4-zizmor-documents/common";
+import type { BasePermission, Permissions } from "@r_masseater/fu4-zizmor-documents/workflow";
 import { Array as Arr, Boolean as Bool, Option, pipe, Record as Rec } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";

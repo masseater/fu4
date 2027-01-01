@@ -1,4 +1,5 @@
-import type { EnvValue, LoE } from "@r_masseater/fu4-zizmor-documents/common";
+import type { EnvValue } from "@r_masseater/fu4-zizmor-documents/env";
+import type { LoE } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";

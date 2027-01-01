@@ -1,5 +1,5 @@
 import { consteval } from "@r_masseater/fu4-expression-tree/evaluation";
-import type { If } from "@r_masseater/fu4-zizmor-documents/common";
+import type { If } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
 import { Option } from "effect";
 
 import { parseBare } from "./extract.ts";
