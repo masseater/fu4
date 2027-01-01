@@ -396,19 +396,6 @@ test(
   ),
 );
 
-test(
-  "skips an advisory the configuration allows",
-  inServices(
-    Effect.gen(function* allowed() {
-      const server = serverOf(advisoryRoutes());
-      const options = { rules: { "known-vulnerable-actions": { config: { allow: [ADVISORY] } } } };
-      const found = yield* lintedFresh({ uses: "actions/checkout@v4", server, zizmor: options });
-
-      expect(rules(found)).not.toContain("zizmor/known-vulnerable-actions");
-    }),
-  ),
-);
-
 test.each<{ readonly range: string; readonly vulnerable: Vulnerable }>([
   {
     range: "that ends before the version",

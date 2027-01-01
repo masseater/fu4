@@ -109,6 +109,9 @@ const FORBIDDEN = "zizmor/forbidden-uses";
 /** @hime5 fu4-rules.test.configs.checkout-denied */
 const CHECKOUT_DENIED = { "forbidden-uses": { config: { deny: ["actions/checkout"] } } };
 
+/** @hime5 fu4-rules.test.configs.short-cooldown */
+const SHORT_COOLDOWN = { "dependabot-cooldown": { config: { days: 6 } } };
+
 /** @hime5 fu4-rules.test.configs.every-audit */
 const EVERY_AUDIT = pipe(
   Rec.keys(zizmorWith({}).plugin.rules),
@@ -406,6 +409,17 @@ test.each([
 
     expect(failure.message).toContain("動けないルールがある");
     expect(failure.message).toContain(message);
+  }).pipe(services.runPromise),
+);
+
+test.each([
+  { preset: "zizmor()", config: zizmor({ rules: SHORT_COOLDOWN }) },
+  { preset: "recommended()", config: recommended({ zizmor: { rules: SHORT_COOLDOWN } }) },
+])("stops when $preset gets a wrong option, instead of turning the audits off", ({ config }) =>
+  Effect.gen(function* stopped() {
+    const failure = yield* reported(config).pipe(Effect.flip);
+
+    expect(failure.message).toContain("invalid zizmor settings: dependabot-cooldown: ");
   }).pipe(services.runPromise),
 );
 
