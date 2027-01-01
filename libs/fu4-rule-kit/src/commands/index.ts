@@ -9,12 +9,3 @@ export const SHELL = {
   cmd: "cmd",
   python: "python",
 } as const;
-
-/** @hime5 fu4-rule-kit.commands.command-by-name */
-export const COMMAND = {
-  alias: "alias",
-  docker: "docker",
-  npm: "npm",
-  nuget: "nuget",
-  read: "read",
-} as const;

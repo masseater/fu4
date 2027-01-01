@@ -2,17 +2,7 @@ import { ACCESS } from "@r_masseater/fu4-zizmor-documents/dependabot";
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  at,
-  atPath,
-  confidence,
-  finding,
-  primary,
-  severity,
-  withKeys,
-} from "#/findings/index.ts";
+import { annotated, at, atPath, finding, primary, withKeys } from "#/findings/index.ts";
 import { updateLocation, updateLocationWithGrip, updatesOf } from "#/views/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.dependabot-execution-meta */
@@ -36,8 +26,6 @@ export const dependabotExecution: Audit = {
       Arr.map((update) =>
         pipe(
           finding(meta),
-          confidence(SEVERITY.high),
-          severity(SEVERITY.high),
           atPath(
             updateLocation(update),
             withKeys("insecure-external-code-execution"),

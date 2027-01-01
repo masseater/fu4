@@ -1,8 +1,9 @@
 import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { quote, sortedQuotes } from "@r_masseater/fu4-rule-kit/text";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { Array as Arr, Predicate, String as Str, pipe } from "effect";
+
+import type { Text } from "#/places/index.ts";
 
 import { parseString } from "./scalar.ts";
 import type { Sink } from "./sink.ts";
@@ -69,11 +70,6 @@ export interface SequenceInput {
   readonly allowEmpty: boolean;
 }
 
-/** @hime5 fu4-workflow-model.decoding.strings-input */
-export interface StringsInput extends SequenceInput {
-  readonly allowElementEmpty: boolean;
-}
-
 export const checkSequence =
   (sink: Sink) =>
   (input: SequenceInput): boolean => {
@@ -90,19 +86,16 @@ export const checkSequence =
 
 export const parseStringSequence =
   (sink: Sink) =>
-  (input: StringsInput): readonly Text[] => {
+  (input: SequenceInput): readonly Text[] => {
     if (!checkSequence(sink)(input)) {
       return [];
     }
-    return pipe(
-      input.node.children,
-      Arr.map((child) => parseString(sink)(child, input.allowElementEmpty)),
-    );
+    return pipe(input.node.children, Arr.map(parseString(sink)));
   };
 
 export const parseStringOrSequence =
   (sink: Sink) =>
-  (input: StringsInput): readonly Text[] => {
+  (input: SequenceInput): readonly Text[] => {
     const { node } = input;
     if (node.kind !== YAML_KIND.scalar) {
       return parseStringSequence(sink)(input);
@@ -110,5 +103,5 @@ export const parseStringOrSequence =
     if (input.allowEmpty && node.tag === "!!null") {
       return [];
     }
-    return [parseString(sink)(node, input.allowElementEmpty)];
+    return [parseString(sink)(node)];
   };

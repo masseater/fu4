@@ -1,19 +1,13 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { AS_RECORDED, verdictOf, zizmorUnits } from "@r_masseater/fu4-upstream-cases/cases";
 import type { Outcome } from "@r_masseater/fu4-upstream-cases/cases";
-import { parseRepository } from "@r_masseater/fu4-zizmor-documents/common";
-import { Array as Arr, Effect, ManagedRuntime, Schema, Option, Order, Result, pipe } from "effect";
+import { parseUses } from "@r_masseater/fu4-zizmor-documents/uses";
+import { Array as Arr, Effect, ManagedRuntime, Schema, Option, Result, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
-import { parsePattern, patternKey, patternMatches, urlRef, usesRef } from "./reference.ts";
+import { parsePattern, patternMatches, urlRef, usesRef } from "./reference.ts";
 import type { UsesPattern } from "./reference.ts";
-import {
-  commentVersionOf,
-  isAtLeast,
-  isBefore,
-  parseVersion,
-  ratchetVersionOf,
-} from "./version.ts";
+import { commentVersionOf, isBefore, parseVersion, ratchetVersionOf } from "./version.ts";
 import type { Version } from "./version.ts";
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-uses.id */
@@ -42,18 +36,12 @@ const PatternSchema = Schema.Union([
 
 type RecordedPattern = typeof PatternSchema.Type;
 
-/** @hime5 fu4-zizmor-audits.test.zizmor-uses.patterns */
-const Patterns = Schema.Array(PatternSchema);
-
 /** @hime5 fu4-zizmor-audits.test.zizmor-uses.pattern-parse-case */
 const PatternParseCase = Schema.Struct({
   id,
   input: Schema.String,
   result: Schema.NullOr(PatternSchema),
 });
-
-/** @hime5 fu4-zizmor-audits.test.zizmor-uses.pattern-order-case */
-const PatternOrderCase = Schema.Struct({ id, input: Patterns, output: Patterns });
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-uses.url-case */
 const UrlCase = Schema.Struct({
@@ -97,7 +85,6 @@ const CompareCase = Schema.Struct({
 const recorded = zizmorUnits(
   Schema.Struct({
     usesPatternParse: Schema.Array(PatternParseCase),
-    usesPatternOrder: Schema.Array(PatternOrderCase),
     usesPatternMatchesUrl: Schema.Array(UrlCase),
     usesPatternMatchesUses: Schema.Array(UsesCase),
     versionComment: Schema.Array(Capture),
@@ -132,11 +119,6 @@ const remoteOf = (
   return { href: url.href, protocol: url.protocol, hostname: url.hostname, pathname: url.pathname };
 };
 
-const patternOrder = Order.mapInput(
-  Order.Tuple([Order.Number, Order.Array(Order.String)]),
-  patternKey,
-);
-
 const parsedPattern = (found: Case<"usesPatternParse">): Outcome => ({
   id: found.id,
   want: found.result,
@@ -146,15 +128,6 @@ const parsedPattern = (found: Case<"usesPatternParse">): Outcome => ({
     Option.getOrNull,
   ),
 });
-
-const ordered = (found: Case<"usesPatternOrder">): Outcome => {
-  const patterns = pipe(found.input, Arr.map(patternOf));
-  return {
-    id: found.id,
-    want: found.output,
-    have: pipe(Arr.sort(patterns, patternOrder), Arr.map(patternJson)),
-  };
-};
 
 const urlMatched = (found: Case<"usesPatternMatchesUrl">): Outcome => {
   const ref = urlRef(remoteOf(found.url))(found.gitRef);
@@ -171,10 +144,10 @@ const orderingOf = (lhs: Version, rhs: Version): string => {
   if (isBefore(rhs)(lhs)) {
     return "Less";
   }
-  if (isAtLeast(lhs)(rhs)) {
-    return "Equal";
+  if (isBefore(lhs)(rhs)) {
+    return "Greater";
   }
-  return "Greater";
+  return "Equal";
 };
 
 const captured =
@@ -204,10 +177,14 @@ const compared = (found: Case<"versionCompare">): Outcome => ({
 const usesMatched = (found: Case<"usesPatternMatchesUses">): Outcome => ({
   id: found.id,
   want: found.result,
-  have: Result.match(parseRepository(found.uses), {
-    onFailure: () => "unparsed",
-    onSuccess: (uses) => patternMatches(patternOf(found.pattern))(usesRef(uses)),
-  }),
+  have: pipe(
+    Result.getSuccess(parseUses(found.uses)),
+    Option.filter((uses) => uses.type === "repository"),
+    Option.match({
+      onNone: () => "unparsed",
+      onSome: (uses) => patternMatches(patternOf(found.pattern))(usesRef(uses)),
+    }),
+  ),
 });
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-uses.services */
@@ -220,7 +197,6 @@ test("matches zizmor's unit tests for uses patterns and the versions beside them
     const units = yield* recorded;
     const outcomes = [
       ...pipe(units.usesPatternParse, Arr.map(parsedPattern)),
-      ...pipe(units.usesPatternOrder, Arr.map(ordered)),
       ...pipe(units.usesPatternMatchesUrl, Arr.map(urlMatched)),
       ...pipe(units.usesPatternMatchesUses, Arr.map(usesMatched)),
       ...pipe(units.versionComment, Arr.map(captured(commentVersionOf))),

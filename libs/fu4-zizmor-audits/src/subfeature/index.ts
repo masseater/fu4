@@ -7,12 +7,12 @@ const WHITESPACE = /\s/u;
 const RUNS = /\s+/u;
 
 /** @hime5 fu4-zizmor-audits.subfeature.fragment */
-export type Fragment =
+type Fragment =
   | { readonly type: "raw"; readonly text: string }
   | { readonly type: "pattern"; readonly pattern: RegExp };
 
 /** @hime5 fu4-zizmor-audits.subfeature.span */
-export interface Span {
+interface Span {
   readonly start: number;
   readonly end: number;
 }
@@ -23,7 +23,7 @@ export interface Subfeature {
   readonly fragment: Fragment;
 }
 
-export const fragmentOf = (text: string): Fragment => {
+const fragmentOf = (text: string): Fragment => {
   if (!WHITESPACE.test(text)) {
     return { type: "raw", text };
   }

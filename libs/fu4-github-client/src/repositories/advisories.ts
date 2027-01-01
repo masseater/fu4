@@ -64,15 +64,11 @@ const Affected = Schema.Struct({
   database_specific: Schema.optionalKey(LastKnown),
 });
 
-/** @hime5 fu4-github-client.repositories.rated */
-const Rated = Schema.Struct({ severity: Schema.optionalKey(Schema.String) });
-
 /** @hime5 fu4-github-client.repositories.vulnerability */
 const Vulnerability = Schema.Struct({
   id: Schema.String,
   withdrawn: Schema.optionalKey(Schema.String),
   affected: Schema.Array(Affected),
-  database_specific: Schema.optionalKey(Rated),
 });
 
 /** @hime5 fu4-github-client.repositories.answer */
@@ -174,14 +170,7 @@ const affects =
       Effect.fromResult,
     );
 
-const advisoryOf = (vulnerability: typeof Vulnerability.Type): Advisory => ({
-  id: vulnerability.id,
-  severity: pipe(
-    Option.fromNullishOr(vulnerability.database_specific),
-    Option.flatMap((rated) => Option.fromNullishOr(rated.severity)),
-    Option.getOrElse(() => ""),
-  ),
-});
+const advisoryOf = ({ id }: typeof Vulnerability.Type): Advisory => ({ id });
 
 const questionOf = (slug: string): Effect.Effect<Uint8Array> =>
   encodeQuestion({ package: { name: slug, ecosystem: ECOSYSTEM } }).pipe(

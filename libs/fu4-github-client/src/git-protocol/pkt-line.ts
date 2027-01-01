@@ -50,7 +50,7 @@ export const encodePackets = (packets: readonly Packet[]): Uint8Array =>
   encoder.encode(pipe(packets, Arr.map(encodeOne), Arr.join("")));
 
 /** @hime5 fu4-github-client.git-protocol.step */
-export type Step = readonly [Packet, number];
+type Step = readonly [Packet, number];
 
 const lengthAt =
   (bytes: Uint8Array) =>
@@ -76,7 +76,7 @@ const dataAt =
     return Result.succeed([{ type: "data", data }, end]);
   };
 
-export const packetAt =
+const packetAt =
   (bytes: Uint8Array) =>
   (position: number): Result.Result<Step, string> =>
     Result.flatMap(lengthAt(bytes)(position), (length) => {

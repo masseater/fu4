@@ -2,19 +2,7 @@ import { ACCESS } from "@r_masseater/fu4-zizmor-documents/dependabot";
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, AuditContext, Drafts } from "#/auditing/index.ts";
-import {
-  PERSONA,
-  SEVERITY,
-  annotated,
-  atPath,
-  confidence,
-  finding,
-  persona,
-  primary,
-  severity,
-  withKeys,
-  withinText,
-} from "#/findings/index.ts";
+import { annotated, atPath, finding, primary, withKeys, withinText } from "#/findings/index.ts";
 import { patternMatches, targetRef, targetText, usesRef } from "#/uses/index.ts";
 import type { RepoRef } from "#/uses/index.ts";
 import { isRepositoryBody, repoLocation } from "#/views/index.ts";
@@ -60,9 +48,6 @@ const step = (view: StepView, context: AuditContext): Drafts => {
   return [
     pipe(
       finding(meta),
-      confidence(SEVERITY.high),
-      severity(SEVERITY.high),
-      persona(PERSONA.regular),
       atPath(
         view.location,
         primary,
@@ -92,9 +77,6 @@ export const forbiddenUses: Audit = {
     return [
       pipe(
         finding(meta),
-        confidence(SEVERITY.high),
-        severity(SEVERITY.high),
-        persona(PERSONA.regular),
         atPath(
           repoLocation(repo),
           withKeys("repo"),

@@ -1,7 +1,7 @@
 import { commutativeMatches, matchesPattern } from "@r_masseater/fu4-expression-tree/contexts";
 import type { Expr, Spanned } from "@r_masseater/fu4-expression-tree/model";
 import { parseExpression } from "@r_masseater/fu4-expression-tree/parser";
-import { displayEnv } from "@r_masseater/fu4-zizmor-documents/common";
+import { displayEnv } from "@r_masseater/fu4-zizmor-documents/env";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
 import { usageOf } from "#/coordinates/index.ts";

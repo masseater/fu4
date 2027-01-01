@@ -2,9 +2,12 @@ import { Array as Arr, Cache, Effect, Option, Schema } from "effect";
 
 import { isOk } from "#/github/index.ts";
 import type { GitHubEffect, Reply } from "#/github/index.ts";
-import type { FastPath, GitHubClient, Reachability, RepoRefs } from "#/model/index.ts";
+import type { GitHubClient, RepoRefs } from "#/model/index.ts";
 
 import { advisoriesFor, vulnerabilitiesWith } from "./advisories.ts";
+import { impostorCheck } from "./impostor.ts";
+import type { FastPath } from "./impostor.ts";
+import type { Reachability } from "./reachability.ts";
 import { listRefs } from "./refs.ts";
 import { WEB, apiGet, decoded, inaccessible, unlessMissing } from "./rest.ts";
 import type { Session } from "./rest.ts";
@@ -153,16 +156,20 @@ export const makeClient = Effect.fn(function* makeClient(
   const branchCommits = yield* cached(branchCommitsWith(session));
   const contains = yield* cached(containsWith(session));
   const vulnerabilities = yield* cached(vulnerabilitiesWith(session));
+  const accessible: GitHubClient["refs"] = (slug) => Effect.flatMap(refs(slug), present(slug));
   const client: GitHubClient = {
-    refs: (slug) => Effect.flatMap(refs(slug), present(slug)),
+    refs: accessible,
     exists: (slug) => Effect.map(refs(slug), Option.isSome),
-    defaultBranch: (slug) => Effect.map(repo(slug), (found) => found.default_branch),
-    peeled: (slug) => (sha) => peeled([slug, sha]),
-    branchCommits: (slug) => (sha) => branchCommits([slug, sha]),
-    contains: (slug) => (base, head) => contains([slug, `${base}...${head}`]),
     advisories: (slug) => (version) =>
       Effect.flatMap(vulnerabilities(slug), advisoriesFor(slug, version)),
-    reachability,
+    isImpostor: impostorCheck({
+      refs: accessible,
+      defaultBranch: (slug) => Effect.map(repo(slug), (found) => found.default_branch),
+      peeled: (slug) => (sha) => peeled([slug, sha]),
+      branchCommits: (slug) => (sha) => branchCommits([slug, sha]),
+      contains: (slug) => (base, head) => contains([slug, `${base}...${head}`]),
+      reachability,
+    }),
   };
   return client;
 });

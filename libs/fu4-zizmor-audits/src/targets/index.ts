@@ -15,7 +15,7 @@ import {
 import type { RepoView, StepView } from "#/views/index.ts";
 
 /** @hime5 fu4-zizmor-audits.targets.target-kind */
-export type TargetKind = "step" | "reusable" | "repo";
+type TargetKind = "step" | "reusable" | "repo";
 
 /** @hime5 fu4-zizmor-audits.targets.uses-target */
 export interface UsesTarget {
@@ -31,7 +31,7 @@ export interface UsesTarget {
 
 type Uses = ReusableJob["model"]["uses"];
 
-export type Check<Context> = (target: UsesTarget, context: Context) => Produced;
+type Check<Context> = (target: UsesTarget, context: Context) => Produced;
 
 /** @hime5 fu4-zizmor-audits.targets.written */
 interface Written {

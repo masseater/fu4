@@ -1,13 +1,10 @@
-import { defineRule } from "@r_masseater/fu4";
-import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
+import { INPUT_KIND, defineRule } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule, RuleContext } from "@r_masseater/fu4-rule-kit/engine";
-import { optional } from "@r_masseater/fu4-rule-kit/record";
-import { lengthAt } from "@r_masseater/fu4-rule-kit/yamlpath";
 import { compositeOf, workflowOf } from "@r_masseater/fu4-workflow-model/documents";
+import type { Problem } from "@r_masseater/fu4-workflow-model/places";
+import { problemAt } from "@r_masseater/fu4-workflow-model/places";
 import { inputOf } from "@r_masseater/fu4-zizmor-documents/input";
 import { Array as Arr, Function as Fn, Record as Rec, Result } from "effect";
-
-type Problem = Parameters<RuleContext["report"]>[0];
 
 /** @hime5 fu4-actionlint-rules.syntax-check.reasons-per-file */
 const ONE_REASON = 1;
@@ -26,12 +23,7 @@ const unreadIn = ({ kind, filename, source }: RuleContext): readonly Problem[] =
   Result.match(inputOf(kind)(filename)(source), {
     onSuccess: () => [],
     onFailure: ({ at, message }) => [
-      {
-        line: at.line,
-        column: at.column,
-        message: `the zizmor audits cannot read this file: ${message}`,
-        ...optional("length")(lengthAt(source)(at)),
-      },
+      problemAt(source)(at, `the zizmor audits cannot read this file: ${message}`),
     ],
   });
 

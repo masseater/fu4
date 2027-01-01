@@ -27,24 +27,19 @@ interface Args {
   readonly end: number;
 }
 
-const closeArgs = (context: Context, at: At, args: readonly Spanned[]): Parsed<Args> =>
-  pipe(
-    context.bump(at),
-    Result.map((close) => stepOf({ args, end: close.value.end }, close.at)),
-  );
-
 const restArgs =
   (context: Context) =>
   (at: At, args: readonly Spanned[]): Parsed<Args> => {
-    if (context.isAt(at, ")")) {
-      return closeArgs(context, at, args);
+    const close = context.accept(at, ")");
+    if (Option.isSome(close)) {
+      return Result.succeed(stepOf({ args, end: close.value.value.end }, close.value.at));
     }
     return pipe(
       nested(at, (inner) => context.expr(inner, LOWEST)),
       Result.flatMap((arg) => {
         const collected = Arr.append(args, arg.value);
         if (context.isAt(arg.at, ")")) {
-          return closeArgs(context, arg.at, collected);
+          return restArgs(context)(arg.at, collected);
         }
         return pipe(
           context.expect(",", "expected `,` or `)`")(arg.at),
@@ -62,8 +57,7 @@ const callOf = (name: string, count: number): Result.Result<FunctionName, ParseE
 
 const parseCall = (context: Context, at: At, name: Token): Parsed<Spanned> =>
   pipe(
-    context.bump(at),
-    Result.flatMap((open) => restArgs(context)(open.at, [])),
+    restArgs(context)(at, []),
     Result.flatMap(({ value: { args, end }, at: after }) =>
       pipe(
         callOf(name.text, args.length),
@@ -100,7 +94,7 @@ const parseGroup = (context: Context, at: At, open: Token): Parsed<Spanned> =>
 const parseIdentifier = (context: Context, at: At, token: Token): Parsed<Spanned> => {
   const after = advanced(at);
   if (context.isAt(after, "(")) {
-    return parseCall(context, after, token);
+    return parseCall(context, advanced(after), token);
   }
   return Result.succeed(
     stepOf(

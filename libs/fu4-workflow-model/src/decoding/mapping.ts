@@ -2,10 +2,11 @@ import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Position, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import { describePosition, pairsOf } from "@r_masseater/fu4-rule-kit/yaml";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import { parseString } from "./scalar.ts";
+import type { Text } from "#/places/index.ts";
+
+import { parseEmptyableString, parseString } from "./scalar.ts";
 import type { Sink } from "./sink.ts";
 import { sortedRecord } from "./sorted-record.ts";
 
@@ -61,7 +62,7 @@ interface Collected {
 const collectPair =
   (sink: Sink, input: MappingInput) =>
   (collected: Collected, pair: { readonly key: YamlNode; readonly value: YamlNode }): Collected => {
-    const key = parseString(sink)(pair.key, false);
+    const key = parseString(sink)(pair.key);
     const id = idOf(input, key);
     if (key.value === MERGE_KEY) {
       sink.error(key, `GitHub Actions does not support YAML merge key "${MERGE_KEY}"`);
@@ -127,9 +128,13 @@ export const emptyableCaselessSection = sectionWith({ allowEmpty: true, caseSens
 
 export const entryText =
   (sink: Sink) =>
-  (allowEmpty: boolean) =>
   (entry: Entry): Text =>
-    parseString(sink)(entry.value, allowEmpty);
+    parseString(sink)(entry.value);
+
+export const emptyableEntryText =
+  (sink: Sink) =>
+  (entry: Entry): Text =>
+    parseEmptyableString(sink)(entry.value);
 
 export const entryRecord =
   <Value>(parse: (entry: Entry) => Value) =>

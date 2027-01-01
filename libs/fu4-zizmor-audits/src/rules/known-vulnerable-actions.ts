@@ -1,19 +1,8 @@
 import type { Advisory } from "@r_masseater/fu4-github-client/model";
-import { Array as Arr, Effect, Option, pipe } from "effect";
+import { Array as Arr, Effect, Option } from "effect";
 
 import type { Drafts, OutsideAudit } from "#/auditing/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  atPath,
-  confidence,
-  primary,
-  severity,
-  singleDraft,
-  withKeys,
-  withUrl,
-} from "#/findings/index.ts";
-import type { Severity } from "#/findings/index.ts";
+import { annotated, atPath, primary, singleDraft, withKeys, withUrl } from "#/findings/index.ts";
 import { needsOnline, onlineCheck, versionOf } from "#/online/index.ts";
 import { stepTargetCheck } from "#/targets/index.ts";
 import type { UsesTarget } from "#/targets/index.ts";
@@ -25,23 +14,11 @@ const meta = {
   desc: "action has a known vulnerability",
 } as const;
 
-const severityOf = (advisory: Advisory): Severity => {
-  if (advisory.severity === "LOW") {
-    return SEVERITY.low;
-  }
-  if (advisory.severity === "MODERATE") {
-    return SEVERITY.medium;
-  }
-  return SEVERITY.high;
-};
-
 const draftOf =
   (target: UsesTarget) =>
   (advisory: Advisory): Drafts =>
     singleDraft(
       meta,
-      confidence(SEVERITY.high),
-      severity(severityOf(advisory)),
       atPath(
         target.location,
         primary,
@@ -51,25 +28,17 @@ const draftOf =
       ),
     );
 
-const check = onlineCheck((target) => refSlug(target.ref))(({
-  client,
-  found: slug,
-  target,
-  context,
-}) => {
+const draftsOf = (target: UsesTarget): ((advisories: readonly Advisory[]) => Drafts) =>
+  Arr.flatMap(draftOf(target));
+
+const check = onlineCheck((target) => refSlug(target.ref))(({ client, found: slug, target }) => {
   const advisoriesOf = Option.match({
     onNone: () => Effect.succeed<readonly Advisory[]>([]),
     onSome: client.advisories(slug.full),
   });
   return versionOf(client)(target.ref, slug.full).pipe(
     Effect.flatMap(advisoriesOf),
-    Effect.map((advisories) =>
-      pipe(
-        advisories,
-        Arr.filter((advisory) => !context.config.knownVulnerableAllow.has(advisory.id)),
-        Arr.flatMap(draftOf(target)),
-      ),
-    ),
+    Effect.map(draftsOf(target)),
   );
 });
 

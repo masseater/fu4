@@ -1,13 +1,8 @@
 import runners from "@r_masseater/fu4-github-data/github/runners.json" with { type: "json" };
 import { quote, quotes } from "@r_masseater/fu4-rule-kit/text";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
-
-import { pathMatch } from "#/glob/index.ts";
-
-/** @hime5 fu4-actionlint-rules.job-rules.config-name */
-const CONFIG_NAME = "the fu4 section of vite.config.ts";
 
 type Hosted = (typeof runners.hosted)[number];
 
@@ -77,7 +72,7 @@ export const overlaps =
     );
 
 export const labelVerifier =
-  (fail: Fail, known: readonly string[]) =>
+  (fail: Fail) =>
   (label: Text): Compat => {
     const found = compatOf(label.value);
     if (Option.isSome(found)) {
@@ -88,16 +83,12 @@ export const labelVerifier =
       SELF_OTHER,
       Arr.some((other) => Str.toLowerCase(other) === lower),
     );
-    const isKnown = pipe(
-      known,
-      Arr.some((pattern) => pathMatch(pattern)(label.value)),
-    );
-    if (isOther || isKnown) {
+    if (isOther) {
       return INVALID;
     }
     fail(
       label,
-      `label ${quote(label.value)} is unknown. available labels are ${quotes([...KNOWN_LABELS, ...known])}. if it is a custom label for self-hosted runner, set list of labels in ${CONFIG_NAME}`,
+      `label ${quote(label.value)} is unknown. available labels are ${quotes(KNOWN_LABELS)}`,
     );
     return INVALID;
   };

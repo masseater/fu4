@@ -1,16 +1,16 @@
 import { SHELL } from "@r_masseater/fu4-rule-kit/commands";
-import type { If, LoE } from "@r_masseater/fu4-zizmor-documents/common";
 import type { NormalJob, Step } from "@r_masseater/fu4-zizmor-documents/input";
+import type { If, LoE } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
 import type { Defaults } from "@r_masseater/fu4-zizmor-documents/workflow";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { envIsStatic, keepsRunning } from "#/expressions/index.ts";
+import { keepsRunning } from "#/expressions/index.ts";
 import { annotated, withKeys } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 
 import { bodyOf, withGrip } from "./step.ts";
 import type { StepView } from "./step.ts";
-import { jobLocation, matrixOf, workflowInput, workflowLocation } from "./workflow.ts";
+import { jobLocation, matrixOf, workflowLocation } from "./workflow.ts";
 
 /** @hime5 fu4-zizmor-audits.views.not-parallel */
 const NOT_PARALLEL = -1;
@@ -138,7 +138,6 @@ const runShell = (step: Step): Option.Option<Located> => {
 export const stepView = (step: Step): StepView => {
   const location = stepLocation(step);
   return {
-    kind: "workflow",
     input: step.job.workflow,
     document: step.job.workflow.document,
     order: [step.index, Option.getOrElse(step.parallelIndex, () => NOT_PARALLEL)],
@@ -150,13 +149,8 @@ export const stepView = (step: Step): StepView => {
     location,
     locationWithGrip: withGrip(step.model)(location),
     matrix: matrixOf(step.job),
-    envIsStatic: (context) =>
-      envIsStatic(context)([step.model.env, step.job.model.env, step.job.workflow.model.env]),
     shell: () => runShell(step),
-    getInput: workflowInput(step.job.workflow),
     job: Option.some(step.job),
-    action: Option.none(),
-    index: step.index,
   };
 };
 

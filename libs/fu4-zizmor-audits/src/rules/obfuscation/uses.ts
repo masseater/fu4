@@ -1,20 +1,15 @@
-import type { RepositoryUses } from "@r_masseater/fu4-zizmor-documents/common";
+import type { RepositoryUses } from "@r_masseater/fu4-zizmor-documents/uses";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { Drafts } from "#/auditing/index.ts";
 import {
-  PERSONA,
-  SEVERITY,
   annotated,
   at,
   atPath,
-  confidence,
   finding,
   fixedBy,
-  persona,
   primary,
   replaceValue,
-  severity,
   withKeys,
 } from "#/findings/index.ts";
 import type { FindingDraft } from "#/findings/index.ts";
@@ -82,12 +77,7 @@ const repoFindings = (view: StepView, target: RepositoryUses): Drafts => {
     annotations,
     Arr.map((annotation) => annotated(annotation)(uses)),
   );
-  const found = pipe(
-    finding(meta),
-    confidence(SEVERITY.high),
-    severity(SEVERITY.low),
-    at(...locations),
-  );
+  const found = pipe(finding(meta), at(...locations));
   return [
     Option.match(normalizedUses(target), {
       onNone: () => found,
@@ -99,9 +89,6 @@ const repoFindings = (view: StepView, target: RepositoryUses): Drafts => {
 const opaqueWith = (view: StepView): FindingDraft =>
   pipe(
     finding(meta),
-    confidence(SEVERITY.high),
-    severity(SEVERITY.informational),
-    persona(PERSONA.regular),
     atPath(view.location, withKeys("uses"), annotated("this action")),
     atPath(
       view.location,

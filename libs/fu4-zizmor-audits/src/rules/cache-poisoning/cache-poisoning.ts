@@ -4,18 +4,13 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
 import {
-  PERSONA,
-  SEVERITY,
   annotated,
   at,
   atPath,
-  confidence,
   finding,
   fixedBy,
-  persona,
   primary,
   replaceValue,
-  severity,
 } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 import {
@@ -51,9 +46,6 @@ const dangerousWrite = (job: NormalJob | ReusableJob): Drafts => {
   return [
     pipe(
       finding(meta),
-      confidence(SEVERITY.high),
-      severity(SEVERITY.high),
-      persona(PERSONA.regular),
       at(jobAt),
       at(annotated("trigger provides elevated access to external actors")(trigger.value)),
       atPath(cache.value, primary, annotated("cache writes enabled here")),

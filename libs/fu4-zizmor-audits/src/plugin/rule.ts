@@ -1,5 +1,4 @@
-import { defineRule } from "@r_masseater/fu4";
-import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
+import { INPUT_KIND, defineRule } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule, RuleContext } from "@r_masseater/fu4-rule-kit/engine";
 import { settingsFrom } from "@r_masseater/fu4-rule-kit/plugin-settings";
 import { inputOf } from "@r_masseater/fu4-zizmor-documents/input";

@@ -1,21 +1,19 @@
 import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
+import { isNull, keysOf, pairsOf, valueAt } from "@r_masseater/fu4-rule-kit/yaml";
+import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+
 import {
   allOrNone,
   custom,
   decodeString,
   flagAt,
   isMappingOrError,
-  isNull,
-  keysOf,
   lowerKey,
-  pairsOf,
   typeError,
-  valueAt,
-} from "@r_masseater/fu4-rule-kit/yaml";
-import type { Pair, Sink } from "@r_masseater/fu4-rule-kit/yaml";
-import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+} from "#/go-yaml/index.ts";
+import type { Pair, Complain } from "#/go-yaml/index.ts";
 
 import type { ActionInput } from "./types.ts";
 
@@ -35,31 +33,31 @@ const KNOWN_KEYS: readonly string[] = ["description", "required", "default"];
 /** @hime5 fu4-workflow-model.action.deprecation-key */
 const DEPRECATION = "deprecationMessage";
 
-const defaulted = (sink: Sink, node: YamlNode): boolean => {
+const defaulted = (complain: Complain, node: YamlNode): boolean => {
   if (node.kind !== YAML_KIND.scalar) {
-    typeError(sink)(node, "string");
+    typeError(complain)(node, "string");
   }
   return !isNull(node);
 };
 
-const fieldsOf = (sink: Sink, node: YamlNode): Fields => ({
-  required: flagAt(sink)("required")(node),
-  defaulted: Option.exists(valueAt("default")(node), (value) => defaulted(sink, value)),
+const fieldsOf = (complain: Complain, node: YamlNode): Fields => ({
+  required: flagAt(complain)("required")(node),
+  defaulted: Option.exists(valueAt("default")(node), (value) => defaulted(complain, value)),
   message: Option.match(valueAt(DEPRECATION)(node), {
     onNone: () => "",
-    onSome: decodeString(sink),
+    onSome: decodeString(complain),
   }),
 });
 
-const fieldsFor = (sink: Sink, node: YamlNode): Option.Option<Fields> => {
+const fieldsFor = (complain: Complain, node: YamlNode): Option.Option<Fields> => {
   if (isNull(node)) {
     return Option.some({ required: false, defaulted: false, message: "" });
   }
   if (node.kind !== YAML_KIND.mapping) {
-    typeError(sink)(node, "actionlint.actionInputMetadata");
+    typeError(complain)(node, "actionlint.actionInputMetadata");
     return Option.none();
   }
-  return allOrNone(sink)((local) => fieldsOf(local, node));
+  return allOrNone(complain)((local) => fieldsOf(local, node));
 };
 
 const unexpectedOf = (name: string, node: YamlNode): Option.Option<string> =>
@@ -88,15 +86,15 @@ interface Progress {
 const INITIAL: Progress = { inputs: {}, unexpected: Option.none(), done: false };
 
 const advance =
-  (sink: Sink, node: YamlNode) =>
+  (complain: Complain, node: YamlNode) =>
   (progress: Progress, pair: Pair): Progress => {
-    const fields = fieldsFor(sink, pair.value);
+    const fields = fieldsFor(complain, pair.value);
     if (Option.isNone(fields)) {
       return { ...progress, done: true };
     }
     const id = lowerKey(pair.key);
     if (Rec.has(progress.inputs, id)) {
-      custom(sink)(node, `input ${quote(pair.key.value)} is duplicated`);
+      custom(complain)(node, `input ${quote(pair.key.value)} is duplicated`);
       return { ...progress, done: true };
     }
     const previous = progress.unexpected;
@@ -107,8 +105,8 @@ const advance =
     };
   };
 
-const progressOf = (sink: Sink, node: YamlNode): Progress => {
-  const advanceWith = advance(sink, node);
+const progressOf = (complain: Complain, node: YamlNode): Progress => {
+  const advanceWith = advance(complain, node);
   let progress = INITIAL;
   for (const pair of pairsOf(node)) {
     if (!progress.done) {
@@ -119,32 +117,32 @@ const progressOf = (sink: Sink, node: YamlNode): Progress => {
 };
 
 export const decodeInputs =
-  (sink: Sink) =>
+  (complain: Complain) =>
   (node: YamlNode): Inputs => {
-    if (isNull(node) || !isMappingOrError(sink)(node, "inputs")) {
+    if (isNull(node) || !isMappingOrError(complain)(node, "inputs")) {
       return {};
     }
-    const progress = progressOf(sink, node);
+    const progress = progressOf(complain, node);
     const unexpected = pipe(
       progress.unexpected,
       Option.filter(() => !progress.done),
     );
     for (const message of Option.toArray(unexpected)) {
-      custom(sink)(node, message);
+      custom(complain)(node, message);
     }
     return progress.inputs;
   };
 
 export const decodeOutputs =
-  (sink: Sink) =>
+  (complain: Complain) =>
   (node: YamlNode): Readonly<Record<string, string>> => {
     let outputs: Readonly<Record<string, string>> = {};
-    if (isNull(node) || !isMappingOrError(sink)(node, "outputs")) {
+    if (isNull(node) || !isMappingOrError(complain)(node, "outputs")) {
       return outputs;
     }
     for (const { key } of pairsOf(node)) {
       if (Rec.has(outputs, lowerKey(key))) {
-        custom(sink)(node, `output ${quote(key.value)} is duplicated`);
+        custom(complain)(node, `output ${quote(key.value)} is duplicated`);
         return outputs;
       }
       outputs = Rec.set(outputs, lowerKey(key), key.value);

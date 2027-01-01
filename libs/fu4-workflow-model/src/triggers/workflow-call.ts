@@ -6,13 +6,13 @@ import { Array as Arr, Option, Record as Rec } from "effect";
 import {
   checkString,
   emptyableCaselessSection,
+  emptyableEntryText,
   emptyableSection,
   entryRecord,
   entryText,
   foldEntries,
   parseBool,
   parseMapping,
-  parseString,
   rejecting,
   reportMissing,
   setters,
@@ -43,7 +43,7 @@ const inputType =
   (sink: Sink): Handler<InputState> =>
   (state, entry) => {
     const node = entry.value;
-    if (!checkString(sink)(node, false)) {
+    if (!checkString(sink)(node)) {
       return { ...state, typed: true };
     }
     return Option.match(Rec.get(CALL_TYPES, node.value), {
@@ -76,9 +76,9 @@ const callInput =
   (sink: Sink) =>
   (entry: Entry): CallEventInput => {
     const { set, setSome } = setters<CallEventInput>();
-    const description = lift(set("description", entryText(sink)(true)));
+    const description = lift(set("description", emptyableEntryText(sink)));
     const isRequired = lift(setSome("required", required(sink)));
-    const fallback = lift(set("default", entryText(sink)(true)));
+    const fallback = lift(set("default", emptyableEntryText(sink)));
     const state = foldEntries<InputState>({
       entries: mappingOf(sink, "input of workflow_call event")(entry),
       initial: {
@@ -114,7 +114,7 @@ const callSecret =
       entries: mappingOf(sink, "secret of workflow_call event")(entry),
       initial: { name: entry.key },
       handlers: [
-        ["description", set("description", entryText(sink)(true))],
+        ["description", set("description", emptyableEntryText(sink))],
         ["required", setSome("required", required(sink))],
       ],
       unknown: rejecting({ sink, section: "secrets", keys: "callSecret" }),
@@ -129,8 +129,8 @@ const callOutput =
       entries: mappingOf(sink, "output of workflow_call event")(entry),
       initial: { name: entry.key },
       handlers: [
-        ["description", set("description", entryText(sink)(true))],
-        ["value", set("value", (item) => parseString(sink)(item.value, false))],
+        ["description", set("description", emptyableEntryText(sink))],
+        ["value", set("value", entryText(sink))],
       ],
       unknown: rejecting({
         sink,

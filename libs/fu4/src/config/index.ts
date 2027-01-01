@@ -1,6 +1,7 @@
 export { isNative, isTypeScript } from "./active-rule.ts";
 export type { ActiveRule, NativeRule } from "./active-rule.ts";
 export { KEY, OwnSchema } from "./own-settings.ts";
+export type { Finding, ToolError } from "./tool.ts";
 export type {
   Diagnostic,
   Fu4Config,

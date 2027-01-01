@@ -40,7 +40,7 @@ afterAll(() => services.dispose());
 
 /** @hime5 fu4-rules.test.skill-official.start */
 const START = new URL(
-  "../../../skills/configure-official-rules/evals/self-hosted-runner/start/",
+  "../../../skills/configure-official-rules/evals/named-variables/start/",
   import.meta.url,
 ).pathname;
 
@@ -113,24 +113,38 @@ const runIn = (root: string): Effect.Effect<Run, ToolError, ToolServices> =>
     return { found: outcome.findings, queried };
   });
 
+/** @hime5 fu4-rules.test.skill-official.forbidden-line */
+const FORBIDDEN_LINE = 12;
+
+/** @hime5 fu4-rules.test.skill-official.declared-line */
+const DECLARED_LINE = 7;
+
+/** @hime5 fu4-rules.test.skill-official.misspelled-line */
+const MISSPELLED_LINE = 16;
+
 const requirementsOf = ({ found, queried }: Run): readonly Requirement[] => {
-  const at = (rule: string): readonly Finding[] =>
+  const linesOf = (rule: string): readonly Finding["line"][] =>
     pipe(
       found,
       Arr.filter((each) => each.file === CI && each.rule === rule),
+      Arr.map(({ line }) => line),
     );
+  const expressions = linesOf("actionlint/expression");
   return [
-    ["actionlint checks run", Arr.isReadonlyArrayNonEmpty(at("actionlint/expression"))],
-    ["the gpu label is accepted", Arr.isReadonlyArrayEmpty(at("actionlint/runner-label"))],
+    ["a misspelled variable is reported", Arr.contains(expressions, MISSPELLED_LINE)],
+    ["a declared variable is accepted", !Arr.contains(expressions, DECLARED_LINE)],
     [
-      "only the third-party action is reported as unpinned",
-      pipe(
-        at("zizmor/unpinned-uses"),
-        Arr.map(({ line }) => String(line)),
-        Arr.join(","),
-      ) === "11",
+      "only the action of ci-tools is reported as forbidden",
+      Arr.isReadonlyArrayNonEmpty(linesOf("zizmor/forbidden-uses")) &&
+        pipe(
+          linesOf("zizmor/forbidden-uses"),
+          Arr.every((line) => line === FORBIDDEN_LINE),
+        ),
     ],
-    ["other audits keep running", Arr.isReadonlyArrayNonEmpty(at("zizmor/template-injection"))],
+    [
+      "other audits keep running",
+      Arr.isReadonlyArrayNonEmpty(linesOf("zizmor/template-injection")),
+    ],
     ["no audit queries GitHub", Arr.isReadonlyArrayEmpty(queried)],
   ];
 };
@@ -166,11 +180,11 @@ describe("skill task: configure-official-rules", () => {
     }).pipe(services.runPromise),
   );
 
-  test("the labels of a later layer replace the earlier ones", () =>
+  test("the variables of a later layer replace the earlier ones", () =>
     Effect.gen(function* mistake() {
       const failed = yield* inRepository(MISTAKE_CONFIG, failedRequirements);
 
-      expect(failed).toStrictEqual(["the gpu label is accepted"]);
+      expect(failed).toStrictEqual(["a declared variable is accepted"]);
     }).pipe(services.runPromise));
 
   test("the repository named by FU4_TASK_DIR meets every requirement", () =>

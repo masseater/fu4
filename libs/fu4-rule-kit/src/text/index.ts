@@ -1,2 +1,2 @@
-export { atoi, goFloat, parseGoFloat } from "./number.ts";
-export { codePoints, ordinal, quote, quoteChar, quotes, sortedQuotes } from "./quote.ts";
+export { codePoints, quote, quoteChar, quotes, sortedQuotes } from "./quote.ts";
+export { splitOnce } from "./split-once.ts";

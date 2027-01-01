@@ -1,5 +1,4 @@
 import type { Source } from "@r_masseater/fu4-rule-kit/engine";
-import type { Document } from "@r_masseater/fu4-rule-kit/yamlpath";
 import type { Option } from "effect";
 
 import type { ActionModel } from "#/action/index.ts";
@@ -11,6 +10,7 @@ import type {
   StepModel,
   WorkflowModel,
 } from "#/workflow/index.ts";
+import type { Document } from "#/yamlpath/index.ts";
 
 /** @hime5 fu4-zizmor-documents.input.input-base */
 export interface InputBase {

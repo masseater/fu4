@@ -13,7 +13,7 @@ export interface ParseError {
 export interface Cursor {
   readonly peek: (at: At) => Option.Option<Token>;
   readonly isAt: (at: At, tok: Tok) => boolean;
-  readonly bump: (at: At) => Parsed<Token>;
+  readonly accept: (at: At, tok: Tok) => Option.Option<Step<Token>>;
   readonly expect: (tok: Tok, message: string) => (at: At) => Parsed<Token>;
   readonly spanned: (start: number, end: number, expr: Expr) => Spanned;
   readonly stringValue: (token: Token) => string;
@@ -126,30 +126,22 @@ const quotedIn =
   (token: Token): string =>
     Str.slice(token.start + QUOTE_WIDTH, token.end - QUOTE_WIDTH)(src);
 
-/** @hime5 fu4-expression-tree.parser.end-error */
-const END = { message: "unexpected end of expression" };
-
 export const cursorOf =
   (src: string) =>
   (tokens: readonly Token[]): Cursor => {
     const peek = (at: At): Option.Option<Token> => Arr.get(tokens, at.pos);
-    const isAt = (at: At, tok: Tok): boolean =>
-      Option.exists(peek(at), (token) => token.tok === tok);
-    const bump = (at: At): Parsed<Token> =>
+    const accept = (at: At, tok: Tok): Option.Option<Step<Token>> =>
       peek(at).pipe(
-        Option.map((token) => ({ value: token, at: advanced(at) })),
-        Result.fromOption(() => END),
+        Option.filter((token) => token.tok === tok),
+        Option.map((token) => stepOf(token, advanced(at))),
       );
+    const isAt = (at: At, tok: Tok): boolean => Option.isSome(accept(at, tok));
     const expect =
       (tok: Tok, message: string) =>
-      (at: At): Parsed<Token> => {
-        if (!isAt(at, tok)) {
-          return failure(message);
-        }
-        return bump(at);
-      };
+      (at: At): Parsed<Token> =>
+        Result.fromOption(accept(at, tok), () => ({ message }));
     const spanned = spannedIn(src);
     const quoted = quotedIn(src);
     const stringValue = (token: Token): string => Str.replaceAll("''", "'")(quoted(token));
-    return { peek, isAt, bump, expect, spanned, stringValue };
+    return { peek, isAt, accept, expect, spanned, stringValue };
   };

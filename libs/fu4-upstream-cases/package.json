@@ -15,7 +15,9 @@
   "dependencies": {
     "@r_masseater/fu4": "workspace:*",
     "@r_masseater/vpa-lintframe": "catalog:",
-    "effect": "catalog:stack"
+    "effect": "catalog:stack",
+    "minimatch": "catalog:",
+    "yaml": "catalog:"
   },
   "devDependencies": {
     "vite-plus": "catalog:stack"

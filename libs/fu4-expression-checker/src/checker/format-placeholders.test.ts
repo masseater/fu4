@@ -62,7 +62,7 @@ const piece = record({
 
 oracleProperty<readonly Piece[], readonly Observation[]>({
   id: "fu4-rules.expression.format-placeholders",
-  owns: ["src/expression/format-placeholders.ts#formatPlaceholders"],
+  owns: ["src/checker/format-placeholders.ts#formatPlaceholders"],
   law: {
     statement:
       "formatPlaceholders gives the index of every placeholder written as digits in single braces. A doubled brace is an escaped brace, and braces around nothing or around other text are no placeholder.",

@@ -2,7 +2,7 @@ import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { fieldOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { assignmentNameOf, isAppending, targetOf } from "#/nodes/index.ts";
+import { BASH_NODE, assignmentNameOf, isAppending, targetOf } from "#/nodes/index.ts";
 import type { Target } from "#/nodes/index.ts";
 
 import type { Analysis, Execute } from "./analysis.ts";
@@ -66,13 +66,13 @@ const flagsOf =
   (node: SyntaxNode): string =>
     pipe(
       node.namedChildren,
-      Arr.filter((child) => child.type === "word" && Str.startsWith(prefix)(child.text)),
+      Arr.filter((child) => child.type === BASH_NODE.word && Str.startsWith(prefix)(child.text)),
       Arr.map((child) => Str.slice(FLAG)(child.text)),
       Arr.join(""),
     );
 
 const declaredName = (child: SyntaxNode): Option.Option<string> => {
-  if (child.type === "variable_name") {
+  if (child.type === BASH_NODE.variableName) {
     return Option.some(child.text);
   }
   return assignmentNameOf(child);
@@ -130,10 +130,10 @@ const declareChild = (analysis: Analysis, declaration: Declaration, child: Synta
       analysis.addLocal(integerKey(found));
     }
   }
-  if (child.type === "variable_assignment") {
+  if (child.type === BASH_NODE.variableAssignment) {
     return (flow) => assign(analysis, flow, { node: child, integer: declaration.integer });
   }
-  if (child.type === "variable_name") {
+  if (child.type === BASH_NODE.variableName) {
     return (flow) =>
       pipe(
         declaredStatus(analysis, declaration),
@@ -177,9 +177,9 @@ const declare: Execute = (analysis, flow, node) => {
 /** @hime5 fu4-bash-checks.flow.handlers */
 export const ASSIGN_HANDLERS: ReadonlyMap<string, Execute> = new Map<string, Execute>([
   [
-    "variable_assignment",
+    BASH_NODE.variableAssignment,
     (analysis, flow, node): Option.Option<Scope> =>
       assign(analysis, flow, { node, integer: false }),
   ],
-  ["declaration_command", declare],
+  [BASH_NODE.declarationCommand, declare],
 ]);

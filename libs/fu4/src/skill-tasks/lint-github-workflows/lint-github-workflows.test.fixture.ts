@@ -5,7 +5,7 @@ import { recommended } from "@r_masseater/fu4-rules";
 
 export default defineConfig({
   fu4: {
-    extends: [recommended({ actionlint: { "self-hosted-runner": { labels: ["gpu"] } } })],
+    extends: [recommended()],
     rules: { "zizmor/unpinned-uses": "off" },
     overrides: [
       {
@@ -26,7 +26,7 @@ import { recommended } from "@r_masseater/fu4-rules";
 
 export default defineConfig({
   fu4: {
-    extends: [recommended({ actionlint: { "self-hosted-runner": { labels: ["gpu"] } } })],
+    extends: [recommended()],
     rules: { "unpinned-uses": "off" },
     overrides: [
       {

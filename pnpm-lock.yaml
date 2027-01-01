@@ -373,9 +373,6 @@ importers:
 
   libs/fu4-actionlint-rules:
     dependencies:
-      '@r_masseater/fu4':
-        specifier: workspace:*
-        version: link:../fu4
       '@r_masseater/fu4-bash-checks':
         specifier: workspace:*
         version: link:../fu4-bash-checks
@@ -611,6 +608,9 @@ importers:
       '@r_masseater/fu4-rule-kit':
         specifier: workspace:*
         version: link:../fu4-rule-kit
+      '@r_masseater/fu4-upstream-cases':
+        specifier: workspace:*
+        version: link:../fu4-upstream-cases
       '@r_masseater/fu4-workflow-model':
         specifier: workspace:*
         version: link:../fu4-workflow-model
@@ -638,9 +638,6 @@ importers:
       effect:
         specifier: catalog:stack
         version: 4.2.3
-      minimatch:
-        specifier: 'catalog:'
-        version: 11.0.31
       publint:
         specifier: 'catalog:'
         version: 0.3.25
@@ -650,9 +647,6 @@ importers:
       vite-plus:
         specifier: catalog:stack
         version: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
-      yaml:
-        specifier: 'catalog:'
-        version: 2.9.1
 
   libs/fu4-upstream-cases:
     dependencies:
@@ -665,6 +659,12 @@ importers:
       effect:
         specifier: catalog:stack
         version: 4.2.3
+      minimatch:
+        specifier: 'catalog:'
+        version: 11.0.31
+      yaml:
+        specifier: 'catalog:'
+        version: 2.9.1
     devDependencies:
       vite-plus:
         specifier: catalog:stack
@@ -672,9 +672,6 @@ importers:
 
   libs/fu4-workflow-model:
     dependencies:
-      '@r_masseater/fu4':
-        specifier: workspace:*
-        version: link:../fu4
       '@r_masseater/fu4-github-client':
         specifier: workspace:*
         version: link:../fu4-github-client
@@ -684,6 +681,9 @@ importers:
       '@r_masseater/fu4-rule-kit':
         specifier: workspace:*
         version: link:../fu4-rule-kit
+      '@r_masseater/quinvaro':
+        specifier: 'catalog:'
+        version: 0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.3)(minimatch@11.0.31)
       effect:
         specifier: catalog:stack
         version: 4.2.3
@@ -694,9 +694,6 @@ importers:
 
   libs/fu4-zizmor-audits:
     dependencies:
-      '@r_masseater/fu4':
-        specifier: workspace:*
-        version: link:../fu4
       '@r_masseater/fu4-expression-tree':
         specifier: workspace:*
         version: link:../fu4-expression-tree
@@ -725,6 +722,9 @@ importers:
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.2.3(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1))
+      '@r_masseater/fu4':
+        specifier: workspace:*
+        version: link:../fu4
       '@r_masseater/fu4-upstream-cases':
         specifier: workspace:*
         version: link:../fu4-upstream-cases

@@ -1,18 +1,13 @@
+import { pathAt } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { SyntaxNode } from "#/engine/index.ts";
-
-/** @hime5 fu4-rule-kit.yamlpath.node-property-by-name */
-const PROPERTY_NODE = { alias: "alias", anchor: "anchor", comment: "comment", tag: "tag" } as const;
 
 /** @hime5 fu4-rule-kit.yamlpath.mappings */
 const MAPPINGS = new Set(["block_mapping", "flow_mapping"]);
 
 /** @hime5 fu4-rule-kit.yamlpath.sequences */
 const SEQUENCES = new Set(["block_sequence", "flow_sequence"]);
-
-/** @hime5 fu4-rule-kit.yamlpath.pairs */
-const PAIRS = new Set(["block_mapping_pair", "flow_pair"]);
 
 /** @hime5 fu4-rule-kit.yamlpath.containers */
 const CONTAINERS = new Set(["block_node", "flow_node"]);
@@ -33,22 +28,9 @@ export const isMapping = (node: SyntaxNode): boolean => MAPPINGS.has(node.type);
 
 export const isSequence = (node: SyntaxNode): boolean => SEQUENCES.has(node.type);
 
-export const isPair = (node: SyntaxNode): boolean => PAIRS.has(node.type);
-
 export const isContainer = (node: SyntaxNode): boolean => CONTAINERS.has(node.type);
 
 export const isQuoted = (node: SyntaxNode): boolean => QUOTED.has(node.type);
-
-export const isAnchor = (node: SyntaxNode): boolean => node.type === PROPERTY_NODE.anchor;
-
-export const isProperty = (node: SyntaxNode): boolean =>
-  isAnchor(node) || node.type === PROPERTY_NODE.tag;
-
-export const isAlias = (node: SyntaxNode): boolean => node.type === PROPERTY_NODE.alias;
-
-export const isComment = (node: SyntaxNode): boolean => node.type === PROPERTY_NODE.comment;
-
-export const isContent = (node: SyntaxNode): boolean => !isProperty(node) && !isComment(node);
 
 export const endOf = (node: SyntaxNode): number => {
   if (!BLOCKS.has(node.type)) {
@@ -56,27 +38,23 @@ export const endOf = (node: SyntaxNode): number => {
   }
   return pipe(
     node.children,
-    Arr.findLast((child) => !isComment(child)),
+    Arr.findLast((child) => !child.isExtra),
     Option.match({ onNone: () => node.end, onSome: endOf }),
   );
 };
-
-export const childAt =
-  (index: number) =>
-  (node: SyntaxNode): Option.Option<SyntaxNode> =>
-    Arr.get(node.children, index);
 
 export const namedWhere =
   (predicate: (node: SyntaxNode) => boolean) =>
   (node: SyntaxNode): Option.Option<SyntaxNode> =>
     pipe(node.namedChildren, Arr.findFirst(predicate));
 
-export const contentOf = (node: SyntaxNode): Option.Option<SyntaxNode> => {
-  if (isContainer(node)) {
-    return namedWhere(isContent)(node);
-  }
-  return Option.some(node);
+/** @hime5 fu4-rule-kit.yamlpath.syntax-tree */
+const SYNTAX_TREE: Parameters<typeof pathAt<SyntaxNode>>[0] = {
+  children: (node) => node.namedChildren,
+  span: ({ start, end }) => ({ start, end }),
 };
 
-export const parentOf = (node: SyntaxNode): Option.Option<SyntaxNode> =>
-  Option.fromNullishOr(node.parent);
+export const nodesAt =
+  (offset: number) =>
+  (root: SyntaxNode): readonly SyntaxNode[] =>
+    pathAt(SYNTAX_TREE)(root, offset);

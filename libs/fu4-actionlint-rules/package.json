@@ -13,7 +13,6 @@
     "./plugin": "./src/plugin/index.ts"
   },
   "dependencies": {
-    "@r_masseater/fu4": "workspace:*",
     "@r_masseater/fu4-bash-checks": "workspace:*",
     "@r_masseater/fu4-expression-checker": "workspace:*",
     "@r_masseater/fu4-github-client": "workspace:*",

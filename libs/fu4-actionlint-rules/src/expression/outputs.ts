@@ -1,10 +1,9 @@
 import { STRING, loose, mapOf, strict } from "@r_masseater/fu4-expression-checker/types";
 import type { ObjectType } from "@r_masseater/fu4-expression-checker/types";
-import type { Lookup } from "@r_masseater/fu4-github-client/model";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import type { ActionMetadata } from "@r_masseater/fu4-workflow-model/action";
 import type { Job, Workflow } from "@r_masseater/fu4-workflow-model/model";
-import { Array as Arr, Option, Record as Rec, Result, String as Str, pipe } from "effect";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
+import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import type { ExprEnv } from "./env.ts";
 
@@ -27,32 +26,16 @@ const actionOutputs = (metadata: ActionMetadata): ObjectType => {
   return stringProps(pipe(Rec.keys(metadata.outputs), Arr.map(Str.toLowerCase)));
 };
 
-const declaredOutputs =
-  <Metadata>(env: ExprEnv, callees: Lookup<Result.Result<Metadata, string>>) =>
-  (typeOf: (metadata: Metadata) => ObjectType) =>
-  (uses: Text): ObjectType =>
-    Option.match(callees(uses.value), {
-      onNone: stringMap,
-      onSome: (found) =>
-        Result.match(found, {
-          onFailure: (message) => {
-            env.fail(uses, message);
-            return stringMap();
-          },
-          onSuccess: typeOf,
-        }),
-    });
-
 export const actionOutputsOf =
-  (env: ExprEnv) =>
+  ({ callees }: ExprEnv) =>
   (uses: Option.Option<Text>): ObjectType =>
     Option.match(uses, {
       onNone: stringMap,
-      onSome: (text) => {
-        if (Str.startsWith(GITHUB_SCRIPT)(text.value)) {
+      onSome: ({ value }) => {
+        if (Str.startsWith(GITHUB_SCRIPT)(value)) {
           return loose();
         }
-        return declaredOutputs(env, env.callees.action)(actionOutputs)(text);
+        return Option.match(callees.action(value), { onNone: stringMap, onSome: actionOutputs });
       },
     });
 
@@ -72,17 +55,18 @@ export const jobInfos = (workflow: Workflow): Readonly<Record<string, JobInfo>> 
     ),
   );
 
-const outputsOf = (env: ExprEnv, info: JobInfo): ObjectType => {
+const outputsOf = ({ callees }: ExprEnv, info: JobInfo): ObjectType => {
   if (info.type === "steps") {
     return stringProps(info.outputs);
   }
-  return Option.match(info.uses, {
-    onNone: stringMap,
-    onSome: declaredOutputs(
-      env,
-      env.callees.workflow,
-    )(({ outputs }) => stringProps(Rec.keys(outputs))),
-  });
+  return pipe(
+    info.uses,
+    Option.flatMap(({ value }) => callees.workflow(value)),
+    Option.match({
+      onNone: stringMap,
+      onSome: ({ outputs }) => stringProps(Rec.keys(outputs)),
+    }),
+  );
 };
 
 export const needsType =

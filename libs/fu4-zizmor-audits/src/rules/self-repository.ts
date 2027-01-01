@@ -1,19 +1,8 @@
-import type { Uses } from "@r_masseater/fu4-zizmor-documents/common";
+import type { Uses } from "@r_masseater/fu4-zizmor-documents/uses";
 import { String as Str, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  at,
-  atPath,
-  confidence,
-  finding,
-  primary,
-  severity,
-  withKeys,
-  withinText,
-} from "#/findings/index.ts";
+import { annotated, at, atPath, finding, primary, withKeys, withinText } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 import { jobLocation, jobLocationWithGrip } from "#/views/index.ts";
 import type { StepView } from "#/views/index.ts";
@@ -31,8 +20,6 @@ const check = (location: SymbolicLocation, grip: SymbolicLocation, uses: Uses): 
   return [
     pipe(
       finding(meta),
-      severity(SEVERITY.low),
-      confidence(SEVERITY.high),
       at(grip),
       atPath(
         location,

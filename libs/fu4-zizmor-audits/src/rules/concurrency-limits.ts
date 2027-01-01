@@ -2,18 +2,7 @@ import type { WorkflowInput } from "@r_masseater/fu4-zizmor-documents/input";
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
-import {
-  PERSONA,
-  SEVERITY,
-  annotated,
-  at,
-  confidence,
-  finding,
-  persona,
-  primary,
-  severity,
-  withKeys,
-} from "#/findings/index.ts";
+import { annotated, at, finding, primary, withKeys } from "#/findings/index.ts";
 import type { AuditMeta, FindingDraft, SymbolicLocation } from "#/findings/index.ts";
 import {
   isReusableOnly,
@@ -29,14 +18,7 @@ const meta: AuditMeta = {
   desc: "insufficient job-level concurrency limits",
 };
 
-const base = (location: SymbolicLocation): FindingDraft =>
-  pipe(
-    finding(meta),
-    confidence(SEVERITY.high),
-    severity(SEVERITY.low),
-    persona(PERSONA.pedantic),
-    at(location),
-  );
+const base = (location: SymbolicLocation): FindingDraft => pipe(finding(meta), at(location));
 
 const missing = (
   workflow: WorkflowInput,

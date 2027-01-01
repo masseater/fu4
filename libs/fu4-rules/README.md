@@ -26,7 +26,7 @@ export default defineConfig({
   fu4: {
     extends: [
       recommended({
-        actionlint: { "self-hosted-runner": { labels: ["gpu"] } },
+        actionlint: { "config-variables": ["DEPLOY_ENV"] },
         zizmor: { rules: { "forbidden-uses": { config: { deny: ["tj-actions/*"] } } } },
       }),
     ],
@@ -36,7 +36,7 @@ export default defineConfig({
 });
 ```
 
-`recommended()` turns on every rule that can report with the options given: the five online audits wait for `zizmor: { online: true }`, and `zizmor/forbidden-uses` for its list. `zizmor/undocumented-permissions`, which asks for comments, is left out as well. `actionlint()`, `zizmor()` and `practices()` each turn on one of the three plugins, so a repository can extend only the ones it wants.
+`recommended()` turns on every rule that can report with the options given: the five online audits wait for `zizmor: { online: true }`, and `zizmor/forbidden-uses` for its list. `actionlint()`, `zizmor()` and `practices()` each turn on one of the three plugins, so a repository can extend only the ones it wants.
 
 The inputs and outputs of an action pinned to a commit are checked against the `action.yml` of that commit. The first run that sees a commit fetches the file from GitHub and keeps it in the cache directory of the user, so later runs need no network.
 

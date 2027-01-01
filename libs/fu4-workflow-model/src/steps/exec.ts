@@ -1,5 +1,6 @@
 import {
   caselessSection,
+  emptyableEntryText,
   entryText,
   foldEntries,
   rejecting,
@@ -51,12 +52,12 @@ const withInput =
   (sink: Sink, docker: boolean): Handler<WithState> =>
   (state, item) => {
     if (docker && item.id === "entrypoint") {
-      return { ...state, action: { ...state.action, entrypoint: entryText(sink)(false)(item) } };
+      return { ...state, action: { ...state.action, entrypoint: entryText(sink)(item) } };
     }
     if (docker && item.id === "args") {
-      return { ...state, action: { ...state.action, args: entryText(sink)(true)(item) } };
+      return { ...state, action: { ...state.action, args: emptyableEntryText(sink)(item) } };
     }
-    const input: Input = { name: item.key, value: entryText(sink)(true)(item) };
+    const input: Input = { name: item.key, value: emptyableEntryText(sink)(item) };
     return { ...state, inputs: [...state.inputs, [item.id, input]] };
   };
 
@@ -79,7 +80,7 @@ export const execAction =
       entries,
       initial: { type: "action" },
       handlers: [
-        ["uses", setters<ExecAction>().set("uses", entryText(sink)(false))],
+        ["uses", setters<ExecAction>().set("uses", entryText(sink))],
         ["with", parseWith(sink, docker)],
       ],
       unknown: rejecting({
@@ -91,7 +92,7 @@ export const execAction =
 
 const runHandler =
   (sink: Sink): Handler<ExecRun> =>
-  (state, entry) => ({ ...state, run: entryText(sink)(false)(entry), runPosition: entry.key });
+  (state, entry) => ({ ...state, run: entryText(sink)(entry), runPosition: entry.key });
 
 export const execRun =
   ({ sink, keys }: StepSyntax) =>
@@ -102,8 +103,8 @@ export const execRun =
       initial: { type: "run" },
       handlers: [
         ["run", runHandler(sink)],
-        ["shell", set("shell", entryText(sink)(false))],
-        ["working-directory", set("workingDirectory", entryText(sink)(false))],
+        ["shell", set("shell", entryText(sink))],
+        ["working-directory", set("workingDirectory", entryText(sink))],
       ],
       unknown: rejecting({
         sink,

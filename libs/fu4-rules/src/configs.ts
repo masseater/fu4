@@ -7,7 +7,6 @@ import { practicesPlugin } from "#/practices/index.ts";
 
 /** @hime5 fu4-rules.configs.actionlint-options */
 interface ActionlintOptions {
-  readonly "self-hosted-runner"?: { readonly labels?: readonly string[] };
   readonly "config-variables"?: readonly string[] | null;
 }
 

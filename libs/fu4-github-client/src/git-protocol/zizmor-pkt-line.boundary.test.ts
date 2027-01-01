@@ -1,16 +1,13 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { AS_RECORDED, verdictOf, zizmorUnits } from "@r_masseater/fu4-upstream-cases/cases";
 import type { Outcome } from "@r_masseater/fu4-upstream-cases/cases";
-import { Array as Arr, Effect, ManagedRuntime, Result, Schema, pipe } from "effect";
+import { Array as Arr, Effect, ManagedRuntime, Option, Result, Schema, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
-import { encodePackets, packetAt } from "./pkt-line.ts";
+import { decodePackets, encodePackets } from "./pkt-line.ts";
 
 /** @hime5 fu4-github-client.test.zizmor-pkt-line.error */
 const ERROR = "error";
-
-/** @hime5 fu4-github-client.test.zizmor-pkt-line.first */
-const FIRST = 0;
 
 /** @hime5 fu4-github-client.test.zizmor-pkt-line.packet-schema */
 const PacketSchema = Schema.Union([
@@ -60,15 +57,25 @@ const wantDecoded = (found: Units["pktDecode"][number]): unknown => {
   return ERROR;
 };
 
-const firstPacket = (bytes: readonly number[]): unknown => {
-  const step = packetAt(Uint8Array.from(bytes))(FIRST);
-  return Result.match(step, { onFailure: () => ERROR, onSuccess: ([packet]) => packet });
+const firstLine = ({ bytes, result }: Units["pktDecode"][number]): readonly number[] => {
+  if ("packet" in result) {
+    return Arr.take(bytes, encodePackets([result.packet]).length);
+  }
+  return bytes;
 };
+
+const firstPacket = (bytes: readonly number[]): unknown =>
+  pipe(
+    decodePackets(Uint8Array.from(bytes)),
+    Result.getSuccess,
+    Option.flatMap(Arr.head),
+    Option.getOrElse(() => ERROR),
+  );
 
 const decoded = (found: Units["pktDecode"][number]): Outcome => ({
   id: found.id,
   want: wantDecoded(found),
-  have: firstPacket(found.bytes),
+  have: firstPacket(firstLine(found)),
 });
 
 /** @hime5 fu4-github-client.test.zizmor-pkt-line.services */

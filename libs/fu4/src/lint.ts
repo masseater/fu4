@@ -1,17 +1,13 @@
-import type { mergeOutcomes, installAll, defineTool } from "@r_masseater/vpa";
+import type { defineTool } from "@r_masseater/vpa";
 import type { defineLinter } from "@r_masseater/vpa-lintframe";
 import { Array as Arr, Effect, pipe } from "effect";
 
 import { isNative, isTypeScript } from "#/config/index.ts";
-import type { OwnSchema, Rule } from "#/config/index.ts";
+import type { Finding, OwnSchema, Rule, ToolError } from "#/config/index.ts";
 import { nativeFindings } from "#/native-rules/index.ts";
 import { readFiles } from "#/parse-files/index.ts";
 import { refuseNeeding, refuseWithoutKinds } from "#/refusals.ts";
 import { typeScriptFindings } from "#/run-rules/index.ts";
-
-type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
-
-type ToolError = Effect.Error<typeof installAll>;
 
 type ToolServices = Effect.Services<
   ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>

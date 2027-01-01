@@ -1,20 +1,15 @@
-import type { Position, Source } from "@r_masseater/fu4-rule-kit/engine";
+import type { Source } from "@r_masseater/fu4-rule-kit/engine";
 import { optional } from "@r_masseater/fu4-rule-kit/record";
-import { lengthAt } from "@r_masseater/fu4-rule-kit/yamlpath";
 import type { Option } from "effect";
 
 import type { Sink } from "#/decoding/index.ts";
 import type { Workflow } from "#/model/index.ts";
+import { problemAt } from "#/places/index.ts";
+import type { Problem } from "#/places/index.ts";
 
 import { parseComposite } from "./composite.ts";
 import type { Composite } from "./composite.ts";
 import { parseWorkflow } from "./parse.ts";
-
-/** @hime5 fu4-workflow-model.documents.problem */
-export interface Problem extends Position {
-  readonly message: string;
-  readonly length?: number;
-}
 
 export interface Parsed<Value> {
   readonly value?: Value;
@@ -29,12 +24,7 @@ const parsedWith = <Value>(parse: Parse<Value>): ((source: Source) => Parsed<Val
     const errors: Problem[] = [];
     const value = parse({
       error: (at, message) => {
-        errors.push({
-          line: at.line,
-          column: at.column,
-          message,
-          ...optional("length")(lengthAt(source)(at)),
-        });
+        errors.push(problemAt(source)(at, message));
       },
     })(source);
     return { errors, ...optional("value")(value) };

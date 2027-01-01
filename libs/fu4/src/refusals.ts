@@ -1,11 +1,8 @@
 import { checksFailed } from "@r_masseater/vpa";
-import type { installAll } from "@r_masseater/vpa";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 
 import { INPUT_KINDS, KEY } from "#/config/index.ts";
-import type { ActiveRule, Fu4Config, Rule, RuleContext } from "#/config/index.ts";
-
-type ToolError = Effect.Error<typeof installAll>;
+import type { ActiveRule, Fu4Config, Rule, RuleContext, ToolError } from "#/config/index.ts";
 
 /** @hime5 fu4.refusals.indent */
 const INDENT = "  ";

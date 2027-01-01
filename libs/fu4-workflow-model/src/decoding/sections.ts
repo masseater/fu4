@@ -18,6 +18,7 @@ import { foldEntries, rejecting, setters } from "./fold.ts";
 import {
   caselessSection,
   emptyableCaselessSection,
+  emptyableEntryText,
   entryRecord,
   entryText,
   section,
@@ -31,13 +32,11 @@ export const parsePermissions =
   (sink: Sink) =>
   (node: YamlNode): Permissions => {
     if (node.kind === YAML_KIND.scalar) {
-      return { all: parseString(sink)(node, false), scopes: {} };
+      return { all: parseString(sink)(node), scopes: {} };
     }
     const entries = emptyableCaselessSection(sink)("permissions", node);
     return {
-      scopes: entryRecord((entry) => ({ name: entry.key, value: entryText(sink)(false)(entry) }))(
-        entries,
-      ),
+      scopes: entryRecord((entry) => ({ name: entry.key, value: entryText(sink)(entry) }))(entries),
     };
   };
 
@@ -53,7 +52,7 @@ export const parseEnv =
     return {
       vars: entryRecord((entry) => ({
         name: entry.key,
-        value: parseString(sink)(entry.value, true),
+        value: emptyableEntryText(sink)(entry),
       }))(caselessSection(sink)("env", node)),
     };
   };
@@ -66,8 +65,8 @@ const defaultsRun =
       entries: section(sink)("run", node),
       initial: {},
       handlers: [
-        ["shell", set("shell", entryText(sink)(false))],
-        ["working-directory", set("workingDirectory", entryText(sink)(false))],
+        ["shell", set("shell", entryText(sink))],
+        ["working-directory", set("workingDirectory", entryText(sink))],
       ],
       unknown: rejecting({ sink, section: "run", keys: "defaultsRun" }),
     });
@@ -92,14 +91,14 @@ export const parseConcurrency =
   (sink: Sink) =>
   (at: Position, node: YamlNode): Concurrency => {
     if (node.kind === YAML_KIND.scalar) {
-      return { group: parseString(sink)(node, false) };
+      return { group: parseString(sink)(node) };
     }
     const { set, setSome } = setters<Concurrency>();
     const concurrency = foldEntries<Concurrency>({
       entries: section(sink)("concurrency", node),
       initial: {},
       handlers: [
-        ["group", set("group", entryText(sink)(false))],
+        ["group", set("group", entryText(sink))],
         [
           "cancel-in-progress",
           setSome("cancelInProgress", (entry) => parseBool(sink)(entry.value)),
@@ -119,15 +118,15 @@ export const parseEnvironment =
   (sink: Sink) =>
   (at: Position, node: YamlNode): Environment => {
     if (node.kind === YAML_KIND.scalar) {
-      return { name: parseString(sink)(node, false) };
+      return { name: parseString(sink)(node) };
     }
     const { set, setSome } = setters<Environment>();
     const environment = foldEntries<Environment>({
       entries: section(sink)(ENVIRONMENT_KEY.section, node),
       initial: {},
       handlers: [
-        ["name", set("name", entryText(sink)(false))],
-        ["url", set("url", entryText(sink)(false))],
+        ["name", set("name", entryText(sink))],
+        ["url", set("url", entryText(sink))],
         [
           ENVIRONMENT_KEY.deployment,
           setSome("deployment", (entry) => parseBool(sink)(entry.value)),
@@ -142,9 +141,7 @@ export const parseEnvironment =
 export const parseOutputs =
   (sink: Sink) =>
   (node: YamlNode): Job["outputs"] => {
-    const outputs = entryRecord((entry) => parseString(sink)(entry.value, true))(
-      caselessSection(sink)("outputs", node),
-    );
+    const outputs = entryRecord(emptyableEntryText(sink))(caselessSection(sink)("outputs", node));
     if (Rec.isEmptyRecord(outputs)) {
       reportEmpty(sink)("outputs", node);
     }

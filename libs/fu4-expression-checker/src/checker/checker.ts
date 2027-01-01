@@ -1,155 +1,26 @@
-import { Option, Record as Rec, pipe } from "effect";
+import { Option } from "effect";
 
-import { WORKFLOW_SPECIAL, availableAt } from "#/availability/index.ts";
-import type { Availability, AvailabilityKey } from "#/availability/index.ts";
-import { errorOn } from "#/syntax/index.ts";
-import type { Expr, ExprError } from "#/syntax/index.ts";
-import { STRING, isStrict, mapOf, merge, objectOf, strict } from "#/types/index.ts";
-import type { ExprType, ObjectType } from "#/types/index.ts";
+import { NOWHERE, availableAt } from "#/availability/index.ts";
+import type { AvailabilityKey } from "#/availability/index.ts";
+import type { Expr } from "#/syntax/index.ts";
 
-import { checkExpr } from "./check.ts";
-import { documented } from "./contexts.ts";
-import type { Scope, TypeEnv } from "./scope.ts";
-import { untrusted } from "./untrusted.ts";
-import type { Untrusted } from "./untrusted.ts";
+import { checkIn } from "./check-in.ts";
+import type { Checked } from "./check-in.ts";
+import { varsFor } from "./context-types.ts";
+import type { ContextTypes } from "./context-types.ts";
 
-/** @hime5 fu4-expression-checker.checker.checked */
-export interface Checked {
-  readonly type: ExprType;
-  readonly errors: readonly ExprError[];
-}
-
-/** @hime5 fu4-expression-checker.checker.checker-options */
-export interface CheckerOptions {
+/** @hime5 fu4-expression-checker.checker.site */
+export interface Site {
+  readonly key: Option.Option<AvailabilityKey>;
   readonly untrusted: boolean;
   readonly configVars: Option.Option<readonly string[]>;
+  readonly types: ContextTypes;
 }
 
-/** @hime5 fu4-expression-checker.checker.checker */
-export interface Checker {
-  readonly setVar: (name: string, type: ExprType) => void;
-  readonly removeVar: (name: string) => void;
-  readonly updateSecrets: (type: ObjectType) => void;
-  readonly updateInputs: (type: ObjectType) => void;
-  readonly updateDispatchInputs: (type: ObjectType) => void;
-  readonly setKey: (key: AvailabilityKey) => void;
-  readonly setAvailability: (availability: Availability) => void;
-  readonly check: (expr: Expr) => Checked;
-}
-
-/** @hime5 fu4-expression-checker.checker.globals */
-const GLOBALS: Readonly<Record<string, ExprType>> = {
-  github: documented("github"),
-  job: documented("job"),
-  runner: documented("runner"),
-  strategy: documented("strategy"),
-  env: mapOf(STRING),
-  secrets: mapOf(STRING),
-  vars: mapOf(STRING),
-  steps: strict(),
-  matrix: strict(),
-  needs: strict(),
-  inputs: strict(),
-};
-
-/** @hime5 fu4-expression-checker.checker.default-secrets */
-const DEFAULT_SECRETS: Readonly<Record<string, ExprType>> = {
-  github_token: STRING,
-  actions_step_debug: STRING,
-  actions_runner_debug: STRING,
-};
-
-const mergedInputs = (current: Option.Option<ExprType>, type: ObjectType): ExprType =>
-  pipe(
-    current,
-    Option.filter(
-      (found) => found.kind === "object" && !(Rec.isEmptyRecord(found.props) && isStrict(found)),
-    ),
-    Option.match({ onNone: () => type, onSome: (found) => merge(found)(type) }),
-  );
-
-const withEventInputs = (github: ExprType, type: ObjectType): ExprType => {
-  if (github.kind !== "object") {
-    return github;
-  }
-  const event = Rec.get(github.props, "event");
-  if (Option.isNone(event) || event.value.kind !== "object") {
-    return github;
-  }
-  const inputs = strict(
-    pipe(
-      type.props,
-      Rec.map(() => STRING),
-    ),
-  );
-  const updated = objectOf({ ...event.value.props, inputs })(event.value.mapped);
-  return objectOf({ ...github.props, event: updated })(github.mapped);
-};
-
-const run = (env: TypeEnv, tracker: Option.Option<Untrusted>, expr: Expr): Checked => {
-  const errors: ExprError[] = [];
-  const scope: Scope = {
-    env,
-    fail: (at, message) => {
-      errors.push(errorOn(at)(message));
-    },
-    check: (node) => {
-      for (const found of Option.toArray(tracker)) {
-        found.enter(node);
-      }
-      const type = checkExpr(scope)(node);
-      for (const found of Option.toArray(tracker)) {
-        found.leave(node);
-      }
-      return type;
-    },
-  };
-  const type = scope.check(expr);
-  const extra = Option.match(tracker, { onNone: () => [], onSome: (found) => found.finish() });
-  return { type, errors: [...errors, ...extra] };
-};
-
-export const checkerOf = (options: CheckerOptions): Checker => {
-  let env: TypeEnv = {
-    vars: GLOBALS,
-    contexts: [],
-    functions: [],
-    special: WORKFLOW_SPECIAL,
-    configVars: options.configVars,
-  };
-  const setVar = (name: string, type: ExprType): void => {
-    env = { ...env, vars: { ...env.vars, [name]: type } };
-  };
-  const setAvailability = ({ contexts, functions }: Availability): void => {
-    env = { ...env, contexts, functions };
-  };
-  const updateInputs = (type: ObjectType): void => {
-    setVar("inputs", mergedInputs(Rec.get(env.vars, "inputs"), type));
-  };
-  return {
-    setVar,
-    removeVar: (name): void => {
-      env = { ...env, vars: Rec.remove(env.vars, name) };
-    },
-    updateSecrets: (type): void => {
-      setVar("secrets", strict({ ...DEFAULT_SECRETS, ...type.props }));
-    },
-    updateInputs,
-    updateDispatchInputs: (type): void => {
-      updateInputs(type);
-      for (const github of Option.toArray(Rec.get(env.vars, "github"))) {
-        setVar("github", withEventInputs(github, type));
-      }
-    },
-    setKey: (key): void => {
-      env = { ...env, ...availableAt(key) };
-    },
-    setAvailability,
-    check: (expr) =>
-      run(
-        env,
-        Option.liftPredicate(options.untrusted, Boolean).pipe(Option.map(() => untrusted())),
-        expr,
-      ),
-  };
-};
+export const check = ({ key, types, untrusted, configVars }: Site): ((expr: Expr) => Checked) =>
+  checkIn({
+    ...Option.match(key, { onNone: () => NOWHERE, onSome: availableAt }),
+    vars: varsFor(types),
+    untrusted,
+    configVars,
+  });

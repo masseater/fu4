@@ -1,23 +1,22 @@
 ---
 name: configure-official-rules
-description: Use when the official rules of @r_masseater/fu4-rules (actionlint's checks, zizmor's audits and the practices) must be chosen or given options in the fu4 key of vite.config.ts - one plugin instead of recommended(), actionlint's self-hosted runner labels or configuration variables, zizmor's unpinned-uses policies or forbidden actions, or the audits that query GitHub. Also use when a run fails with invalid zizmor settings, invalid actionlint settings, invalid rule options, 設定が足りず (a rule lacks the setting it needs), "cannot ask GitHub about ..." or "cannot read what ... declares", when a run script is reported as one that cannot be read as bash, or when an option set on one config seems ignored. To set up fu4 itself, use lint-github-workflows in @r_masseater/fu4.
+description: Use when the official rules of @r_masseater/fu4-rules (actionlint's checks, zizmor's audits and the practices) must be chosen or given options in the fu4 key of vite.config.ts - one plugin instead of recommended(), actionlint's configuration variables, zizmor's forbidden actions or cooldown of Dependabot, or the audits that query GitHub. Also use when a run fails with invalid zizmor settings, invalid actionlint settings, invalid rule options, 設定が足りず (a rule lacks the setting it needs), "cannot ask GitHub about ..." or "cannot read what ... declares", when a run script is reported as one that cannot be read as bash, or when an option set on one config seems ignored. To set up fu4 itself, use lint-github-workflows in @r_masseater/fu4.
 ---
 
 # configure-official-rules
 
 `@r_masseater/fu4-rules` returns configs for the `extends` of the `fu4` key. `recommended()` turns on the rules of the three plugins; `actionlint()`, `zizmor()` and `practices()` return one plugin each, so a repository can extend only the ones it wants. Rule ids are `actionlint/<rule>`, `zizmor/<audit>` and `practices/<rule>`.
 
-An audit that is on reports everything it finds, as zizmor does with `--persona auditor`. `recommended()` and `zizmor()` leave out the audits that could report nothing with the options given, and one that asks for comments:
+An audit that is on reports everything it finds, as zizmor does with `--persona auditor`. `recommended()` and `zizmor()` leave out the audits that could report nothing with the options given:
 
 - `zizmor/impostor-commit`, `zizmor/known-vulnerable-actions`, `zizmor/ref-confusion`, `zizmor/ref-version-mismatch` and `zizmor/stale-action-refs` query GitHub. `online: true` turns them on.
 - `zizmor/forbidden-uses` needs to know what is forbidden. An `allow` or `deny` list in its `config` turns it on.
-- `zizmor/undocumented-permissions` asks for a comment next to each permission. Its id in `rules` turns it on.
 
 ## Core Patterns
 
 ### Pass options to actionlint's checks and zizmor's audits
 
-`recommended({ actionlint, zizmor })` takes the options of both plugins, and `actionlint()` and `zizmor()` take their own. `actionlint` takes `self-hosted-runner` and `config-variables` as actionlint's `actionlint.yaml` writes them. `zizmor` takes `online` and `rules`, where `rules.<audit>.config` is the `config` of that audit in zizmor's config file. The audits that take one are `dependabot-cooldown`, `forbidden-uses`, `known-vulnerable-actions`, `secrets-outside-env`, `self-hosted-runner` and `unpinned-uses`.
+`recommended({ actionlint, zizmor })` takes the options of both plugins, and `actionlint()` and `zizmor()` take their own. `actionlint` takes `config-variables` as actionlint's `actionlint.yaml` writes it. `zizmor` takes `online` and `rules`, where `rules.<audit>.config` is the `config` of that audit in zizmor's config file. The audits that take one are `dependabot-cooldown` (`days`, no fewer than 7), `forbidden-uses` (`allow` or `deny`) and `self-hosted-runner` (`deny-runners`). Every option adds to what is reported. None accepts something that a rule reports, so fix the workflow instead of looking for one.
 
 ```ts
 import { fu4 } from "@r_masseater/fu4";
@@ -28,13 +27,10 @@ export default defineConfig({
   fu4: {
     extends: [
       recommended({
-        actionlint: {
-          "self-hosted-runner": { labels: ["gpu", "linux-arm"] },
-          "config-variables": ["DEPLOY_ENV"],
-        },
+        actionlint: { "config-variables": ["DEPLOY_ENV"] },
         zizmor: {
           rules: {
-            "unpinned-uses": { config: { policies: { "actions/*": "ref-pin", "*": "hash-pin" } } },
+            "dependabot-cooldown": { config: { days: 14 } },
             "forbidden-uses": { config: { deny: ["tj-actions/*"] } },
           },
         },
@@ -99,7 +95,7 @@ export default defineConfig({
 
 ### MEDIUM: a list written again in a later layer
 
-`extends: [shared, actionlint({ "self-hosted-runner": { labels: ["gpu"] } })]` accepts only `gpu`, whatever labels `shared` accepts, because the later list replaces the earlier one. Write every label in the later list.
+`extends: [shared, actionlint({ "config-variables": ["REGION"] })]` accepts only `vars.REGION`, whatever names `shared` lists, because the later list replaces the earlier one. Write every name in the later list.
 
 ### MEDIUM: an option that the plugin does not take
 
@@ -107,7 +103,7 @@ A misspelled option (`onlin`), a value outside the options (`online: "yes"`) and
 
 ### MEDIUM: options on a rule entry
 
-`rules: { "zizmor/unpinned-uses": ["error", { policies: { "*": "ref-pin" } }] }` fails the run before any file is read with `受け取るオプションは 1 つも無い`, because no official rule takes options of its own. Pass them to the function of the plugin, as in `zizmor({ rules: { "unpinned-uses": { config: { policies: { "*": "ref-pin" } } } } })`. `practices` takes none.
+`rules: { "zizmor/dependabot-cooldown": ["error", { days: 14 }] }` fails the run before any file is read with `受け取るオプションは 1 つも無い`, because no official rule takes options of its own. Pass them to the function of the plugin, as in `zizmor({ rules: { "dependabot-cooldown": { config: { days: 14 } } } })`. `practices` takes none.
 
 ### MEDIUM: turning `actionlint/shellcheck` off for a script that it cannot read
 
@@ -131,7 +127,7 @@ A script that `bash -n` accepts is never reported as unreadable. When the parser
 
 Run `vp run fu4` and check that:
 
-- a file that breaks one of the rules you configured is reported with the options applied (a label you accepted is not reported, a policy you set changes what `zizmor/unpinned-uses` reports);
+- a file that breaks one of the rules you configured is reported with the options applied (a `vars.<name>` outside the list is reported, an action on the `deny` list is reported by `zizmor/forbidden-uses`);
 - the last line of the output counts the audits that an option turned on: five more rules with `online: true`, one more with a list for `forbidden-uses`.
 
 ## 出典

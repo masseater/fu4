@@ -1,17 +1,7 @@
 import { Option, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  atPath,
-  confidence,
-  finding,
-  primary,
-  severity,
-  withKeys,
-  withinText,
-} from "#/findings/index.ts";
+import { annotated, atPath, finding, primary, withKeys, withinText } from "#/findings/index.ts";
 import { jobLocation } from "#/views/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.secrets-inherit-meta */
@@ -38,8 +28,6 @@ export const secretsInherit: Audit = {
           annotated("this reusable workflow"),
         ),
         atPath(jobLocation(job), withKeys("secrets"), annotated("inherits all parent secrets")),
-        confidence(SEVERITY.high),
-        severity(SEVERITY.medium),
       ),
     ];
   },

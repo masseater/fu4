@@ -717,6 +717,8 @@ test("reads a file as the kind that its place has for GitHub", () =>
         ".pre-commit-config.yaml": "repos: []\n",
         ".pre-commit-hooks.yaml": "[]\n",
         "action.yaml": "name: top\n",
+        "packages/a/.github/workflows/action.yml": "name: nested\n",
+        "packages/a/.github/workflows/ci.yml": SOURCE,
         [WORKFLOW]: SOURCE,
       },
       outsideWith("kind"),
@@ -730,6 +732,7 @@ test("reads a file as the kind that its place has for GitHub", () =>
       ".pre-commit-config.yaml": "pre-commit",
       ".pre-commit-hooks.yaml": "pre-commit",
       "action.yaml": "action",
+      "packages/a/.github/workflows/action.yml": "action",
       [WORKFLOW]: "workflow",
     });
   }).pipe(services.runPromise));

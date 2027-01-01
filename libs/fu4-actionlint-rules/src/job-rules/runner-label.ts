@@ -1,12 +1,10 @@
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { containsExpression } from "@r_masseater/fu4-workflow-model/expression-text";
 import type { Job, Matrix } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { noop, workflowRule } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Fail, Visitor } from "@r_masseater/fu4-workflow-model/visiting";
 import { Array as Arr, Option, pipe } from "effect";
-
-import { settingsOf } from "#/settings/index.ts";
 
 import { trackerOf } from "./label-conflicts.ts";
 import type { Tracker } from "./label-conflicts.ts";
@@ -76,11 +74,11 @@ const checkSingle = (checker: Checker, label: Text): void => {
 };
 
 const checkJob =
-  (fail: Fail, known: readonly string[]) =>
+  (fail: Fail) =>
   (job: Job): void => {
     for (const runner of Option.toArray(Option.fromNullishOr(job.runsOn))) {
       const checker: Checker = {
-        verify: labelVerifier(fail, known),
+        verify: labelVerifier(fail),
         matrix: matrixOf(job),
         tracker: trackerOf(fail),
       };
@@ -104,8 +102,8 @@ const checkJob =
 export const runnerLabel: Rule = workflowRule({
   description: "Reports runs-on labels that no runner provides and labels that cannot run together",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-runner-labels",
-  visitor: (fail, context): Visitor => ({
+  visitor: (fail): Visitor => ({
     ...noop(),
-    jobPre: checkJob(fail, settingsOf(context).runnerLabels),
+    jobPre: checkJob(fail),
   }),
 });

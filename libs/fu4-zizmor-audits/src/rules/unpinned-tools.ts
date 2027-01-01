@@ -3,19 +3,8 @@ import { Array as Arr, Option, pipe } from "effect";
 import type { Audit, Drafts } from "#/auditing/index.ts";
 import { configurable, field, usageOf } from "#/coordinates/index.ts";
 import type { ControlOrigin, Usage } from "#/coordinates/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  at,
-  atPath,
-  confidence,
-  finding,
-  primary,
-  severity,
-  withKeys,
-  withinText,
-} from "#/findings/index.ts";
-import type { FindingDraft, Severity } from "#/findings/index.ts";
+import { annotated, at, atPath, finding, primary, withKeys, withinText } from "#/findings/index.ts";
+import type { FindingDraft } from "#/findings/index.ts";
 import { isRepositoryBody } from "#/views/index.ts";
 import type { StepView } from "#/views/index.ts";
 
@@ -60,12 +49,10 @@ const fieldOf = (
 const draftOf = (view: StepView, raw: string, usage: Usage): Option.Option<FindingDraft> => {
   const uses = withinText(raw)(withKeys("uses")(view.location));
   const viaInput =
-    (level: Exclude<Severity, "informational" | "medium">, annotation: string) =>
+    (annotation: string) =>
     (name: string): FindingDraft =>
       pipe(
         finding(meta),
-        confidence(level),
-        severity(SEVERITY.medium),
         at(annotated("this action")(uses)),
         atPath(view.location, primary, withKeys("with", name), annotated(annotation)),
       );
@@ -73,25 +60,17 @@ const draftOf = (view: StepView, raw: string, usage: Usage): Option.Option<Findi
     return Option.none();
   }
   if (usage.type === "conditional") {
-    return Option.map(
-      fieldOf(usage.origins, "input"),
-      viaInput(SEVERITY.low, "tool version may be unpinned"),
-    );
+    return Option.map(fieldOf(usage.origins, "input"), viaInput("tool version may be unpinned"));
   }
   return Option.match(fieldOf(usage.origins, "default"), {
     onSome: (name) => {
       const usesAt = withinText(raw);
       const omitted = annotated(`omitting \`${name}\` implicitly selects an unpinned tool version`);
       const located = atPath(view.location, primary, USES, usesAt, omitted);
-      return Option.some(
-        pipe(finding(meta), confidence(SEVERITY.high), severity(SEVERITY.medium), located),
-      );
+      return Option.some(located(finding(meta)));
     },
     onNone: () =>
-      Option.map(
-        fieldOf(usage.origins, "input"),
-        viaInput(SEVERITY.high, "selects an unpinned tool version"),
-      ),
+      Option.map(fieldOf(usage.origins, "input"), viaInput("selects an unpinned tool version")),
   });
 };
 

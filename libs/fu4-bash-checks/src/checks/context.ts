@@ -1,13 +1,13 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { isType } from "@r_masseater/fu4-rule-kit/syntax";
+import { isType, parentOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import {
+  BASH_NODE,
   ancestors,
   commandNameOf,
   contains,
   isArithmeticCommand,
-  parentOf,
 } from "#/nodes/index.ts";
 
 /** @hime5 fu4-bash-checks.checks.context */
@@ -15,18 +15,18 @@ export type Context = "arithmetic" | "array" | "index" | "list" | "quiet" | "wor
 
 /** @hime5 fu4-bash-checks.checks.node-contexts */
 const CONTEXTS: Readonly<Record<string, Context>> = {
-  string: "quiet",
-  heredoc_body: "quiet",
-  variable_assignments: "quiet",
-  case_statement: "quiet",
-  for_statement: "list",
-  c_style_for_statement: "arithmetic",
-  unset_command: "word",
-  expansion: "quiet",
-  arithmetic_expansion: "arithmetic",
-  array: "array",
-  file_redirect: "word",
-  herestring_redirect: "word",
+  [BASH_NODE.string]: "quiet",
+  [BASH_NODE.heredocBody]: "quiet",
+  [BASH_NODE.variableAssignments]: "quiet",
+  [BASH_NODE.caseStatement]: "quiet",
+  [BASH_NODE.forStatement]: "list",
+  [BASH_NODE.cStyleForStatement]: "arithmetic",
+  [BASH_NODE.unsetCommand]: "word",
+  [BASH_NODE.expansion]: "quiet",
+  [BASH_NODE.arithmeticExpansion]: "arithmetic",
+  [BASH_NODE.array]: "array",
+  [BASH_NODE.fileRedirect]: "word",
+  [BASH_NODE.herestringRedirect]: "word",
 };
 
 /** @hime5 fu4-bash-checks.checks.one */
@@ -40,14 +40,14 @@ const testContext = (node: SyntaxNode): Context => {
 };
 
 const assignmentContext = (node: SyntaxNode): Context => {
-  if (Option.exists(parentOf(node), isType("c_style_for_statement"))) {
+  if (Option.exists(parentOf(node), isType(BASH_NODE.cStyleForStatement))) {
     return "arithmetic";
   }
   return "quiet";
 };
 
 const subscriptContext = (node: SyntaxNode): Context => {
-  if (Option.exists(parentOf(node), isType("variable_assignment"))) {
+  if (Option.exists(parentOf(node), isType(BASH_NODE.variableAssignment))) {
     return "index";
   }
   return "quiet";
@@ -62,10 +62,10 @@ const commandContext = (node: SyntaxNode): Context => {
 
 /** @hime5 fu4-bash-checks.checks.varying-contexts */
 const VARYING: Readonly<Record<string, (node: SyntaxNode) => Context>> = {
-  test_command: testContext,
-  variable_assignment: assignmentContext,
-  subscript: subscriptContext,
-  command: commandContext,
+  [BASH_NODE.testCommand]: testContext,
+  [BASH_NODE.variableAssignment]: assignmentContext,
+  [BASH_NODE.subscript]: subscriptContext,
+  [BASH_NODE.command]: commandContext,
 };
 
 const splitFromAssignment = (declaration: SyntaxNode, node: SyntaxNode): boolean =>
@@ -84,7 +84,7 @@ const declarationContext = (declaration: SyntaxNode, node: SyntaxNode): Context 
 const contextAt =
   (origin: SyntaxNode) =>
   (node: SyntaxNode): Option.Option<Context> => {
-    if (node.type === "declaration_command") {
+    if (node.type === BASH_NODE.declarationCommand) {
       return Option.some(declarationContext(node, origin));
     }
     if (isArithmeticCommand(node)) {

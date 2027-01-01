@@ -1,11 +1,10 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation } from "@tanstack/oracles";
-import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
-import { array, constantFrom, integer, record, string } from "fast-check";
+import { Array as Arr, String as Str, pipe } from "effect";
+import { array, constantFrom, integer, record } from "fast-check";
 
-import { pathMatch } from "./match.ts";
-import type { InvalidGlob } from "./scanner.ts";
-import { validatePath, validateRef } from "./validate.ts";
+import { validatePath, validateRef } from "./index.ts";
+import type { InvalidGlob } from "./index.ts";
 
 /** @hime5 fu4-actionlint-rules.test.glob.runs */
 const RUNS = 400;
@@ -19,82 +18,8 @@ const START = 0;
 /** @hime5 fu4-actionlint-rules.test.glob.fixed-seeds */
 const FIXED_SEEDS: readonly number[] = [ONE];
 
-/** @hime5 fu4-actionlint-rules.test.glob.matched */
-const MATCHED = "matched";
-
 /** @hime5 fu4-actionlint-rules.test.glob.columns */
 const COLUMNS = "columns";
-
-/** @hime5 fu4-actionlint-rules.test.glob.token */
-interface Token {
-  readonly glob: string;
-  readonly regexp: string;
-}
-
-/** @hime5 fu4-actionlint-rules.test.glob.tokens */
-const TOKENS = {
-  star: { glob: "*", regexp: "[^/]*" },
-  one: { glob: "?", regexp: "[^/]" },
-  digit: { glob: "[0-9]", regexp: "[0-9]" },
-  listed: { glob: "[ab-]", regexp: String.raw`[ab\-]` },
-  closing: { glob: "[]x]", regexp: String.raw`[\]x]` },
-  escaped: { glob: String.raw`\*`, regexp: String.raw`\*` },
-  slash: { glob: "/", regexp: "/" },
-  hyphen: { glob: "-", regexp: "-" },
-  letter: { glob: "a", regexp: "a" },
-  number: { glob: "3", regexp: "3" },
-} as const satisfies Readonly<Record<string, Token>>;
-
-type TokenName = keyof typeof TOKENS;
-
-/** @hime5 fu4-actionlint-rules.test.glob.labelled */
-interface Labelled {
-  readonly tokens: readonly TokenName[];
-  readonly label: string;
-}
-
-const patternOf = (tokens: readonly TokenName[], part: keyof Token): string =>
-  pipe(
-    tokens,
-    Arr.map((token) => TOKENS[token][part]),
-    Arr.join(""),
-  );
-
-/** @hime5 fu4-actionlint-rules.test.glob.token-arbitrary */
-const token = constantFrom(...Rec.keys(TOKENS));
-
-/** @hime5 fu4-actionlint-rules.test.glob.character-arbitrary */
-const character = constantFrom("a", "b", "3", "-", "/", "*", "]", "x");
-
-oracleProperty<Labelled, readonly Observation[]>({
-  id: "fu4-rules.glob.path-match",
-  owns: ["src/glob/match.ts#pathMatch"],
-  law: {
-    statement:
-      "pathMatch matches the whole label: a star stands for any characters but a slash, a question mark for one of them, a class for one of the characters it lists, and a backslash takes the next character as it is.",
-    authority: "https://pkg.go.dev/path#Match, which actionlint matches runner labels with",
-    limits: "Classes that leave out the slash and are not negated.",
-  },
-  histories: {
-    arbitrary: record({
-      tokens: array(token, { maxLength: 5 }),
-      label: string({ maxLength: 5, unit: character }),
-    }),
-    runs: RUNS,
-    fixedSeeds: FIXED_SEEDS,
-  },
-  model: ({ tokens, label }) => [
-    {
-      checkpoint: MATCHED,
-      value: new RegExp(`^${patternOf(tokens, "regexp")}$`, "u").test(label),
-    },
-  ],
-  driver: ({ tokens, label }, observe) => {
-    observe(MATCHED, pathMatch(patternOf(tokens, "glob"))(label));
-  },
-  check: (_plan, observations, expected) =>
-    differs(MATCHED, "whole label", observations, expected) ?? pass,
-});
 
 /** @hime5 fu4-actionlint-rules.test.glob.filter */
 interface Filter {

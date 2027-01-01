@@ -1,6 +1,9 @@
 import type { Option } from "effect";
 
-import type { StepHead, DockerUses, EnvValue, LoE, Uses } from "#/common/index.ts";
+import type { EnvValue } from "#/env/index.ts";
+import type { StepHead } from "#/field-decoding/index.ts";
+import type { LoE } from "#/literal-or-expression/index.ts";
+import type { DockerUses, Uses } from "#/uses/index.ts";
 
 /** @hime5 fu4-zizmor-documents.action.action-step-body */
 export type ActionStepBody =

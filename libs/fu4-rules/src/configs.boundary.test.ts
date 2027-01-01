@@ -31,11 +31,14 @@ const services = ManagedRuntime.make(nodeServices);
 
 afterAll(() => services.dispose());
 
-const workflow = (runner: string, uses: string): string =>
-  `name: ci\non: push\npermissions: {}\njobs:\n  test:\n    name: test\n    runs-on: ${runner}\n    steps:\n      - uses: ${uses}\n`;
+const workflow = (runner: string, uses: string, name = "test"): string =>
+  `name: ci\non: push\npermissions: {}\njobs:\n  test:\n    name: ${name}\n    runs-on: ${runner}\n    steps:\n      - uses: ${uses}\n`;
 
 /** @hime5 fu4-rules.test.configs.unpinned-workflow */
 const UNPINNED = workflow("gpu", "actions/checkout@v4");
+
+/** @hime5 fu4-rules.test.configs.named-by-variable */
+const NAMED_BY_VARIABLE = `\${{ vars.DEPLOY }}`;
 
 /** @hime5 fu4-rules.test.configs.ci */
 const CI = ".github/workflows/ci.yml";
@@ -103,9 +106,6 @@ const ONLINE = [
 /** @hime5 fu4-rules.test.configs.forbidden */
 const FORBIDDEN = "zizmor/forbidden-uses";
 
-/** @hime5 fu4-rules.test.configs.undocumented */
-const UNDOCUMENTED = "zizmor/undocumented-permissions";
-
 /** @hime5 fu4-rules.test.configs.checkout-denied */
 const CHECKOUT_DENIED = { "forbidden-uses": { config: { deny: ["actions/checkout"] } } };
 
@@ -122,31 +122,31 @@ test.each([
   {
     preset: "zizmor()",
     config: zizmor(),
-    leftOut: [...ONLINE, FORBIDDEN, UNDOCUMENTED],
+    leftOut: [...ONLINE, FORBIDDEN],
     asks: false,
   },
   {
     preset: "recommended()",
     config: recommended(),
-    leftOut: [...ONLINE, FORBIDDEN, UNDOCUMENTED],
+    leftOut: [...ONLINE, FORBIDDEN],
     asks: false,
   },
   {
     preset: "zizmor({ online: true })",
     config: zizmor({ online: true }),
-    leftOut: [FORBIDDEN, UNDOCUMENTED],
+    leftOut: [FORBIDDEN],
     asks: true,
   },
   {
     preset: "recommended({ zizmor: { online: true } })",
     config: recommended({ zizmor: { online: true } }),
-    leftOut: [FORBIDDEN, UNDOCUMENTED],
+    leftOut: [FORBIDDEN],
     asks: true,
   },
   {
     preset: "recommended() with a list of forbidden actions",
     config: recommended({ zizmor: { rules: CHECKOUT_DENIED } }),
-    leftOut: [...ONLINE, UNDOCUMENTED],
+    leftOut: [...ONLINE],
     asks: false,
   },
 ])(
@@ -215,22 +215,6 @@ test(
 );
 
 test(
-  "takes how unpinned-uses judges a pin from its config",
-  inServices(
-    Effect.gen(function* zizmorSettings() {
-      const policies = { "actions/*": "ref-pin" };
-      const byDefault = yield* reported(zizmor());
-      const loosened = yield* reported(
-        zizmor({ rules: { "unpinned-uses": { config: { policies } } } }),
-      );
-
-      expect(byDefault).toContain("zizmor/unpinned-uses");
-      expect(loosened).not.toContain("zizmor/unpinned-uses");
-    }),
-  ),
-);
-
-test(
   "reports a line that has a comment for zizmor to ignore it",
   inServices(
     Effect.gen(function* commented() {
@@ -270,11 +254,12 @@ test(
   "passes actionlint options to the rules as settings",
   inServices(
     Effect.gen(function* actionlintSettings() {
-      const plain = yield* reported(actionlint());
-      const labelled = yield* reported(actionlint({ "self-hosted-runner": { labels: ["gpu"] } }));
+      const text = workflow("ubuntu-latest", "actions/checkout@v4", NAMED_BY_VARIABLE);
+      const plain = yield* reported(actionlint(), { text });
+      const named = yield* reported(actionlint({ "config-variables": ["OTHER"] }), { text });
 
-      expect(plain).toContain("actionlint/runner-label");
-      expect(labelled).not.toContain("actionlint/runner-label");
+      expect(plain).not.toContain("actionlint/expression");
+      expect(named).toContain("actionlint/expression");
     }),
   ),
 );
@@ -297,13 +282,14 @@ test(
     Effect.gen(function* forwardsOptions() {
       const rules = yield* reported(
         recommended({
-          actionlint: { "self-hosted-runner": { labels: ["gpu"] } },
-          zizmor: { rules: { "unpinned-uses": { config: { policies: { "*": "ref-pin" } } } } },
+          actionlint: { "config-variables": ["OTHER"] },
+          zizmor: { rules: CHECKOUT_DENIED },
         }),
+        { text: workflow("ubuntu-latest", "actions/checkout@v4", NAMED_BY_VARIABLE) },
       );
 
-      expect(rules).not.toContain("actionlint/runner-label");
-      expect(rules).not.toContain("zizmor/unpinned-uses");
+      expect(rules).toContain("actionlint/expression");
+      expect(rules).toContain(FORBIDDEN);
     }),
   ),
 );
@@ -341,6 +327,37 @@ test.each([
     message: "invalid zizmor settings: template-injection takes no config",
   },
   {
+    wrong: "a policy that would let some actions go unpinned",
+    settings: {
+      zizmor: { rules: { "unpinned-uses": { config: { policies: { "actions/*": "ref-pin" } } } } },
+    },
+    message: "invalid zizmor settings: unpinned-uses takes no config",
+  },
+  {
+    wrong: "secrets that could be read outside of an environment",
+    settings: { zizmor: { rules: { "secrets-outside-env": { config: { allow: ["TOKEN"] } } } } },
+    message: "invalid zizmor settings: secrets-outside-env takes no config",
+  },
+  {
+    wrong: "advisories to overlook",
+    settings: {
+      zizmor: { rules: { "known-vulnerable-actions": { config: { allow: ["GHSA-1"] } } } },
+    },
+    message: "invalid zizmor settings: known-vulnerable-actions takes no config",
+  },
+  {
+    wrong: "runner groups to overlook",
+    settings: {
+      zizmor: { rules: { "self-hosted-runner": { config: { "allow-groups": ["large"] } } } },
+    },
+    message: 'self-hosted-runner: Expected no excess property\n  at ["allow-groups"]',
+  },
+  {
+    wrong: "a cooldown shorter than the one the audit asks for by default",
+    settings: { zizmor: { rules: { "dependabot-cooldown": { config: { days: 6 } } } } },
+    message: 'dependabot-cooldown: Expected a value greater than or equal to 7\n  at ["days"]',
+  },
+  {
     wrong: "a config for an audit that zizmor does not have",
     settings: { zizmor: { rules: { "unpined-uses": { config: { policies: {} } } } } },
     message: "invalid zizmor settings: unknown audit: unpined-uses",
@@ -352,8 +369,13 @@ test.each([
   },
   {
     wrong: "a value that an option of actionlint does not take",
-    settings: { actionlint: { "self-hosted-runner": { labels: "gpu" } } },
-    message: 'at ["self-hosted-runner"]["labels"]',
+    settings: { actionlint: { "config-variables": "DEPLOY" } },
+    message: 'at ["config-variables"]',
+  },
+  {
+    wrong: "labels of self-hosted runners, which would hide a misspelled label",
+    settings: { actionlint: { "self-hosted-runner": { labels: ["gpu"] } } },
+    message: 'Expected no excess property\n  at ["self-hosted-runner"]',
   },
   {
     wrong: "options of actionlint that are not an object",

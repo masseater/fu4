@@ -2,9 +2,6 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import type { SyntaxNode } from "#/engine/index.ts";
 
-/** @hime5 fu4-rule-kit.syntax.bash-node-by-name */
-export const BASH_NODE = { comment: "comment", number: "number", string: "string" } as const;
-
 export const descendants = (node: SyntaxNode): readonly SyntaxNode[] => {
   const found: SyntaxNode[] = [];
   const visit = (each: SyntaxNode): void => {
@@ -17,10 +14,8 @@ export const descendants = (node: SyntaxNode): readonly SyntaxNode[] => {
   return found;
 };
 
-export const anyWithin =
-  (matches: (node: SyntaxNode) => boolean) =>
-  (root: SyntaxNode): boolean =>
-    matches(root) || pipe(root.children, Arr.some(anyWithin(matches)));
+export const parentOf = (node: SyntaxNode): Option.Option<SyntaxNode> =>
+  Option.fromNullishOr(node.parent);
 
 export const fieldOf =
   (field: string) =>
@@ -60,8 +55,3 @@ const typedWithin =
 export const namedOfType = typedWithin((node) => node.namedChildren);
 
 export const descendantsOfType = typedWithin(descendants);
-
-export const ofType = (
-  ...types: readonly string[]
-): ((node: Option.Option<SyntaxNode>) => Option.Option<SyntaxNode>) =>
-  Option.filter(isType(...types));

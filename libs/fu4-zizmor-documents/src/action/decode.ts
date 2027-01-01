@@ -2,8 +2,6 @@ import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import { RUNS_KIND } from "@r_masseater/fu4-workflow-model/action";
 import { Result } from "effect";
 
-import { env, ifCondition, loe, parseDocker, stepHead, stepUses } from "#/common/index.ts";
-import type { EnvValue, LoE } from "#/common/index.ts";
 import {
   anyScalar,
   boolean,
@@ -20,10 +18,10 @@ import {
   untagged,
 } from "#/decoding/index.ts";
 import type { Decoder } from "#/decoding/index.ts";
+import { emptyEnv, env, ifCondition, loe, stepHead, stepUses } from "#/field-decoding/index.ts";
+import { parseDocker } from "#/uses/index.ts";
 
 import type { ActionModel, ActionStepModel, DockerImage, Runs } from "./model.ts";
-
-const emptyEnv = (): LoE<ReadonlyMap<string, EnvValue>> => ({ type: "literal", value: new Map() });
 
 const input = struct((fields) =>
   Result.all([

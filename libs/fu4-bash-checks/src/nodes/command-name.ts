@@ -1,6 +1,8 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { BASH_NODE, fieldOf, fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { fieldOf, fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
+import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+
+import { BASH_NODE } from "./bash-node.ts";
 
 /** @hime5 fu4-bash-checks.nodes.word-escape */
 const WORD_ESCAPE = /\\(?<char>.)/gsu;
@@ -14,26 +16,23 @@ const QUOTE = 1;
 /** @hime5 fu4-bash-checks.nodes.one */
 const ONE = 1;
 
-/** @hime5 fu4-bash-checks.nodes.wrappers */
-const WRAPPERS = new Set(["busybox", "builtin", "command", "run"]);
-
 /** @hime5 fu4-bash-checks.nodes.exec-options-with-value */
 const EXEC_OPTIONS_WITH_VALUE = new Set(["-a"]);
 
 const literalPart = (node: SyntaxNode): Option.Option<string> => {
   switch (node.type) {
-    case "word":
+    case BASH_NODE.word:
     case BASH_NODE.number: {
       return Option.some(Str.replaceAll(WORD_ESCAPE, "$<char>")(node.text));
     }
-    case "raw_string": {
+    case BASH_NODE.rawString: {
       return Option.some(Str.slice(QUOTE, -QUOTE)(node.text));
     }
-    case "string_content": {
+    case BASH_NODE.stringContent: {
       return Option.some(Str.replaceAll(STRING_ESCAPE, "$<char>")(node.text));
     }
     case BASH_NODE.string:
-    case "concatenation": {
+    case BASH_NODE.concatenation: {
       const parts = pipe(node.namedChildren, Arr.map(literalPart));
       return pipe(Option.all(parts), Option.map(Arr.join("")));
     }
@@ -44,7 +43,7 @@ const literalPart = (node: SyntaxNode): Option.Option<string> => {
 };
 
 export const literalOf = (node: SyntaxNode): Option.Option<string> => {
-  if (node.type === "command_name") {
+  if (node.type === BASH_NODE.commandName) {
     return pipe(Arr.head(node.namedChildren), Option.flatMap(literalPart));
   }
   return literalPart(node);
@@ -67,18 +66,28 @@ const execTarget = (args: readonly SyntaxNode[]): Option.Option<SyntaxNode> => {
   return Option.none();
 };
 
-const effectiveName = (name: string, args: readonly SyntaxNode[]): Option.Option<SyntaxNode> => {
-  if (WRAPPERS.has(name)) {
-    return pipe(
-      Arr.head(args),
-      Option.filter((arg) => !isFlag(arg.text)),
-    );
-  }
-  if (name === "exec") {
-    return execTarget(args);
-  }
-  return Option.none();
+const firstTarget = (args: readonly SyntaxNode[]): Option.Option<SyntaxNode> =>
+  pipe(
+    Arr.head(args),
+    Option.filter((arg) => !isFlag(arg.text)),
+  );
+
+/** @hime5 fu4-bash-checks.nodes.wrappers */
+const WRAPPERS: Readonly<
+  Record<string, (args: readonly SyntaxNode[]) => Option.Option<SyntaxNode>>
+> = {
+  busybox: firstTarget,
+  builtin: firstTarget,
+  command: firstTarget,
+  run: firstTarget,
+  exec: execTarget,
 };
+
+const effectiveName = (name: string, args: readonly SyntaxNode[]): Option.Option<SyntaxNode> =>
+  pipe(
+    Rec.get(WRAPPERS, name),
+    Option.flatMap((target) => target(args)),
+  );
 
 /** @hime5 fu4-bash-checks.nodes.command-target */
 interface CommandTarget {
