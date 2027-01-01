@@ -121,7 +121,7 @@ const withPrimary = (
 
 export const build =
   (document: Document) =>
-  (draft: FindingDraft): Result.Result<Finding, string> =>
+  (draft: FindingDraft): Finding =>
     pipe(
       draft.locations,
       Arr.map(concretize(document)),
@@ -129,6 +129,7 @@ export const build =
       Result.map((locations) => [...locations, ...draft.rawLocations]),
       Result.flatMap(withPrimary),
       Result.map(finished(document, draft)),
+      Result.getOrThrowWith((reason) => new Error(reason)),
     );
 
 const primaryLocation = (found: Finding): Location =>
