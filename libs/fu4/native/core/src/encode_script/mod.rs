@@ -65,6 +65,10 @@ mod tests {
             ScriptLanguage::from_name("bash"),
             Some(ScriptLanguage::Bash)
         );
+        assert_eq!(
+            ScriptLanguage::from_name("powershell"),
+            Some(ScriptLanguage::PowerShell)
+        );
         assert_eq!(ScriptLanguage::from_name("sh"), None);
     }
 }

@@ -1,6 +1,6 @@
 import type { YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { EVENT } from "@r_masseater/fu4-rule-kit/events";
-import { valueAt } from "@r_masseater/fu4-rule-kit/yaml";
+import { isNull, valueAt } from "@r_masseater/fu4-rule-kit/yaml";
 import type { NormalJob, WorkflowInput } from "@r_masseater/fu4-zizmor-documents/input";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
@@ -31,7 +31,7 @@ const pushBody = (workflow: WorkflowInput): Option.Option<YamlNode> =>
 const hasKey =
   (node: YamlNode) =>
   (key: string): boolean =>
-    Option.isSome(valueAt(key)(node));
+    Option.exists(valueAt(key)(node), (value) => !isNull(value));
 
 const hasTagFilter = (node: YamlNode): boolean => pipe(TAG_KEYS, Arr.some(hasKey(node)));
 

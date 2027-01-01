@@ -58,4 +58,25 @@ mod tests {
             &"a: b\nc:\n- d\n- e: [f, g]\n".repeat(300)
         ));
     }
+
+    #[test]
+    fn counts_only_what_opens_a_collection() {
+        for text in ["a- ", "-a ", "a? ", "?a ", "a:b "] {
+            assert!(!may_nest_too_deep(&text.repeat(251)), "{text}");
+        }
+        assert!(may_nest_too_deep(&format!("a# {}", "- ".repeat(251))));
+        assert!(!may_nest_too_deep(&format!("a # {}", "- ".repeat(251))));
+    }
+
+    #[test]
+    fn counts_a_sequence_in_the_column_of_its_key_and_a_key_from_its_first_character() {
+        let levels: Vec<String> = (0..126)
+            .map(|level| format!("{0}a:\n{0}-\n", " ".repeat(level)))
+            .collect();
+        assert!(may_nest_too_deep(&levels.concat()));
+        let keys: Vec<String> = (1..252)
+            .map(|length| format!("{}:\n", "a".repeat(length)))
+            .collect();
+        assert!(!may_nest_too_deep(&keys.concat()));
+    }
 }

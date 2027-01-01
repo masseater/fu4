@@ -5,6 +5,10 @@ import { describePosition, isNull, pairsOf } from "@r_masseater/fu4-rule-kit/yam
 import type { Fault } from "@r_masseater/fu4-rule-kit/yamlpath";
 import { Array as Arr, Option, Record as Rec, Result, String as Str, pipe } from "effect";
 
+import { isString, numberOf } from "./scalar.ts";
+
+export { isString, numberOf } from "./scalar.ts";
+
 /** @hime5 fu4-zizmor-documents.decoding.mistake */
 export interface Mistake extends Fault {
   readonly wanted: readonly string[];
@@ -17,9 +21,6 @@ export interface Fields {
   readonly node: YamlNode;
   readonly entries: ReadonlyMap<string, YamlNode>;
 }
-
-/** @hime5 fu4-zizmor-documents.decoding.numeric-tags */
-const NUMERIC = new Set(["!!int", "!!float"]);
 
 /** @hime5 fu4-zizmor-documents.decoding.unsigned-minimum */
 const MINIMUM = 0;
@@ -37,18 +38,19 @@ const SCALARS: Readonly<Record<string, string>> = {
   "!!bool": "a boolean",
   "!!int": "a number",
   "!!float": "a number",
-  "!!str": "a string",
 };
 
-export const isString = (node: YamlNode): boolean =>
-  node.kind === YAML_KIND.scalar && node.tag === "!!str";
-
-const nameOf = ({ kind, tag }: YamlNode): string =>
-  pipe(
+const nameOf = (node: YamlNode): string => {
+  const { kind, tag } = node;
+  if (isString(node)) {
+    return "a string";
+  }
+  return pipe(
     Rec.get(COLLECTIONS, kind),
     Option.orElse(() => Rec.get(SCALARS, tag)),
     Option.getOrElse(() => `a value tagged ${tag}`),
   );
+};
 
 const either = (words: readonly string[]): string => {
   const [last, ...before] = Arr.reverse(words);
@@ -94,11 +96,7 @@ export const boolean: Decoder<boolean> = (node) =>
   );
 
 export const number: Decoder<number> = (node) =>
-  Result.liftPredicate(
-    Number(node.value),
-    () => node.kind === YAML_KIND.scalar && NUMERIC.has(node.tag),
-    () => mismatch(node, "a number"),
-  );
+  Result.fromOption(numberOf(node), () => mismatch(node, "a number"));
 
 export const notUnsigned = (node: YamlNode): Mistake =>
   mistake(node)(`${quote(node.value)} is not a whole number of 0 or more`);

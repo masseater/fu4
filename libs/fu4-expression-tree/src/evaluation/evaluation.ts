@@ -20,6 +20,9 @@ const DOTLESS = "ı";
 /** @hime5 fu4-expression-tree.evaluation.display-digits */
 const DIGITS = 15;
 
+/** @hime5 fu4-expression-tree.evaluation.trailing-zeros */
+const TRAILING_ZEROS = /0+$/u;
+
 /** @hime5 fu4-expression-tree.evaluation.falsy-number */
 const FALSY = 0;
 
@@ -72,17 +75,18 @@ export const upperSpecial = (value: string): string =>
   pipe(Str.split(DOTLESS)(value), Arr.map(Str.toUpperCase), Arr.join(DOTLESS));
 
 const formatNumber = (value: number): string => {
-  if (value === Number.POSITIVE_INFINITY) {
-    return "Infinity";
-  }
-  if (value === Number.NEGATIVE_INFINITY) {
-    return "-Infinity";
+  if (!Number.isFinite(value)) {
+    return String(value);
   }
   const rounded = Number(value.toFixed(DIGITS));
   if (Number.isInteger(rounded)) {
     return BigInt(rounded).toString();
   }
-  return String(rounded);
+  const text = String(rounded);
+  if (Str.includes("e")(text)) {
+    return pipe(rounded.toFixed(DIGITS), Str.replace(TRAILING_ZEROS, ""));
+  }
+  return text;
 };
 
 export const display: (value: Evaluation) => string = Match.type<Evaluation>().pipe(
@@ -161,28 +165,23 @@ const fromJsonValue = (value: Schema.Json): Evaluation => {
 export const fromJson = (text: string): Option.Option<Evaluation> =>
   pipe(parseJson(text), Option.map(fromJsonValue));
 
-const jsonNumber = (value: number): Schema.Json => {
-  if (Number.isFinite(value)) {
-    return value;
-  }
-  return JSON_NULL;
-};
+const toJsonValue: (value: Evaluation) => Option.Option<Schema.Json> =
+  Match.type<Evaluation>().pipe(
+    Match.discriminatorsExhaustive("type")({
+      null: () => Option.some(JSON_NULL),
+      number: (value) => Option.liftPredicate(value.value, Number.isFinite),
+      array: (value) => Option.all(pipe(value.items, Arr.map(toJsonValue))),
+      object: (value) =>
+        pipe(
+          [...value.entries],
+          Arr.map(([key, each]) => Option.map(toJsonValue(each), (json) => [key, json] as const)),
+          Option.all,
+          Option.map(Rec.fromEntries),
+        ),
+      string: (value) => Option.some(value.value),
+      boolean: (value) => Option.some(value.value),
+    }),
+  );
 
-const toJsonValue: (value: Evaluation) => Schema.Json = Match.type<Evaluation>().pipe(
-  Match.discriminatorsExhaustive("type")({
-    null: () => JSON_NULL,
-    number: (value) => jsonNumber(value.value),
-    array: (value) => pipe(value.items, Arr.map(toJsonValue)),
-    object: (value) =>
-      pipe(
-        [...value.entries],
-        Arr.map(([key, each]) => [key, toJsonValue(each)] as const),
-        Rec.fromEntries,
-      ),
-    string: (value) => value.value,
-    boolean: (value) => value.value,
-  }),
-);
-
-export const toJson = (value: Evaluation): string =>
-  Result.getOrThrow(printJson(toJsonValue(value)));
+export const toJson = (value: Evaluation): Option.Option<string> =>
+  Option.flatMap(toJsonValue(value), (json) => Result.getSuccess(printJson(json)));

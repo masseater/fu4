@@ -32,11 +32,46 @@ const checkCron =
     }
   };
 
+/** @hime5 fu4-actionlint-rules.events.unregistered-zones */
+const UNREGISTERED = new Set([
+  "ACT",
+  "AET",
+  "AGT",
+  "ART",
+  "AST",
+  "BET",
+  "BST",
+  "CAT",
+  "CNT",
+  "CST",
+  "CTT",
+  "EAT",
+  "ECT",
+  "IET",
+  "IST",
+  "JST",
+  "MIT",
+  "NET",
+  "NST",
+  "PLT",
+  "PNT",
+  "PRT",
+  "PST",
+  "SST",
+  "VST",
+]);
+
+/** @hime5 fu4-actionlint-rules.events.zone-name */
+const ZONE_NAME = /^[a-z]/iu;
+
+const isRegistered = (name: string): boolean =>
+  ZONE_NAME.test(name) && !UNREGISTERED.has(Str.toUpperCase(name));
+
 const isKnownZone = (name: string): boolean =>
   Result.isSuccess(Result.try(() => new Intl.DateTimeFormat("en", { timeZone: name })));
 
 const isValidZone = (name: string): boolean =>
-  Str.isNonEmpty(name) && !RESERVED.has(Str.toLowerCase(name)) && isKnownZone(name);
+  isRegistered(name) && !RESERVED.has(Str.toLowerCase(name)) && isKnownZone(name);
 
 const checkTimezone =
   (fail: Fail) =>
