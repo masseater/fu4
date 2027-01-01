@@ -5,7 +5,6 @@ import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
 import {
   allOrNone,
-  decodeBoolean,
   decodeOptionalString,
   decodeString,
   flagAt,
@@ -86,15 +85,7 @@ const secretRequired = (complain: Complain, node: YamlNode): Option.Option<boole
   if (!isPresent(complain)(node, YAML_KIND.mapping, "actionlint.ReusableWorkflowMetadataSecret")) {
     return Option.liftPredicate(false, () => isNull(node));
   }
-  return allOrNone(complain)((local) => {
-    let required = false;
-    for (const { key, value } of pairsOf(node)) {
-      if (key.value === "required") {
-        required = decodeBoolean(local)(value);
-      }
-    }
-    return required;
-  });
+  return allOrNone(complain)((local) => flagAt(local)("required")(node));
 };
 
 export const secretsOf =
