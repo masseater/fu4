@@ -5,16 +5,10 @@ import type { ReusableMetadata } from "@r_masseater/fu4-workflow-model/reusable"
 import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
 import { Array as Arr, Record as Rec, pipe } from "effect";
 
-/** @hime5 fu4-actionlint-rules.trigger-rules.declared */
-interface Declared {
-  readonly name: string;
-  readonly required: boolean;
-}
-
 /** @hime5 fu4-actionlint-rules.trigger-rules.section */
 interface Section {
   readonly kind: "input" | "secret";
-  readonly declared: Readonly<Record<string, Declared>>;
+  readonly declared: ReusableMetadata["secrets"];
   readonly given: WorkflowCall["inputs"];
 }
 

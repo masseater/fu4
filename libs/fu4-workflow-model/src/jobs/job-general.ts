@@ -6,6 +6,7 @@ import {
   parseConcurrency,
   parsePermissions,
   setters,
+  parseNamedTexts,
 } from "#/decoding/index.ts";
 import type { Handlers, Sink } from "#/decoding/index.ts";
 import type { Job, WorkflowCall } from "#/model/index.ts";
@@ -13,7 +14,7 @@ import type { Job, WorkflowCall } from "#/model/index.ts";
 import { parseServices } from "./container.ts";
 import { callOnly, callSecrets, forJob, needs } from "./job-fields.ts";
 import type { JobState } from "./job-fields.ts";
-import { parseCallValues, parseSnapshot } from "./runner.ts";
+import { parseSnapshot } from "./runner.ts";
 import { parseStrategy } from "./strategy.ts";
 
 export const generalHandlers = (sink: Sink): Handlers<JobState> => {
@@ -36,7 +37,7 @@ export const generalHandlers = (sink: Sink): Handlers<JobState> => {
       forJob(setSome("snapshot", (entry) => parseSnapshot(sink)(entry.key, entry.value))),
     ],
     ["uses", callOnly(call.set("uses", entryText(sink)))],
-    ["with", callOnly(call.set("inputs", (entry) => parseCallValues(sink)("with", entry.value)))],
+    ["with", callOnly(call.set("inputs", (entry) => parseNamedTexts(sink)("with", entry.value)))],
     ["secrets", callOnly(callSecrets(sink))],
   ];
 };

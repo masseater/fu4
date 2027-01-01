@@ -34,8 +34,6 @@ export type {
   CallEventInput,
   CallEventOutput,
   CallEventSecret,
-  CallInputType,
-  CallValueType,
   Concurrency,
   Defaults,
   DefaultsRun,

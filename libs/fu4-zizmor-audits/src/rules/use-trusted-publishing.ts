@@ -140,15 +140,12 @@ const PUBLISHER_BY_COMMAND: Readonly<Record<string, Publisher>> = {
   dotnet: reaches(is(PROGRAM.nuget), is(VERB.push)),
 };
 
-/** @hime5 fu4-zizmor-audits.rules.publishers */
-const PUBLISHERS: ReadonlyMap<string, Publisher> = new Map(Rec.toEntries(PUBLISHER_BY_COMMAND));
-
 const pythonPublishes = reaches(is("-m"), is(PROGRAM.twine), is(VERB.upload));
 
 const isPublishCommand =
   (name: string) =>
   (args: readonly string[]): boolean =>
-    Option.match(Option.fromNullishOr(PUBLISHERS.get(name)), {
+    Option.match(Rec.get(PUBLISHER_BY_COMMAND, name), {
       onSome: (publisher) => publisher(args),
       onNone: () => Str.startsWith(PROGRAM.python)(name) && pythonPublishes(args),
     });

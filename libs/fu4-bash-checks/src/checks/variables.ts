@@ -21,6 +21,7 @@ import {
   keywordOf,
   sameNode,
   targetOf,
+  COMPOUND_WORDS,
 } from "#/nodes/index.ts";
 
 import { INTERNAL_VARIABLES } from "./internal-variables.ts";
@@ -140,15 +141,9 @@ export const checkDeclaration =
 /** @hime5 fu4-bash-checks.checks.declaring-builtins */
 const DECLARING = new Set(["local", "declare", "export", "readonly", "typeset"]);
 
-/** @hime5 fu4-bash-checks.checks.substitution-kinds */
-const SUBSTITUTIONS = new Set<string>([BASH_NODE.commandSubstitution]);
-
-/** @hime5 fu4-bash-checks.checks.compound-word-kinds */
-const WORDS = new Set<string>([BASH_NODE.string, BASH_NODE.concatenation]);
-
 const hasSubstitution = (node: SyntaxNode): boolean =>
-  SUBSTITUTIONS.has(node.type) ||
-  (WORDS.has(node.type) && pipe(node.namedChildren, Arr.some(hasSubstitution)));
+  node.type === BASH_NODE.commandSubstitution ||
+  (COMPOUND_WORDS.has(node.type) && pipe(node.namedChildren, Arr.some(hasSubstitution)));
 
 const isLocalReadonly = (node: SyntaxNode, keyword: string): boolean => {
   const flags = flagsOf("-")(node);

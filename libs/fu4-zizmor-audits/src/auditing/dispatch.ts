@@ -18,31 +18,22 @@ type Handler<Input> = (input: Input, context: OutsideContext) => Produced;
 
 const none = (): Produced => [];
 
-const orElse =
-  <Input>(handler: Handler<Input> | undefined, fallback: Handler<Input>): Handler<Input> =>
-  (input, context) =>
-    Option.match(Option.fromNullishOr(handler), {
-      onNone: () => fallback(input, context),
-      onSome: (run) => run(input, context),
-    });
-
 export const defaultNormalJob =
   (audit: AnyAudit) =>
   (job: NormalJob) =>
   (context: OutsideContext): Produced =>
     pipe(
       stepsOf(job),
-      producedBy((each) => orElse(audit.step, none)(stepView(each), context)),
+      producedBy((each) => (audit.step ?? none)(stepView(each), context)),
     );
 
 export const defaultWorkflow =
   (audit: AnyAudit) =>
   (workflow: WorkflowInput) =>
   (context: OutsideContext): Produced => {
-    const normal = orElse(audit.normalJob, (job: NormalJob) =>
-      defaultNormalJob(audit)(job)(context),
-    );
-    const reusable = orElse(audit.reusableJob, none);
+    const normal =
+      audit.normalJob ?? ((job: NormalJob): Produced => defaultNormalJob(audit)(job)(context));
+    const reusable = audit.reusableJob ?? none;
     return pipe(
       jobsOf(workflow),
       producedBy((job) => {
@@ -54,13 +45,13 @@ export const defaultWorkflow =
     );
   };
 
-const dockerOf = (audit: AnyAudit): Handler<ActionInput> => orElse(audit.dockerAction, none);
+const dockerOf = (audit: AnyAudit): Handler<ActionInput> => audit.dockerAction ?? none;
 
 export const defaultAction =
   (audit: AnyAudit) =>
   (action: ActionInput) =>
   (context: OutsideContext): Produced => {
-    const composite = orElse(audit.compositeStep, none);
+    const composite = audit.compositeStep ?? none;
     const steps = Option.getOrElse(compositeSteps(action), (): readonly StepView[] => []);
     const docker = Arr.filter([action], (each) => each.model.runs.type === RUNS_KIND.docker);
     return combined([
@@ -78,7 +69,7 @@ export const defaultAction =
 const defaultPreCommit =
   (audit: AnyAudit): Handler<PreCommitConfigInput> =>
   (config, context) => {
-    const repo = orElse(audit.preCommitRepo, none);
+    const repo = audit.preCommitRepo ?? none;
     return combined(
       pipe(
         config.model.repos,
@@ -91,19 +82,19 @@ const structured = (audit: AnyAudit, context: OutsideContext): ((input: AuditInp
   Match.type<AuditInput>().pipe(
     Match.discriminatorsExhaustive("kind")({
       workflow: (input) =>
-        orElse(audit.workflow, (each: WorkflowInput) => defaultWorkflow(audit)(each)(context))(
-          input,
-          context,
-        ),
+        (
+          audit.workflow ??
+          ((each: WorkflowInput): Produced => defaultWorkflow(audit)(each)(context))
+        )(input, context),
       action: (input) =>
-        orElse(audit.action, (each: ActionInput) => defaultAction(audit)(each)(context))(
+        (audit.action ?? ((each: ActionInput): Produced => defaultAction(audit)(each)(context)))(
           input,
           context,
         ),
-      dependabot: (input) => orElse(audit.dependabot, none)(input, context),
+      dependabot: (input) => (audit.dependabot ?? none)(input, context),
       "pre-commit-config": (input) =>
-        orElse(audit.preCommitConfig, defaultPreCommit(audit))(input, context),
-      "pre-commit-hooks": (input) => orElse(audit.preCommitHooks, none)(input, context),
+        (audit.preCommitConfig ?? defaultPreCommit(audit))(input, context),
+      "pre-commit-hooks": (input) => (audit.preCommitHooks ?? none)(input, context),
     }),
   );
 
@@ -111,4 +102,4 @@ export const runAudit =
   (audit: AnyAudit) =>
   (input: AuditInput) =>
   (context: OutsideContext): Produced =>
-    combined([structured(audit, context)(input), orElse(audit.raw, none)(input, context)]);
+    combined([structured(audit, context)(input), (audit.raw ?? none)(input, context)]);

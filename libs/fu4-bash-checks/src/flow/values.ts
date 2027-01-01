@@ -2,7 +2,7 @@ import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { fieldOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { BASH_NODE, literalOf } from "#/nodes/index.ts";
+import { BASH_NODE, literalOf, COMPOUND_WORDS } from "#/nodes/index.ts";
 
 import { STATUS, appendAll, valueOf } from "./scope.ts";
 import type { Scope, Status } from "./scope.ts";
@@ -68,9 +68,6 @@ const unrated: Rate = (_scope, node) =>
     Option.match({ onNone: (): Status => STATUS.dirty, onSome: literalStatus }),
   );
 
-/** @hime5 fu4-bash-checks.flow.compound-types */
-const PARTS = new Set<string>([BASH_NODE.string, BASH_NODE.concatenation]);
-
 const rated = (scope: Scope, node: SyntaxNode): Status =>
   pipe(
     Option.fromNullishOr(RATES.get(node.type)),
@@ -80,7 +77,7 @@ const rated = (scope: Scope, node: SyntaxNode): Status =>
 export const valueStatus =
   (scope: Scope) =>
   (node: SyntaxNode): Status => {
-    if (PARTS.has(node.type)) {
+    if (COMPOUND_WORDS.has(node.type)) {
       const partStatus = valueStatus(scope);
       return appendAll(pipe(node.namedChildren, Arr.map(partStatus)));
     }

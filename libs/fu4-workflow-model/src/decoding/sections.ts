@@ -11,6 +11,7 @@ import type {
   Env,
   Environment,
   Job,
+  NamedText,
   Permissions,
 } from "#/model/index.ts";
 
@@ -40,6 +41,14 @@ export const parsePermissions =
     };
   };
 
+export const parseNamedTexts =
+  (sink: Sink) =>
+  (name: string, node: YamlNode): Readonly<Record<string, NamedText>> =>
+    entryRecord((entry): NamedText => ({
+      name: entry.key,
+      value: emptyableEntryText(sink)(entry),
+    }))(caselessSection(sink)(name, node));
+
 export const parseEnv =
   (sink: Sink) =>
   (node: YamlNode): Env => {
@@ -49,12 +58,7 @@ export const parseEnv =
         ...optional("expression")(parseExpression(sink)(node, 'mapping value for "env" section')),
       };
     }
-    return {
-      vars: entryRecord((entry) => ({
-        name: entry.key,
-        value: emptyableEntryText(sink)(entry),
-      }))(caselessSection(sink)("env", node)),
-    };
+    return { vars: parseNamedTexts(sink)("env", node) };
   };
 
 const defaultsRun =

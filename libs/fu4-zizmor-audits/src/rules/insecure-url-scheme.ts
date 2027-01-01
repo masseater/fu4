@@ -19,13 +19,6 @@ const COLON = ":";
 /** @hime5 fu4-zizmor-audits.rules.insecure-url-scheme-start */
 const START = 0;
 
-const stripColon = (protocol: string): string => {
-  if (Str.endsWith(COLON)(protocol)) {
-    return Str.slice(START, -COLON.length)(protocol);
-  }
-  return protocol;
-};
-
 /** @hime5 fu4-zizmor-audits.rules.insecure-url-scheme-audit */
 export const insecureUrlScheme: Audit = {
   ...meta,
@@ -34,7 +27,7 @@ export const insecureUrlScheme: Audit = {
       return [];
     }
     const { url: remote } = repo.model.target;
-    const scheme = stripColon(remote.protocol);
+    const scheme = Str.slice(START, -COLON.length)(remote.protocol);
     if (!INSECURE.has(scheme)) {
       return [];
     }

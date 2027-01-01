@@ -1,9 +1,9 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { descendants, fieldOf, fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
+import { descendants } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { BASH_NODE } from "./bash-node.ts";
-import { literalOf } from "./command-name.ts";
+import { literalOf, wordNodesOf } from "./command-name.ts";
 
 /** @hime5 fu4-bash-checks.nodes.end-of-flags */
 const END_OF_FLAGS = "--";
@@ -19,7 +19,7 @@ const NAME = 1;
 
 const wordsOf = (command: SyntaxNode): readonly string[] =>
   pipe(
-    [...Option.toArray(fieldOf("name")(command)), ...fieldsOf("argument")(command)],
+    wordNodesOf(command),
     Arr.flatMap((word) => Option.toArray(literalOf(word))),
   );
 

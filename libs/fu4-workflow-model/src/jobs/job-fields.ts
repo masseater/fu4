@@ -1,12 +1,10 @@
 import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 
-import { entryText, parseStringSequence } from "#/decoding/index.ts";
+import { entryText, parseStringSequence, parseNamedTexts } from "#/decoding/index.ts";
 import type { Entry, Handler, Sink } from "#/decoding/index.ts";
 import type { Job, WorkflowCall } from "#/model/index.ts";
 import type { Text } from "#/places/index.ts";
-
-import { parseCallValues } from "./runner.ts";
 
 /** @hime5 fu4-workflow-model.jobs.job-state */
 export interface JobState {
@@ -46,7 +44,7 @@ export const callSecrets =
   (call, entry) => {
     const node = entry.value;
     if (node.kind !== YAML_KIND.scalar) {
-      return { ...call, secrets: parseCallValues(sink)("secrets", node) };
+      return { ...call, secrets: parseNamedTexts(sink)("secrets", node) };
     }
     if (node.value === "inherit") {
       return { ...call, inheritSecrets: true };
