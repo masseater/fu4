@@ -1,3 +1,4 @@
+import { SHELL } from "@r_masseater/fu4-rule-kit/commands";
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import {
@@ -10,7 +11,6 @@ import {
   namedOfType,
   ofType,
 } from "@r_masseater/fu4-rule-kit/syntax";
-import { SHELL } from "@r_masseater/fu4-rule-kit/words";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { Audit, AuditContext, Drafts } from "#/auditing/index.ts";

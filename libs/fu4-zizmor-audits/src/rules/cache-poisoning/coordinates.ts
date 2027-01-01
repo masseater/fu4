@@ -1,4 +1,4 @@
-import { COMMAND_WORD } from "@r_masseater/fu4-rule-kit/words";
+import { COMMAND } from "@r_masseater/fu4-rule-kit/commands";
 import { Array as Arr, pipe } from "effect";
 
 import { all, any, configurable, field, fixed, lessThan } from "#/coordinates/index.ts";
@@ -10,9 +10,12 @@ const BOOLEAN: Extract<FieldType, { readonly type: "boolean" }> = { type: "boole
 /** @hime5 fu4-zizmor-audits.cache-poisoning.free-string */
 const FREE = { type: "free-string" } as const;
 
+/** @hime5 fu4-zizmor-audits.cache-poisoning.push-input */
+const PUSH_INPUT = "push" as const;
+
 /** @hime5 fu4-zizmor-audits.cache-poisoning.node-cache */
 const NODE_CACHE = any(
-  field("opt-in")("cache")({ type: "exact", items: [COMMAND_WORD.npm, "yarn", "pnpm"] })(false),
+  field("opt-in")("cache")({ type: "exact", items: [COMMAND.npm, "yarn", "pnpm"] })(false),
   field("opt-in")("package-manager-cache")(BOOLEAN)(true),
 );
 
@@ -97,6 +100,6 @@ const fixedAll = (uses: readonly string[]): readonly Coordinate[] => pipe(uses, 
 /** @hime5 fu4-zizmor-audits.cache-poisoning.publishers */
 export const PUBLISHERS: readonly Coordinate[] = [
   ...fixedAll(RELEASERS),
-  configurable("docker/build-push-action")(field("opt-in")(COMMAND_WORD.push)(BOOLEAN)(true)),
+  configurable("docker/build-push-action")(field("opt-in")(PUSH_INPUT)(BOOLEAN)(true)),
   ...fixedAll(DEPLOYERS),
 ];

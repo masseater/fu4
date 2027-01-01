@@ -1,5 +1,7 @@
-import type { PopularInput } from "@r_masseater/fu4-github-data/generate-data";
+import type { ActionInput } from "@r_masseater/fu4-github-data/action-metadata";
 import { Option } from "effect";
+
+export type { ActionInput } from "@r_masseater/fu4-github-data/action-metadata";
 
 /** @hime5 fu4-workflow-model.action.runs-kind-by-name */
 export const RUNS_KIND = {
@@ -7,9 +9,6 @@ export const RUNS_KIND = {
   docker: "docker",
   javascript: "javascript",
 } as const;
-
-/** @hime5 fu4-workflow-model.action.action-input */
-export type ActionInput = PopularInput;
 
 /** @hime5 fu4-workflow-model.action.action-runs */
 export interface ActionRuns {

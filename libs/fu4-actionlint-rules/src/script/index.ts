@@ -1,4 +1,4 @@
-import { SHELL } from "@r_masseater/fu4-rule-kit/words";
+import { SHELL } from "@r_masseater/fu4-rule-kit/commands";
 import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import {
   expressionSpans,

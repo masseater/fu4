@@ -1,6 +1,6 @@
+import { COMMAND, SHELL } from "@r_masseater/fu4-rule-kit/commands";
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { fieldOf, fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
-import { COMMAND_WORD, SHELL } from "@r_masseater/fu4-rule-kit/words";
 import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
@@ -60,11 +60,11 @@ const OK_COMMANDS = new Set([
   "ssh",
   "eval",
   "xprop",
-  COMMAND_WORD.alias,
+  COMMAND.alias,
   "sudo",
   "doas",
   "run0",
-  COMMAND_WORD.docker,
+  COMMAND.docker,
   "podman",
   "oc",
   "dpkg-query",

@@ -1,7 +1,7 @@
+import { SHELL } from "@r_masseater/fu4-rule-kit/commands";
 import { SCRIPT_LANGUAGE } from "@r_masseater/fu4-rule-kit/engine";
 import type { ScriptLanguage, Source, SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { descendants, fieldOf, fieldsOf, isType, ofType } from "@r_masseater/fu4-rule-kit/syntax";
-import { SHELL } from "@r_masseater/fu4-rule-kit/words";
 import { Array as Arr, Option, String as Str, pipe, Record as Rec } from "effect";
 
 import { extractAllFenced } from "#/expressions/index.ts";

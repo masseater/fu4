@@ -1,5 +1,5 @@
+import { SHELL } from "@r_masseater/fu4-rule-kit/commands";
 import { SCRIPT_LANGUAGE } from "@r_masseater/fu4-rule-kit/engine";
-import { SHELL } from "@r_masseater/fu4-rule-kit/words";
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";

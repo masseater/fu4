@@ -1,4 +1,4 @@
-import { SHELL } from "@r_masseater/fu4-rule-kit/words";
+import { SHELL } from "@r_masseater/fu4-rule-kit/commands";
 import type { If, LoE } from "@r_masseater/fu4-zizmor-documents/common";
 import type { NormalJob, Step } from "@r_masseater/fu4-zizmor-documents/input";
 import type { Defaults } from "@r_masseater/fu4-zizmor-documents/workflow";
