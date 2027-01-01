@@ -1,5 +1,4 @@
 import type { ContextExpr } from "@r_masseater/fu4-expression-tree/model";
-import type { Document } from "@r_masseater/fu4-rule-kit/yamlpath";
 import type {
   StepHead,
   EnvValue,
@@ -8,6 +7,7 @@ import type {
   Uses,
 } from "@r_masseater/fu4-zizmor-documents/common";
 import type { ActionInput, AuditInput, NormalJob } from "@r_masseater/fu4-zizmor-documents/input";
+import type { Document } from "@r_masseater/fu4-zizmor-documents/yamlpath";
 import { Option } from "effect";
 
 import { keyOnly, withKeys } from "#/findings/index.ts";

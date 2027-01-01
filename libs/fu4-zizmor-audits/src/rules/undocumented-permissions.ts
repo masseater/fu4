@@ -1,6 +1,6 @@
-import type { Document } from "@r_masseater/fu4-rule-kit/yamlpath";
 import { CACHE_MODE } from "@r_masseater/fu4-workflow-model/model";
 import type { Permissions } from "@r_masseater/fu4-zizmor-documents/common";
+import type { Document } from "@r_masseater/fu4-zizmor-documents/yamlpath";
 import { Array as Arr, Result, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";

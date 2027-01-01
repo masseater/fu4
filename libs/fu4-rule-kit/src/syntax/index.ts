@@ -22,6 +22,9 @@ export const anyWithin =
   (root: SyntaxNode): boolean =>
     matches(root) || pipe(root.children, Arr.some(anyWithin(matches)));
 
+export const parentOf = (node: SyntaxNode): Option.Option<SyntaxNode> =>
+  Option.fromNullishOr(node.parent);
+
 export const fieldOf =
   (field: string) =>
   (node: SyntaxNode): Option.Option<SyntaxNode> =>

@@ -1,17 +1,17 @@
+import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
+import { isComment } from "@r_masseater/fu4-rule-kit/yamlpath";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import type { SyntaxNode } from "#/engine/index.ts";
-
+import { wholeLines } from "./document.ts";
 import type { Document } from "./document.ts";
-import { isComment } from "./nodes.ts";
 
-/** @hime5 fu4-rule-kit.yamlpath.none */
+/** @hime5 fu4-zizmor-documents.yamlpath.none */
 const NONE = 0;
 
-/** @hime5 fu4-rule-kit.yamlpath.next */
+/** @hime5 fu4-zizmor-documents.yamlpath.next */
 const NEXT = 1;
 
-/** @hime5 fu4-rule-kit.yamlpath.space */
+/** @hime5 fu4-zizmor-documents.yamlpath.space */
 const SPACE = " ";
 
 const indentStart = (before: string, lineStart: number, fallback: number): number => {
@@ -33,30 +33,16 @@ export const withLeadingWhitespace =
     return Str.slice(start, node.end)(document.text);
   };
 
-/** @hime5 fu4-rule-kit.yamlpath.lines */
-interface Lines {
-  readonly start: number;
-  readonly end: number;
-}
-
-const linesOf = ({ lineStarts, positionOf }: Document, node: SyntaxNode): Lines => {
-  const { line: next } = positionOf(node.end);
-  return {
-    start: node.start - positionOf(node.start).column + NEXT,
-    end: Option.getOrElse(Arr.get(lineStarts, next), () => Infinity),
-  };
-};
-
 const commentsWithin =
-  (lines: Lines) =>
+  (lines: ReturnType<ReturnType<typeof wholeLines>>) =>
   (node: SyntaxNode): readonly SyntaxNode[] => {
-    if (node.end < lines.start || node.start >= lines.end) {
+    if (node.end < lines.start || node.start > lines.end) {
       return [];
     }
     const own = pipe(
       node.namedChildren,
       Arr.filter(
-        (child) => isComment(child) && child.start >= lines.start && child.end < lines.end,
+        (child) => isComment(child) && child.start >= lines.start && child.end <= lines.end,
       ),
     );
     return [...own, ...pipe(node.children, Arr.flatMap(commentsWithin(lines)))];
@@ -65,4 +51,4 @@ const commentsWithin =
 export const featureComments =
   (document: Document) =>
   (node: SyntaxNode): readonly SyntaxNode[] =>
-    commentsWithin(linesOf(document, node))(document.root);
+    commentsWithin(wholeLines(document)(node))(document.root);

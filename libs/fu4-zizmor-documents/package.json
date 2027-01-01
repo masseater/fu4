@@ -2,7 +2,7 @@
   "name": "@r_masseater/fu4-zizmor-documents",
   "version": "0.0.0",
   "private": true,
-  "description": "Workflows, actions, Dependabot and pre-commit files decoded as strictly as zizmor decodes them.",
+  "description": "Workflows, actions, Dependabot and pre-commit files decoded as strictly as zizmor decodes them, and the places that its routes point at.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,

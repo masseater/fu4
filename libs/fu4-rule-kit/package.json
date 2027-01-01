@@ -2,7 +2,7 @@
   "name": "@r_masseater/fu4-rule-kit",
   "version": "0.0.0",
   "private": true,
-  "description": "What every official rule of fu4 reads a file with: fu4's types, the YAML and bash trees, paths into a document, plugin settings and Go's text formats.",
+  "description": "What every official rule of fu4 reads a file with: fu4's types, the YAML and bash trees, plugin settings and Go's text formats.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,

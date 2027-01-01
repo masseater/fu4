@@ -1,6 +1,6 @@
 import type { RuleContext, Source } from "@r_masseater/fu4-rule-kit/engine";
 import { optional } from "@r_masseater/fu4-rule-kit/record";
-import type { Document } from "@r_masseater/fu4-rule-kit/yamlpath";
+import type { Document } from "@r_masseater/fu4-zizmor-documents/yamlpath";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
 import { concretize } from "./location.ts";

@@ -1,10 +1,10 @@
 import { matchesPattern, singleTail } from "@r_masseater/fu4-expression-tree/contexts";
 import type { ContextExpr, Spanned } from "@r_masseater/fu4-expression-tree/model";
 import { parseExpression } from "@r_masseater/fu4-expression-tree/parser";
-import { offsetInsideComment, queryPretty } from "@r_masseater/fu4-rule-kit/yamlpath";
-import type { Document, Route } from "@r_masseater/fu4-rule-kit/yamlpath";
 import { displayEnv } from "@r_masseater/fu4-zizmor-documents/common";
 import type { EnvValue, LoE } from "@r_masseater/fu4-zizmor-documents/common";
+import { offsetInsideComment, queryPretty } from "@r_masseater/fu4-zizmor-documents/yamlpath";
+import type { Document, Route } from "@r_masseater/fu4-zizmor-documents/yamlpath";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
 /** @hime5 fu4-zizmor-audits.expressions.open-fence */

@@ -2,8 +2,9 @@ import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Position, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { quote, quotes } from "@r_masseater/fu4-rule-kit/text";
 import { describePosition, isNull, pairsOf } from "@r_masseater/fu4-rule-kit/yaml";
-import type { Fault } from "@r_masseater/fu4-rule-kit/yamlpath";
 import { Array as Arr, Option, Record as Rec, Result, String as Str, pipe } from "effect";
+
+import type { Fault } from "#/yamlpath/index.ts";
 
 import { isString, numberOf } from "./scalar.ts";
 

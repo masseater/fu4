@@ -1,14 +1,14 @@
+import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
+import { fieldOf, parentOf } from "@r_masseater/fu4-rule-kit/syntax";
+import { namedWhere } from "@r_masseater/fu4-rule-kit/yamlpath";
 import { Array as Arr, Option, Predicate, Result, pipe } from "effect";
 
-import type { SyntaxNode } from "#/engine/index.ts";
-import { fieldOf } from "#/syntax/index.ts";
-
 import type { Document } from "./document.ts";
-import { isPair, namedWhere, parentOf } from "./nodes.ts";
+import { isPair } from "./nodes.ts";
 import { resolveTarget, walk } from "./query.ts";
 import type { Route } from "./query.ts";
 
-/** @hime5 fu4-rule-kit.yamlpath.resolved */
+/** @hime5 fu4-zizmor-documents.yamlpath.resolved */
 interface Resolved {
   readonly target: SyntaxNode;
   readonly structural: SyntaxNode;

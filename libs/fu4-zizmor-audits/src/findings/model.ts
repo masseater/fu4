@@ -1,5 +1,5 @@
 import type { RuleContext } from "@r_masseater/fu4-rule-kit/engine";
-import type { Document, Point, Route } from "@r_masseater/fu4-rule-kit/yamlpath";
+import type { Document, Point, Route } from "@r_masseater/fu4-zizmor-documents/yamlpath";
 import type { Option } from "effect";
 
 import type { Subfeature } from "#/subfeature/index.ts";

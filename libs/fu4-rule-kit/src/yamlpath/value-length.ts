@@ -5,8 +5,15 @@ import { YAML_KIND } from "#/engine/index.ts";
 import type { Position, Source, SyntaxNode, YamlKind } from "#/engine/index.ts";
 import type { Text } from "#/yaml/index.ts";
 
-import { nodesAt } from "./document.ts";
-import { endOf, isContainer, isMapping, isQuoted, isSequence, namedWhere } from "./nodes.ts";
+import {
+  endOf,
+  isContainer,
+  isMapping,
+  isQuoted,
+  isSequence,
+  namedWhere,
+  nodesAt,
+} from "./nodes.ts";
 
 /** @hime5 fu4-rule-kit.yamlpath.value-length-first */
 const FIRST = 1;
@@ -27,11 +34,15 @@ export interface Place extends Position {
   readonly length?: number;
 }
 
+/** @hime5 fu4-rule-kit.yamlpath.line-starts */
+const lineStarts = new WeakMap<Source, readonly number[]>();
+
 const offsetOf =
   (source: Source) =>
   ({ line, column }: Position): Option.Option<number> =>
     pipe(
-      Arr.get(lineStartsOf(source.text), line - FIRST),
+      lineStarts.getOrInsertComputed(source, ({ text }) => lineStartsOf(text)),
+      Arr.get(line - FIRST),
       Option.map((start) => start + column - FIRST),
     );
 
