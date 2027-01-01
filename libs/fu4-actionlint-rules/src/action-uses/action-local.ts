@@ -1,8 +1,8 @@
 import type { Project } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { findAction } from "@r_masseater/fu4-workflow-model/action";
 import type { ExecAction } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
 import { Option, Result } from "effect";
 

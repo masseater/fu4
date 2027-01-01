@@ -1,12 +1,11 @@
-import { defineRule } from "@r_masseater/fu4";
+import { defineRule } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule, RuleContext, Source } from "@r_masseater/fu4-rule-kit/engine";
-import { optional } from "@r_masseater/fu4-rule-kit/record";
-import { lengthAt } from "@r_masseater/fu4-rule-kit/yamlpath";
-import type { Place } from "@r_masseater/fu4-rule-kit/yamlpath";
 import { Function as Fn, Option, Record as Rec } from "effect";
 
 import { workflowOf } from "#/documents/index.ts";
 import type { Event, Job, Step, Workflow } from "#/model/index.ts";
+import { problemAt } from "#/places/index.ts";
+import type { Place } from "#/places/index.ts";
 
 /** @hime5 fu4-workflow-model.visiting.visitor */
 export interface Visitor {
@@ -50,12 +49,7 @@ export interface VisitorRule<Visits extends Visitor> {
 export const failIn =
   ({ report, source }: RuleContext): Fail =>
   (at, message) => {
-    report({
-      line: at.line,
-      column: at.column,
-      message,
-      ...optional("length")(lengthAt(source)(at)),
-    });
+    report(problemAt(source)(at, message));
   };
 
 const visitJob = (visitor: Visitor, job: Job): void => {

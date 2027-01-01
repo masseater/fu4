@@ -1,9 +1,9 @@
 import data from "@r_masseater/fu4-github-data/github/action.json" with { type: "json" };
 import type { Project } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { RUNS_KIND, cleanJoin, joinPath } from "@r_masseater/fu4-workflow-model/action";
 import type { ActionRuns, LocalAction } from "@r_masseater/fu4-workflow-model/action";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
 import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Order, Record as Rec, String as Str, pipe } from "effect";

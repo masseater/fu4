@@ -1,5 +1,5 @@
-import { defineRule } from "@r_masseater/fu4";
 import type { GitHubEffect } from "@r_masseater/fu4-github-client/github";
+import { defineRule } from "@r_masseater/fu4-rule-kit/engine";
 import type { InputKind, Rule, RuleContext } from "@r_masseater/fu4-rule-kit/engine";
 import { failIn, visitSteps } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Fail, StepVisitor, VisitorRule } from "@r_masseater/fu4-workflow-model/visiting";

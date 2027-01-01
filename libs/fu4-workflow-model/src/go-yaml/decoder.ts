@@ -1,27 +1,27 @@
+import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
+import type { YamlKind, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
+import { codePoints } from "@r_masseater/fu4-rule-kit/text";
+import { isNull, valueAt } from "@r_masseater/fu4-rule-kit/yaml";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { YAML_KIND } from "#/engine/index.ts";
-import type { YamlKind, YamlNode } from "#/engine/index.ts";
-import { codePoints } from "#/text/index.ts";
+import { textOf } from "#/places/index.ts";
 
-import { isNull, isQuoted, valueAt } from "./node.ts";
+/** @hime5 fu4-workflow-model.go-yaml.complain */
+export type Complain = (message: string) => void;
 
-/** @hime5 fu4-rule-kit.yaml.sink */
-export type Sink = (message: string) => void;
-
-/** @hime5 fu4-rule-kit.yaml.shown-characters */
+/** @hime5 fu4-workflow-model.go-yaml.shown-characters */
 const SHOWN = 10;
 
-/** @hime5 fu4-rule-kit.yaml.yaml11-true-words */
+/** @hime5 fu4-workflow-model.go-yaml.yaml11-true-words */
 const TRUE = new Set(["y", "Y", "yes", "Yes", "YES", "on", "On", "ON"]);
 
-/** @hime5 fu4-rule-kit.yaml.yaml11-false-words */
+/** @hime5 fu4-workflow-model.go-yaml.yaml11-false-words */
 const FALSE = new Set(["n", "N", "no", "No", "NO", "off", "Off", "OFF"]);
 
-/** @hime5 fu4-rule-kit.yaml.tagged-true-spellings */
+/** @hime5 fu4-workflow-model.go-yaml.tagged-true-spellings */
 const TRUE_TAGGED = new Set(["true", "True", "TRUE"]);
 
-/** @hime5 fu4-rule-kit.yaml.kind-tags */
+/** @hime5 fu4-workflow-model.go-yaml.kind-tags */
 const TAGS: Readonly<Record<YamlKind, string>> = {
   mapping: "!!map",
   sequence: "!!seq",
@@ -50,14 +50,14 @@ const shown = (node: YamlNode): string => {
 
 const reporter =
   <Detail extends string>(describe: (node: YamlNode, detail: Detail) => string) =>
-  (sink: Sink) =>
+  (complain: Complain) =>
   (node: YamlNode, detail: Detail): void => {
-    sink(`line ${String(node.line)}: ${describe(node, detail)}`);
+    complain(`line ${String(node.line)}: ${describe(node, detail)}`);
   };
 
 export const custom = reporter((_node, message) => message);
 
-/** @hime5 fu4-rule-kit.yaml.unmarshal-target */
+/** @hime5 fu4-workflow-model.go-yaml.unmarshal-target */
 type UnmarshalTarget =
   | "string"
   | "bool"
@@ -78,10 +78,10 @@ export const typeError = reporter<UnmarshalTarget>(
 );
 
 export const decodeString =
-  (sink: Sink) =>
+  (complain: Complain) =>
   (node: YamlNode): string => {
     if (node.kind !== YAML_KIND.scalar) {
-      typeError(sink)(node, "string");
+      typeError(complain)(node, "string");
       return "";
     }
     if (isNull(node)) {
@@ -91,11 +91,11 @@ export const decodeString =
   };
 
 export const decodeOptionalString =
-  (sink: Sink) =>
+  (complain: Complain) =>
   (node: YamlNode): Option.Option<string> =>
     pipe(
       Option.liftPredicate(node, (found) => !isNull(found)),
-      Option.map(decodeString(sink)),
+      Option.map(decodeString(complain)),
     );
 
 const scalarBoolean = (node: YamlNode): Option.Option<boolean> => {
@@ -105,7 +105,7 @@ const scalarBoolean = (node: YamlNode): Option.Option<boolean> => {
   if (node.tag === "!!bool") {
     return Option.some(TRUE_TAGGED.has(node.value));
   }
-  if (isQuoted(node)) {
+  if (textOf(node).quoted) {
     return Option.none();
   }
   if (TRUE.has(node.value)) {
@@ -115,45 +115,45 @@ const scalarBoolean = (node: YamlNode): Option.Option<boolean> => {
 };
 
 export const decodeBoolean =
-  (sink: Sink) =>
+  (complain: Complain) =>
   (node: YamlNode): boolean => {
     const found = pipe(
       Option.liftPredicate(node, (each) => each.kind === YAML_KIND.scalar),
       Option.flatMap(scalarBoolean),
     );
     if (Option.isNone(found)) {
-      typeError(sink)(node, "bool");
+      typeError(complain)(node, "bool");
       return false;
     }
     return found.value;
   };
 
 export const flagAt =
-  (sink: Sink) =>
+  (complain: Complain) =>
   (key: string) =>
   (node: YamlNode): boolean =>
-    Option.exists(valueAt(key)(node), decodeBoolean(sink));
+    Option.exists(valueAt(key)(node), decodeBoolean(complain));
 
 export const isPresent =
-  (sink: Sink) =>
+  (complain: Complain) =>
   (node: YamlNode, kind: YamlKind, target: UnmarshalTarget): boolean => {
     if (isNull(node)) {
       return false;
     }
     if (node.kind !== kind) {
-      typeError(sink)(node, target);
+      typeError(complain)(node, target);
       return false;
     }
     return true;
   };
 
 export const isMappingOrError =
-  (sink: Sink) =>
+  (complain: Complain) =>
   (node: YamlNode, where: string): boolean => {
     if (node.kind === YAML_KIND.mapping) {
       return true;
     }
-    custom(sink)(
+    custom(complain)(
       node,
       `yaml: ${where} must be mapping node but ${node.kind} node was found at line:${String(node.line)}, col:${String(node.column)}`,
     );
@@ -163,12 +163,12 @@ export const isMappingOrError =
 export const lowerKey = (node: YamlNode): string => Str.toLowerCase(node.value);
 
 export const allOrNone =
-  (sink: Sink) =>
-  <Value>(decode: (sink: Sink) => Value): Option.Option<Value> => {
+  (complain: Complain) =>
+  <Value>(decode: (complain: Complain) => Value): Option.Option<Value> => {
     let failed = false;
     const value = decode((message) => {
       failed = true;
-      sink(message);
+      complain(message);
     });
     return Option.liftPredicate(value, () => !failed);
   };

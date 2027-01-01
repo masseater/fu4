@@ -1,5 +1,5 @@
 import type { ExprType, ObjectType } from "@r_masseater/fu4-expression-checker/types";
-import type { Place } from "@r_masseater/fu4-rule-kit/yamlpath";
+import type { Place } from "@r_masseater/fu4-workflow-model/places";
 import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Option } from "effect";
 

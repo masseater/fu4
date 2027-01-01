@@ -1,18 +1,17 @@
+import type { Position, Source, SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
+import { isQuoted, namedWhere } from "@r_masseater/fu4-rule-kit/yamlpath";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import type { Position, Source, SyntaxNode } from "#/engine/index.ts";
-import type { Text } from "#/yaml/index.ts";
+import { nodeAt } from "./node-at.ts";
+import type { Text } from "./text.ts";
 
-import { isQuoted, namedWhere } from "./nodes.ts";
-import { nodeAt } from "./value-length.ts";
-
-/** @hime5 fu4-rule-kit.yamlpath.visible */
+/** @hime5 fu4-workflow-model.places.visible */
 const VISIBLE = /\S/gu;
 
-/** @hime5 fu4-rule-kit.yamlpath.starts-visible */
+/** @hime5 fu4-workflow-model.places.starts-visible */
 const STARTS_VISIBLE = /^\S/u;
 
-/** @hime5 fu4-rule-kit.yamlpath.units */
+/** @hime5 fu4-workflow-model.places.units */
 const UNITS: Readonly<Record<string, RegExp>> = {
   block_scalar: VISIBLE,
   plain_scalar: VISIBLE,
@@ -20,10 +19,10 @@ const UNITS: Readonly<Record<string, RegExp>> = {
   double_quote_scalar: /\\(?:x[\da-f]{2}|u[\da-f]{4}|U[\da-f]{8}|[\s\S])|\S/giu,
 };
 
-/** @hime5 fu4-rule-kit.yamlpath.escaped-space */
+/** @hime5 fu4-workflow-model.places.escaped-space */
 const ESCAPED_SPACE = /^\\[nrtvf_LP\s]/u;
 
-/** @hime5 fu4-rule-kit.yamlpath.one */
+/** @hime5 fu4-workflow-model.places.one */
 const ONE = 1;
 
 const contentStart = (scalar: SyntaxNode): number => {
@@ -39,7 +38,7 @@ const contentStart = (scalar: SyntaxNode): number => {
   return scalar.start;
 };
 
-/** @hime5 fu4-rule-kit.yamlpath.unit */
+/** @hime5 fu4-workflow-model.places.unit */
 interface Unit {
   readonly text: string;
   readonly index: number;

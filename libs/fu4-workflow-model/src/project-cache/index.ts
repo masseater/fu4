@@ -1,6 +1,5 @@
+import type { Project } from "@r_masseater/fu4-rule-kit/engine";
 import { Option } from "effect";
-
-import type { Project } from "#/engine/index.ts";
 
 export interface ProjectCache<Value> {
   readonly get: (project: Project) => (key: string) => Option.Option<Value>;

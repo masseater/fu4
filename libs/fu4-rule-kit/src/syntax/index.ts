@@ -17,10 +17,8 @@ export const descendants = (node: SyntaxNode): readonly SyntaxNode[] => {
   return found;
 };
 
-export const anyWithin =
-  (matches: (node: SyntaxNode) => boolean) =>
-  (root: SyntaxNode): boolean =>
-    matches(root) || pipe(root.children, Arr.some(anyWithin(matches)));
+export const parentOf = (node: SyntaxNode): Option.Option<SyntaxNode> =>
+  Option.fromNullishOr(node.parent);
 
 export const fieldOf =
   (field: string) =>

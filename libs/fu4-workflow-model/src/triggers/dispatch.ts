@@ -1,7 +1,6 @@
 import type { Position, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { Option, Record as Rec } from "effect";
 
 import {
@@ -25,6 +24,7 @@ import type {
   ImageVersionEvent,
   WorkflowDispatchEvent,
 } from "#/model/index.ts";
+import type { Text } from "#/places/index.ts";
 
 const DISPATCH_TYPES: Readonly<Record<string, DispatchInputType>> = {
   [DISPATCH_INPUT_TYPE.string]: DISPATCH_INPUT_TYPE.string,

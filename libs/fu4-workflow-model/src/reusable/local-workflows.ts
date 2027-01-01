@@ -1,10 +1,10 @@
 import type { Project } from "@r_masseater/fu4-rule-kit/engine";
-import { projectCache } from "@r_masseater/fu4-rule-kit/project-cache";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import { localPath } from "@r_masseater/fu4-rule-kit/uses";
 import { Option, Result, String as Str, pipe } from "effect";
 
 import { containsExpression } from "#/expression-text/index.ts";
+import { projectCache } from "#/project-cache/index.ts";
+import { localPath } from "#/uses/index.ts";
 
 import type { ReusableMetadata } from "./reusable-model.ts";
 import { reusableOf } from "./reusable.ts";

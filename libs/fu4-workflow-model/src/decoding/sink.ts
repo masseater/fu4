@@ -1,5 +1,6 @@
-import type { Place } from "@r_masseater/fu4-rule-kit/yamlpath";
 import { Predicate } from "effect";
+
+import type { Place } from "#/places/index.ts";
 
 /** @hime5 fu4-workflow-model.decoding.sink */
 export interface Sink {

@@ -1,10 +1,10 @@
 import { SHELL } from "@r_masseater/fu4-rule-kit/commands";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import {
   expressionSpans,
   replaceExpressions,
 } from "@r_masseater/fu4-workflow-model/expression-text";
 import type { Defaults, ExecRun, Job } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 /** @hime5 fu4-actionlint-rules.script.checked-shells */

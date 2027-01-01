@@ -1,11 +1,11 @@
-import { lineStartsOf } from "@r_masseater/fu4";
 import { once, pathAt } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
+import { lineStartsOf } from "#/engine/index.ts";
 import type { Position, Source, SyntaxNode } from "#/engine/index.ts";
-import { descendants } from "#/syntax/index.ts";
+import { descendants, parentOf } from "#/syntax/index.ts";
 
-import { isAnchor, isComment, isContainer, isContent, namedWhere, parentOf } from "./nodes.ts";
+import { isAnchor, isComment, isContainer, isContent, namedWhere } from "./nodes.ts";
 
 /** @hime5 fu4-rule-kit.yamlpath.first */
 const FIRST = 1;

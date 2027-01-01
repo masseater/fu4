@@ -1,14 +1,15 @@
 import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { optional } from "@r_masseater/fu4-rule-kit/record";
-import { atoi, goFloat, parseGoFloat, quote, quotes } from "@r_masseater/fu4-rule-kit/text";
-import { textOf } from "@r_masseater/fu4-rule-kit/yaml";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
+import { quote, quotes } from "@r_masseater/fu4-rule-kit/text";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 
 import { isExpressionAssigned } from "#/expression-text/index.ts";
+import { atoi, goFloat, parseGoFloat } from "#/go-numbers/index.ts";
 import { CACHE_MODES } from "#/model/index.ts";
 import type { Bool, Float, Int } from "#/model/index.ts";
+import { textOf } from "#/places/index.ts";
+import type { Text } from "#/places/index.ts";
 
 import type { Sink } from "./sink.ts";
 

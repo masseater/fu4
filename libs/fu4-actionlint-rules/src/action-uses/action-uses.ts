@@ -1,13 +1,9 @@
 import type { Lookup } from "@r_masseater/fu4-github-client/model";
-import {
-  isSelfReferenceWithRef,
-  localPath,
-  selfReferenceError,
-} from "@r_masseater/fu4-rule-kit/uses";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import type { ActionMetadata } from "@r_masseater/fu4-workflow-model/action";
 import { containsExpression } from "@r_masseater/fu4-workflow-model/expression-text";
 import type { ExecAction, Step } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
+import { localPath, selfReferenceProblem } from "@r_masseater/fu4-workflow-model/uses";
 import { actionOf } from "@r_masseater/fu4-workflow-model/visiting";
 import { Option } from "effect";
 
@@ -22,8 +18,9 @@ export interface ActionEnv extends LocalActionEnv {
 
 const checkUses = (env: ActionEnv, uses: Text, exec: ExecAction): void => {
   const spec = uses.value;
-  if (isSelfReferenceWithRef(spec)) {
-    env.fail(uses, selfReferenceError(spec));
+  const selfReference = selfReferenceProblem(spec);
+  if (Option.isSome(selfReference)) {
+    env.fail(uses, selfReference.value);
   } else if (Option.isSome(localPath(spec))) {
     checkLocal(env)(uses, exec);
   } else if (isDocker(spec)) {

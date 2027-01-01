@@ -1,6 +1,6 @@
 import runners from "@r_masseater/fu4-github-data/github/runners.json" with { type: "json" };
 import { quote, quotes } from "@r_masseater/fu4-rule-kit/text";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 

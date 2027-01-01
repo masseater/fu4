@@ -2,8 +2,9 @@ import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Position, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import { describePosition, pairsOf } from "@r_masseater/fu4-rule-kit/yaml";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+
+import type { Text } from "#/places/index.ts";
 
 import { parseString } from "./scalar.ts";
 import type { Sink } from "./sink.ts";

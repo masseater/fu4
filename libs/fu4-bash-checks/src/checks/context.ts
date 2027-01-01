@@ -1,14 +1,8 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { isType } from "@r_masseater/fu4-rule-kit/syntax";
+import { isType, parentOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import {
-  ancestors,
-  commandNameOf,
-  contains,
-  isArithmeticCommand,
-  parentOf,
-} from "#/nodes/index.ts";
+import { ancestors, commandNameOf, contains, isArithmeticCommand } from "#/nodes/index.ts";
 
 /** @hime5 fu4-bash-checks.checks.context */
 export type Context = "arithmetic" | "array" | "index" | "list" | "quiet" | "word";

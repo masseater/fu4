@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 
-import { quote } from "./quote.ts";
+import { quote } from "./index.ts";
 
 test.each([
   ["\u00AD", String.raw`"\u00ad"`],

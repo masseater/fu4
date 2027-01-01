@@ -1,11 +1,8 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { anyWithin, fieldTextOf } from "@r_masseater/fu4-rule-kit/syntax";
+import { fieldTextOf, parentOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { ancestorsBy } from "./ancestors.ts";
-
-export const parentOf = (node: SyntaxNode): Option.Option<SyntaxNode> =>
-  Option.fromNullishOr(node.parent);
 
 export const firstNamed = (node: SyntaxNode): Option.Option<SyntaxNode> =>
   Arr.head(node.namedChildren);
@@ -40,7 +37,8 @@ const isMissingName = (node: SyntaxNode): boolean =>
 export const isBroken = (node: SyntaxNode): boolean =>
   node.isError || (node.isMissing && !isMissingName(node));
 
-const holdsBroken = anyWithin(isBroken);
+const holdsBroken = (node: SyntaxNode): boolean =>
+  isBroken(node) || pipe(node.children, Arr.some(holdsBroken));
 
 export const hasError = (root: SyntaxNode): boolean => root.hasError && holdsBroken(root);
 

@@ -1,33 +1,33 @@
 import { Option, String as Str, pipe } from "effect";
 
-/** @hime5 fu4-rule-kit.text.zero */
+/** @hime5 fu4-workflow-model.go-numbers.zero */
 const ZERO = 0;
 
-/** @hime5 fu4-rule-kit.text.exponent-above */
+/** @hime5 fu4-workflow-model.go-numbers.exponent-above */
 const EXPONENT_ABOVE = 1e21;
 
-/** @hime5 fu4-rule-kit.text.exponent-below */
+/** @hime5 fu4-workflow-model.go-numbers.exponent-below */
 const EXPONENT_BELOW = 1e-4;
 
-/** @hime5 fu4-rule-kit.text.signs */
+/** @hime5 fu4-workflow-model.go-numbers.signs */
 const SIGNS = /^[+-]*/u;
 
-/** @hime5 fu4-rule-kit.text.float-chars */
+/** @hime5 fu4-workflow-model.go-numbers.float-chars */
 const FLOAT_CHARS = /^[\d.eE+-]+$/u;
 
-/** @hime5 fu4-rule-kit.text.infinite */
+/** @hime5 fu4-workflow-model.go-numbers.infinite */
 const INFINITE = /^(?<sign>[+-]?)inf(?:inity)?$/iu;
 
-/** @hime5 fu4-rule-kit.text.digits */
+/** @hime5 fu4-workflow-model.go-numbers.digits */
 const DIGITS = /^[+-]?\d+$/u;
 
-/** @hime5 fu4-rule-kit.text.max-signs */
+/** @hime5 fu4-workflow-model.go-numbers.max-signs */
 const MAX_SIGNS = 1;
 
-/** @hime5 fu4-rule-kit.text.int64-min */
+/** @hime5 fu4-workflow-model.go-numbers.int64-min */
 const INT64_MIN = BigInt("-9223372036854775808");
 
-/** @hime5 fu4-rule-kit.text.int64-max */
+/** @hime5 fu4-workflow-model.go-numbers.int64-max */
 const INT64_MAX = 9_223_372_036_854_775_807n;
 
 const nonFinite = (value: number): string => {
@@ -80,7 +80,7 @@ const plainFloat = (text: string): Option.Option<number> => {
 export const parseGoFloat = (text: string): Option.Option<number> =>
   Option.orElse(special(text), () => plainFloat(text));
 
-/** @hime5 fu4-rule-kit.text.atoi */
+/** @hime5 fu4-workflow-model.go-numbers.atoi */
 export type Atoi = number | "invalid syntax" | "value out of range";
 
 export const atoi = (text: string): Atoi => {

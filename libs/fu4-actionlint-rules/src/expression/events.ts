@@ -8,7 +8,6 @@ import {
 } from "@r_masseater/fu4-expression-checker/types";
 import type { ExprType, ObjectType } from "@r_masseater/fu4-expression-checker/types";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { isExpressionAssigned } from "@r_masseater/fu4-workflow-model/expression-text";
 import { CALL_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/model";
 import type {
@@ -20,6 +19,7 @@ import type {
   WorkflowCallEvent,
   WorkflowDispatchEvent,
 } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
 import { CALL_TYPES } from "./call-input.ts";

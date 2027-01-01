@@ -5,6 +5,7 @@ import {
   descendantsOfType,
   fieldOf,
   isType,
+  parentOf,
 } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
@@ -17,7 +18,6 @@ import {
   hasAllexport,
   isAppending,
   keywordOf,
-  parentOf,
   sameNode,
   targetOf,
 } from "#/nodes/index.ts";

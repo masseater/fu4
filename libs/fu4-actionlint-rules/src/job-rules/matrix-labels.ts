@@ -1,10 +1,10 @@
 import { parse } from "@r_masseater/fu4-expression-checker/syntax";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import {
   containsExpression,
   isExpressionAssigned,
 } from "@r_masseater/fu4-workflow-model/expression-text";
 import type { Matrix, MatrixAssign, RawValue } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { Array as Arr, Option, Record as Rec, Result, String as Str, pipe } from "effect";
 
 /** @hime5 fu4-actionlint-rules.job-rules.open */

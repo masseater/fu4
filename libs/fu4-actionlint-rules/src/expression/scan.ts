@@ -3,7 +3,7 @@ import { checkerOf } from "@r_masseater/fu4-expression-checker/checker";
 import { parse } from "@r_masseater/fu4-expression-checker/syntax";
 import type { Expr, ExprError } from "@r_masseater/fu4-expression-checker/syntax";
 import type { ExprType } from "@r_masseater/fu4-expression-checker/types";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { Array as Arr, Option, Result, String as Str } from "effect";
 
 import type { ExprEnv, Typed, Vars } from "./env.ts";

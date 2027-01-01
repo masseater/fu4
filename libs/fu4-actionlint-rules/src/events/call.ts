@@ -1,8 +1,8 @@
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { containsExpression } from "@r_masseater/fu4-workflow-model/expression-text";
 import { CALL_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/model";
 import type { CallEventInput, WorkflowCallEvent } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
 import { Option, Predicate } from "effect";
 

@@ -2,7 +2,6 @@ import type { YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import { SCHEDULE_KEY } from "@r_masseater/fu4-rule-kit/keys";
 import { optional } from "@r_masseater/fu4-rule-kit/record";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { Array as Arr, Option, pipe } from "effect";
 
 import {
@@ -23,6 +22,7 @@ import type {
   ScheduleEvent,
   WebhookEvent,
 } from "#/model/index.ts";
+import type { Text } from "#/places/index.ts";
 
 /** @hime5 fu4-workflow-model.triggers.schedule-element */
 const SCHEDULE_ELEMENT = 'element of "schedule" section';

@@ -1,8 +1,8 @@
 import type { ExprType } from "@r_masseater/fu4-expression-checker/types";
 import { describe } from "@r_masseater/fu4-expression-checker/types";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import type { Job, Runner } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { Option, Record as Rec, pipe } from "effect";
 
 import { checkCall } from "./call.ts";

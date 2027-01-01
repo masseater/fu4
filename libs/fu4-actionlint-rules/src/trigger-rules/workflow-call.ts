@@ -1,8 +1,8 @@
 import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { containsExpression } from "@r_masseater/fu4-workflow-model/expression-text";
 import type { WorkflowCall } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { noop } from "@r_masseater/fu4-workflow-model/visiting";
 import { Option, String as Str, pipe } from "effect";
 

@@ -1,4 +1,5 @@
-import { parseGoFloat, quote } from "@r_masseater/fu4-rule-kit/text";
+import { quote } from "@r_masseater/fu4-rule-kit/text";
+import { parseGoFloat } from "@r_masseater/fu4-workflow-model/go-numbers";
 import { Option, String as Str } from "effect";
 
 /** @hime5 fu4-actionlint-rules.events.boolean-words */

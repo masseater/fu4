@@ -1,10 +1,10 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { BASH_NODE, descendants, isType } from "@r_masseater/fu4-rule-kit/syntax";
+import { BASH_NODE, descendants, isType, parentOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import type { Finding } from "#/findings/index.ts";
-import { hasError, isBroken, keywordOf, parentOf } from "#/nodes/index.ts";
+import { hasError, isBroken, keywordOf } from "#/nodes/index.ts";
 
 import { refusedByBash } from "./refusal.ts";
 import type { Unreadable } from "./refusal.ts";

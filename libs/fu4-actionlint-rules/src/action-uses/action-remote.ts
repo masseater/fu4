@@ -1,9 +1,9 @@
 import type { Lookup } from "@r_masseater/fu4-github-client/model";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { OUTDATED } from "@r_masseater/fu4-workflow-model/action";
 import type { ActionMetadata } from "@r_masseater/fu4-workflow-model/action";
 import type { ExecAction } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 

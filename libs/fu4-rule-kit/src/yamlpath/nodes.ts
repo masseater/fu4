@@ -77,6 +77,3 @@ export const contentOf = (node: SyntaxNode): Option.Option<SyntaxNode> => {
   }
   return Option.some(node);
 };
-
-export const parentOf = (node: SyntaxNode): Option.Option<SyntaxNode> =>
-  Option.fromNullishOr(node.parent);

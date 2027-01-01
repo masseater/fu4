@@ -1,9 +1,9 @@
 import { STRING, loose, mapOf, strict } from "@r_masseater/fu4-expression-checker/types";
 import type { ObjectType } from "@r_masseater/fu4-expression-checker/types";
 import type { Lookup } from "@r_masseater/fu4-github-client/model";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import type { ActionMetadata } from "@r_masseater/fu4-workflow-model/action";
 import type { Job, Workflow } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { Array as Arr, Option, Record as Rec, Result, String as Str, pipe } from "effect";
 
 import type { ExprEnv } from "./env.ts";

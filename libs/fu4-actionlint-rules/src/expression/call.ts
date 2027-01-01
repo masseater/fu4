@@ -1,5 +1,5 @@
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import type { WorkflowCall } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import type { CallInput } from "@r_masseater/fu4-workflow-model/reusable";
 import { Option, Record as Rec, Result, pipe } from "effect";
 

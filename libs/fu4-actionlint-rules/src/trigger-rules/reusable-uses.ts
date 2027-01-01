@@ -1,13 +1,9 @@
 import type { Project } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import {
-  isSelfReferenceWithRef,
-  localPath,
-  selfReferenceError,
-} from "@r_masseater/fu4-rule-kit/uses";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import type { WorkflowCall } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { findReusable, skipReusable } from "@r_masseater/fu4-workflow-model/reusable";
+import { localPath, selfReferenceProblem } from "@r_masseater/fu4-workflow-model/uses";
 import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
 import { Option, Result, String as Str } from "effect";
 import type { Effect } from "effect";
@@ -83,8 +79,9 @@ const failMalformed = ({ fail, project }: CallEnv, uses: Text): void => {
 
 export const checkUses = (env: CallEnv, call: WorkflowCall, uses: Text): void => {
   const { fail } = env;
-  if (isSelfReferenceWithRef(uses.value)) {
-    fail(uses, selfReferenceError(uses.value));
+  const selfReference = selfReferenceProblem(uses.value);
+  if (Option.isSome(selfReference)) {
+    fail(uses, selfReference.value);
   } else if (isLocalFormat(uses.value)) {
     checkLocal(env, call, uses);
   } else if (isRepoFormat(uses.value)) {

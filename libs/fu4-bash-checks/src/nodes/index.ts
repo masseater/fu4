@@ -10,7 +10,6 @@ export {
   isArithmeticCommand,
   isBroken,
   keywordOf,
-  parentOf,
   sameNode,
 } from "./node.ts";
 export { hasAllexport } from "./options.ts";

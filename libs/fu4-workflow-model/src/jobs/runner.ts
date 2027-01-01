@@ -1,6 +1,5 @@
 import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Position, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { Option } from "effect";
 
 import {
@@ -18,6 +17,7 @@ import {
 } from "#/decoding/index.ts";
 import type { Handler, Sink } from "#/decoding/index.ts";
 import type { CallValue, Runner, Snapshot } from "#/model/index.ts";
+import type { Text } from "#/places/index.ts";
 
 const labels =
   (sink: Sink) =>

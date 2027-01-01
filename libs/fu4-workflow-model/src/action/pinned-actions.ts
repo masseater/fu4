@@ -4,9 +4,11 @@ import { declarations } from "@r_masseater/fu4-github-client/pinned";
 import { INPUT_KIND, YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { RuleContext, Source, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import { isNull, lowerKey, pairsOf, readYaml, valueAt } from "@r_masseater/fu4-rule-kit/yaml";
-import type { Pair } from "@r_masseater/fu4-rule-kit/yaml";
+import { isNull, pairsOf, valueAt } from "@r_masseater/fu4-rule-kit/yaml";
 import { Array as Arr, Effect, Option, Record as Rec, Result, String as Str, pipe } from "effect";
+
+import { lowerKey, readYaml } from "#/go-yaml/index.ts";
+import type { Pair } from "#/go-yaml/index.ts";
 
 import { joinPath } from "./local-actions.ts";
 import { namedFreely } from "./popular.ts";
