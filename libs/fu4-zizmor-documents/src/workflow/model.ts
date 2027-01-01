@@ -1,5 +1,7 @@
 import type { YamlNode } from "@r_masseater/fu4-rule-kit/engine";
+import { CACHE_MODE } from "@r_masseater/fu4-workflow-model/model";
 import type { CacheMode } from "@r_masseater/fu4-workflow-model/model";
+import { Struct } from "effect";
 import type { Option } from "effect";
 
 import type { EnvValue } from "#/env/index.ts";
@@ -118,8 +120,7 @@ export type Container =
 /** @hime5 fu4-zizmor-documents.workflow.base-permission */
 export type BasePermission = "default" | "read-all" | "write-all";
 
-/** @hime5 fu4-zizmor-documents.workflow.permission-level-by-name */
-export const PERMISSION_LEVEL = { read: "read", write: "write", none: "none" } as const;
+export const PERMISSION_LEVEL = Struct.omit(CACHE_MODE, ["writeOnly"]);
 
 export type Permission = (typeof PERMISSION_LEVEL)[keyof typeof PERMISSION_LEVEL];
 

@@ -10,4 +10,4 @@ export {
   not,
   usageOf,
 } from "./coordinate.ts";
-export type { ControlOrigin, Coordinate, FieldType, Toggle, Usage } from "./model.ts";
+export type { ControlOrigin, Coordinate, Toggle, Usage } from "./model.ts";

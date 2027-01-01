@@ -101,7 +101,6 @@ const workflowCall = struct((fields) =>
   ]),
 );
 
-/** @hime5 fu4-zizmor-documents.workflow.dispatch-input-types */
 const DISPATCH_INPUT_TYPES = Rec.values(Struct.omit(DISPATCH_INPUT_TYPE, ["none"]));
 
 const dispatchInput = struct((fields) =>
