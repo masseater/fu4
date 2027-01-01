@@ -2,7 +2,7 @@
 
 ![fu4 logo](logo.svg)
 
-The linter for GitHub Actions workflows, `action.yml` files, Dependabot configs and pre-commit configs, configured in the `fu4` key of the `vite.config.ts` of a [Vite+](https://viteplus.dev) repository and run as a Vite+ task. This package has no rules, so `fu4` fails with `有効なルールが 0 個` (0 enabled rules) until you add the official ones from `@r_masseater/fu4-rules`, which reimplement the checks of [actionlint](https://github.com/rhysd/actionlint) and the audits of [zizmor](https://docs.zizmor.sh), or rules of your own.
+The linter for GitHub Actions workflows, `action.yml` files, Dependabot configs and pre-commit configs, configured in the `fu4` key of the `vite.config.ts` of a [Vite+](https://viteplus.dev) repository and run as a Vite+ task. This package has no rules, so `fu4` fails with no enabled rules until you add the official ones from `@r_masseater/fu4-rules`, which reimplement the checks of [actionlint](https://github.com/rhysd/actionlint) and the audits of [zizmor](https://docs.zizmor.sh), or rules of your own.
 
 ## Core Concepts
 
