@@ -7,7 +7,7 @@ import type { ArrayType, ExprType, ObjectType } from "./types.ts";
 export type Merge = (type: ExprType) => (other: ExprType) => ExprType;
 
 /** @hime5 fu4-expression-checker.types.stringy */
-const STRINGY: Readonly<Record<string, readonly string[]>> = {
+const STRINGY: Readonly<Record<string, readonly ExprType["kind"][]>> = {
   number: ["string"],
   bool: ["string"],
   string: ["string", "number", "bool"],

@@ -3,7 +3,7 @@ import { DISPATCH_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/model";
 import type { CacheMode, CallValueType } from "@r_masseater/fu4-workflow-model/model";
 import type { Option } from "effect";
 
-import type { DockerUses, EnvValue, If, LoE, Permissions, Uses } from "#/common/index.ts";
+import type { StepHead, DockerUses, EnvValue, If, LoE, Permissions, Uses } from "#/common/index.ts";
 
 export const DISPATCH_INPUT_TYPES = [
   DISPATCH_INPUT_TYPE.boolean,
@@ -77,10 +77,7 @@ export type DeploymentEnvironment =
   | { readonly type: "name-url"; readonly name: string; readonly url: Option.Option<string> };
 
 /** @hime5 fu4-zizmor-documents.workflow.shared-step-fields */
-export interface SharedStepFields {
-  readonly id: Option.Option<string>;
-  readonly if: Option.Option<If>;
-  readonly name: Option.Option<string>;
+export interface SharedStepFields extends StepHead {
   readonly env: LoE<ReadonlyMap<string, EnvValue>>;
 }
 

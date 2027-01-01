@@ -1,6 +1,7 @@
 import { Array as Arr, Cause, Effect, Order, String as Str, pipe } from "effect";
 
 import type {
+  ReadFile,
   ActiveRule,
   Diagnostic,
   InputKind,
@@ -9,7 +10,6 @@ import type {
   Rule,
   RuleContext,
 } from "#/config/index.ts";
-import type { ReadFile } from "#/parse-files/index.ts";
 
 import { CLOSED } from "./closed-project.ts";
 

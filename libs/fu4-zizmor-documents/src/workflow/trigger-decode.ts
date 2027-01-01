@@ -1,6 +1,8 @@
+import { EVENT } from "@r_masseater/fu4-rule-kit/events";
+import { SCHEDULE_KEY } from "@r_masseater/fu4-rule-kit/keys";
 import { isNull } from "@r_masseater/fu4-rule-kit/yaml";
 import { DISPATCH_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/model";
-import { Array as Arr, Option, Record as Rec, Result, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, Result, Struct, pipe } from "effect";
 
 import { envValue, noStrings, strings } from "#/common/index.ts";
 import {
@@ -30,49 +32,12 @@ import type {
   WorkflowDispatchEvent,
 } from "./model.ts";
 
-/** @hime5 fu4-zizmor-documents.workflow.bare-event-by-name */
-export const BARE_EVENT = {
-  branch_protection_rule: "branch_protection_rule",
-  check_run: "check_run",
-  check_suite: "check_suite",
-  create: "create",
-  delete: "delete",
-  deployment: "deployment",
-  deployment_status: "deployment_status",
-  discussion: "discussion",
-  discussion_comment: "discussion_comment",
-  fork: "fork",
-  gollum: "gollum",
-  image_version: "image_version",
-  issue_comment: "issue_comment",
-  issues: "issues",
-  label: "label",
-  merge_group: "merge_group",
-  milestone: "milestone",
-  page_build: "page_build",
-  project: "project",
-  project_card: "project_card",
-  project_column: "project_column",
-  public: "public",
-  pull_request: "pull_request",
-  pull_request_review: "pull_request_review",
-  pull_request_review_comment: "pull_request_review_comment",
-  pull_request_target: "pull_request_target",
-  push: "push",
-  registry_package: "registry_package",
-  release: "release",
-  repository_dispatch: "repository_dispatch",
-  status: "status",
-  watch: "watch",
-  workflow_call: "workflow_call",
-  workflow_dispatch: "workflow_dispatch",
-  workflow_run: "workflow_run",
-} as const;
+export const BARE_EVENT = Struct.omit(EVENT, ["schedule"]);
 
 const BARE_EVENTS = Rec.values(BARE_EVENT);
 
 /** @hime5 fu4-zizmor-documents.workflow.events */
-const EVENTS = new Set<string>([...BARE_EVENTS, "schedule"]);
+const EVENTS = new Set<string>([...BARE_EVENTS, EVENT.schedule]);
 
 const typesOf: Decoder<readonly string[]> = struct((fields) =>
   defaulted("types")(strings)(noStrings)(fields),
@@ -99,7 +64,10 @@ const workflowRun: Decoder<readonly string[]> = struct((fields) =>
 const cron: Decoder<readonly string[]> = map(
   sequence(
     struct((fields) =>
-      Result.all([required("cron")(string)(fields), optional("timezone")(string)(fields)]),
+      Result.all([
+        required(SCHEDULE_KEY.cron)(string)(fields),
+        optional(SCHEDULE_KEY.timezone)(string)(fields),
+      ]),
     ),
   ),
 )(noStrings);
@@ -211,8 +179,8 @@ const mappingTrigger: Decoder<Trigger> = struct((fields) =>
     eventsOf(fields),
     Result.flatMap((events) =>
       Result.gen(function* decode() {
-        const call = yield* optional("workflow_call")(workflowCall)(fields);
-        const dispatch = yield* optional("workflow_dispatch")(workflowDispatch)(fields);
+        const call = yield* optional(EVENT.workflow_call)(workflowCall)(fields);
+        const dispatch = yield* optional(EVENT.workflow_dispatch)(workflowDispatch)(fields);
         return {
           events: new Map(events),
           syntax: { type: "mapping" },
@@ -242,10 +210,10 @@ const defaultCall = (
   names: readonly string[],
 ): Pick<Trigger, "workflowCall" | "workflowDispatch"> => ({
   workflowCall: Option.liftPredicate({ inputs: new Map(), outputs: new Map(), secrets: [] }, () =>
-    names.includes("workflow_call"),
+    names.includes(EVENT.workflow_call),
   ),
   workflowDispatch: Option.liftPredicate({ inputs: new Map() }, () =>
-    names.includes("workflow_dispatch"),
+    names.includes(EVENT.workflow_dispatch),
   ),
 });
 

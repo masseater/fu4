@@ -1,4 +1,6 @@
 import type { YamlNode } from "@r_masseater/fu4-rule-kit/engine";
+import { EVENT } from "@r_masseater/fu4-rule-kit/events";
+import { SCHEDULE_KEY } from "@r_masseater/fu4-rule-kit/keys";
 import { optional } from "@r_masseater/fu4-rule-kit/record";
 import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { Array as Arr, Option, pipe } from "effect";
@@ -49,8 +51,8 @@ const scheduleEntry =
       }),
       initial: {},
       handlers: [
-        ["cron", setSome("cron", nonEmpty(sink))],
-        ["timezone", setSome("timezone", nonEmpty(sink))],
+        [SCHEDULE_KEY.cron, setSome("cron", nonEmpty(sink))],
+        [SCHEDULE_KEY.timezone, setSome("timezone", nonEmpty(sink))],
       ],
       unknown: rejecting({ sink, section: SCHEDULE_ELEMENT, keys: "schedule" }),
     });
@@ -66,7 +68,7 @@ const scheduleEntry =
 export const parseSchedule =
   (sink: Sink) =>
   (node: YamlNode): Option.Option<ScheduleEvent> => {
-    if (!checkSequence(sink)({ section: "schedule", node, allowEmpty: false })) {
+    if (!checkSequence(sink)({ section: EVENT.schedule, node, allowEmpty: false })) {
       return Option.none();
     }
     return Option.some({
@@ -92,10 +94,10 @@ export const parseRepositoryDispatch =
   (sink: Sink) =>
   (node: YamlNode): RepositoryDispatchEvent =>
     foldEntries<RepositoryDispatchEvent>({
-      entries: emptyableSection(sink)("repository_dispatch", node),
+      entries: emptyableSection(sink)(EVENT.repository_dispatch, node),
       initial: { type: "repository_dispatch", types: [] },
       handlers: [["types", setters<RepositoryDispatchEvent>().set("types", strings(sink))]],
-      unknown: rejecting({ sink, section: "repository_dispatch", keys: "repositoryDispatch" }),
+      unknown: rejecting({ sink, section: EVENT.repository_dispatch, keys: "repositoryDispatch" }),
     });
 
 /** @hime5 fu4-workflow-model.triggers.webhook-filters */

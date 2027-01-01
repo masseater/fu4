@@ -1,12 +1,14 @@
+import type { ActionInput } from "@r_masseater/fu4-github-data/action-metadata";
 import { Option } from "effect";
 
-/** @hime5 fu4-workflow-model.action.action-input */
-export interface ActionInput {
-  readonly name: string;
-  readonly required: boolean;
-  readonly deprecated: boolean;
-  readonly deprecationMessage: string;
-}
+export type { ActionInput } from "@r_masseater/fu4-github-data/action-metadata";
+
+/** @hime5 fu4-workflow-model.action.runs-kind-by-name */
+export const RUNS_KIND = {
+  composite: "composite",
+  docker: "docker",
+  javascript: "javascript",
+} as const;
 
 /** @hime5 fu4-workflow-model.action.action-runs */
 export interface ActionRuns {

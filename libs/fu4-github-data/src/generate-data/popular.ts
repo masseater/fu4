@@ -11,6 +11,8 @@ import {
 import type { HttpClient } from "effect/http";
 import { parse as parseYaml } from "yaml";
 
+import type { ActionInput } from "#/action-metadata/index.ts";
+
 import { failedWith } from "./errors.ts";
 import type { GenerateDataError } from "./errors.ts";
 import { fetchText } from "./fetch.ts";
@@ -76,18 +78,10 @@ const ActionYaml = Schema.Struct({
 
 const decodeAction = Schema.decodeUnknownEffect(ActionYaml);
 
-/** @hime5 fu4-github-data.generate-data.popular-input */
-export interface PopularInput {
-  readonly name: string;
-  readonly required: boolean;
-  readonly deprecated: boolean;
-  readonly deprecationMessage: string;
-}
-
 /** @hime5 fu4-github-data.generate-data.popular-action */
 export interface PopularAction {
   readonly name: string;
-  readonly inputs: Readonly<Record<string, PopularInput>>;
+  readonly inputs: Readonly<Record<string, ActionInput>>;
   readonly outputs: Readonly<Record<string, { readonly name: string }>>;
   readonly skipInputs: boolean;
   readonly skipOutputs: boolean;
@@ -106,7 +100,7 @@ interface Fetched {
   readonly action: PopularAction;
 }
 
-const inputOf = (name: string, input: typeof Input.Type): readonly [string, PopularInput] => {
+const inputOf = (name: string, input: typeof Input.Type): readonly [string, ActionInput] => {
   const fields = input ?? {};
   const message = pipe(
     Rec.get(fields, "deprecationMessage"),

@@ -1,3 +1,4 @@
+import { RUNS_KIND } from "@r_masseater/fu4-workflow-model/action";
 import { literalItems } from "@r_masseater/fu4-zizmor-documents/common";
 import { Array as Arr, Option, pipe } from "effect";
 
@@ -45,7 +46,7 @@ export const unpinnedImages: Audit = {
   ...meta,
   dockerAction: (action) => {
     const { runs } = action.model;
-    if (runs.type !== "docker" || runs.image.type !== "image") {
+    if (runs.type !== RUNS_KIND.docker || runs.image.type !== "image") {
       return [];
     }
     return classify([[runs.image.image, withKeys("image")(dockerLocation(action))]], Option.none());

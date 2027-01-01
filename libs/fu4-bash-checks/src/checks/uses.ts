@@ -1,3 +1,4 @@
+import { COMMAND } from "@r_masseater/fu4-rule-kit/commands";
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { descendants, fieldOf, isType } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
@@ -43,7 +44,7 @@ const inCommand: Reader = (node) => {
         Option.match({ onNone: () => [], onSome: namesIn(EXPANDED) }),
       );
     }
-    case "alias": {
+    case COMMAND.alias: {
       return pipe(args, Arr.flatMap(namesIn(EXPANDED)));
     }
     default: {

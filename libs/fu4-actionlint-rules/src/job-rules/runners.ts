@@ -9,12 +9,7 @@ import { pathMatch } from "#/glob/index.ts";
 /** @hime5 fu4-actionlint-rules.job-rules.config-name */
 const CONFIG_NAME = "the fu4 section of vite.config.ts";
 
-/** @hime5 fu4-actionlint-rules.job-rules.hosted-type */
-interface Hosted {
-  readonly label: string;
-  readonly os: string;
-  readonly image: string;
-}
+type Hosted = (typeof runners.hosted)[number];
 
 /** @hime5 fu4-actionlint-rules.job-rules.compat */
 export type Compat = readonly string[];

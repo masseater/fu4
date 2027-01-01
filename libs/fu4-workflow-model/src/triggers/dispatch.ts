@@ -1,4 +1,5 @@
 import type { Position, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
+import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { Option, Record as Rec } from "effect";
@@ -100,7 +101,7 @@ export const parseWorkflowDispatch =
   (sink: Sink) =>
   (at: Position, node: YamlNode): WorkflowDispatchEvent =>
     foldEntries<WorkflowDispatchEvent>({
-      entries: emptyableSection(sink)("workflow_dispatch", node),
+      entries: emptyableSection(sink)(EVENT.workflow_dispatch, node),
       initial: emptyDispatch(at),
       handlers: [
         [
@@ -110,7 +111,7 @@ export const parseWorkflowDispatch =
           ),
         ],
       ],
-      unknown: rejecting({ sink, section: "workflow_dispatch", keys: "dispatch" }),
+      unknown: rejecting({ sink, section: EVENT.workflow_dispatch, keys: "dispatch" }),
     });
 
 /** @hime5 fu4-workflow-model.triggers.empty-image-version */
@@ -125,12 +126,12 @@ export const parseImageVersion =
   (node: YamlNode): ImageVersionEvent => {
     const { set } = setters<ImageVersionEvent>();
     return foldEntries<ImageVersionEvent>({
-      entries: emptyableSection(sink)("image_version", node),
+      entries: emptyableSection(sink)(EVENT.image_version, node),
       initial: EMPTY_IMAGE_VERSION,
       handlers: [
         ["names", set("names", strings(sink, "names"))],
         ["versions", set("versions", strings(sink, "versions"))],
       ],
-      unknown: rejecting({ sink, section: "image_version", keys: "imageVersion" }),
+      unknown: rejecting({ sink, section: EVENT.image_version, keys: "imageVersion" }),
     });
   };

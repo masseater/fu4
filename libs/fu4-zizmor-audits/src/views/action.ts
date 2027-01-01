@@ -1,4 +1,5 @@
 import type { ContextExpr } from "@r_masseater/fu4-expression-tree/model";
+import { RUNS_KIND } from "@r_masseater/fu4-workflow-model/action";
 import type { ActionStepModel } from "@r_masseater/fu4-zizmor-documents/action";
 import type { If } from "@r_masseater/fu4-zizmor-documents/common";
 import type { ActionInput } from "@r_masseater/fu4-zizmor-documents/input";
@@ -60,7 +61,7 @@ const compositeView = (action: ActionInput, model: ActionStepModel, index: numbe
 
 export const compositeSteps = (action: ActionInput): Option.Option<readonly StepView[]> => {
   const { runs } = action.model;
-  if (runs.type !== "composite") {
+  if (runs.type !== RUNS_KIND.composite) {
     return Option.none();
   }
   return Option.some(

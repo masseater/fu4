@@ -88,9 +88,7 @@ export interface SyntaxNode {
 }
 
 /** @hime5 fu4.config-types.parse-error */
-export interface ParseError {
-  readonly line: number;
-  readonly column: number;
+export interface ParseError extends Position {
   readonly message: string;
 }
 
@@ -130,11 +128,16 @@ export const scriptLanguage = (): typeof SCRIPT_LANGUAGE => SCRIPT_LANGUAGE;
 
 export type ScriptLanguage = (typeof SCRIPT_LANGUAGE)[keyof typeof SCRIPT_LANGUAGE];
 
+/** @hime5 fu4.config-types.parsed-file */
+export interface ReadFile {
+  readonly path: string;
+  readonly kind: InputKind;
+  readonly source: Source;
+}
+
 /** @hime5 fu4.config-types.report */
-export interface Report {
+export interface Report extends Position {
   readonly message: string;
-  readonly line: number;
-  readonly column: number;
   readonly length?: number;
   readonly fix?: { readonly start: number; readonly end: number; readonly text: string };
 }
@@ -176,12 +179,8 @@ export type Fu4Config = ReturnType<
 >["settings"]["Type"];
 
 /** @hime5 fu4.config-types.diagnostic */
-export interface Diagnostic {
+export interface Diagnostic extends Pick<Report, "line" | "column" | "message" | "fix"> {
   readonly path: string;
-  readonly line: number;
-  readonly column: number;
   readonly length?: number | undefined;
   readonly rule: string;
-  readonly message: string;
-  readonly fix?: Report["fix"];
 }

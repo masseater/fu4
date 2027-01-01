@@ -10,6 +10,9 @@ import { visit } from "unist-util-visit";
 
 import { groupedUnder } from "./grouped.ts";
 
+/** @hime5 fu4-github-data.generate-data.empty-cell */
+const EMPTY_CELL = "none" as const;
+
 /** @hime5 fu4-github-data.generate-data.header-rows */
 const HEADER_ROWS = 1;
 
@@ -99,6 +102,6 @@ export const listOf = (text: string): readonly string[] =>
   pipe(
     Str.split(Str.trim(text), ","),
     Arr.map((part) => Str.toLowerCase(Str.trim(part))),
-    Arr.filter((part) => Str.isNonEmpty(part) && part !== "none"),
+    Arr.filter((part) => Str.isNonEmpty(part) && part !== EMPTY_CELL),
     Arr.sortBy(Str.Order),
   );

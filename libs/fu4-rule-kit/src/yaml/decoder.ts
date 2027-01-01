@@ -49,15 +49,31 @@ const shown = (node: YamlNode): string => {
 };
 
 const reporter =
-  (describe: (node: YamlNode, detail: string) => string) =>
+  <Detail extends string>(describe: (node: YamlNode, detail: Detail) => string) =>
   (sink: Sink) =>
-  (node: YamlNode, detail: string): void => {
+  (node: YamlNode, detail: Detail): void => {
     sink(`line ${String(node.line)}: ${describe(node, detail)}`);
   };
 
 export const custom = reporter((_node, message) => message);
 
-export const typeError = reporter(
+/** @hime5 fu4-rule-kit.yaml.unmarshal-target */
+type UnmarshalTarget =
+  | "string"
+  | "bool"
+  | "int"
+  | "float64"
+  | "[]interface {}"
+  | "map[string]interface {}"
+  | "actionlint.metadata"
+  | "actionlint.actionInputMetadata"
+  | "actionlint.ActionMetadata"
+  | "actionlint.ActionMetadataRuns"
+  | "actionlint.ActionMetadataBranding"
+  | "actionlint.ReusableWorkflowMetadata"
+  | "actionlint.ReusableWorkflowMetadataSecret";
+
+export const typeError = reporter<UnmarshalTarget>(
   (node, target) => `cannot unmarshal ${shown(node)} into ${target}`,
 );
 
@@ -120,7 +136,7 @@ export const flagAt =
 
 export const isPresent =
   (sink: Sink) =>
-  (node: YamlNode, kind: YamlKind, target: string): boolean => {
+  (node: YamlNode, kind: YamlKind, target: UnmarshalTarget): boolean => {
     if (isNull(node)) {
       return false;
     }

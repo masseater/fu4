@@ -1,5 +1,6 @@
 import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { YamlNode } from "@r_masseater/fu4-rule-kit/engine";
+import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import { Array as Arr, Option, pipe } from "effect";
 
 import { checkNotEmpty, parseString, section } from "#/decoding/index.ts";
@@ -23,20 +24,20 @@ const withoutConfig =
       case "": {
         return Option.none();
       }
-      case "schedule": {
+      case EVENT.schedule: {
         sink.error(node, "schedule event must be configured with mapping");
         return Option.none();
       }
-      case "repository_dispatch": {
+      case EVENT.repository_dispatch: {
         return Option.some({ type: "repository_dispatch", types: [] });
       }
-      case "workflow_dispatch": {
+      case EVENT.workflow_dispatch: {
         return Option.some(emptyDispatch(node));
       }
-      case "workflow_call": {
+      case EVENT.workflow_call: {
         return Option.some(emptyCall(node));
       }
-      case "image_version": {
+      case EVENT.image_version: {
         return Option.some(EMPTY_IMAGE_VERSION);
       }
       default: {
@@ -49,19 +50,19 @@ const configured =
   (sink: Sink) =>
   (entry: Entry): Option.Option<Event> => {
     switch (entry.id) {
-      case "schedule": {
+      case EVENT.schedule: {
         return parseSchedule(sink)(entry.value);
       }
-      case "workflow_dispatch": {
+      case EVENT.workflow_dispatch: {
         return Option.some(parseWorkflowDispatch(sink)(entry.key, entry.value));
       }
-      case "repository_dispatch": {
+      case EVENT.repository_dispatch: {
         return Option.some(parseRepositoryDispatch(sink)(entry.value));
       }
-      case "workflow_call": {
+      case EVENT.workflow_call: {
         return Option.some(parseWorkflowCall(sink)(entry.key, entry.value));
       }
-      case "image_version": {
+      case EVENT.image_version: {
         return Option.some(parseImageVersion(sink)(entry.value));
       }
       default: {

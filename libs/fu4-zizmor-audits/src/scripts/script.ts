@@ -1,7 +1,8 @@
+import { SHELL } from "@r_masseater/fu4-rule-kit/commands";
 import { SCRIPT_LANGUAGE } from "@r_masseater/fu4-rule-kit/engine";
 import type { ScriptLanguage, Source, SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { descendants, fieldOf, fieldsOf, isType, ofType } from "@r_masseater/fu4-rule-kit/syntax";
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Option, String as Str, pipe, Record as Rec } from "effect";
 
 import { extractAllFenced } from "#/expressions/index.ts";
 import type { StepView } from "#/views/index.ts";
@@ -11,8 +12,7 @@ import { normalizeShell } from "./shell.ts";
 /** @hime5 fu4-zizmor-audits.scripts.script-parser */
 export type ScriptParser = (language: ScriptLanguage, text: string) => Source;
 
-/** @hime5 fu4-zizmor-audits.scripts.dialect */
-export type Dialect = "bash" | "pwsh" | "cmd";
+export type Dialect = (typeof SHELL)["bash" | "pwsh" | "cmd"];
 
 export type ScriptDialect = Exclude<Dialect, "cmd">;
 
@@ -28,38 +28,39 @@ export interface Command {
 export type Original = (node: SyntaxNode) => string;
 
 /** @hime5 fu4-zizmor-audits.scripts.dialects */
-const DIALECTS: ReadonlyMap<string, Dialect> = new Map([
-  ["bash", "bash"],
-  ["sh", "bash"],
-  ["zsh", "bash"],
-  ["cmd", "cmd"],
-  ["pwsh", "pwsh"],
-  ["powershell", "pwsh"],
-]);
+const DIALECTS: ReadonlyMap<string, Dialect> = new Map<string, Dialect>(
+  Rec.toEntries<string, Dialect>({
+    bash: SHELL.bash,
+    sh: SHELL.bash,
+    zsh: SHELL.bash,
+    cmd: SHELL.cmd,
+    pwsh: SHELL.pwsh,
+    powershell: SHELL.pwsh,
+  }),
+);
 
 const LANGUAGES = { bash: SCRIPT_LANGUAGE.bash, pwsh: SCRIPT_LANGUAGE.powershell } as const;
 
-/** @hime5 fu4-zizmor-audits.scripts.pwsh-args */
-const PWSH_ARGS = ["command_argument", "command_parameter"] as const;
+/** @hime5 fu4-zizmor-audits.scripts.pwsh-node-by-name */
+export const PWSH_NODE = {
+  commandArgument: "command_argument",
+  commandParameter: "command_parameter",
+  redirection: "redirection",
+  comment: "comment",
+  lineContinuation: "line_continuation",
+  verbatimArguments: "verbatim_arguments",
+} as const;
 
-/** @hime5 fu4-zizmor-audits.scripts.pwsh-extra-elements */
-const PWSH_EXTRA_ELEMENTS = [
-  "redirection",
-  "comment",
-  "line_continuation",
-  "verbatim_arguments",
-] as const;
-
-const PWSH_ELEMENTS = [...PWSH_ARGS, ...PWSH_EXTRA_ELEMENTS] as const;
+const PWSH_ELEMENTS = Rec.values(PWSH_NODE);
 
 export const shellOf = (step: StepView): string =>
-  Option.match(step.shell(), { onNone: () => "bash", onSome: ([shell]) => shell });
+  Option.match(step.shell(), { onNone: (): string => SHELL.bash, onSome: ([shell]) => shell });
 
 export const dialectOf = (step: StepView): Option.Option<Dialect> =>
   pipe(shellOf(step), normalizeShell, (shell) => Option.fromNullishOr(DIALECTS.get(shell)));
 
 export const scriptDialectOf = (step: StepView): Option.Option<ScriptDialect> =>
-  Option.filter(dialectOf(step), (dialect): dialect is ScriptDialect => dialect !== "cmd");
+  Option.filter(dialectOf(step), (dialect): dialect is ScriptDialect => dialect !== SHELL.cmd);
 
 export const treeOf =
   (parse: ScriptParser) =>
@@ -110,7 +111,7 @@ const bashCommand =
 
 const pwshName = (name: SyntaxNode): Option.Option<SyntaxNode> => {
   if (name.type === "invocation_operator_command") {
-    return ofType("command_argument")(fieldOf("command")(name));
+    return ofType(PWSH_NODE.commandArgument)(fieldOf("command")(name));
   }
   return Option.liftPredicate(name, isType("command_name"));
 };
@@ -130,7 +131,11 @@ const pwshCommand =
       Option.flatMap(pwshName),
       Option.map((name) => ({
         name: original(name),
-        args: pipe(elements, Arr.filter(isType(...PWSH_ARGS)), Arr.map(original)),
+        args: pipe(
+          elements,
+          Arr.filter(isType(PWSH_NODE.commandArgument, PWSH_NODE.commandParameter)),
+          Arr.map(original),
+        ),
         start: node.start,
         text: original(node),
       })),

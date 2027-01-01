@@ -1,6 +1,7 @@
 import type { GitHubEffect } from "@r_masseater/fu4-github-client/github";
 import type { Lookup } from "@r_masseater/fu4-github-client/model";
 import { declarations, pinnedOf } from "@r_masseater/fu4-github-client/pinned";
+import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { RuleContext } from "@r_masseater/fu4-rule-kit/engine";
 import { Array as Arr, Option, Record as Rec, Result, String as Str, pipe } from "effect";
 
@@ -16,7 +17,7 @@ const withoutTypes = (metadata: ReusableMetadata): ReusableMetadata => ({
 });
 
 const workflowsAt = declarations({
-  kind: "workflow",
+  kind: INPUT_KIND.workflow,
   filesIn: (path) => [path],
   read: (source) => Result.map(reusableOf(source), withoutTypes),
 });

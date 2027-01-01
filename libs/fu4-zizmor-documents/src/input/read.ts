@@ -1,7 +1,7 @@
 import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { InputKind, Source, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { EMPTY_FILE, documentOf } from "@r_masseater/fu4-rule-kit/yamlpath";
-import type { Document, Fault } from "@r_masseater/fu4-rule-kit/yamlpath";
+import type { Fault } from "@r_masseater/fu4-rule-kit/yamlpath";
 import { baseName } from "@r_masseater/quinvaro";
 import { Option, Result, pipe } from "effect";
 
@@ -10,7 +10,7 @@ import { decodeDependabot } from "#/dependabot/index.ts";
 import { decodePreCommitConfig, decodePreCommitHooks } from "#/pre-commit/index.ts";
 import { decodeWorkflow } from "#/workflow/index.ts";
 
-import type { AuditInput } from "./model.ts";
+import type { AuditInput, InputBase } from "./model.ts";
 
 /** @hime5 fu4-zizmor-documents.input.pre-commit-hooks-file */
 const HOOKS = ".pre-commit-hooks.yaml";
@@ -18,16 +18,8 @@ const HOOKS = ".pre-commit-hooks.yaml";
 /** @hime5 fu4-zizmor-documents.input.decoded-cache */
 const cache = new WeakMap<Source, Result.Result<AuditInput, Fault>>();
 
-/** @hime5 fu4-zizmor-documents.input.base */
-interface Base {
-  readonly filename: string;
-  readonly path: string;
-  readonly source: Source;
-  readonly document: Document;
-}
-
 /** @hime5 fu4-zizmor-documents.input.build */
-type Build = (base: Base) => (node: YamlNode) => Result.Result<AuditInput, Fault>;
+type Build = (base: InputBase) => (node: YamlNode) => Result.Result<AuditInput, Fault>;
 
 const preCommit: Build = (base) => (node) => {
   if (base.filename === HOOKS) {

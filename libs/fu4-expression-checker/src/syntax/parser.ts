@@ -29,7 +29,6 @@ const COMPARE: Readonly<Record<string, CompareOp>> = {
 const DEREF_PLACE =
   "object property dereference like 'a.b' or array element dereference like 'a.*'";
 
-/** @hime5 fu4-expression-checker.syntax.deref-expected */
 const DEREF_EXPECTED: readonly TokenKind[] = [TOKEN.ident, TOKEN.star];
 
 const parseDeref = (stream: Stream, receiver: Expr): Option.Option<Expr> => {

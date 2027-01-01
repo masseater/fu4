@@ -2,7 +2,7 @@ import data from "@r_masseater/fu4-github-data/github/action.json" with { type: 
 import type { Project } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
-import { cleanJoin, joinPath } from "@r_masseater/fu4-workflow-model/action";
+import { RUNS_KIND, cleanJoin, joinPath } from "@r_masseater/fu4-workflow-model/action";
 import type { ActionRuns, LocalAction } from "@r_masseater/fu4-workflow-model/action";
 import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
 import { baseName } from "@r_masseater/quinvaro";
@@ -96,7 +96,10 @@ const listed = (rest: readonly string[], last: string): string => {
 };
 
 export const runtimes = (): string => {
-  const quoted = pipe(Arr.sort(["composite", "docker", ...RUNTIMES], Order.String), Arr.map(quote));
+  const quoted = pipe(
+    Arr.sort([RUNS_KIND.composite, RUNS_KIND.docker, ...RUNTIMES], Order.String),
+    Arr.map(quote),
+  );
   return Option.match(Arr.last(quoted), {
     onNone: () => "",
     onSome: (last) => listed(Arr.dropRight(quoted, LAST), last),

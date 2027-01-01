@@ -1,6 +1,6 @@
 import { CACHE_MODE } from "@r_masseater/fu4-workflow-model/model";
 import type { BasePermission, Permissions } from "@r_masseater/fu4-zizmor-documents/common";
-import { Array as Arr, Boolean as Bool, Option, pipe } from "effect";
+import { Array as Arr, Boolean as Bool, Option, pipe, Record as Rec } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
 import {
@@ -21,25 +21,27 @@ import { isReusableOnly, jobLocation, jobsOf, workflowLocation } from "#/views/i
 const meta = { ident: "excessive-permissions", desc: "overly broad permissions" } as const;
 
 /** @hime5 fu4-zizmor-audits.rules.scope-severities */
-const KNOWN: ReadonlyMap<string, Severity> = new Map<string, Severity>([
-  ["actions", SEVERITY.high],
-  ["artifact-metadata", SEVERITY.medium],
-  ["attestations", SEVERITY.high],
-  ["checks", SEVERITY.medium],
-  ["code-quality", SEVERITY.medium],
-  ["contents", SEVERITY.high],
-  ["deployments", SEVERITY.high],
-  ["discussions", SEVERITY.medium],
-  ["id-token", SEVERITY.high],
-  ["issues", SEVERITY.high],
-  ["models", SEVERITY.low],
-  ["packages", SEVERITY.high],
-  ["pages", SEVERITY.high],
-  ["pull-requests", SEVERITY.high],
-  ["repository-projects", SEVERITY.medium],
-  ["security-events", SEVERITY.medium],
-  ["statuses", SEVERITY.low],
-]);
+const KNOWN: ReadonlyMap<string, Severity> = new Map<string, Severity>(
+  Rec.toEntries({
+    actions: SEVERITY.high,
+    "artifact-metadata": SEVERITY.medium,
+    attestations: SEVERITY.high,
+    checks: SEVERITY.medium,
+    "code-quality": SEVERITY.medium,
+    contents: SEVERITY.high,
+    deployments: SEVERITY.high,
+    discussions: SEVERITY.medium,
+    "id-token": SEVERITY.high,
+    issues: SEVERITY.high,
+    models: SEVERITY.low,
+    packages: SEVERITY.high,
+    pages: SEVERITY.high,
+    "pull-requests": SEVERITY.high,
+    "repository-projects": SEVERITY.medium,
+    "security-events": SEVERITY.medium,
+    statuses: SEVERITY.low,
+  }),
+);
 
 /** @hime5 fu4-zizmor-audits.rules.excessive-permissions-verdict */
 type Verdict = readonly [Severity, Confidence, SymbolicLocation];

@@ -2,6 +2,9 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import type { SyntaxNode } from "#/engine/index.ts";
 
+/** @hime5 fu4-rule-kit.yamlpath.node-property-by-name */
+const PROPERTY_NODE = { alias: "alias", anchor: "anchor", comment: "comment", tag: "tag" } as const;
+
 /** @hime5 fu4-rule-kit.yamlpath.mappings */
 const MAPPINGS = new Set(["block_mapping", "flow_mapping"]);
 
@@ -36,13 +39,14 @@ export const isContainer = (node: SyntaxNode): boolean => CONTAINERS.has(node.ty
 
 export const isQuoted = (node: SyntaxNode): boolean => QUOTED.has(node.type);
 
-export const isAnchor = (node: SyntaxNode): boolean => node.type === "anchor";
+export const isAnchor = (node: SyntaxNode): boolean => node.type === PROPERTY_NODE.anchor;
 
-export const isProperty = (node: SyntaxNode): boolean => isAnchor(node) || node.type === "tag";
+export const isProperty = (node: SyntaxNode): boolean =>
+  isAnchor(node) || node.type === PROPERTY_NODE.tag;
 
-export const isAlias = (node: SyntaxNode): boolean => node.type === "alias";
+export const isAlias = (node: SyntaxNode): boolean => node.type === PROPERTY_NODE.alias;
 
-export const isComment = (node: SyntaxNode): boolean => node.type === "comment";
+export const isComment = (node: SyntaxNode): boolean => node.type === PROPERTY_NODE.comment;
 
 export const isContent = (node: SyntaxNode): boolean => !isProperty(node) && !isComment(node);
 

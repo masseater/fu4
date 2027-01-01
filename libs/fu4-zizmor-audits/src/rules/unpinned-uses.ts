@@ -1,7 +1,7 @@
 import { Option, pipe } from "effect";
 
 import type { AuditContext, Drafts, OutsideAudit, OutsideContext } from "#/auditing/index.ts";
-import { policyFor } from "#/config/index.ts";
+import { USES_POLICY, policyFor } from "#/config/index.ts";
 import {
   SEVERITY,
   annotated,
@@ -26,7 +26,7 @@ const meta = { ident: "unpinned-uses", desc: "unpinned repository reference" } a
 
 const annotationOf = ({ ref }: UsesTarget, context: AuditContext): Option.Option<string> => {
   const [pattern, policy] = policyFor(context.config.unpinnedUses)(ref);
-  if (policy !== "hash-pin" || Option.isSome(commitRef(ref))) {
+  if (policy !== USES_POLICY.hashPin || Option.isSome(commitRef(ref))) {
     return Option.none();
   }
   const described = Option.match(pattern, { onNone: () => "blanket", onSome: displayPattern });

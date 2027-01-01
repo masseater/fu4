@@ -1,3 +1,4 @@
+import { COMMAND, SHELL } from "@r_masseater/fu4-rule-kit/commands";
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { fieldOf, fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { baseName } from "@r_masseater/quinvaro";
@@ -52,18 +53,18 @@ const STATEMENTS = new Set([
 /** @hime5 fu4-bash-checks.checks.ok-commands */
 const OK_COMMANDS = new Set([
   "trap",
-  "sh",
-  "bash",
+  SHELL.sh,
+  SHELL.bash,
   "ksh",
-  "zsh",
+  SHELL.zsh,
   "ssh",
   "eval",
   "xprop",
-  "alias",
+  COMMAND.alias,
   "sudo",
   "doas",
   "run0",
-  "docker",
+  COMMAND.docker,
   "podman",
   "oc",
   "dpkg-query",
@@ -79,8 +80,8 @@ const OK_COMMANDS = new Set([
 
 /** @hime5 fu4-bash-checks.checks.shells */
 const SHELLS = new Set([
-  "sh",
-  "bash",
+  SHELL.sh,
+  SHELL.bash,
   "dash",
   "ash",
   "ksh",
@@ -88,7 +89,7 @@ const SHELLS = new Set([
   "ksh93",
   "mksh",
   "oksh",
-  "zsh",
+  SHELL.zsh,
 ]);
 
 /** @hime5 fu4-bash-checks.checks.dash-c */

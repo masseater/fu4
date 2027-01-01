@@ -112,7 +112,10 @@ const dimensions: Decoder<Matrix["dimensions"]> = (node) =>
 
 const matrixRows = loe(sequence(matrixRow));
 
-const noRows = () => ({ type: "literal", value: [] }) as const;
+const noRows = (): { readonly type: "literal"; readonly value: readonly never[] } => ({
+  type: "literal",
+  value: [],
+});
 
 const matrix: Decoder<Matrix> = struct((fields) =>
   Result.gen(function* decode() {

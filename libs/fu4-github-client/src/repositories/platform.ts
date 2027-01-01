@@ -10,7 +10,7 @@ import { REACHABLE_FILE, reachabilityOf } from "./reachability.ts";
 const savedReachability = Effect.fn(function* savedReachability(root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const file = path.join(root, ...REACHABLE_FILE);
+  const file = path.join(root, REACHABLE_FILE);
   const append = (line: string): Effect.Effect<void> =>
     fileSystem
       .makeDirectory(path.dirname(file), { recursive: true })

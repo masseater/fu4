@@ -2,7 +2,7 @@ import type { installAll, mergeOutcomes } from "@r_masseater/vpa";
 import { callAddon } from "@r_masseater/vpa-lintframe/addon";
 import { Array as Arr, Effect, Option, Result, pipe } from "effect";
 
-import type { InputKind, Source } from "#/config/index.ts";
+import type { ReadFile } from "#/config/index.ts";
 import { native, sourceView } from "#/native/index.ts";
 import type { ParsedFile } from "#/native/index.ts";
 import { kindOf, sourceOf } from "#/source/index.ts";
@@ -10,13 +10,6 @@ import { kindOf, sourceOf } from "#/source/index.ts";
 type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
 
 type ToolError = Effect.Error<typeof installAll>;
-
-/** @hime5 fu4.read-files.read-file */
-export interface ReadFile {
-  readonly path: string;
-  readonly kind: InputKind;
-  readonly source: Source;
-}
 
 /** @hime5 fu4.read-files.read-files */
 interface ReadFiles {

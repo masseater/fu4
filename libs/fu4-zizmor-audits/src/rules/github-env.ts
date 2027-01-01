@@ -1,5 +1,8 @@
+import { SHELL } from "@r_masseater/fu4-rule-kit/commands";
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
+import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import {
+  BASH_NODE,
   descendantsOfType,
   fieldOf,
   fieldTextOf,
@@ -21,7 +24,7 @@ import {
   severity,
   withKeys,
 } from "#/findings/index.ts";
-import { dialectOf, maskedTreeOf, originalOf, treeOf } from "#/scripts/index.ts";
+import { PWSH_NODE, dialectOf, maskedTreeOf, originalOf, treeOf } from "#/scripts/index.ts";
 import type { Dialect, ScriptParser } from "#/scripts/index.ts";
 import { hasEvent } from "#/views/index.ts";
 import type { StepView } from "#/views/index.ts";
@@ -86,7 +89,7 @@ const matching =
     );
 
 const bashTargets = (node: SyntaxNode): readonly SyntaxNode[] => {
-  if (node.type === "string") {
+  if (node.type === BASH_NODE.string) {
     return pipe(node.namedChildren, Arr.flatMap(namedOfType("variable_name")));
   }
   if (isType("expansion", "simple_expansion")(node)) {
@@ -121,7 +124,7 @@ const isRunnerExpansion = (node: SyntaxNode): boolean =>
   );
 
 const isRunnerPath = (arg: SyntaxNode): boolean =>
-  arg.type === "string" &&
+  arg.type === BASH_NODE.string &&
   pipe(
     arg.namedChildren,
     Arr.every((child) => isType("string_content")(child) || isRunnerExpansion(child)),
@@ -189,7 +192,7 @@ const pwshArgument = (argument: SyntaxNode): readonly SyntaxNode[] =>
     argument.namedChildren,
     Arr.flatMap((child) => {
       if (child.type === "array_literal_expression") {
-        return Arr.flatMap(namedOfType("command_argument")(child), (inner) =>
+        return Arr.flatMap(namedOfType(PWSH_NODE.commandArgument)(child), (inner) =>
           pipe(inner.namedChildren, Arr.flatMap(pwshVariables)),
         );
       }
@@ -202,7 +205,7 @@ const pwshRedirects = (redirection: SyntaxNode): readonly SyntaxNode[] => {
     return [];
   }
   return pipe(
-    ofType("command_argument")(fieldOf("destination")(redirection)),
+    ofType(PWSH_NODE.commandArgument)(fieldOf("destination")(redirection)),
     Option.toArray,
     Arr.flatMap((destination) => pipe(destination.namedChildren, Arr.flatMap(pwshVariables))),
     matching(isPwshDestination),
@@ -210,11 +213,11 @@ const pwshRedirects = (redirection: SyntaxNode): readonly SyntaxNode[] => {
 };
 
 const pwshParameterArgument = (child: SyntaxNode): readonly SyntaxNode[] => {
-  if (child.type === "command_argument") {
+  if (child.type === PWSH_NODE.commandArgument) {
     return [child];
   }
-  if (child.type === "command_parameter") {
-    return fieldOf("value")(child).pipe(ofType("command_argument"), Option.toArray);
+  if (child.type === PWSH_NODE.commandParameter) {
+    return fieldOf("value")(child).pipe(ofType(PWSH_NODE.commandArgument), Option.toArray);
   }
   return [];
 };
@@ -235,7 +238,7 @@ const bashWrites = (root: SyntaxNode): readonly SyntaxNode[] => [
 ];
 
 const pwshWrites = (root: SyntaxNode): readonly SyntaxNode[] => [
-  ...Arr.flatMap(descendantsOfType("redirection")(root), pwshRedirects),
+  ...Arr.flatMap(descendantsOfType(PWSH_NODE.redirection)(root), pwshRedirects),
   ...Arr.flatMap(descendantsOfType("pipeline")(root), pwshWriters),
 ];
 
@@ -297,7 +300,7 @@ const TREE_WRITES = {
 export const environmentWrites =
   (parse: ScriptParser) =>
   (dialect: Dialect, run: string): readonly string[] => {
-    if (dialect === "cmd") {
+    if (dialect === SHELL.cmd) {
       return cmdWrites(run);
     }
     const { tree, writes } = TREE_WRITES[dialect];
@@ -336,7 +339,8 @@ const hasDangerousTrigger = (step: StepView): boolean =>
   Option.exists(
     step.job,
     (job) =>
-      hasEvent(job.workflow)("workflow_run") || hasEvent(job.workflow)("pull_request_target"),
+      hasEvent(job.workflow)(EVENT.workflow_run) ||
+      hasEvent(job.workflow)(EVENT.pull_request_target),
   );
 
 /** @hime5 fu4-zizmor-audits.rules.github-env-audit */

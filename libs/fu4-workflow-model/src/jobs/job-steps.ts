@@ -1,3 +1,5 @@
+import { ENVIRONMENT_KEY } from "@r_masseater/fu4-rule-kit/keys";
+
 import {
   checking,
   parseBool,
@@ -23,7 +25,7 @@ export const stepHandlers = (sink: Sink): Handlers<JobState> => {
   return [
     ["runs-on", stepsOnly(set("runsOn", (entry) => parseRunsOn(sink)(entry.value)))],
     [
-      "environment",
+      ENVIRONMENT_KEY.section,
       stepsOnly(set("environment", (entry) => parseEnvironment(sink)(entry.key, entry.value))),
     ],
     ["outputs", stepsOnly(set("outputs", (entry) => parseOutputs(sink)(entry.value)))],

@@ -1,7 +1,7 @@
 import type { GitHubEffect } from "@r_masseater/fu4-github-client/github";
 import type { Lookup } from "@r_masseater/fu4-github-client/model";
 import { declarations } from "@r_masseater/fu4-github-client/pinned";
-import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
+import { INPUT_KIND, YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { RuleContext, Source, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import { isNull, lowerKey, pairsOf, readYaml, valueAt } from "@r_masseater/fu4-rule-kit/yaml";
@@ -10,14 +10,11 @@ import { Array as Arr, Effect, Option, Record as Rec, Result, String as Str, pip
 
 import { joinPath } from "./local-actions.ts";
 import { namedFreely } from "./popular.ts";
-import { EMPTY_ACTION } from "./types.ts";
+import { RUNS_KIND, EMPTY_ACTION } from "./types.ts";
 import type { ActionInput, ActionMetadata } from "./types.ts";
 
 /** @hime5 fu4-workflow-model.action.truth */
 const TRUE = "true";
-
-/** @hime5 fu4-workflow-model.action.container */
-const CONTAINER = "docker";
 
 /** @hime5 fu4-workflow-model.action.container-inputs */
 const CONTAINER_INPUTS: readonly string[] = ["args", "entrypoint"];
@@ -65,7 +62,7 @@ const isContainer = (root: YamlNode): boolean =>
   pipe(
     valueAt("runs")(root),
     Option.flatMap(valueAt("using")),
-    Option.exists(({ value }) => Str.toLowerCase(value) === CONTAINER),
+    Option.exists(({ value }) => Str.toLowerCase(value) === RUNS_KIND.docker),
   );
 
 const alwaysTaken = (root: YamlNode): Readonly<Record<string, ActionInput>> =>
@@ -108,7 +105,7 @@ const declared = readYaml((source: Source): Result.Result<ActionMetadata, string
 );
 
 const actionsAt = declarations({
-  kind: "action",
+  kind: INPUT_KIND.action,
   filesIn: (path) => [joinPath(path)("action.yml"), joinPath(path)("action.yaml")],
   read: declared,
 });

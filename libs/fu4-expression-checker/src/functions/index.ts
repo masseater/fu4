@@ -73,7 +73,7 @@ export const describeSignature = (sig: Signature): string => {
 };
 
 /** @hime5 fu4-expression-checker.functions.literals */
-const LITERALS = new Set(["null", "bool", "int", "float", "string"]);
+const LITERALS = new Set<Expr["type"]>(["null", "bool", "int", "float", "string"]);
 
 export const isConstant = (expr: Expr): boolean => {
   if (LITERALS.has(expr.type)) {

@@ -1,12 +1,11 @@
+import type { Position } from "@r_masseater/fu4-rule-kit/engine";
 import { Option, String as Str, pipe } from "effect";
 
 import type { Token, TokenKind } from "./ast.ts";
 
 /** @hime5 fu4-expression-checker.syntax.cursor */
-export interface Cursor {
+export interface Cursor extends Position {
   readonly offset: number;
-  readonly line: number;
-  readonly column: number;
 }
 
 /** @hime5 fu4-expression-checker.syntax.scan */

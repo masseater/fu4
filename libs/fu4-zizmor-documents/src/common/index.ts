@@ -16,6 +16,7 @@ export {
   stepUses,
 } from "./decode.ts";
 export { emptyEnv, noStrings, strings } from "./empty.ts";
+export type { StepHead } from "./decode.ts";
 export type {
   BasePermission,
   DockerUses,

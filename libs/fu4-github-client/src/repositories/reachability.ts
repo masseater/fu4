@@ -3,12 +3,7 @@ import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import type { Reachability } from "#/model/index.ts";
 
 /** @hime5 fu4-github-client.repositories.cache-file */
-export const REACHABLE_FILE = [
-  "node_modules",
-  ".cache",
-  "fu4",
-  "zizmor-reachable-commits.txt",
-] as const;
+export const REACHABLE_FILE = "node_modules/.cache/fu4/zizmor-reachable-commits.txt";
 
 const keyOf = (slug: string, commit: string): string => Str.toLowerCase(`${slug} ${commit}`);
 

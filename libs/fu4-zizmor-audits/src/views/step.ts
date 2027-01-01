@@ -1,8 +1,8 @@
 import type { ContextExpr } from "@r_masseater/fu4-expression-tree/model";
 import type { Document } from "@r_masseater/fu4-rule-kit/yamlpath";
 import type {
+  StepHead,
   EnvValue,
-  If,
   LoE,
   RepositoryUses,
   Uses,
@@ -52,14 +52,11 @@ export interface MatrixView {
 }
 
 /** @hime5 fu4-zizmor-audits.views.step-view */
-export interface StepView {
+export interface StepView extends StepHead {
   readonly kind: "workflow" | "composite";
   readonly input: AuditInput;
   readonly document: Document;
   readonly order: readonly number[];
-  readonly name: Option.Option<string>;
-  readonly id: Option.Option<string>;
-  readonly if: Option.Option<If>;
   readonly env: LoE<ReadonlyMap<string, EnvValue>>;
   readonly body: StepBodyCommon;
   readonly location: SymbolicLocation;

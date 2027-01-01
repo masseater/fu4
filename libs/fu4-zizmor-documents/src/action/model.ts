@@ -1,6 +1,6 @@
 import type { Option } from "effect";
 
-import type { DockerUses, EnvValue, If, LoE, Uses } from "#/common/index.ts";
+import type { StepHead, DockerUses, EnvValue, LoE, Uses } from "#/common/index.ts";
 
 /** @hime5 fu4-zizmor-documents.action.action-step-body */
 export type ActionStepBody =
@@ -17,10 +17,7 @@ export type ActionStepBody =
     };
 
 /** @hime5 fu4-zizmor-documents.action.action-step-model */
-export interface ActionStepModel {
-  readonly id: Option.Option<string>;
-  readonly if: Option.Option<If>;
-  readonly name: Option.Option<string>;
+export interface ActionStepModel extends StepHead {
   readonly env: LoE<ReadonlyMap<string, EnvValue>>;
   readonly body: ActionStepBody;
 }

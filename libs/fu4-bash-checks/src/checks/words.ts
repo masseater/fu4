@@ -1,5 +1,5 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { fieldTextOf, isType } from "@r_masseater/fu4-rule-kit/syntax";
+import { BASH_NODE, fieldTextOf, isType } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { CodeName } from "#/codes/index.ts";
@@ -46,7 +46,9 @@ const ONE = 1;
 const wordOf = (node: SyntaxNode): SyntaxNode =>
   pipe(
     parentOf(node),
-    Option.filter((parent) => parent.type === "string" && parent.namedChildren.length === ONE),
+    Option.filter(
+      (parent) => parent.type === BASH_NODE.string && parent.namedChildren.length === ONE,
+    ),
     Option.getOrElse(() => node),
   );
 
@@ -89,7 +91,7 @@ const isInQuotedBackticks = (node: SyntaxNode): boolean =>
       (parent) =>
         parent.type === "command_substitution" &&
         Str.startsWith("`")(parent.text) &&
-        Option.exists(parentOf(parent), (outer) => outer.type === "string"),
+        Option.exists(parentOf(parent), (outer) => outer.type === BASH_NODE.string),
     ),
   );
 

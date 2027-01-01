@@ -1,3 +1,4 @@
+import { SHELL } from "@r_masseater/fu4-rule-kit/commands";
 import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import {
   expressionSpans,
@@ -7,7 +8,7 @@ import type { Defaults, ExecRun, Job } from "@r_masseater/fu4-workflow-model/mod
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 /** @hime5 fu4-actionlint-rules.script.checked-shells */
-const CHECKED = new Set(["bash", "sh"]);
+const CHECKED = new Set<string>([SHELL.bash, SHELL.sh]);
 
 /** @hime5 fu4-actionlint-rules.script.encoder */
 const encoder = new TextEncoder();
@@ -56,7 +57,7 @@ export const runnerShell = (job: Job): Option.Option<string> => {
     ),
   );
   return pipe(
-    Option.some("pwsh"),
+    Option.some<string>(SHELL.pwsh),
     Option.filter(() => windows),
   );
 };
@@ -77,5 +78,5 @@ export const stepShell =
       Option.orElse(() => shells.job),
       Option.orElse(() => shells.workflow),
       Option.orElse(() => shells.runner),
-      Option.getOrElse(() => "bash"),
+      Option.getOrElse((): string => SHELL.bash),
     );

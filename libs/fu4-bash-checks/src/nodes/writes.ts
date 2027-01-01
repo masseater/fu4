@@ -1,3 +1,4 @@
+import { COMMAND } from "@r_masseater/fu4-rule-kit/commands";
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
@@ -61,7 +62,7 @@ const after = (args: readonly SyntaxNode[], flag: string): readonly SyntaxNode[]
 
 const targetsOf = (name: string, args: readonly SyntaxNode[]): readonly SyntaxNode[] => {
   switch (name) {
-    case "read": {
+    case COMMAND.read: {
       return operands(args, READ_OPTIONS_WITH_VALUE);
     }
     case "mapfile":

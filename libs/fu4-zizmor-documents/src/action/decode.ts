@@ -1,4 +1,5 @@
 import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
+import { RUNS_KIND } from "@r_masseater/fu4-workflow-model/action";
 import { Result } from "effect";
 
 import { env, ifCondition, loe, parseDocker, stepHead, stepUses } from "#/common/index.ts";
@@ -93,14 +94,14 @@ const runs: Decoder<Runs> = keyed<Runs>({
       yield* optional("pre-if")(ifCondition)(fields);
       yield* optional("post")(string)(fields);
       yield* optional("post-if")(ifCondition)(fields);
-      return { type: "javascript", using };
+      return { type: RUNS_KIND.javascript, using };
     }),
   ),
   steps: struct((fields) =>
     Result.gen(function* decode() {
       const using = yield* required("using")(string)(fields);
       const steps = yield* required("steps")(sequence(step))(fields);
-      return { type: "composite", using, steps };
+      return { type: RUNS_KIND.composite, using, steps };
     }),
   ),
   image: struct((fields) =>
@@ -113,7 +114,7 @@ const runs: Decoder<Runs> = keyed<Runs>({
       yield* optional("pre-if")(ifCondition)(fields);
       yield* optional("post-entrypoint")(string)(fields);
       yield* optional("post-if")(ifCondition)(fields);
-      return { type: "docker", using, image, env: dockerEnv };
+      return { type: RUNS_KIND.docker, using, image, env: dockerEnv };
     }),
   ),
 });

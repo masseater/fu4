@@ -1,5 +1,5 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { fieldOf, fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
+import { BASH_NODE, fieldOf, fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { report } from "#/findings/index.ts";
@@ -30,7 +30,7 @@ const LS_SINKS = new Set(["grep", "xargs"]);
 const statementsOf = (nodes: readonly SyntaxNode[]): readonly SyntaxNode[] =>
   pipe(
     nodes,
-    Arr.filter((node) => node.named && node.type !== "comment" && !CLAUSES.has(node.type)),
+    Arr.filter((node) => node.named && node.type !== BASH_NODE.comment && !CLAUSES.has(node.type)),
   );
 
 const splitAtThen = (node: SyntaxNode): readonly (readonly SyntaxNode[])[] => {

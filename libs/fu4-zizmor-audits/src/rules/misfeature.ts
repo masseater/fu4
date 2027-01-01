@@ -1,3 +1,5 @@
+import { SHELL } from "@r_masseater/fu4-rule-kit/commands";
+import { SCRIPT_LANGUAGE } from "@r_masseater/fu4-rule-kit/engine";
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
@@ -26,10 +28,16 @@ import type { StepView } from "#/views/index.ts";
 const meta = { ident: "misfeature", desc: "usage of GitHub Actions misfeatures" } as const;
 
 /** @hime5 fu4-zizmor-audits.rules.well-known-shells */
-const WELL_KNOWN = new Set(["bash", "pwsh", "python", "sh", "powershell"]);
+const WELL_KNOWN = new Set<string>([
+  SHELL.bash,
+  SHELL.pwsh,
+  SHELL.python,
+  SHELL.sh,
+  SCRIPT_LANGUAGE.powershell,
+]);
 
 /** @hime5 fu4-zizmor-audits.rules.cmd-shells */
-const CMD = new Set(["cmd", "cmd.exe"]);
+const CMD = new Set<string>([SHELL.cmd, "cmd.exe"]);
 
 const isSetupPython = usesMatches("actions/setup-python");
 

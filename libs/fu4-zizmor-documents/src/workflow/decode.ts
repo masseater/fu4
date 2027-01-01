@@ -1,3 +1,4 @@
+import { ENVIRONMENT_KEY } from "@r_masseater/fu4-rule-kit/keys";
 import { CACHE_MODES } from "@r_masseater/fu4-workflow-model/model";
 import { Array as Arr, Option, Result, pipe } from "effect";
 
@@ -197,7 +198,7 @@ const normalJob: Decoder<JobModel> = struct((fields) =>
     Result.all({
       common: jobCommon(fields),
       runsOn: required("runs-on")(loeRunsOn)(fields),
-      environment: optional("environment")(environment)(fields),
+      environment: optional(ENVIRONMENT_KEY.section)(environment)(fields),
       concurrency: optional("concurrency")(concurrency)(fields),
       outputs: defaulted("outputs")(env)(() => new Map())(fields),
       env: defaulted("env")(loeEnv)(emptyEnv)(fields),

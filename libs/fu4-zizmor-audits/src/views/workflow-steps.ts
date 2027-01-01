@@ -1,3 +1,4 @@
+import { SHELL } from "@r_masseater/fu4-rule-kit/commands";
 import type { If, LoE } from "@r_masseater/fu4-zizmor-documents/common";
 import type { NormalJob, Step } from "@r_masseater/fu4-zizmor-documents/input";
 import type { Defaults } from "@r_masseater/fu4-zizmor-documents/workflow";
@@ -16,16 +17,16 @@ const NOT_PARALLEL = -1;
 
 const shellForLabel = (label: string): Option.Option<string> => {
   if (label === "linux" || label === "macOS") {
-    return Option.some("bash");
+    return Option.some<string>(SHELL.bash);
   }
   if (label === "windows") {
-    return Option.some("pwsh");
+    return Option.some<string>(SHELL.pwsh);
   }
   if (Str.includes("ubuntu-")(label) || Str.includes("macos")(label)) {
-    return Option.some("bash");
+    return Option.some<string>(SHELL.bash);
   }
   if (Str.includes("windows-")(label)) {
-    return Option.some("pwsh");
+    return Option.some<string>(SHELL.pwsh);
   }
   return Option.none();
 };
@@ -86,9 +87,6 @@ const defaultShellOf = (
     }),
   );
 
-/** @hime5 fu4-zizmor-audits.views.default-shell-path */
-const DEFAULT_SHELL = ["defaults", "run", "shell"] as const;
-
 const shellIn = (defaults: Option.Option<Defaults>): Option.Option<LoE<string>> =>
   pipe(
     defaults,
@@ -106,12 +104,12 @@ const declaredShell = (
   const own = pipe(stepLocation(step), withKeys("shell"), annotated("shell defined here"));
   const jobAt = pipe(
     jobLocation(step.job),
-    withKeys(...DEFAULT_SHELL),
+    withKeys("defaults", "run", "shell"),
     annotated("job default shell defined here"),
   );
   const workflowAt = pipe(
     workflowLocation(step.job.workflow),
-    withKeys(...DEFAULT_SHELL),
+    withKeys("defaults", "run", "shell"),
     annotated("workflow default shell defined here"),
   );
   return pipe(

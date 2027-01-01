@@ -6,6 +6,7 @@ import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { AnyAudit } from "#/auditing/index.ts";
 import { settingsOf } from "#/config/index.ts";
 import type { ZizmorOptions } from "#/config/index.ts";
+import { undocumentedPermissions } from "#/rules/index.ts";
 
 import { AUDITS } from "./audits.ts";
 import { auditRule } from "./rule.ts";
@@ -24,13 +25,10 @@ const rulesOf = (audits: readonly AnyAudit[]): Plugin["rules"] => {
 /** @hime5 fu4-zizmor-audits.plugin.zizmor-plugin */
 const zizmorPlugin: Plugin = definePlugin({ rules: rulesOf(AUDITS) });
 
-/** @hime5 fu4-zizmor-audits.plugin.asks-for-comments */
-const ASKS_FOR_COMMENTS = "undocumented-permissions";
-
 const reports =
   (settings: ZizmorOptions) =>
   ({ needs = Option.none }: Plugin["rules"][string], name: string): boolean =>
-    name !== ASKS_FOR_COMMENTS && Option.isNone(needs({ zizmor: settings }));
+    name !== undocumentedPermissions.ident && Option.isNone(needs({ zizmor: settings }));
 
 /** @hime5 fu4-zizmor-audits.plugin.zizmor-with-settings */
 interface ZizmorWithSettings {
