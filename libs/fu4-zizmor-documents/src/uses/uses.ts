@@ -1,4 +1,5 @@
 import { splitOnce } from "@r_masseater/fu4-rule-kit/text";
+import { DOCKER_PREFIX } from "@r_masseater/fu4-rule-kit/uses";
 import { Array as Arr, Option, Predicate, Result, String as Str, pipe } from "effect";
 
 /** @hime5 fu4-zizmor-documents.uses.repository-uses */
@@ -41,9 +42,6 @@ const NEXT = 1;
 
 /** @hime5 fu4-zizmor-documents.uses.start */
 const START = 0;
-
-/** @hime5 fu4-zizmor-documents.uses.docker */
-const DOCKER = "docker://";
 
 const isRegistry = (registry: string): boolean =>
   registry === "localhost" || Str.includes(".")(registry) || Str.includes(":")(registry);
@@ -116,8 +114,8 @@ export const parseUses = (raw: string): Result.Result<Uses, string> => {
   if (Str.startsWith("./")(uses) || Str.startsWith("$/")(uses)) {
     return Result.succeed({ type: "local", raw: uses });
   }
-  if (Str.startsWith(DOCKER)(uses)) {
-    return Result.succeed(parseDocker(Str.slice(DOCKER.length)(uses)));
+  if (Str.startsWith(DOCKER_PREFIX)(uses)) {
+    return Result.succeed(parseDocker(Str.slice(DOCKER_PREFIX.length)(uses)));
   }
   return parseRepository(uses);
 };

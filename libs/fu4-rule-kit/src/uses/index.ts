@@ -1,1 +1,1 @@
-export { COMMIT } from "./uses.ts";
+export { COMMIT, DOCKER_PREFIX } from "./uses.ts";

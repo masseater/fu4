@@ -1,5 +1,6 @@
 import data from "@r_masseater/fu4-github-data/github/action.json" with { type: "json" };
 import { quote } from "@r_masseater/fu4-rule-kit/text";
+import { DOCKER_PREFIX } from "@r_masseater/fu4-rule-kit/uses";
 import { RUNS_KIND } from "@r_masseater/fu4-workflow-model/action";
 import type { ActionRuns, LocalAction } from "@r_masseater/fu4-workflow-model/action";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
@@ -16,7 +17,7 @@ const RUNTIMES: readonly string[] = data.runtimes;
 
 /** @hime5 fu4-actionlint-rules.action-uses.registries */
 const REGISTRIES: readonly string[] = [
-  "docker://",
+  DOCKER_PREFIX,
   "gcr.io/",
   "pkg.dev/",
   "ghcr.io/",

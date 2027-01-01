@@ -1,5 +1,6 @@
 import type { Lookup } from "@r_masseater/fu4-github-client/model";
 import { quote, splitOnce } from "@r_masseater/fu4-rule-kit/text";
+import { DOCKER_PREFIX } from "@r_masseater/fu4-rule-kit/uses";
 import { isOutdated } from "@r_masseater/fu4-workflow-model/action";
 import type { ActionMetadata } from "@r_masseater/fu4-workflow-model/action";
 import type { ExecAction } from "@r_masseater/fu4-workflow-model/model";
@@ -8,9 +9,6 @@ import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { checkInputs } from "./action-inputs.ts";
-
-/** @hime5 fu4-actionlint-rules.action-uses.docker-prefix */
-const DOCKER = "docker://";
 
 const invalidFormat = (fail: Fail, uses: Text, why: string): void => {
   fail(
@@ -69,14 +67,14 @@ export const checkRepo =
     }
   };
 
-export const isDocker = (spec: string): boolean => Str.startsWith(DOCKER)(spec);
+export const isDocker = (spec: string): boolean => Str.startsWith(DOCKER_PREFIX)(spec);
 
 export const checkDocker = ({ fail, uses }: Remote): void => {
-  const rest = Str.slice(DOCKER.length)(uses.value);
+  const rest = Str.slice(DOCKER_PREFIX.length)(uses.value);
   const tagged = splitOnce(rest, ":");
   for (const [image, tag] of Option.toArray(tagged)) {
     if (Str.isEmpty(tag)) {
-      fail(uses, `tag of Docker action should not be empty: ${quote(`${DOCKER}${image}`)}`);
+      fail(uses, `tag of Docker action should not be empty: ${quote(`${DOCKER_PREFIX}${image}`)}`);
     }
   }
 };
