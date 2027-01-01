@@ -1,9 +1,8 @@
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import type { HttpClient } from "effect/http";
 
-import { failedWith } from "./errors.ts";
 import type { GenerateDataError } from "./errors.ts";
-import { fetchText } from "./fetch.ts";
+import { fetchDecoded } from "./fetch.ts";
 import { WORKFLOW_SCHEMA } from "./sources.ts";
 
 /** @hime5 fu4-github-data.generate-data.reference-prefix */
@@ -28,8 +27,6 @@ const Definition = Schema.Struct({
 const WorkflowSchema = Schema.Struct({ definitions: Schema.Record(Schema.String, Definition) });
 
 type Definitions = (typeof WorkflowSchema.Type)["definitions"];
-
-const decodeWorkflowSchema = Schema.decodeEffect(Schema.fromJsonString(WorkflowSchema));
 
 const referenced = (
   definitions: Definitions,
@@ -63,10 +60,7 @@ export const permissions: Effect.Effect<
   GenerateDataError,
   HttpClient.HttpClient
 > = Effect.gen(function* permissions() {
-  const source = yield* fetchText(WORKFLOW_SCHEMA);
-  const schema = yield* decodeWorkflowSchema(source).pipe(
-    Effect.mapError(failedWith("could not read the workflow schema")),
-  );
+  const schema = yield* fetchDecoded(WorkflowSchema, "the workflow schema", WORKFLOW_SCHEMA);
   const scopes = pipe(
     Rec.get(schema.definitions, SCOPES),
     Option.flatMap((definition) => Option.fromNullishOr(definition.properties)),

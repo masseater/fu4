@@ -1,9 +1,8 @@
 import { Array as Arr, Effect, Schema, pipe } from "effect";
 import type { HttpClient } from "effect/http";
 
-import { failedWith } from "./errors.ts";
 import type { GenerateDataError } from "./errors.ts";
-import { fetchText } from "./fetch.ts";
+import { fetchDecoded } from "./fetch.ts";
 import { isRetiredRuntime } from "./runtime.ts";
 import { ACTION_SCHEMA } from "./sources.ts";
 
@@ -24,8 +23,6 @@ const ActionSchema = Schema.Struct({
   definitions: Schema.Struct({ "runs-javascript": JavaScriptRuns }),
 });
 
-const decodeActionSchema = Schema.decodeEffect(Schema.fromJsonString(ActionSchema));
-
 /** @hime5 fu4-github-data.generate-data.action-vocabulary-type */
 export interface ActionVocabulary {
   readonly colors: readonly string[];
@@ -42,10 +39,7 @@ export const actionVocabulary: Effect.Effect<
   GenerateDataError,
   HttpClient.HttpClient
 > = Effect.gen(function* actionVocabulary() {
-  const source = yield* fetchText(ACTION_SCHEMA);
-  const schema = yield* decodeActionSchema(source).pipe(
-    Effect.mapError(failedWith("could not read the action schema")),
-  );
+  const schema = yield* fetchDecoded(ActionSchema, "the action schema", ACTION_SCHEMA);
   const { color, icon } = schema.properties.branding.properties;
   const { using } = schema.definitions["runs-javascript"].properties;
   return {
