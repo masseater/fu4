@@ -197,23 +197,20 @@ const GROUP_CONFLICT =
 
 const checkPlacement =
   ({ node }: Fields) =>
-  (placement: Placement): Result.Result<Option.Option<string>, Mistake> => {
+  (placement: Placement): Result.Result<Placement, Mistake> => {
     if (Option.isNone(placement.directory) && Option.isNone(placement.directories)) {
       return Result.fail(missing(node, "directory", "directories"));
     }
     if (Option.isSome(placement.multiEcosystemGroup) && conflictsWithGroup(placement)) {
       return Result.fail(mistake(node)(GROUP_CONFLICT));
     }
-    return Result.succeed(placement.multiEcosystemGroup);
+    return Result.succeed(placement);
   };
 
 const update: Decoder<UpdateModel> = struct((fields) =>
   Result.gen(function* decode() {
     yield* validateUpdate(fields);
-    const multiEcosystemGroup = yield* pipe(
-      placementOf(fields),
-      Result.flatMap(checkPlacement(fields)),
-    );
+    yield* pipe(placementOf(fields), Result.flatMap(checkPlacement(fields)));
     const packageEcosystem = yield* required("package-ecosystem")(ecosystems)(fields);
     const insecureExternalCodeExecution = yield* defaulted("insecure-external-code-execution")(
       insecureModes,
@@ -223,7 +220,6 @@ const update: Decoder<UpdateModel> = struct((fields) =>
       packageEcosystem,
       insecureExternalCodeExecution,
       cooldown: cooldownOf,
-      multiEcosystemGroup,
     };
   }),
 );

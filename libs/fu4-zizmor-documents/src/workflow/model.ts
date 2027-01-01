@@ -103,7 +103,6 @@ export interface Strategy {
 
 /** @hime5 fu4-zizmor-documents.workflow.docker-credentials */
 export interface DockerCredentials {
-  readonly username: Option.Option<string>;
   readonly password: Option.Option<string>;
 }
 

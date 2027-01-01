@@ -67,7 +67,6 @@ export interface UpdateModel {
   readonly packageEcosystem: string;
   readonly insecureExternalCodeExecution: AllowDeny;
   readonly cooldown: Option.Option<Cooldown>;
-  readonly multiEcosystemGroup: Option.Option<string>;
 }
 
 /** @hime5 fu4-zizmor-documents.dependabot.dependabot-model */

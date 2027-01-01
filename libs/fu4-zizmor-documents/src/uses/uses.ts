@@ -16,7 +16,6 @@ export interface RepositoryUses {
 export interface DockerUses {
   readonly type: "docker";
   readonly raw: string;
-  readonly registry: Option.Option<string>;
   readonly image: string;
   readonly tag: Option.Option<string>;
   readonly hash: Option.Option<string>;
@@ -72,15 +71,7 @@ export const parseDocker = (raw: string): DockerUses => {
     Option.filter(([head]) => isRegistry(head)),
   );
   const image = Option.match(registry, { onNone: () => trimmed, onSome: ([, rest]) => rest });
-  return {
-    type: "docker",
-    raw,
-    registry: pipe(
-      registry,
-      Option.map(([head]) => head),
-    ),
-    ...imageParts(image),
-  };
+  return { type: "docker", raw, ...imageParts(image) };
 };
 
 const subpathOf = (components: readonly string[]): Option.Option<string> =>

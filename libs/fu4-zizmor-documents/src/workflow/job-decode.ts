@@ -122,9 +122,9 @@ const dockerImage = loe(map(string)((raw) => parseDocker(raw)));
 
 const credentials = struct((fields) =>
   Result.gen(function* decode() {
-    const username = yield* optional("username")(string)(fields);
+    yield* optional("username")(string)(fields);
     const password = yield* optional("password")(string)(fields);
-    return { username, password };
+    return { password };
   }),
 );
 
