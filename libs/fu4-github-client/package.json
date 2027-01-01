@@ -1,0 +1,32 @@
+{
+  "name": "@r_masseater/fu4-github-client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "How the official rules of fu4 ask GitHub about repositories, refs, commits and advisories, and keep what a pinned commit declares.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./pinned": "./src/pinned/index.ts",
+    "./repositories": "./src/repositories/index.ts",
+    "./*": "./src/*/index.ts"
+  },
+  "dependencies": {
+    "@effect/platform-node-shared": "catalog:",
+    "@effect/sql-sqlite-node": "catalog:",
+    "@r_masseater/fu4-rule-kit": "workspace:*",
+    "@r_masseater/node-repo": "catalog:",
+    "@r_masseater/quinvaro": "catalog:",
+    "effect": "catalog:stack"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@r_masseater/fu4-upstream-cases": "workspace:*",
+    "@tanstack/oracles": "catalog:",
+    "fast-check": "catalog:",
+    "vite-plus": "catalog:stack"
+  }
+}

@@ -1,6 +1,8 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { fu4 } from "@r_masseater/fu4";
-import type { installAll, defineTool } from "@r_masseater/vpa";
+import type { Fu4Config } from "@r_masseater/fu4-rule-kit/engine";
+import { zizmorWith } from "@r_masseater/fu4-zizmor-audits/plugin";
+import type { defineTool, installAll } from "@r_masseater/vpa";
 import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
@@ -13,9 +15,6 @@ import {
 } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { afterAll, expect, test } from "vite-plus/test";
-
-import { zizmorPlugin } from "#/audit-workflows/index.ts";
-import type { Fu4Config } from "#/fu4.ts";
 
 import { actionlint, recommended, zizmor } from "./configs.ts";
 
@@ -112,7 +111,7 @@ const CHECKOUT_DENIED = { "forbidden-uses": { config: { deny: ["actions/checkout
 
 /** @hime5 fu4-rules.test.configs.every-audit */
 const EVERY_AUDIT = pipe(
-  Rec.keys(zizmorPlugin.rules),
+  Rec.keys(zizmorWith({}).plugin.rules),
   Arr.map((audit) => `zizmor/${audit}`),
 );
 

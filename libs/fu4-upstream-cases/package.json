@@ -1,0 +1,23 @@
+{
+  "name": "@r_masseater/fu4-upstream-cases",
+  "version": "0.0.0",
+  "private": true,
+  "description": "What the unit tests of actionlint and zizmor pass and get back, read and compared for the tests of fu4's official rules.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./*": "./src/*/index.ts"
+  },
+  "dependencies": {
+    "@r_masseater/fu4": "workspace:*",
+    "@r_masseater/vpa-lintframe": "catalog:",
+    "effect": "catalog:stack"
+  },
+  "devDependencies": {
+    "vite-plus": "catalog:stack"
+  }
+}

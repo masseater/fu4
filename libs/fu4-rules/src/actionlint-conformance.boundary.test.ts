@@ -1,5 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { fu4 } from "@r_masseater/fu4";
+import { actionlintPlugin } from "@r_masseater/fu4-actionlint-rules/plugin";
 import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
@@ -14,13 +15,12 @@ import {
 } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
-import { actionlintPlugin } from "./check-workflows/index.ts";
 import { actionlint } from "./configs.ts";
 import { DOCS, UNREAD_BY_ZIZMOR } from "./messages.test.fixture.ts";
 
 type Repository = Effect.Success<ReturnType<typeof testRepository<ReturnType<typeof actionlint>>>>;
 
-/** @hime5 fu4-rules.actionlint-conformance-boundary-test.diagnostic */
+/** @hime5 fu4-rules.test.actionlint-conformance.diagnostic */
 type Diagnostic = Effect.Success<ReturnType<Repository["lint"]>>[number];
 
 /** @hime5 fu4-rules.test.actionlint-conformance.backslash */

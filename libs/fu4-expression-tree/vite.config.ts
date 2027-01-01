@@ -1,0 +1,18 @@
+import { lockedCache } from "@r_masseater/msch/locked-inputs";
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+  test: {
+    include: ["src/**/*.test.ts"],
+    isolate: false,
+    testTimeout: 600_000,
+  },
+  run: {
+    tasks: {
+      test: {
+        command: "vp test run",
+        cache: lockedCache(),
+      },
+    },
+  },
+});

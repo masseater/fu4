@@ -1,0 +1,35 @@
+{
+  "name": "@r_masseater/fu4-github-data",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The data that the official rules of fu4 read from GitHub's docs and schemas and from zizmor, and the command that generates it.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*",
+    "#package.json": "./package.json"
+  },
+  "exports": {
+    "./github/*": "./src/github/*",
+    "./zizmor/*": "./src/zizmor/*"
+  },
+  "dependencies": {
+    "@r_masseater/node-repo": "catalog:",
+    "effect": "catalog:stack",
+    "hast-util-from-html": "catalog:",
+    "hast-util-select": "catalog:",
+    "liquidjs": "catalog:",
+    "mdast-util-to-string": "catalog:",
+    "remark-gfm": "catalog:",
+    "remark-parse": "catalog:",
+    "unified": "catalog:",
+    "unist-util-visit": "catalog:",
+    "yaml": "catalog:"
+  },
+  "devDependencies": {
+    "@types/hast": "catalog:",
+    "@types/mdast": "catalog:",
+    "vite-plus": "catalog:stack"
+  }
+}
