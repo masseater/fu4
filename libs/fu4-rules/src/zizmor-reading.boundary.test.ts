@@ -39,3 +39,11 @@ test.each(["2022-11-28", "0777", "1_000", "<<"])(
       expect(found).toStrictEqual(["11 zizmor/template-injection"]);
     }).pipe(services.runPromise),
 );
+
+test("a reusable workflow that declares nothing may use secrets outside an environment", () =>
+  Effect.gen(function* called() {
+    const steps = `    steps:\n      - run: ./deploy\n        env: { TOKEN: "\${{ secrets.TOKEN }}" }\n`;
+    const found = yield* rulesIn(workflow("{ workflow_call: }", steps));
+
+    expect(found).toStrictEqual([]);
+  }).pipe(services.runPromise));

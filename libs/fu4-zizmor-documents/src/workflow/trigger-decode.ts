@@ -174,6 +174,17 @@ const eventsOf = (
     Result.all,
   );
 
+const defaultCall = (
+  names: readonly string[],
+): Pick<Trigger, "workflowCall" | "workflowDispatch"> => ({
+  workflowCall: Option.liftPredicate({ inputs: new Map(), outputs: new Map(), secrets: [] }, () =>
+    names.includes(EVENT.workflow_call),
+  ),
+  workflowDispatch: Option.liftPredicate({ inputs: new Map() }, () =>
+    names.includes(EVENT.workflow_dispatch),
+  ),
+});
+
 const mappingTrigger: Decoder<Trigger> = struct((fields) =>
   pipe(
     eventsOf(fields),
@@ -181,11 +192,12 @@ const mappingTrigger: Decoder<Trigger> = struct((fields) =>
       Result.gen(function* decode() {
         const call = yield* optional(EVENT.workflow_call)(workflowCall)(fields);
         const dispatch = yield* optional(EVENT.workflow_dispatch)(workflowDispatch)(fields);
+        const empty = defaultCall([...fields.entries.keys()]);
         return {
           events: new Map(events),
           syntax: { type: "mapping" },
-          workflowCall: call,
-          workflowDispatch: dispatch,
+          workflowCall: Option.orElse(call, () => empty.workflowCall),
+          workflowDispatch: Option.orElse(dispatch, () => empty.workflowDispatch),
         };
       }),
     ),
@@ -204,17 +216,6 @@ const bareTrigger = (names: readonly string[], syntax: Trigger["syntax"]): Trigg
   syntax,
   workflowCall: Option.none(),
   workflowDispatch: Option.none(),
-});
-
-const defaultCall = (
-  names: readonly string[],
-): Pick<Trigger, "workflowCall" | "workflowDispatch"> => ({
-  workflowCall: Option.liftPredicate({ inputs: new Map(), outputs: new Map(), secrets: [] }, () =>
-    names.includes(EVENT.workflow_call),
-  ),
-  workflowDispatch: Option.liftPredicate({ inputs: new Map() }, () =>
-    names.includes(EVENT.workflow_dispatch),
-  ),
 });
 
 export const trigger: Decoder<Trigger> = untagged<Trigger>(
