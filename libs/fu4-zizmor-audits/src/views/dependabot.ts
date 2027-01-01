@@ -22,4 +22,4 @@ export const updateLocation = (update: UpdateView): SymbolicLocation =>
   annotated("this update rule")(withKeys("updates", update.index)(rootLocation("this config")));
 
 export const updateLocationWithGrip = (update: UpdateView): SymbolicLocation =>
-  annotated("this ecosystem")(withKeys("package-ecosystem")(updateLocation(update)));
+  withKeys("package-ecosystem")(updateLocation(update));

@@ -1,7 +1,7 @@
 import { Effect, Option, String as Str, pipe } from "effect";
 
 import type { Drafts, OutsideAudit, OutsideContext, Produced } from "#/auditing/index.ts";
-import { at, finding, tip } from "#/findings/index.ts";
+import { finding, tip } from "#/findings/index.ts";
 import type { FindingDraft } from "#/findings/index.ts";
 import { asking } from "#/online/index.ts";
 import { repoTargetCheck, reusableTargetCheck, stepTargetCheck } from "#/targets/index.ts";
@@ -35,7 +35,7 @@ const squat = (ref: RepoRef): Option.Option<Squat> =>
 const base =
   (target: UsesTarget) =>
   (annotation: string): FindingDraft =>
-    pipe(finding(meta), at(target.grip), at(target.at(annotation)));
+    finding(meta)(target.at(annotation));
 
 const offline = (target: UsesTarget, found: Squat): Drafts => [
   pipe(

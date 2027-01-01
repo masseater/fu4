@@ -1,6 +1,6 @@
 import { Option, Result, pipe } from "effect";
 
-import { concretize, withKeys } from "#/findings/index.ts";
+import { commentsAt, withKeys } from "#/findings/index.ts";
 import { parsePattern, parseVersion, patternMatches, usesRef } from "#/uses/index.ts";
 import type { UsesPattern } from "#/uses/index.ts";
 import { isRepositoryBody } from "#/views/index.ts";
@@ -78,17 +78,17 @@ export const usageOf =
     if (!patternMatches(coordinate.pattern)(usesRef(uses))) {
       return Option.none();
     }
-    const located = Result.getSuccess(concretize(step.document)(withKeys("uses")(step.location)));
+    const { route } = withKeys("uses")(step.location);
     return pipe(
-      located,
-      Option.flatMap((location): Option.Option<Usage> => {
+      Result.getSuccess(commentsAt(step.document)(route)),
+      Option.flatMap((comments): Option.Option<Usage> => {
         if (coordinate.type === "fixed") {
           return Option.some({ type: "always" });
         }
         if (body.with.type === "expr") {
           return Option.some({ type: "conditional", origins: [{ type: "with-expression" }] });
         }
-        const subject = { uses, comments: location.concrete.comments, inputs: body.with.value };
+        const subject = { uses, comments, inputs: body.with.value };
         return usageFrom(evaluateControl(subject)(coordinate.control));
       }),
     );

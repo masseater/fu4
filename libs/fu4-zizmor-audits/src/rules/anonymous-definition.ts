@@ -1,7 +1,7 @@
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
-import { at, atPath, finding, primary, tip } from "#/findings/index.ts";
+import { finding, tip } from "#/findings/index.ts";
 import { jobLocationWithGrip, normalJobsOf, workflowLocation } from "#/views/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.anonymous-definition-meta */
@@ -14,11 +14,13 @@ const meta = {
 export const anonymousDefinition: Audit = {
   ...meta,
   workflow: (workflow) => {
-    const workflowAt = primary(workflowLocation(workflow));
     const named: Drafts = Option.match(workflow.model.name, {
       onSome: () => [],
       onNone: () => [
-        pipe(finding(meta), at(workflowAt), tip("use 'name: ...' to give this workflow a name")),
+        pipe(
+          finding(meta)(workflowLocation(workflow)),
+          tip("use 'name: ...' to give this workflow a name"),
+        ),
       ],
     });
     const jobs = pipe(
@@ -26,8 +28,7 @@ export const anonymousDefinition: Audit = {
       Arr.filter((job) => Option.isNone(job.model.name)),
       Arr.map((job) =>
         pipe(
-          finding(meta),
-          atPath(jobLocationWithGrip(job), primary),
+          finding(meta)(jobLocationWithGrip(job)),
           tip("use 'name: ...' to give this job a name"),
         ),
       ),

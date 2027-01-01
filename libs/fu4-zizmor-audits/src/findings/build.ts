@@ -1,7 +1,7 @@
 import type { RuleContext, Source } from "@r_masseater/fu4-rule-kit/engine";
 import { optional } from "@r_masseater/fu4-rule-kit/record";
 import type { Document } from "@r_masseater/fu4-zizmor-documents/yamlpath";
-import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
+import { Option, Result, String as Str, pipe } from "effect";
 
 import { concretize } from "./location.ts";
 import type {
@@ -20,106 +20,53 @@ export interface AuditMeta {
 
 export const auditUrl = (ident: string): string => `https://docs.zizmor.sh/audits/#${ident}`;
 
-export const finding = (meta: AuditMeta): FindingDraft => ({
-  ident: meta.ident,
-  desc: meta.desc,
-  url: auditUrl(meta.ident),
-  locations: [],
-  rawLocations: [],
-  tip: Option.none(),
-  fix: Option.none(),
-});
-
-export const singleDraft = (
-  meta: AuditMeta,
-  ...steps: readonly ((draft: FindingDraft) => FindingDraft)[]
-): readonly FindingDraft[] => [Arr.reduce(steps, finding(meta), (draft, step) => step(draft))];
+export const finding =
+  (meta: AuditMeta) =>
+  (location: SymbolicLocation | Location): FindingDraft => ({
+    ident: meta.ident,
+    desc: meta.desc,
+    url: auditUrl(meta.ident),
+    location,
+    tip: Option.none(),
+    fix: Option.none(),
+  });
 
 export const tip =
   (value: string) =>
   (draft: FindingDraft): FindingDraft => ({ ...draft, tip: Option.some(value) });
 
-export const at =
-  (...locations: readonly SymbolicLocation[]) =>
-  (draft: FindingDraft): FindingDraft => ({
-    ...draft,
-    locations: [...draft.locations, ...locations],
-  });
-
-export const atPath =
-  (
-    location: SymbolicLocation,
-    ...refinements: readonly ((each: SymbolicLocation) => SymbolicLocation)[]
-  ) =>
-  (draft: FindingDraft): FindingDraft => {
-    let current = location;
-    for (const refine of refinements) {
-      current = refine(current);
-    }
-    return at(current)(draft);
-  };
-
-export const atRaw =
-  (location: Location) =>
-  (draft: FindingDraft): FindingDraft => ({
-    ...draft,
-    rawLocations: [...draft.rawLocations, location],
-  });
-
-/** @hime5 fu4-zizmor-audits.findings.single */
-const SINGLE = 1;
-
-const asPrimary = (only: Location): Location => ({
-  ...only,
-  symbolic: { ...only.symbolic, kind: "primary" },
-});
+const located = (
+  document: Document,
+  location: SymbolicLocation | Location,
+): Result.Result<Location, string> => {
+  if ("concrete" in location) {
+    return Result.succeed(location);
+  }
+  return concretize(document)(location);
+};
 
 const finished =
   (document: Document, draft: FindingDraft) =>
-  (locations: readonly Location[]): Finding => ({
+  (location: Location): Finding => ({
     ...draft,
     fix: pipe(
       draft.fix,
       Option.flatMap((fix) => fix(document)),
     ),
-    locations,
+    location,
   });
-
-const withPrimary = (
-  locations: readonly Location[],
-): Result.Result<readonly Location[], string> => {
-  if (locations.length === SINGLE) {
-    return Result.succeed(pipe(locations, Arr.map(asPrimary)));
-  }
-  if (
-    !pipe(
-      locations,
-      Arr.some((each) => each.symbolic.kind === "primary"),
-    )
-  ) {
-    return Result.fail("API misuse: at least one location must be marked with primary()");
-  }
-  return Result.succeed(locations);
-};
 
 export const build =
   (document: Document) =>
   (draft: FindingDraft): Finding =>
     pipe(
-      draft.locations,
-      Arr.map(concretize(document)),
-      Result.all,
-      Result.map((locations) => [...locations, ...draft.rawLocations]),
-      Result.flatMap(withPrimary),
+      located(document, draft.location),
       Result.map(finished(document, draft)),
       Result.getOrThrowWith((reason) => new Error(reason)),
     );
 
-const primaryLocation = (found: Finding): Location =>
-  Option.getOrThrow(Arr.findFirst(found.locations, (each) => each.symbolic.kind === "primary"));
-
 const message = (found: Finding): string => {
-  const location = primaryLocation(found);
+  const { location } = found;
   const base = Option.match(
     Option.liftPredicate(location.symbolic.annotation, (text) => Str.isNonEmpty(text)),
     {
@@ -147,7 +94,7 @@ const lengthOnLine = ({
 export const reportOf =
   (source: Source) =>
   (found: Finding): Report => {
-    const { concrete } = primaryLocation(found);
+    const { concrete } = found.location;
     return {
       ...source.positionOf(concrete.startOffset),
       message: message(found),

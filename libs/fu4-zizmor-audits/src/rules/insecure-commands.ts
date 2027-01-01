@@ -4,7 +4,7 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
 import { csharpBool } from "#/expressions/index.ts";
-import { annotated, atPath, finding, primary, withKeys } from "#/findings/index.ts";
+import { annotated, finding, withKeys } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 import {
   jobLocation,
@@ -20,19 +20,16 @@ const meta = {
   desc: "execution of insecure workflow commands is enabled",
 } as const;
 
+const enabledAt = (location: SymbolicLocation, annotation: string): Drafts => [
+  finding(meta)(pipe(location, withKeys("env"), annotated(annotation))),
+];
+
 const check = (env: LoE<ReadonlyMap<string, EnvValue>>, location: SymbolicLocation): Drafts => {
   if (env.type === "expr") {
-    return [
-      pipe(
-        finding(meta),
-        atPath(
-          location,
-          primary,
-          withKeys("env"),
-          annotated("non-static environment may contain ACTIONS_ALLOW_UNSECURE_COMMANDS"),
-        ),
-      ),
-    ];
+    return enabledAt(
+      location,
+      "non-static environment may contain ACTIONS_ALLOW_UNSECURE_COMMANDS",
+    );
   }
   if (
     !Option.exists(
@@ -42,12 +39,7 @@ const check = (env: LoE<ReadonlyMap<string, EnvValue>>, location: SymbolicLocati
   ) {
     return [];
   }
-  return [
-    pipe(
-      finding(meta),
-      atPath(location, primary, withKeys("env"), annotated("insecure commands enabled here")),
-    ),
-  ];
+  return enabledAt(location, "insecure commands enabled here");
 };
 
 /** @hime5 fu4-zizmor-audits.rules.insecure-commands-audit */

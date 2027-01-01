@@ -3,7 +3,7 @@ import { literalItems } from "@r_masseater/fu4-zizmor-documents/literal-or-expre
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
-import { annotated, at, finding, primary, withKeys, withinText } from "#/findings/index.ts";
+import { annotated, finding, withKeys, withinText } from "#/findings/index.ts";
 import { dockerLocation, jobLocation, matrixOf, stepLocation, stepsOf } from "#/views/index.ts";
 import type { MatrixView } from "#/views/index.ts";
 
@@ -17,12 +17,8 @@ const classify = (images: readonly ImageAt[], matrix: Option.Option<MatrixView>)
   pipe(
     images,
     Arr.flatMap((entry) =>
-      Arr.map(candidatesOf(matrix)(entry), (candidate) =>
-        pipe(
-          finding(meta),
-          at(annotated(candidate.annotation)(candidate.location)),
-          at(...candidate.related),
-        ),
+      Arr.map(candidatesOf(matrix)(entry), ({ annotation, location }) =>
+        finding(meta)(annotated(annotation)(location)),
       ),
     ),
   );
@@ -35,10 +31,10 @@ export const unpinnedImages: Audit = {
     if (runs.type !== RUNS_KIND.docker || runs.image.type !== "image") {
       return [];
     }
-    return classify([[runs.image.image, withKeys("image")(dockerLocation(action))]], Option.none());
+    return classify([[runs.image.image, withKeys("image")(dockerLocation)]], Option.none());
   },
   normalJob: (job) => {
-    const base = primary(jobLocation(job));
+    const base = jobLocation(job);
     const container = job.model.container.pipe(
       Option.toArray,
       Arr.map((each) => {
@@ -66,7 +62,7 @@ export const unpinnedImages: Audit = {
       return [
         [
           { type: "literal", value: uses } as const,
-          pipe(stepLocation(step), primary, withKeys("uses"), withinText(uses.raw)),
+          pipe(stepLocation(step), withKeys("uses"), withinText(uses.raw)),
         ] as const,
       ];
     });

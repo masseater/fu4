@@ -3,15 +3,7 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
 import { extractAllFenced, parseBare } from "#/expressions/index.ts";
-import {
-  annotated,
-  at,
-  atPath,
-  finding,
-  hidden,
-  primary,
-  withSubfeature,
-} from "#/findings/index.ts";
+import { annotated, finding, withSubfeature } from "#/findings/index.ts";
 import { subfeatureOf } from "#/subfeature/index.ts";
 import type { Subfeature } from "#/subfeature/index.ts";
 import type { StepView } from "#/views/index.ts";
@@ -46,16 +38,12 @@ const injectable = (text: string, view: StepView): readonly Subfeature[] =>
 const step = (view: StepView): Drafts =>
   Arr.flatMap(scriptsOf(view), (script) =>
     Arr.map(injectable(script.text, view), (subfeature) =>
-      pipe(
-        finding(meta),
-        at(hidden(view.location)),
-        atPath(
+      finding(meta)(
+        pipe(
           script.location,
-          primary,
           withSubfeature(subfeature),
           annotated("may expand into attacker-controllable code"),
         ),
-        at(...script.related),
       ),
     ),
   );

@@ -1,7 +1,7 @@
 import { String as Str, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
-import { annotated, atPath, finding, primary, withKeys, withinText } from "#/findings/index.ts";
+import { annotated, finding, withKeys, withinText } from "#/findings/index.ts";
 import { repoLocation } from "#/views/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.insecure-url-scheme-meta */
@@ -40,11 +40,6 @@ export const insecureUrlScheme: Audit = {
     }
     const annotation = `repository URL uses an insecure scheme: "${scheme}"`;
     const url = withinText(remote.href);
-    return [
-      pipe(
-        finding(meta),
-        atPath(repoLocation(repo), primary, withKeys("repo"), annotated(annotation), url),
-      ),
-    ];
+    return [finding(meta)(pipe(repoLocation(repo), withKeys("repo"), annotated(annotation), url))];
   },
 };

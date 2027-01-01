@@ -3,17 +3,7 @@ import { SCRIPT_LANGUAGE } from "@r_masseater/fu4-rule-kit/engine";
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
-import {
-  annotated,
-  at,
-  atPath,
-  finding,
-  keyOnly,
-  primary,
-  tip,
-  withKeys,
-  withinText,
-} from "#/findings/index.ts";
+import { annotated, finding, tip, withKeys } from "#/findings/index.ts";
 import { normalizeShell } from "#/scripts/index.ts";
 import { usesMatches } from "#/uses/index.ts";
 import { isRepositoryBody } from "#/views/index.ts";
@@ -48,14 +38,10 @@ const uses = (view: StepView): Drafts => {
   }
   return [
     pipe(
+      view.location,
+      withKeys("with", "pip-install"),
+      annotated("installs packages in a brittle manner"),
       finding(meta),
-      atPath(view.location, withKeys("uses"), withinText(body.uses.raw), annotated("this action")),
-      atPath(
-        view.location,
-        primary,
-        withKeys("with", "pip-install"),
-        annotated("installs packages in a brittle manner"),
-      ),
       tip("always use a virtual environment to manage Python packages"),
     ),
   ];
@@ -73,18 +59,14 @@ const run = (view: StepView): Drafts =>
       if (CMD.has(shell)) {
         return [
           pipe(
-            finding(meta),
-            at(annotated("Windows CMD shell limits analysis")(view.locationWithGrip)),
-            at(primary(location)),
+            finding(meta)(location),
             tip("use 'shell: pwsh' or 'shell: bash' for improved analysis"),
           ),
         ];
       }
       return [
         pipe(
-          finding(meta),
-          atPath(view.location, withKeys("run"), keyOnly, annotated("uses a non-well-known shell")),
-          at(primary(location)),
+          finding(meta)(location),
           tip("use a shell that's well-known to GitHub Actions, like 'bash' or 'pwsh'"),
         ),
       ];

@@ -1,8 +1,8 @@
 import type { Advisory } from "@r_masseater/fu4-github-client/model";
-import { Array as Arr, Effect, Option } from "effect";
+import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import type { Drafts, OutsideAudit } from "#/auditing/index.ts";
-import { annotated, atPath, primary, singleDraft, withKeys, withUrl } from "#/findings/index.ts";
+import { annotated, finding, withKeys, withUrl } from "#/findings/index.ts";
 import { needsOnline, onlineCheck, versionOf } from "#/online/index.ts";
 import { stepTargetCheck } from "#/targets/index.ts";
 import type { UsesTarget } from "#/targets/index.ts";
@@ -16,17 +16,16 @@ const meta = {
 
 const draftOf =
   (target: UsesTarget) =>
-  (advisory: Advisory): Drafts =>
-    singleDraft(
-      meta,
-      atPath(
+  (advisory: Advisory): Drafts => [
+    finding(meta)(
+      pipe(
         target.location,
-        primary,
         withKeys("uses"),
         withUrl(`https://github.com/advisories/${advisory.id}`),
         annotated(advisory.id),
       ),
-    );
+    ),
+  ];
 
 const draftsOf = (target: UsesTarget): ((advisories: readonly Advisory[]) => Drafts) =>
   Arr.flatMap(draftOf(target));

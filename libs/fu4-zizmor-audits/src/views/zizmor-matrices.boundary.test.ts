@@ -19,11 +19,8 @@ import { matrixOf, normalJobsOf } from "./workflow.ts";
 /** @hime5 fu4-zizmor-audits.test.zizmor-matrices.id */
 const id = Schema.String;
 
-/** @hime5 fu4-zizmor-audits.test.zizmor-matrices.route */
-const Route = Schema.Array(Schema.Union([Schema.String, Schema.Int]));
-
 /** @hime5 fu4-zizmor-audits.test.zizmor-matrices.expansion-schema */
-const ExpansionSchema = Schema.Struct({ path: Schema.String, value: Schema.String, route: Route });
+const ExpansionSchema = Schema.Struct({ path: Schema.String, value: Schema.String });
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-matrices.static-schema */
 const StaticSchema = Schema.Struct({ context: Schema.String, result: Schema.Boolean });
@@ -36,7 +33,6 @@ const MatrixCase = Schema.Struct({
   expansions: Schema.Array(ExpansionSchema),
   indirectlyExpanded: Schema.Boolean,
   indirectInclusions: Schema.Boolean,
-  indirectExclusions: Schema.Boolean,
   static: Schema.Array(StaticSchema),
 });
 
@@ -78,11 +74,10 @@ const viewJson =
   (matrix: MatrixView): unknown => ({
     expansions: pipe(
       matrix.expansions,
-      Arr.map(({ path, value, location }) => ({ path, value, route: location.route })),
+      Arr.map(({ path, value }) => ({ path, value })),
     ),
-    indirectlyExpanded: Option.isSome(matrix.indirectlyExpanded),
-    indirectInclusions: Option.isSome(matrix.indirectInclusions),
-    indirectExclusions: Option.isSome(matrix.indirectExclusions),
+    indirectlyExpanded: matrix.indirectlyExpanded,
+    indirectInclusions: matrix.indirectInclusions,
     static: pipe(found.static, Arr.map(staticOf(matrix))),
   });
 
@@ -108,7 +103,6 @@ const matrixOutcome = Effect.fn(function* matrixOutcome(found: Case<"matrix">) {
       expansions: found.expansions,
       indirectlyExpanded: found.indirectlyExpanded,
       indirectInclusions: found.indirectInclusions,
-      indirectExclusions: found.indirectExclusions,
       static: found.static,
     },
     have: Option.match(matrix, { onNone: () => NOT_BUILT, onSome: viewJson(found) }),

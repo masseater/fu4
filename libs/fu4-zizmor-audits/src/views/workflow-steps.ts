@@ -8,7 +8,7 @@ import { keepsRunning } from "#/expressions/index.ts";
 import { annotated, withKeys } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 
-import { bodyOf, withGrip } from "./step.ts";
+import { bodyOf } from "./step.ts";
 import type { StepView } from "./step.ts";
 import { jobLocation, matrixOf, workflowLocation } from "./workflow.ts";
 
@@ -145,7 +145,6 @@ export const stepView = (step: Step): StepView => {
     env: step.model.env,
     body: bodyOf(step.model.body),
     location,
-    locationWithGrip: withGrip(step.model)(location),
     matrix: matrixOf(step.job),
     shell: () => runShell(step),
     job: Option.some(step.job),

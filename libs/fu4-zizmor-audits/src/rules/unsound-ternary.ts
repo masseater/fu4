@@ -5,14 +5,7 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
 import { parsedFenced, supportsTemplates } from "#/expressions/index.ts";
-import {
-  annotated,
-  atRaw,
-  finding,
-  primary,
-  rootLocation,
-  subfeatureLocation,
-} from "#/findings/index.ts";
+import { finding, rootLocation, subfeatureLocation } from "#/findings/index.ts";
 import { subfeatureOf } from "#/subfeature/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.unsound-ternary-meta */
@@ -38,11 +31,7 @@ const LAST = 1;
 const SINGLE = 1;
 
 /** @hime5 fu4-zizmor-audits.rules.unsound-ternary-annotation */
-const ANNOTATION = pipe(
-  rootLocation(""),
-  annotated("pseudo-ternary has falsy true value"),
-  primary,
-);
+const ANNOTATION = rootLocation("pseudo-ternary has falsy true value");
 
 const falsyTrueValue = (operand: Spanned): readonly Spanned[] => {
   const { expr } = operand;
@@ -75,7 +64,7 @@ export const unsoundTernary: Audit = {
     return Arr.flatMap(parsedFenced(input), (span) =>
       Arr.map(unsoundTrueValues(span.parsed), (value) => {
         const at = subfeatureOf(span.start + value.origin.start)(value.origin.raw);
-        return pipe(finding(meta), atRaw(locate(ANNOTATION, at)));
+        return finding(meta)(locate(ANNOTATION, at));
       }),
     );
   },

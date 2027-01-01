@@ -1,16 +1,7 @@
 import { Array as Arr, Result, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
-import {
-  annotated,
-  at,
-  atPath,
-  finding,
-  hidden,
-  primary,
-  withKeys,
-  withinText,
-} from "#/findings/index.ts";
+import { annotated, finding, withKeys, withinText } from "#/findings/index.ts";
 import { parsePattern, patternMatches, usesRef } from "#/uses/index.ts";
 import { isRepositoryBody } from "#/views/index.ts";
 import type { StepView } from "#/views/index.ts";
@@ -75,17 +66,8 @@ const step = (view: StepView): Drafts => {
     PATTERNS,
     Arr.filter(([pattern]) => patternMatches(pattern)(usesRef(uses))),
     Arr.map(([, recommendation]) =>
-      pipe(
-        finding(meta),
-        at(view.locationWithGrip),
-        atPath(
-          view.location,
-          withKeys("uses"),
-          withinText(uses.raw),
-          annotated(recommendation),
-          primary,
-        ),
-        at(hidden(view.location)),
+      finding(meta)(
+        pipe(view.location, withKeys("uses"), withinText(uses.raw), annotated(recommendation)),
       ),
     ),
   );

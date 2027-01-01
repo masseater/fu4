@@ -3,16 +3,7 @@ import type { Cooldown, UpdateModel } from "@r_masseater/fu4-zizmor-documents/de
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
-import {
-  addKeys,
-  annotated,
-  at,
-  finding,
-  fixedBy,
-  primary,
-  replaceValue,
-  withKeys,
-} from "#/findings/index.ts";
+import { addKeys, annotated, finding, fixedBy, replaceValue, withKeys } from "#/findings/index.ts";
 import type { FindingDraft, SymbolicLocation } from "#/findings/index.ts";
 import { updateLocation, updateLocationWithGrip, updatesOf } from "#/views/index.ts";
 import type { UpdateView } from "#/views/index.ts";
@@ -75,8 +66,6 @@ interface Configured {
 const implicit = (minimum: number): string =>
   `insufficient implicit default-days (less than ${String(minimum)})`;
 
-const draftAt = (location: SymbolicLocation): FindingDraft => pipe(finding(meta), at(location));
-
 const raisedTo =
   (minimum: number): ((location: SymbolicLocation) => (draft: FindingDraft) => FindingDraft) =>
   (location) =>
@@ -87,8 +76,8 @@ const semverDrafts = ({ minimum, update, cooldown }: Configured): readonly Findi
     SEMVER_KEYS,
     Arr.filter(([, days]) => Option.exists(days(cooldown), (value) => value < minimum)),
     Arr.map(([key]) => {
-      const location = pipe(updateLocation(update), withKeys("cooldown", key), primary);
-      return raisedTo(minimum)(location)(draftAt(location));
+      const location = pipe(updateLocation(update), withKeys("cooldown", key));
+      return raisedTo(minimum)(location)(finding(meta)(location));
     }),
   );
 
@@ -101,12 +90,11 @@ const allSemverSet = (cooldown: Cooldown): boolean =>
 const defaultLocation = ({ minimum, update, cooldown }: Configured): SymbolicLocation => {
   const base = updateLocation(update);
   return Option.match(cooldown.defaultDays, {
-    onNone: () => pipe(base, withKeys("cooldown"), primary, annotated(implicit(minimum))),
+    onNone: () => pipe(base, withKeys("cooldown"), annotated(implicit(minimum))),
     onSome: () =>
       pipe(
         base,
         withKeys("cooldown", DEFAULT_KEY),
-        primary,
         annotated(`insufficient default-days configured (less than ${String(minimum)})`),
       ),
   });
@@ -122,7 +110,7 @@ const defaultDraft = (configured: Configured): readonly FindingDraft[] => {
     onNone: () => fixedBy(addKeys(location.route, [DEFAULT_KEY], String(minimum))),
     onSome: () => raisedTo(minimum)(location),
   });
-  return [fix(draftAt(location))];
+  return [fix(finding(meta)(location))];
 };
 
 const cooldownDrafts = (model: UpdateModel, configured: Configured): readonly FindingDraft[] => {
@@ -142,9 +130,8 @@ const missingDrafts = (minimum: number, update: UpdateView): readonly FindingDra
   return [
     pipe(
       updateLocationWithGrip(update),
-      primary,
       annotated(implicit(minimum)),
-      draftAt,
+      finding(meta),
       fixedBy(addKeys(route, ["cooldown", DEFAULT_KEY], days)),
     ),
   ];

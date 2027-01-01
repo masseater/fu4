@@ -3,16 +3,7 @@ import { Array as Arr, Option, pipe } from "effect";
 import type { Audit, Drafts } from "#/auditing/index.ts";
 import { configurable, field, usageOf } from "#/coordinates/index.ts";
 import type { ControlOrigin, Usage } from "#/coordinates/index.ts";
-import {
-  annotated,
-  at,
-  atPath,
-  finding,
-  hidden,
-  primary,
-  withKeys,
-  withinText,
-} from "#/findings/index.ts";
+import { annotated, finding, withKeys } from "#/findings/index.ts";
 import { isRepositoryBody } from "#/views/index.ts";
 import type { StepView } from "#/views/index.ts";
 
@@ -54,29 +45,15 @@ const annotationOf = (usage: Usage): Option.Option<string> => {
 };
 
 const checkoutFindings = (step: StepView): Drafts => {
-  const { body } = step;
-  if (!isRepositoryBody(body)) {
+  if (!isRepositoryBody(step.body)) {
     return [];
   }
   return pipe(
     usageOf(UNSAFE_CHECKOUT)(step),
     Option.flatMap(annotationOf),
     Option.map((annotation) =>
-      pipe(
-        finding(meta),
-        at(hidden(step.location)),
-        atPath(
-          step.location,
-          withKeys("uses"),
-          withinText(body.uses.raw),
-          annotated("this checkout"),
-        ),
-        atPath(
-          step.location,
-          primary,
-          withKeys("with", "allow-unsafe-pr-checkout"),
-          annotated(annotation),
-        ),
+      finding(meta)(
+        pipe(step.location, withKeys("with", "allow-unsafe-pr-checkout"), annotated(annotation)),
       ),
     ),
     Option.toArray,

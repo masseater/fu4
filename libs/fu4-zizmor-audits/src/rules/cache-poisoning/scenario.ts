@@ -77,9 +77,7 @@ export const scenarioOf =
     if (Arr.isReadonlyArrayNonEmpty(triggers)) {
       return Option.some({ type: "triggers", triggers });
     }
-    return pipe(
-      steps,
-      Arr.findFirst(isPublisher),
-      Option.map((publisher) => ({ type: "action", publisher })),
+    return Option.liftPredicate<Scenario>({ type: "action" }, () =>
+      pipe(steps, Arr.some(isPublisher)),
     );
   };

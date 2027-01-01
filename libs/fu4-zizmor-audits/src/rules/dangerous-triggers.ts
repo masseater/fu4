@@ -3,15 +3,8 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
 import { fixed, usageOf } from "#/coordinates/index.ts";
-import { annotated, at, atPath, finding, hidden, primary, withKeys } from "#/findings/index.ts";
-import {
-  DANGEROUS_TRIGGERS,
-  jobsOf,
-  stepView,
-  stepsOf,
-  triggerAt,
-  workflowLocation,
-} from "#/views/index.ts";
+import { annotated, finding } from "#/findings/index.ts";
+import { DANGEROUS_TRIGGERS, jobsOf, stepView, stepsOf, triggerAt } from "#/views/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.dangerous-triggers-meta */
 const meta = {
@@ -43,23 +36,17 @@ const isLabelerOnly = (workflow: WorkflowInput): boolean =>
 /** @hime5 fu4-zizmor-audits.rules.dangerous-triggers-audit */
 export const dangerousTriggers: Audit = {
   ...meta,
-  workflow: (workflow) => {
-    const on = withKeys("on")(workflowLocation(workflow));
-    return pipe(
+  workflow: (workflow) =>
+    pipe(
       DANGEROUS_TRIGGERS,
       Arr.filter((event) => event !== "pull_request_target" || !isLabelerOnly(workflow)),
       Arr.flatMap((event) =>
         triggerAt(event)(workflow).pipe(
           Option.toArray,
           Arr.map((location) =>
-            pipe(
-              finding(meta),
-              at(hidden(on)),
-              atPath(location, primary, annotated(`${event} is almost always used insecurely`)),
-            ),
+            finding(meta)(annotated(`${event} is almost always used insecurely`)(location)),
           ),
         ),
       ),
-    );
-  },
+    ),
 };
