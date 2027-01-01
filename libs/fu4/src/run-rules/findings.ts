@@ -1,8 +1,7 @@
-import { Array as Arr, Effect, pipe } from "effect";
+import { Array as Arr, Effect } from "effect";
 
 import type {
   ActiveRule,
-  Diagnostic,
   Finding,
   ReadFile,
   Rule,
@@ -26,11 +25,6 @@ export interface TypeScriptInput extends Pick<RuleContext, "settings"> {
 /** @hime5 fu4.run-findings.concurrent */
 const CONCURRENT = { concurrency: "unbounded" } as const;
 
-const findingOf = ({ path, ...diagnostic }: Diagnostic): Finding => ({
-  ...diagnostic,
-  file: path,
-});
-
 /** @stability experimental */
 export const typeScriptFindings = ({
   root,
@@ -45,5 +39,5 @@ export const typeScriptFindings = ({
       (file) => runFile({ ...file, ...parsers(), rules, settings }),
       CONCURRENT,
     );
-    return pipe(Arr.flatten(results), Arr.map(findingOf));
+    return Arr.flatten(results);
   });
