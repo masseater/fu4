@@ -1,9 +1,9 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { BASH_NODE, fieldTextOf, isType, parentOf } from "@r_masseater/fu4-rule-kit/syntax";
+import { fieldTextOf, isType, parentOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { CodeName } from "#/codes/index.ts";
-import { ancestors, commandNameOf, effectiveWordOf, sameNode } from "#/nodes/index.ts";
+import { BASH_NODE, ancestors, commandNameOf, effectiveWordOf, sameNode } from "#/nodes/index.ts";
 
 import { contextOf } from "./context.ts";
 import type { Context } from "./context.ts";
@@ -57,12 +57,12 @@ const usedAsCommandName = (node: SyntaxNode): boolean => {
   const command = pipe(
     parentOf(word),
     Option.flatMap((parent) => {
-      if (parent.type === "command_name") {
+      if (parent.type === BASH_NODE.commandName) {
         return parentOf(parent);
       }
       return Option.some(parent);
     }),
-    Option.filter((parent) => parent.type === "command"),
+    Option.filter((parent) => parent.type === BASH_NODE.command),
   );
   return pipe(
     command,
@@ -76,12 +76,12 @@ const isAssignmentLike = (node: SyntaxNode): boolean =>
     parentOf(node),
     Option.filter(
       (parent) =>
-        parent.type === "concatenation" &&
+        parent.type === BASH_NODE.concatenation &&
         Option.exists(Arr.head(parent.namedChildren), sameNode(node)) &&
         ASSIGNMENT_LIKE.test(parent.text),
     ),
     Option.flatMap(parentOf),
-    Option.exists((parent) => parent.type === "command_name"),
+    Option.exists((parent) => parent.type === BASH_NODE.commandName),
   );
 
 const isInQuotedBackticks = (node: SyntaxNode): boolean =>
@@ -89,7 +89,7 @@ const isInQuotedBackticks = (node: SyntaxNode): boolean =>
     ancestors(node),
     Arr.some(
       (parent) =>
-        parent.type === "command_substitution" &&
+        parent.type === BASH_NODE.commandSubstitution &&
         Str.startsWith("`")(parent.text) &&
         Option.exists(parentOf(parent), (outer) => outer.type === BASH_NODE.string),
     ),
@@ -98,7 +98,7 @@ const isInQuotedBackticks = (node: SyntaxNode): boolean =>
 const isEscapedQuoted = (node: SyntaxNode): boolean =>
   pipe(
     parentOf(node),
-    Option.filter((parent) => parent.type === "concatenation"),
+    Option.filter((parent) => parent.type === BASH_NODE.concatenation),
     Option.exists((parent) => {
       const siblings = parent.namedChildren;
       const index = Arr.findFirstIndex(siblings, sameNode(node));
@@ -120,7 +120,7 @@ const shouldBeSplit = (node: SyntaxNode): boolean =>
   node.namedChildren.length === ONE &&
   pipe(
     Arr.head(node.namedChildren),
-    Option.filter((child) => child.type === "command"),
+    Option.filter((child) => child.type === BASH_NODE.command),
     Option.flatMap(commandNameOf),
     Option.exists((name) => SPLIT_COMMANDS.has(name)),
   );
@@ -129,7 +129,7 @@ const isAssigningDefault = (node: SyntaxNode): boolean =>
   ASSIGNING.test(node.text) &&
   pipe(
     ancestors(node),
-    Arr.findFirst(isType("command")),
+    Arr.findFirst(isType(BASH_NODE.command)),
     Option.flatMap(commandNameOf),
     Option.contains(":"),
   );
@@ -175,7 +175,7 @@ const arithmeticCode = (node: SyntaxNode): Option.Option<ExpansionCode> =>
 const isAssociativeIndex = (state: State, node: SyntaxNode): boolean =>
   pipe(
     ancestors(node),
-    Arr.findFirst(isType("subscript")),
+    Arr.findFirst(isType(BASH_NODE.subscript)),
     Option.flatMap(fieldTextOf("name")),
     Option.exists((name) => state.associative.has(name)),
   );

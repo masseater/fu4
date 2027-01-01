@@ -1,10 +1,11 @@
-import { COMMAND, SHELL } from "@r_masseater/fu4-rule-kit/commands";
+import { SHELL } from "@r_masseater/fu4-rule-kit/commands";
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { fieldOf, fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import {
+  BASH_NODE,
   ancestors,
   assignmentNameOf,
   commandNameOf,
@@ -34,24 +35,24 @@ const SED_CONTRA =
 const EXEC_FLAGS = new Set(["-exec", "-execdir", "-ok", "-okdir"]);
 
 /** @hime5 fu4-bash-checks.checks.statements */
-const STATEMENTS = new Set([
-  "variable_assignment",
-  "test_command",
-  "if_statement",
-  "while_statement",
-  "for_statement",
-  "c_style_for_statement",
-  "case_statement",
-  "subshell",
-  "compound_statement",
-  "function_definition",
-  "unset_command",
-  "negated_command",
-  "program",
+const STATEMENTS = new Set<string>([
+  BASH_NODE.variableAssignment,
+  BASH_NODE.testCommand,
+  BASH_NODE.ifStatement,
+  BASH_NODE.whileStatement,
+  BASH_NODE.forStatement,
+  BASH_NODE.cStyleForStatement,
+  BASH_NODE.caseStatement,
+  BASH_NODE.subshell,
+  BASH_NODE.compoundStatement,
+  BASH_NODE.functionDefinition,
+  BASH_NODE.unsetCommand,
+  BASH_NODE.negatedCommand,
+  BASH_NODE.program,
 ]);
 
 /** @hime5 fu4-bash-checks.checks.ok-commands */
-const OK_COMMANDS = new Set([
+const OK_COMMANDS: ReadonlySet<string> = new Set([
   "trap",
   SHELL.sh,
   SHELL.bash,
@@ -60,11 +61,11 @@ const OK_COMMANDS = new Set([
   "ssh",
   "eval",
   "xprop",
-  COMMAND.alias,
+  "alias",
   "sudo",
   "doas",
   "run0",
-  COMMAND.docker,
+  "docker",
   "podman",
   "oc",
   "dpkg-query",
@@ -76,7 +77,7 @@ const OK_COMMANDS = new Set([
   "git filter-branch",
   "mumps -run %XCMD",
   "mumps -run LOOP%XCMD",
-]);
+] as const);
 
 /** @hime5 fu4-bash-checks.checks.shells */
 const SHELLS = new Set([
@@ -167,20 +168,23 @@ const commandOf = (node: SyntaxNode): string => {
 
 const closestNode = (node: SyntaxNode): Option.Option<SyntaxNode> => {
   for (const parent of ancestors(node)) {
-    if (parent.type === "command" || parent.type === "declaration_command") {
+    if (parent.type === BASH_NODE.command || parent.type === BASH_NODE.declarationCommand) {
       return Option.some(parent);
     }
-    if (parent.type === "redirected_statement") {
+    if (parent.type === BASH_NODE.redirectedStatement) {
       return pipe(
         fieldOf("body")(parent),
-        Option.filter((body) => body.type === "command"),
+        Option.filter((body) => body.type === BASH_NODE.command),
       );
     }
     if (
       STATEMENTS.has(parent.type) &&
       !(
-        parent.type === "variable_assignment" &&
-        Option.exists(Option.fromNullishOr(parent.parent), (owner) => owner.type === "command")
+        parent.type === BASH_NODE.variableAssignment &&
+        Option.exists(
+          Option.fromNullishOr(parent.parent),
+          (owner) => owner.type === BASH_NODE.command,
+        )
       )
     ) {
       return Option.none();
@@ -190,7 +194,7 @@ const closestNode = (node: SyntaxNode): Option.Option<SyntaxNode> => {
 };
 
 const nameOf = (command: SyntaxNode): string => {
-  if (command.type === "declaration_command") {
+  if (command.type === BASH_NODE.declarationCommand) {
     return keywordOf(command);
   }
   return commandOf(command);
@@ -221,7 +225,7 @@ const anyTail = (words: readonly string[]): boolean =>
   (isShellInvocation(words) || anyTail(Arr.drop(words, VALUE)));
 
 const isShellScriptArgument = (node: SyntaxNode, command: SyntaxNode): boolean => {
-  if (command.type !== "command") {
+  if (command.type !== BASH_NODE.command) {
     return false;
   }
   const words = [...Option.toArray(fieldOf("name")(command)), ...fieldsOf("argument")(command)];
@@ -240,7 +244,7 @@ const isOkAssignment = (node: SyntaxNode): boolean =>
     Arr.some(
       (parent) =>
         Option.exists(assignmentNameOf(parent), (name) => PROMPT_VARIABLES.has(name)) ||
-        (parent.type === "unary_expression" &&
+        (parent.type === BASH_NODE.unaryExpression &&
           pipe(
             parent.children,
             Arr.some((child) => child.text === "-v"),

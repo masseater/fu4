@@ -13,7 +13,7 @@ import type { Key } from "./scan.ts";
 const SINGLE = 1;
 
 /** @hime5 fu4-actionlint-rules.expression.evaluated-badly */
-const EVALUATED_BADLY: readonly string[] = ["object", "array", "null"];
+const EVALUATED_BADLY: readonly ExprType["kind"][] = ["object", "array", "null"];
 
 export type Maybe<Value> = Value | undefined;
 

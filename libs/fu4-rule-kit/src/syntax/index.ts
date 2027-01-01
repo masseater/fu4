@@ -2,9 +2,6 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import type { SyntaxNode } from "#/engine/index.ts";
 
-/** @hime5 fu4-rule-kit.syntax.bash-node-by-name */
-export const BASH_NODE = { comment: "comment", number: "number", string: "string" } as const;
-
 export const descendants = (node: SyntaxNode): readonly SyntaxNode[] => {
   const found: SyntaxNode[] = [];
   const visit = (each: SyntaxNode): void => {

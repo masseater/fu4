@@ -1,6 +1,5 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import {
-  BASH_NODE,
   descendants,
   descendantsOfType,
   fieldOf,
@@ -10,6 +9,7 @@ import {
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import {
+  BASH_NODE,
   ancestors,
   commandWrites,
   descriptorOf,
@@ -25,7 +25,7 @@ import { findingAt, report } from "./state.ts";
 import type { State } from "./state.ts";
 
 /** @hime5 fu4-bash-checks.checks.named-kinds */
-const NAMED = new Set(["variable_assignment", "subscript"]);
+const NAMED = new Set<string>([BASH_NODE.variableAssignment, BASH_NODE.subscript]);
 
 /** @hime5 fu4-bash-checks.checks.flag-offset */
 const FLAG = 1;
@@ -33,19 +33,19 @@ const FLAG = 1;
 const declarationFlags = (node: SyntaxNode): string =>
   pipe(
     node.namedChildren,
-    Arr.filter((child) => child.type === "word" && Str.startsWith("-")(child.text)),
+    Arr.filter((child) => child.type === BASH_NODE.word && Str.startsWith("-")(child.text)),
     Arr.map((child) => Str.slice(FLAG)(child.text)),
     Arr.join(""),
   );
 
 const declaresAssociative = (node: SyntaxNode): boolean =>
-  node.type === "declaration_command" && Str.includes("A")(declarationFlags(node));
+  node.type === BASH_NODE.declarationCommand && Str.includes("A")(declarationFlags(node));
 
 export const associativeNames = (root: SyntaxNode): ReadonlySet<string> => {
   const names = pipe(
     descendants(root),
     Arr.filter(declaresAssociative),
-    Arr.flatMap(descendantsOfType("variable_name")),
+    Arr.flatMap(descendantsOfType(BASH_NODE.variableName)),
     Arr.map(({ text }) => text),
   );
   return new Set(names);
@@ -66,8 +66,8 @@ const isExported = (node: SyntaxNode): boolean =>
   Option.exists(
     parentOf(node),
     (parent) =>
-      (parent.type === "command" && !isAssignmentOnly(parent)) ||
-      (parent.type === "declaration_command" && isExportingDeclaration(parent)),
+      (parent.type === BASH_NODE.command && !isAssignmentOnly(parent)) ||
+      (parent.type === BASH_NODE.declarationCommand && isExportingDeclaration(parent)),
   );
 
 const assignedName = (node: SyntaxNode): Option.Option<string> =>
@@ -79,7 +79,7 @@ const assignedName = (node: SyntaxNode): Option.Option<string> =>
 
 const declaredHere = (node: SyntaxNode): Option.Option<string> =>
   Option.filter(assignedName(node), () =>
-    Option.exists(parentOf(node), isType("declaration_command")),
+    Option.exists(parentOf(node), isType(BASH_NODE.declarationCommand)),
   );
 
 export const checkAssignment =
@@ -108,16 +108,16 @@ const isAssignedName = (node: SyntaxNode): boolean =>
     (parent) =>
       NAMED.has(parent.type) &&
       Option.exists(fieldOf("name")(parent), sameNode(node)) &&
-      (parent.type === "variable_assignment" ||
-        Option.exists(parentOf(parent), (grand) => grand.type === "variable_assignment")),
+      (parent.type === BASH_NODE.variableAssignment ||
+        Option.exists(parentOf(parent), (grand) => grand.type === BASH_NODE.variableAssignment)),
   );
 
 const isLoopVariable = (node: SyntaxNode): boolean =>
   node.field === "variable" &&
-  Option.exists(parentOf(node), (parent) => parent.type === "for_statement");
+  Option.exists(parentOf(node), (parent) => parent.type === BASH_NODE.forStatement);
 
 const isUnset = (node: SyntaxNode): boolean =>
-  Option.exists(parentOf(node), isType("unset_command"));
+  Option.exists(parentOf(node), isType(BASH_NODE.unsetCommand));
 
 export const checkName =
   (state: State) =>
@@ -127,7 +127,7 @@ export const checkName =
     }
     const declaration = pipe(
       parentOf(node),
-      Option.filter((parent) => parent.type === "declaration_command"),
+      Option.filter((parent) => parent.type === BASH_NODE.declarationCommand),
     );
     if (Option.isSome(declaration) && !isExportingDeclaration(declaration.value)) {
       state.assign(findingAt({ state, code: "unusedVariable" })(node, node.text));
@@ -141,7 +141,7 @@ export const checkDeclaration =
   (node: SyntaxNode): void => {
     const inFunction = pipe(
       ancestors(node),
-      Arr.some((parent) => parent.type === "function_definition"),
+      Arr.some((parent) => parent.type === BASH_NODE.functionDefinition),
     );
     if (Str.startsWith("local")(node.text) && !inFunction) {
       report({ state, code: "localOutsideFunction" })(node);
@@ -155,10 +155,10 @@ const DECLARING = new Set(["local", "declare", "export", "readonly", "typeset"])
 const SCOPED = new Set(["local", "declare", "typeset"]);
 
 /** @hime5 fu4-bash-checks.checks.substitution-kinds */
-const SUBSTITUTIONS = new Set(["command_substitution"]);
+const SUBSTITUTIONS = new Set<string>([BASH_NODE.commandSubstitution]);
 
 /** @hime5 fu4-bash-checks.checks.compound-word-kinds */
-const WORDS = new Set([BASH_NODE.string, "concatenation"]);
+const WORDS = new Set<string>([BASH_NODE.string, BASH_NODE.concatenation]);
 
 const hasSubstitution = (node: SyntaxNode): boolean =>
   SUBSTITUTIONS.has(node.type) ||
@@ -167,7 +167,7 @@ const hasSubstitution = (node: SyntaxNode): boolean =>
 const isInFunction = (node: SyntaxNode): boolean =>
   pipe(
     ancestors(node),
-    Arr.some((parent) => parent.type === "function_definition"),
+    Arr.some((parent) => parent.type === BASH_NODE.functionDefinition),
   );
 
 const isLocalReadonly = (node: SyntaxNode, keyword: string): boolean => {
@@ -187,7 +187,7 @@ export const checkMaskedReturns =
       node.namedChildren,
       Arr.filter(
         (child) =>
-          child.type === "variable_assignment" &&
+          child.type === BASH_NODE.variableAssignment &&
           Option.exists(fieldOf("value")(child), hasSubstitution),
       ),
     );

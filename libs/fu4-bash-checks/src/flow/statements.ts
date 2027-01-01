@@ -2,13 +2,15 @@ import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { fieldOf, fieldsOf, namedOfType } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, pipe } from "effect";
 
+import { BASH_NODE } from "#/nodes/index.ts";
+
 import type { Analysis, Execute } from "./analysis.ts";
 import { STATUS, joinAll, mergeAll, scopeOf, setStatus } from "./scope.ts";
 import type { Scope, Status } from "./scope.ts";
 import { valueStatus } from "./values.ts";
 
 /** @hime5 fu4-bash-checks.flow.branch-clauses */
-const CLAUSES = new Set(["elif_clause", "else_clause"]);
+const CLAUSES = new Set<string>([BASH_NODE.elifClause, BASH_NODE.elseClause]);
 
 /** @hime5 fu4-bash-checks.flow.split */
 interface Split {
@@ -41,7 +43,7 @@ const clauseOutcomes = ({ analysis, node, tested }: Clauses): readonly Option.Op
   let current = tested;
   const outcomes: Option.Option<Scope>[] = [];
   for (const clause of node.namedChildren) {
-    if (clause.type === "elif_clause") {
+    if (clause.type === BASH_NODE.elifClause) {
       const split = splitAtThen(clause);
       current = analysis.block(current, split.condition);
       outcomes.push(analysis.block(current, split.body));
@@ -49,7 +51,7 @@ const clauseOutcomes = ({ analysis, node, tested }: Clauses): readonly Option.Op
   }
   const otherwise = pipe(
     node.namedChildren,
-    Arr.findFirst((clause) => clause.type === "else_clause"),
+    Arr.findFirst((clause) => clause.type === BASH_NODE.elseClause),
     Option.match({
       onNone: () => current,
       onSome: (clause) => analysis.block(current, clause.namedChildren),
@@ -122,7 +124,7 @@ const cStyleFor: Execute = (analysis, flow, node) => {
 };
 
 const isDefaultItem = (item: SyntaxNode): boolean =>
-  item.type === "case_item" &&
+  item.type === BASH_NODE.caseItem &&
   pipe(
     fieldsOf("value")(item),
     Arr.some(({ text }) => text === "*"),
@@ -148,7 +150,7 @@ const caseOf: Execute = (analysis, flow, node) => {
     analysis.scan(flow, value);
   }
   const outcomes = pipe(
-    namedOfType("case_item")(node),
+    namedOfType(BASH_NODE.caseItem)(node),
     Arr.map((item) => caseItem(analysis, flow, item)),
   );
   if (pipe(node.namedChildren, Arr.some(isDefaultItem))) {
@@ -182,11 +184,11 @@ const list: Execute = (analysis, flow, node) => {
 
 /** @hime5 fu4-bash-checks.flow.statements-handlers */
 export const STATEMENT_HANDLERS: ReadonlyMap<string, Execute> = new Map<string, Execute>([
-  ["if_statement", branch],
-  ["while_statement", loop],
-  ["for_statement", forIn],
-  ["c_style_for_statement", cStyleFor],
-  ["case_statement", caseOf],
-  ["redirected_statement", redirected],
-  ["list", list],
+  [BASH_NODE.ifStatement, branch],
+  [BASH_NODE.whileStatement, loop],
+  [BASH_NODE.forStatement, forIn],
+  [BASH_NODE.cStyleForStatement, cStyleFor],
+  [BASH_NODE.caseStatement, caseOf],
+  [BASH_NODE.redirectedStatement, redirected],
+  [BASH_NODE.list, list],
 ]);

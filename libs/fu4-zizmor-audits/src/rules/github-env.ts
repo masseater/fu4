@@ -2,7 +2,6 @@ import { SHELL } from "@r_masseater/fu4-rule-kit/commands";
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import {
-  BASH_NODE,
   descendantsOfType,
   fieldOf,
   fieldTextOf,
@@ -11,7 +10,7 @@ import {
   namedOfType,
   ofType,
 } from "@r_masseater/fu4-rule-kit/syntax";
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import type { Audit, AuditContext, Drafts } from "#/auditing/index.ts";
 import {
@@ -88,15 +87,20 @@ const matching =
       Arr.filter((node) => predicate(node.text)),
     );
 
-const bashTargets = (node: SyntaxNode): readonly SyntaxNode[] => {
-  if (node.type === BASH_NODE.string) {
-    return pipe(node.namedChildren, Arr.flatMap(namedOfType("variable_name")));
-  }
-  if (isType("expansion", "simple_expansion")(node)) {
-    return namedOfType("variable_name")(node);
-  }
-  return [];
+const variablesIn = namedOfType("variable_name");
+
+/** @hime5 fu4-zizmor-audits.rules.bash-targets */
+const BASH_TARGETS: Readonly<Record<string, (node: SyntaxNode) => readonly SyntaxNode[]>> = {
+  string: (node) => pipe(node.namedChildren, Arr.flatMap(variablesIn)),
+  expansion: variablesIn,
+  simple_expansion: variablesIn,
 };
+
+const bashTargets = (node: SyntaxNode): readonly SyntaxNode[] =>
+  pipe(
+    Rec.get(BASH_TARGETS, node.type),
+    Option.match({ onNone: () => [], onSome: (targets) => targets(node) }),
+  );
 
 const bashDestinations = (nodes: readonly SyntaxNode[]): readonly SyntaxNode[] =>
   matching((text) => BASH_DESTINATIONS.has(text))(pipe(nodes, Arr.flatMap(bashTargets)));
@@ -119,22 +123,26 @@ const RUNNER_VARIABLES = new Set([
 const isRunnerExpansion = (node: SyntaxNode): boolean =>
   node.type === "simple_expansion" &&
   pipe(
-    namedOfType("variable_name")(node),
+    variablesIn(node),
     Arr.every((name) => RUNNER_VARIABLES.has(name.text)),
   );
 
-const isRunnerPath = (arg: SyntaxNode): boolean =>
-  arg.type === BASH_NODE.string &&
-  pipe(
-    arg.namedChildren,
-    Arr.every((child) => isType("string_content")(child) || isRunnerExpansion(child)),
-  );
+const isStringContent = isType("string_content");
+
+/** @hime5 fu4-zizmor-audits.rules.safe-args */
+const SAFE_ARGS: Readonly<Record<string, (arg: SyntaxNode) => boolean>> = {
+  word: () => true,
+  raw_string: () => true,
+  string: (arg) =>
+    pipe(
+      arg.namedChildren,
+      Arr.every((child) => isStringContent(child) || isRunnerExpansion(child)),
+    ),
+};
 
 const isSafeArg = (arg: SyntaxNode): boolean =>
-  isType("word", "raw_string")(arg) ||
-  (arg.namedChildren.length === SINGLE &&
-    pipe(arg.namedChildren, Arr.every(isType("string_content")))) ||
-  isRunnerPath(arg);
+  (arg.namedChildren.length === SINGLE && pipe(arg.namedChildren, Arr.every(isStringContent))) ||
+  Option.exists(Rec.get(SAFE_ARGS, arg.type), (isSafe) => isSafe(arg));
 
 const isStaticEcho = (command: SyntaxNode): boolean =>
   Option.exists(fieldTextOf("name")(command), (name) => ECHOES.has(name)) &&

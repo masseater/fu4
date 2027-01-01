@@ -1,10 +1,10 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { BASH_NODE, descendants, isType, parentOf } from "@r_masseater/fu4-rule-kit/syntax";
+import { descendants, isType, parentOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import type { Finding } from "#/findings/index.ts";
-import { hasError, isBroken, keywordOf } from "#/nodes/index.ts";
+import { BASH_NODE, hasError, isBroken, keywordOf } from "#/nodes/index.ts";
 
 import { refusedByBash } from "./refusal.ts";
 import type { Unreadable } from "./refusal.ts";
@@ -23,12 +23,6 @@ interface Frame extends Token {
 
 /** @hime5 fu4-bash-checks.reading.single-quote */
 const SINGLE_QUOTE = "'";
-
-/** @hime5 fu4-bash-checks.reading.here-document */
-const HERE_DOCUMENT = "heredoc_start";
-
-/** @hime5 fu4-bash-checks.reading.here-document-end */
-const HERE_DOCUMENT_END = "heredoc_end";
 
 /** @hime5 fu4-bash-checks.reading.case */
 const CASE = "case";
@@ -56,7 +50,7 @@ const CLOSERS: Readonly<Record<string, readonly string[]>> = {
   while: LOOP,
   until: LOOP,
   [CASE]: ["esac"],
-  [HERE_DOCUMENT]: [HERE_DOCUMENT_END],
+  [BASH_NODE.heredocStart]: [BASH_NODE.heredocEnd],
   "{": ["}"],
   "(": [")"],
   "$(": [")"],
@@ -80,7 +74,7 @@ const ENCLOSURES: Readonly<Record<string, string>> = {
   [SINGLE_QUOTE]: "single quote",
   '"': "double quote",
   "`": "backquote",
-  [HERE_DOCUMENT]: "here-document",
+  [BASH_NODE.heredocStart]: "here-document",
 };
 
 /** @hime5 fu4-bash-checks.reading.word */
@@ -95,9 +89,9 @@ const isKeyword = (text: string): boolean =>
 const isLeaf = (node: SyntaxNode): boolean => Arr.isReadonlyArrayEmpty(node.children);
 
 const isCommandKeyword = (node: SyntaxNode): boolean =>
-  node.type === "word" &&
+  node.type === BASH_NODE.word &&
   isKeyword(node.text) &&
-  Option.exists(parentOf(node), isType("command_name"));
+  Option.exists(parentOf(node), isType(BASH_NODE.commandName));
 
 const nameOf = (node: SyntaxNode): Option.Option<string> => {
   if (node.isMissing || !isLeaf(node)) {
@@ -111,7 +105,7 @@ const nameOf = (node: SyntaxNode): Option.Option<string> => {
   }
   return Option.liftPredicate(
     node.type,
-    () => !node.named || isType(HERE_DOCUMENT, HERE_DOCUMENT_END)(node),
+    () => !node.named || isType(BASH_NODE.heredocStart, BASH_NODE.heredocEnd)(node),
   );
 };
 
@@ -203,7 +197,7 @@ const missing = (node: SyntaxNode): Unreadable => {
   if (!node.named) {
     return { start, reason: `${quote(type)} is missing here` };
   }
-  if (Option.exists(parentOf(node), isType("command_name"))) {
+  if (Option.exists(parentOf(node), isType(BASH_NODE.commandName))) {
     return { start, reason: "a command is missing here" };
   }
   return { start, reason: "a word is missing here" };
@@ -236,7 +230,7 @@ const broken = (node: SyntaxNode): Unreadable => {
 const startsBody = isType(THEN, ELSE, "do", "{", "(");
 
 /** @hime5 fu4-bash-checks.reading.ends-body */
-const endsBody = isType("elif_clause", "else_clause", FI, "done", "}", ")");
+const endsBody = isType(BASH_NODE.elifClause, BASH_NODE.elseClause, FI, "done", "}", ")");
 
 const emptyBody = (node: SyntaxNode): Option.Option<Unreadable> => {
   const children = pipe(
@@ -266,7 +260,7 @@ const isIndented = (operator: string, indentation: string): boolean => {
 const indentedEnd = (node: SyntaxNode): Option.Option<Unreadable> =>
   pipe(
     node.children,
-    Arr.findFirst(isType(HERE_DOCUMENT_END)),
+    Arr.findFirst(isType(BASH_NODE.heredocEnd)),
     Option.filter(({ start }) =>
       pipe(
         node.text,
@@ -285,7 +279,7 @@ const indentedEnd = (node: SyntaxNode): Option.Option<Unreadable> =>
 const calledLikeFunction = (node: SyntaxNode): Option.Option<Unreadable> =>
   pipe(
     node.children,
-    Arr.findFirst(isType("subshell")),
+    Arr.findFirst(isType(BASH_NODE.subshell)),
     Option.flatMap(({ children }) => Arr.head(children)),
     Option.map(unexpected),
   );
@@ -293,7 +287,7 @@ const calledLikeFunction = (node: SyntaxNode): Option.Option<Unreadable> =>
 const outsideCase = (node: SyntaxNode): Option.Option<Unreadable> =>
   pipe(
     Option.some(node),
-    Option.filter(() => !Option.exists(parentOf(node), isType("case_item"))),
+    Option.filter(() => !Option.exists(parentOf(node), isType(BASH_NODE.caseItem))),
     Option.map(unexpected),
   );
 

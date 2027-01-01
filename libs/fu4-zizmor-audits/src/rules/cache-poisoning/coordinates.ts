@@ -1,8 +1,8 @@
-import { COMMAND } from "@r_masseater/fu4-rule-kit/commands";
-import { Array as Arr, pipe } from "effect";
+import { Array as Arr, Record as Rec, pipe } from "effect";
 
 import { all, any, configurable, field, fixed, lessThan } from "#/coordinates/index.ts";
 import type { Coordinate, FieldType } from "#/coordinates/index.ts";
+import { NODE_PACKAGE_MANAGER } from "#/package-managers/index.ts";
 
 /** @hime5 fu4-zizmor-audits.cache-poisoning.boolean */
 const BOOLEAN: Extract<FieldType, { readonly type: "boolean" }> = { type: "boolean" };
@@ -15,7 +15,7 @@ const PUSH_INPUT = "push" as const;
 
 /** @hime5 fu4-zizmor-audits.cache-poisoning.node-cache */
 const NODE_CACHE = any(
-  field("opt-in")("cache")({ type: "exact", items: [COMMAND.npm, "yarn", "pnpm"] })(false),
+  field("opt-in")("cache")({ type: "exact", items: Rec.values(NODE_PACKAGE_MANAGER) })(false),
   field("opt-in")("package-manager-cache")(BOOLEAN)(true),
 );
 

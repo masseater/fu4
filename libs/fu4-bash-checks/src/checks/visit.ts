@@ -1,6 +1,8 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { Option, Record as Rec } from "effect";
 
+import { BASH_NODE } from "#/nodes/index.ts";
+
 import { checkCommand } from "./commands.ts";
 import { checkSingleQuoted } from "./quotes.ts";
 import { checkPipeline, checkRedirect, checkSequence } from "./sequences.ts";
@@ -22,24 +24,24 @@ type Check = (state: State) => (node: SyntaxNode) => void;
 
 /** @hime5 fu4-bash-checks.checks.checks */
 const CHECKS: Readonly<Record<string, Check>> = {
-  simple_expansion: checkExpansion,
-  expansion: checkExpansion,
-  command_substitution: checkSubstitution,
-  command: (state) => (node) => {
+  [BASH_NODE.simpleExpansion]: checkExpansion,
+  [BASH_NODE.expansion]: checkExpansion,
+  [BASH_NODE.commandSubstitution]: checkSubstitution,
+  [BASH_NODE.command]: (state) => (node) => {
     checkCommand(state)(node);
     checkCommandWrites(state)(node);
   },
-  for_statement: checkLoopVariable,
-  unary_expression: checkTestUse,
-  declaration_command: (state) => (node) => {
+  [BASH_NODE.forStatement]: checkLoopVariable,
+  [BASH_NODE.unaryExpression]: checkTestUse,
+  [BASH_NODE.declarationCommand]: (state) => (node) => {
     checkDeclaration(state)(node);
     checkMaskedReturns(state)(node);
   },
-  raw_string: checkSingleQuoted,
-  pipeline: checkPipeline,
-  redirected_statement: checkRedirect,
-  variable_assignment: checkAssignment,
-  variable_name: checkName,
+  [BASH_NODE.rawString]: checkSingleQuoted,
+  [BASH_NODE.pipeline]: checkPipeline,
+  [BASH_NODE.redirectedStatement]: checkRedirect,
+  [BASH_NODE.variableAssignment]: checkAssignment,
+  [BASH_NODE.variableName]: checkName,
 };
 
 export const visit =

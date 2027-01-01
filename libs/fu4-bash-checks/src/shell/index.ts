@@ -15,7 +15,7 @@ const LITERAL_DOLLAR = "$\\";
 const MASKED_DOLLAR = "_\\";
 
 /** @hime5 fu4-bash-checks.shell.problem */
-export interface ShellProblem {
+interface ShellProblem {
   readonly start: number;
   readonly message: string;
 }

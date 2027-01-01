@@ -1,6 +1,8 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { Array as Arr, Option, pipe } from "effect";
 
+import { BASH_NODE } from "#/nodes/index.ts";
+
 import { scopeOf } from "./scope.ts";
 import type { Scope } from "./scope.ts";
 import { isCleanRead } from "./values.ts";
@@ -47,10 +49,10 @@ export type Execute = (
 ) => Option.Option<Scope>;
 
 /** @hime5 fu4-bash-checks.flow.expansion-nodes */
-const EXPANSIONS = new Set(["simple_expansion", "expansion"]);
+const EXPANSIONS = new Set<string>([BASH_NODE.simpleExpansion, BASH_NODE.expansion]);
 
 /** @hime5 fu4-bash-checks.flow.subshell-nodes */
-const SUBSHELLS = new Set(["command_substitution", "process_substitution"]);
+const SUBSHELLS = new Set<string>([BASH_NODE.commandSubstitution, BASH_NODE.processSubstitution]);
 
 type Calls = Pick<
   Analysis,

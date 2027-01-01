@@ -1,8 +1,8 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { BASH_NODE, fieldOf, fieldsOf, isType } from "@r_masseater/fu4-rule-kit/syntax";
+import { fieldOf, fieldsOf, isType } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { firstNamed, literalOf } from "#/nodes/index.ts";
+import { BASH_NODE, firstNamed, literalOf } from "#/nodes/index.ts";
 
 import { report } from "./state.ts";
 import type { State } from "./state.ts";
@@ -20,7 +20,7 @@ const COMPARISONS = new Set(["test", "expr"]);
 const ASSIGNED = /^=(?!=)/u;
 
 /** @hime5 fu4-bash-checks.checks.unquoted-words */
-const UNQUOTED = new Set(["word", "concatenation"]);
+const UNQUOTED = new Set<string>([BASH_NODE.word, BASH_NODE.concatenation]);
 
 /** @hime5 fu4-bash-checks.checks.command */
 interface Command {
@@ -44,7 +44,9 @@ const isTrailingDot = (name: string): boolean => name.length > SINGLE && Str.end
 const checkTrailingDot = (state: State, command: Command): void => {
   const dotted = pipe(
     command.name,
-    Option.filter((node) => Option.exists(firstNamed(node), (word) => word.type === "word")),
+    Option.filter((node) =>
+      Option.exists(firstNamed(node), (word) => word.type === BASH_NODE.word),
+    ),
     Option.filter((node) => Option.exists(literalOf(node), isTrailingDot)),
   );
   for (const node of Option.toArray(dotted)) {
@@ -69,14 +71,15 @@ const isQuotedSubstitution = (node: SyntaxNode): boolean =>
   Option.exists(
     firstNamed(node),
     (child) =>
-      child.type === "command_substitution" && node.text.length === child.text.length + QUOTES,
+      child.type === BASH_NODE.commandSubstitution &&
+      node.text.length === child.text.length + QUOTES,
   );
 
 const substitutionIn = (node: SyntaxNode): Option.Option<SyntaxNode> => {
   if (isQuotedSubstitution(node)) {
     return firstNamed(node);
   }
-  return Option.liftPredicate(node, isType("command_substitution"));
+  return Option.liftPredicate(node, isType(BASH_NODE.commandSubstitution));
 };
 
 const checkUselessEcho = (state: State, command: Command): void => {
@@ -87,7 +90,7 @@ const checkUselessEcho = (state: State, command: Command): void => {
       Option.exists(substitutionIn(node), ({ namedChildren }) =>
         Option.exists(
           onlyOf(namedChildren),
-          ({ type }) => type !== "file_redirect" && type !== BASH_NODE.comment,
+          ({ type }) => type !== BASH_NODE.fileRedirect && type !== BASH_NODE.comment,
         ),
       ),
     ),

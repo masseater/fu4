@@ -1,6 +1,8 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { BASH_NODE, fieldOf, fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
+import { fieldOf, fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
+
+import { BASH_NODE } from "#/nodes/index.ts";
 
 import { report } from "./state.ts";
 import type { State } from "./state.ts";
@@ -12,16 +14,16 @@ const MINIMUM_APPENDS = 3;
 const NEXT = 1;
 
 /** @hime5 fu4-bash-checks.checks.clauses */
-const CLAUSES = new Set(["elif_clause", "else_clause"]);
+const CLAUSES = new Set<string>([BASH_NODE.elifClause, BASH_NODE.elseClause]);
 
 /** @hime5 fu4-bash-checks.checks.blocks */
-const BLOCKS = new Set([
-  "program",
-  "compound_statement",
-  "subshell",
-  "do_group",
-  "command_substitution",
-  "else_clause",
+const BLOCKS = new Set<string>([
+  BASH_NODE.program,
+  BASH_NODE.compoundStatement,
+  BASH_NODE.subshell,
+  BASH_NODE.doGroup,
+  BASH_NODE.commandSubstitution,
+  BASH_NODE.elseClause,
 ]);
 
 /** @hime5 fu4-bash-checks.checks.ls-sinks */
@@ -48,17 +50,17 @@ const sequencesOf = (node: SyntaxNode): readonly (readonly SyntaxNode[])[] => {
   if (BLOCKS.has(node.type)) {
     return [statementsOf(node.children)];
   }
-  if (node.type === "if_statement" || node.type === "elif_clause") {
+  if (node.type === BASH_NODE.ifStatement || node.type === BASH_NODE.elifClause) {
     return splitAtThen(node);
   }
-  if (node.type === "while_statement") {
+  if (node.type === BASH_NODE.whileStatement) {
     return [fieldsOf("condition")(node)];
   }
   return [];
 };
 
 const isAppend = (redirect: SyntaxNode): boolean =>
-  redirect.type === "file_redirect" &&
+  redirect.type === BASH_NODE.fileRedirect &&
   pipe(
     redirect.children,
     Arr.some((child) => !child.named && child.type === ">>"),
@@ -71,10 +73,10 @@ interface Target {
 }
 
 const targetOf = (node: SyntaxNode): Option.Option<Target> => {
-  if (node.type === "pipeline") {
+  if (node.type === BASH_NODE.pipeline) {
     return pipe(Arr.last(statementsOf(node.children)), Option.flatMap(targetOf));
   }
-  if (node.type !== "redirected_statement") {
+  if (node.type !== BASH_NODE.redirectedStatement) {
     return Option.none();
   }
   return pipe(
@@ -116,7 +118,8 @@ const isInExpansion = (node: SyntaxNode): boolean =>
   Option.exists(
     Option.fromNullishOr(node.parent),
     (parent) =>
-      parent.type === "command_substitution" && statementsOf(parent.children).length === NEXT,
+      parent.type === BASH_NODE.commandSubstitution &&
+      statementsOf(parent.children).length === NEXT,
   );
 
 export const checkRedirect =
@@ -124,7 +127,10 @@ export const checkRedirect =
   (node: SyntaxNode): void => {
     const dangling =
       Option.isNone(fieldOf("body")(node)) &&
-      !Option.exists(Option.fromNullishOr(node.parent), (parent) => parent.type === "pipeline") &&
+      !Option.exists(
+        Option.fromNullishOr(node.parent),
+        (parent) => parent.type === BASH_NODE.pipeline,
+      ) &&
       !isInExpansion(node);
     if (!dangling) {
       return;
@@ -135,10 +141,10 @@ export const checkRedirect =
   };
 
 const commandOf = (node: SyntaxNode): Option.Option<SyntaxNode> => {
-  if (node.type === "command") {
+  if (node.type === BASH_NODE.command) {
     return Option.some(node);
   }
-  if (node.type === "redirected_statement") {
+  if (node.type === BASH_NODE.redirectedStatement) {
     return pipe(fieldOf("body")(node), Option.flatMap(commandOf));
   }
   return Option.none();
