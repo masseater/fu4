@@ -1,8 +1,8 @@
 import { quotes } from "@r_masseater/fu4-rule-kit/text";
-import { Array as Arr, Option, Record as Rec, Result, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
-import { TOKEN, errorBetween } from "./ast.ts";
-import type { CompareOp, Expr, ExprError, LogicalOp, TokenKind } from "./ast.ts";
+import { COMPARE_OPS, TOKEN, errorBetween } from "./ast.ts";
+import type { Expr, ExprError, LogicalOp, TokenKind } from "./ast.ts";
 import { parsePrimary, unexpected } from "./primary.ts";
 import { streamOf } from "./stream.ts";
 import type { Stream } from "./stream.ts";
@@ -16,15 +16,6 @@ export interface Parsed {
 /** @hime5 fu4-expression-checker.syntax.level */
 type Level = (stream: Stream) => Option.Option<Expr>;
 
-const COMPARE: Readonly<Record<string, CompareOp>> = {
-  [TOKEN.lt]: TOKEN.lt,
-  [TOKEN.le]: TOKEN.le,
-  [TOKEN.gt]: TOKEN.gt,
-  [TOKEN.ge]: TOKEN.ge,
-  [TOKEN.eq]: TOKEN.eq,
-  [TOKEN.ne]: TOKEN.ne,
-};
-
 /** @hime5 fu4-expression-checker.syntax.deref-place */
 const DEREF_PLACE =
   "object property dereference like 'a.b' or array element dereference like 'a.*'";
@@ -37,7 +28,7 @@ const parseDeref = (stream: Stream, receiver: Expr): Option.Option<Expr> => {
   if (kind === TOKEN.star) {
     return Option.some({ type: "array-deref", receiver, end: stream.next() });
   }
-  if (kind === "IDENT") {
+  if (kind === TOKEN.ident) {
     const end = stream.next();
     return Option.some({
       type: "object-deref",
@@ -102,7 +93,8 @@ const parseCompare =
   (parseOr: Level): Level =>
   (stream) => {
     const left = parsePrefix(parseOr)(stream);
-    const op = Rec.get(COMPARE, stream.peek());
+    const kind = stream.peek();
+    const op = Arr.findFirst(COMPARE_OPS, (compare) => compare === kind);
     if (Option.isNone(left) || Option.isNone(op)) {
       return left;
     }

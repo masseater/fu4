@@ -158,11 +158,11 @@ const parseString = (stream: Stream): Option.Option<Expr> => {
 
 /** @hime5 fu4-expression-checker.syntax.parsers */
 const PARSERS: Readonly<Record<string, (parseOr: Parse) => Parse>> = {
-  IDENT: parseIdent,
-  "(": parseNested,
-  INTEGER: () => parseInt,
-  FLOAT: () => parseFloat,
-  STRING: () => parseString,
+  [TOKEN.ident]: parseIdent,
+  [TOKEN.openParen]: parseNested,
+  [TOKEN.integer]: () => parseInt,
+  [TOKEN.float]: () => parseFloat,
+  [TOKEN.string]: () => parseString,
 };
 
 export const parsePrimary =
