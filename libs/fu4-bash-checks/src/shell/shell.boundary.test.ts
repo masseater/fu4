@@ -160,3 +160,26 @@ test("matches shellcheck on the scripts of its own unit tests", () =>
     expect(scripts).toBeGreaterThan(MINIMUM_UPSTREAM);
     expect(differing).toStrictEqual([]);
   }).pipe(services.runPromise));
+
+const branches = (comment: string): string =>
+  `if true; then\n${comment}\n  y=1\n${comment}\n  echo a >> f\n  echo b >> f\n  echo c >> f\nelif true; then\n${comment}\n  y=2\nelse\n  y=3\nfi\necho $y $z\n`;
+
+const messagesOf = Effect.fn(function* messagesOf(script: string) {
+  const repository = yield* testRepository(fu4(), { ".github/workflows/test.yaml": "" });
+  const found = yield* repository.lint(configOf(script));
+  return sortedLines(
+    pipe(
+      found,
+      Arr.map((diagnostic) => Arr.headNonEmpty(Str.split(":")(diagnostic.message))),
+    ),
+  );
+}, Effect.scoped);
+
+test("reads the body of a branch the same with comments after then", () =>
+  Effect.gen(function* commented() {
+    const plain = yield* messagesOf(branches(""));
+    const withComments = yield* messagesOf(branches("  # note"));
+
+    expect(plain).toStrictEqual(["SC2086", "SC2129"]);
+    expect(withComments).toStrictEqual(plain);
+  }).pipe(services.runPromise));

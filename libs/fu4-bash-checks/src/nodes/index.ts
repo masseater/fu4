@@ -17,4 +17,5 @@ export {
   sameNode,
 } from "./node.ts";
 export { hasAllexport } from "./options.ts";
+export { splitAtThen, statementsOf } from "./statements.ts";
 export { commandWrites, descriptorOf } from "./writes.ts";

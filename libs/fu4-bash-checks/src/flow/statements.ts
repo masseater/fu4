@@ -2,35 +2,12 @@ import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { fieldOf, fieldsOf, namedOfType } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, pipe } from "effect";
 
-import { BASH_NODE } from "#/nodes/index.ts";
+import { BASH_NODE, splitAtThen } from "#/nodes/index.ts";
 
 import type { Analysis, Execute } from "./analysis.ts";
 import { STATUS, joinAll, mergeAll, scopeOf, setStatus } from "./scope.ts";
 import type { Scope, Status } from "./scope.ts";
 import { valueStatus } from "./values.ts";
-
-/** @hime5 fu4-bash-checks.flow.branch-clauses */
-const CLAUSES = new Set<string>([BASH_NODE.elifClause, BASH_NODE.elseClause]);
-
-/** @hime5 fu4-bash-checks.flow.split */
-interface Split {
-  readonly condition: readonly SyntaxNode[];
-  readonly body: readonly SyntaxNode[];
-}
-
-const isStatement = (child: SyntaxNode): boolean => child.named && !CLAUSES.has(child.type);
-
-const splitAtThen = (node: SyntaxNode): Split => {
-  const index = pipe(
-    node.children,
-    Arr.findFirstIndex((child) => !child.named && child.type === "then"),
-    Option.getOrElse(() => node.children.length),
-  );
-  return {
-    condition: pipe(node.children, Arr.take(index), Arr.filter(isStatement)),
-    body: pipe(node.children, Arr.drop(index), Arr.filter(isStatement)),
-  };
-};
 
 /** @hime5 fu4-bash-checks.flow.clauses */
 interface Clauses {
