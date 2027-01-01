@@ -10,8 +10,6 @@
     "#/*": "./src/*"
   },
   "exports": {
-    "./pinned": "./src/pinned/index.ts",
-    "./repositories": "./src/repositories/index.ts",
     "./*": "./src/*/index.ts"
   },
   "dependencies": {
