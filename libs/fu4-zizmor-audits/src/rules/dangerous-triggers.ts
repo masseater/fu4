@@ -3,18 +3,7 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
 import { fixed, usageOf } from "#/coordinates/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  at,
-  atPath,
-  confidence,
-  finding,
-  hidden,
-  primary,
-  severity,
-  withKeys,
-} from "#/findings/index.ts";
+import { annotated, at, atPath, finding, hidden, primary, withKeys } from "#/findings/index.ts";
 import {
   DANGEROUS_TRIGGERS,
   jobsOf,
@@ -65,8 +54,6 @@ export const dangerousTriggers: Audit = {
           Arr.map((location) =>
             pipe(
               finding(meta),
-              confidence(SEVERITY.medium),
-              severity(SEVERITY.high),
               at(hidden(on)),
               atPath(location, primary, annotated(`${event} is almost always used insecurely`)),
             ),

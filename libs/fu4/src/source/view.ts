@@ -19,19 +19,19 @@ const START = 0;
 export const NONE = 4_294_967_295;
 
 /** @hime5 fu4.view.header-words */
-export const HEADER_WORDS = 8;
+const HEADER_WORDS = 8;
 
 /** @hime5 fu4.view.semantic-words */
-export const SEMANTIC_WORDS = 10;
+const SEMANTIC_WORDS = 10;
 
 /** @hime5 fu4.view.concrete-words */
-export const CONCRETE_WORDS = 8;
+const CONCRETE_WORDS = 8;
 
 /** @hime5 fu4.view.error-words */
-export const ERROR_WORDS = 3;
+const ERROR_WORDS = 3;
 
 /** @hime5 fu4.view.header */
-export const HEADER = {
+const HEADER = {
   version: 0,
   semanticCount: 1,
   semanticRoot: 2,
@@ -67,6 +67,9 @@ export const CONCRETE = {
   childStart: 6,
   childCount: 7,
 } as const;
+
+/** @hime5 fu4.view.error */
+export const ERROR = { line: 0, column: 1, message: 2 } as const;
 
 /** @hime5 fu4.view.flag */
 export const FLAG = { named: 1, error: 2, missing: 4, extra: 8, hasError: 16 } as const;

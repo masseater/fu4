@@ -4,16 +4,13 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
 import {
-  SEVERITY,
   addKeys,
   annotated,
   at,
-  confidence,
   finding,
   fixedBy,
   primary,
   replaceValue,
-  severity,
   withKeys,
 } from "#/findings/index.ts";
 import type { FindingDraft, SymbolicLocation } from "#/findings/index.ts";
@@ -78,8 +75,7 @@ interface Configured {
 const implicit = (minimum: number): string =>
   `insufficient implicit default-days (less than ${String(minimum)})`;
 
-const draftAt = (location: SymbolicLocation): FindingDraft =>
-  pipe(finding(meta), at(location), confidence(SEVERITY.high), severity(SEVERITY.medium));
+const draftAt = (location: SymbolicLocation): FindingDraft => pipe(finding(meta), at(location));
 
 const raisedTo =
   (minimum: number): ((location: SymbolicLocation) => (draft: FindingDraft) => FindingDraft) =>

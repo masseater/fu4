@@ -1,20 +1,17 @@
-import { literalItems } from "@r_masseater/fu4-zizmor-documents/common";
 import type { NormalJob } from "@r_masseater/fu4-zizmor-documents/input";
+import { literalItems } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
 import type { Container } from "@r_masseater/fu4-zizmor-documents/workflow";
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
 import { extracted } from "#/expressions/index.ts";
 import {
-  SEVERITY,
   annotated,
   atPath,
-  confidence,
   finding,
   hidden,
   keyOnly,
   primary,
-  severity,
   withKeys,
 } from "#/findings/index.ts";
 import type { FindingDraft, SymbolicLocation } from "#/findings/index.ts";
@@ -68,8 +65,6 @@ const draftAt =
   ({ within, keys, annotation }: Defined): FindingDraft =>
     pipe(
       finding(meta),
-      severity(SEVERITY.high),
-      confidence(SEVERITY.high),
       atPath(location, withKeys(...within), hidden),
       atPath(location, withKeys(...keys), annotated(annotation), keyOnly),
       atPath(

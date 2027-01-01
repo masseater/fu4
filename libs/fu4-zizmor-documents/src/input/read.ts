@@ -1,7 +1,5 @@
 import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { InputKind, Source, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
-import { EMPTY_FILE, documentOf } from "@r_masseater/fu4-rule-kit/yamlpath";
-import type { Fault } from "@r_masseater/fu4-rule-kit/yamlpath";
 import { baseName } from "@r_masseater/quinvaro";
 import { Option, Result, pipe } from "effect";
 
@@ -9,6 +7,8 @@ import { decodeAction } from "#/action/index.ts";
 import { decodeDependabot } from "#/dependabot/index.ts";
 import { decodePreCommitConfig, decodePreCommitHooks } from "#/pre-commit/index.ts";
 import { decodeWorkflow } from "#/workflow/index.ts";
+import { EMPTY_FILE, documentOf } from "#/yamlpath/index.ts";
+import type { Fault } from "#/yamlpath/index.ts";
 
 import type { AuditInput, InputBase } from "./model.ts";
 

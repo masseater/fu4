@@ -4,7 +4,6 @@ import { isNull } from "@r_masseater/fu4-rule-kit/yaml";
 import { DISPATCH_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/model";
 import { Array as Arr, Option, Record as Rec, Result, Struct, pipe } from "effect";
 
-import { envValue, noStrings, strings } from "#/common/index.ts";
 import {
   boolean,
   defaulted,
@@ -22,6 +21,7 @@ import {
   untagged,
 } from "#/decoding/index.ts";
 import type { Decoder, Fields, Mistake } from "#/decoding/index.ts";
+import { envValue } from "#/field-decoding/index.ts";
 
 import { DISPATCH_INPUT_TYPES } from "./model.ts";
 import type {
@@ -31,6 +31,7 @@ import type {
   WorkflowCallEvent,
   WorkflowDispatchEvent,
 } from "./model.ts";
+import { noStrings, strings } from "./strings.ts";
 
 export const BARE_EVENT = Struct.omit(EVENT, ["schedule"]);
 

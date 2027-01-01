@@ -1,21 +1,9 @@
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import type { Audit, AuditContext, Drafts } from "#/auditing/index.ts";
+import type { Audit, Drafts } from "#/auditing/index.ts";
 import { all, configurable, field, not, usageOf } from "#/coordinates/index.ts";
 import type { Coordinate, FieldType } from "#/coordinates/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  at,
-  atPath,
-  confidence,
-  finding,
-  hidden,
-  primary,
-  severity,
-  withKeys,
-  withinAt,
-} from "#/findings/index.ts";
+import { annotated, at, atPath, finding, hidden, primary, withKeys } from "#/findings/index.ts";
 import { NODE_PACKAGE_MANAGER } from "#/package-managers/index.ts";
 import {
   is,
@@ -23,13 +11,14 @@ import {
   matchingCommands,
   reaches,
   reachesWithout,
-  scriptDialectOf,
   startsWith,
   take,
 } from "#/scripts/index.ts";
 import type { Predicate, Taken } from "#/scripts/index.ts";
 import { hasIdToken } from "#/views/index.ts";
 import type { StepView } from "#/views/index.ts";
+
+import { commandDrafts } from "./command-drafts.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.use-trusted-publishing-meta */
 const meta = {
@@ -171,7 +160,7 @@ const PUBLISHERS: ReadonlyMap<string, Publisher> = new Map(Rec.toEntries(PUBLISH
 
 const pythonPublishes = reaches(is("-m"), is(PROGRAM.twine), is(VERB.upload));
 
-export const isPublishCommand =
+const isPublishCommand =
   (name: string) =>
   (args: readonly string[]): boolean =>
     Option.match(Option.fromNullishOr(PUBLISHERS.get(name)), {
@@ -179,9 +168,7 @@ export const isPublishCommand =
       onNone: () => Str.startsWith(PROGRAM.python)(name) && pythonPublishes(args),
     });
 
-export const publishCommands = matchingCommands((command) =>
-  isPublishCommand(command.name)(command.args),
-);
+const publishCommands = matchingCommands((command) => isPublishCommand(command.name)(command.args));
 
 const actionFindings = (step: StepView): Drafts =>
   pipe(
@@ -193,8 +180,6 @@ const actionFindings = (step: StepView): Drafts =>
       return [
         pipe(
           finding(meta),
-          severity(SEVERITY.informational),
-          confidence(SEVERITY.high),
           at(hidden(step.location)),
           atPath(step.location, primary, withKeys("uses"), annotated("this step")),
           atPath(step.location, primary, withKeys(...keys), annotated(MANUAL_LOGIN_NOTE)),
@@ -203,37 +188,19 @@ const actionFindings = (step: StepView): Drafts =>
     }),
   );
 
-const commandFindings = (step: StepView, run: string, context: AuditContext): Drafts =>
-  pipe(
-    Option.toArray(scriptDialectOf(step)),
-    Arr.flatMap((dialect) => publishCommands(context.parseScript)(dialect, run)),
-    Arr.map((command) =>
-      pipe(
-        finding(meta),
-        severity(SEVERITY.informational),
-        confidence(SEVERITY.high),
-        at(hidden(step.location)),
-        at(step.locationWithGrip),
-        atPath(
-          step.location,
-          primary,
-          withKeys("run"),
-          withinAt(command.start)(command.text),
-          annotated("this command"),
-        ),
-      ),
-    ),
-  );
+const commandFindings = commandDrafts(meta)({
+  commands: publishCommands,
+  annotation: "this command",
+});
 
 /** @hime5 fu4-zizmor-audits.rules.use-trusted-publishing-audit */
 export const useTrustedPublishing: Audit = {
   ...meta,
   step: (step, context) => {
-    const { body } = step;
-    if (body.type !== "run" || Option.exists(step.job, hasIdToken)) {
+    if (Option.exists(step.job, hasIdToken)) {
       return actionFindings(step);
     }
-    return [...actionFindings(step), ...commandFindings(step, body.run, context)];
+    return [...actionFindings(step), ...commandFindings(step, context)];
   },
   compositeStep: actionFindings,
 };

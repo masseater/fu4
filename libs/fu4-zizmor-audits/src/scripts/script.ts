@@ -1,7 +1,7 @@
 import { SHELL } from "@r_masseater/fu4-rule-kit/commands";
 import { SCRIPT_LANGUAGE } from "@r_masseater/fu4-rule-kit/engine";
 import type { ScriptLanguage, Source, SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { descendants, fieldOf, fieldsOf, isType, ofType } from "@r_masseater/fu4-rule-kit/syntax";
+import { descendants, fieldOf, fieldsOf, isType } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe, Record as Rec } from "effect";
 
 import { extractAllFenced } from "#/expressions/index.ts";
@@ -108,6 +108,11 @@ const bashCommand =
       text: original(node),
     }));
   };
+
+export const ofType = (
+  ...types: readonly string[]
+): ((node: Option.Option<SyntaxNode>) => Option.Option<SyntaxNode>) =>
+  Option.filter(isType(...types));
 
 const pwshName = (name: SyntaxNode): Option.Option<SyntaxNode> => {
   if (name.type === "invocation_operator_command") {

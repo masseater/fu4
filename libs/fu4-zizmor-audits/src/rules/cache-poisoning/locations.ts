@@ -3,17 +3,7 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import type { Drafts } from "#/auditing/index.ts";
 import type { ControlOrigin, Usage } from "#/coordinates/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  at,
-  confidence,
-  finding,
-  hidden,
-  primary,
-  severity,
-  withKeys,
-} from "#/findings/index.ts";
+import { annotated, at, finding, hidden, primary, withKeys } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 import { workflowLocation } from "#/views/index.ts";
 import type { StepView } from "#/views/index.ts";
@@ -135,14 +125,7 @@ export const cacheAware =
     return pipe(
       cacheUsage(step)(scenario),
       Option.map((usage) =>
-        pipe(
-          finding(meta),
-          confidence(SEVERITY.low),
-          severity(SEVERITY.high),
-          at(origin),
-          at(...locationsOf(step)(usage)),
-          at(hidden(step.location)),
-        ),
+        pipe(finding(meta), at(origin), at(...locationsOf(step)(usage)), at(hidden(step.location))),
       ),
       Option.toArray,
     );

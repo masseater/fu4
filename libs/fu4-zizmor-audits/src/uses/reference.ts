@@ -1,6 +1,6 @@
 import { COMMIT } from "@r_masseater/fu4-rule-kit/uses";
-import type { RepositoryUses } from "@r_masseater/fu4-zizmor-documents/common";
 import type { RemoteTarget, RemoteUrl } from "@r_masseater/fu4-zizmor-documents/pre-commit";
+import type { RepositoryUses } from "@r_masseater/fu4-zizmor-documents/uses";
 import { groupsOf } from "@r_masseater/quinvaro";
 import { Match, Option, Predicate, Result, String as Str, pipe } from "effect";
 

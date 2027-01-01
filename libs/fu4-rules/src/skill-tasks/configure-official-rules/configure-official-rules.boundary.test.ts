@@ -123,7 +123,7 @@ const DECLARED_LINE = 7;
 const MISSPELLED_LINE = 16;
 
 const requirementsOf = ({ found, queried }: Run): readonly Requirement[] => {
-  const linesOf = (rule: string): readonly number[] =>
+  const linesOf = (rule: string): readonly Finding["line"][] =>
     pipe(
       found,
       Arr.filter((each) => each.file === CI && each.rule === rule),

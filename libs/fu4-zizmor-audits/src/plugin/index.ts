@@ -6,9 +6,8 @@ import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { AnyAudit } from "#/auditing/index.ts";
 import { settingsOf } from "#/config/index.ts";
 import type { ZizmorOptions } from "#/config/index.ts";
-import { undocumentedPermissions } from "#/rules/index.ts";
+import { AUDITS, undocumentedPermissions } from "#/rules/index.ts";
 
-import { AUDITS } from "./audits.ts";
 import { auditRule } from "./rule.ts";
 
 const rulesOf = (audits: readonly AnyAudit[]): Plugin["rules"] => {

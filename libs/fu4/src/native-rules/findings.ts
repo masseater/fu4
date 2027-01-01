@@ -1,14 +1,9 @@
-import type { mergeOutcomes, installAll } from "@r_masseater/vpa";
 import { checkNative } from "@r_masseater/vpa-lintframe/addon";
 import { Array as Arr, Effect, pipe } from "effect";
 
-import type { ReadFile, ActiveRule, NativeRule } from "#/config/index.ts";
+import type { ActiveRule, Finding, NativeRule, ReadFile, ToolError } from "#/config/index.ts";
 
 import { documentOf } from "./documents.ts";
-
-type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
-
-type ToolError = Effect.Error<typeof installAll>;
 
 /** @stability experimental */
 export const nativeFindings = (

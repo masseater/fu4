@@ -5,8 +5,9 @@ import { Effect } from "effect";
 import { OwnSchema } from "#/config/index.ts";
 import type { Rule } from "#/config/index.ts";
 import { lint } from "#/lint.ts";
+import { orderedBy } from "#/order.ts";
 import { refuseUnknownSettings } from "#/refusals.ts";
-import { orderedBy } from "#/run-rules/index.ts";
+import { LINTED_FILES } from "#/source/index.ts";
 
 type Outcome = ReturnType<typeof mergeOutcomes>;
 
@@ -14,16 +15,7 @@ type Fu4Linter = ReturnType<typeof defineLinter<Rule, typeof OwnSchema.fields>>;
 
 /** @hime5 fu4.linter.framed */
 const framed: Fu4Linter = defineLinter({
-  files: [
-    ".github/workflows/*.yml",
-    ".github/workflows/*.yaml",
-    "**/action.yml",
-    "**/action.yaml",
-    ".github/dependabot.yml",
-    ".github/dependabot.yaml",
-    ".pre-commit-config.yaml",
-    ".pre-commit-hooks.yaml",
-  ],
+  files: LINTED_FILES,
   scope: "file",
   settings: OwnSchema,
   lint,

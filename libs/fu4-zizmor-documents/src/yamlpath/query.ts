@@ -1,36 +1,31 @@
-import { Array as Arr, Option, Predicate, Result, String as Str, pipe } from "effect";
-
-import type { SyntaxNode } from "#/engine/index.ts";
-import { fieldOf } from "#/syntax/index.ts";
-
-import { resolveAnchor } from "./document.ts";
-import type { Document } from "./document.ts";
+import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
+import { fieldOf } from "@r_masseater/fu4-rule-kit/syntax";
 import {
-  childAt,
-  isAlias,
   isContainer,
-  isContent,
   isMapping,
-  isPair,
-  isProperty,
   isQuoted,
   isSequence,
   namedWhere,
-} from "./nodes.ts";
+} from "@r_masseater/fu4-rule-kit/yamlpath";
+import { Array as Arr, Option, Predicate, Result, String as Str, pipe } from "effect";
 
-/** @hime5 fu4-rule-kit.yamlpath.component */
+import { resolveAnchor } from "./document.ts";
+import type { Document } from "./document.ts";
+import { childAt, isAlias, isContent, isPair, isProperty } from "./nodes.ts";
+
+/** @hime5 fu4-zizmor-documents.yamlpath.component */
 export type Component = number | string;
 
-/** @hime5 fu4-rule-kit.yamlpath.route */
+/** @hime5 fu4-zizmor-documents.yamlpath.route */
 export type Route = readonly Component[];
 
-/** @hime5 fu4-rule-kit.yamlpath.quote-width */
+/** @hime5 fu4-zizmor-documents.yamlpath.quote-width */
 const QUOTE_WIDTH = 1;
 
-/** @hime5 fu4-rule-kit.yamlpath.query-name-start */
+/** @hime5 fu4-zizmor-documents.yamlpath.query-name-start */
 const NAME_START = 1;
 
-/** @hime5 fu4-rule-kit.yamlpath.query-first */
+/** @hime5 fu4-zizmor-documents.yamlpath.query-first */
 const FIRST = 0;
 
 const resolved = (
@@ -72,7 +67,7 @@ const descendMapping = (node: SyntaxNode, expected: string): Result.Result<Synta
     Result.fromOption(() => `mapping has no key \`${expected}\``),
   );
 
-/** @hime5 fu4-rule-kit.yamlpath.sequence-items */
+/** @hime5 fu4-zizmor-documents.yamlpath.sequence-items */
 const ITEMS = new Set(["block_sequence_item", "flow_node", "flow_pair"]);
 
 export const flattenSequence = (node: SyntaxNode): Result.Result<readonly SyntaxNode[], string> =>

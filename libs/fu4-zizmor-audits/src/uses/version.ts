@@ -58,11 +58,6 @@ const versionOrder: Order.Order<Version> = Order.combineAll([
   Order.mapInput(Order.Number, (version: Version) => version.patch),
 ]);
 
-export const isAtLeast =
-  (minimum: Version) =>
-  (version: Version): boolean =>
-    Order.isGreaterThanOrEqualTo(versionOrder)(version, minimum);
-
 export const isBefore =
   (limit: Version) =>
   (version: Version): boolean =>

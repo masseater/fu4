@@ -1,4 +1,4 @@
-import type { EnvValue } from "@r_masseater/fu4-zizmor-documents/common";
+import type { EnvValue } from "@r_masseater/fu4-zizmor-documents/env";
 import { Option, String as Str } from "effect";
 
 /** @hime5 fu4-zizmor-audits.expressions.toolkit-true-spellings */

@@ -55,8 +55,3 @@ const typedWithin =
 export const namedOfType = typedWithin((node) => node.namedChildren);
 
 export const descendantsOfType = typedWithin(descendants);
-
-export const ofType = (
-  ...types: readonly string[]
-): ((node: Option.Option<SyntaxNode>) => Option.Option<SyntaxNode>) =>
-  Option.filter(isType(...types));

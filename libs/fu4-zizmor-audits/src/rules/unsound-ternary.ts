@@ -6,14 +6,11 @@ import { Array as Arr, Option, pipe } from "effect";
 import type { Audit } from "#/auditing/index.ts";
 import { parsedFenced, supportsTemplates } from "#/expressions/index.ts";
 import {
-  SEVERITY,
   annotated,
   atRaw,
-  confidence,
   finding,
   primary,
   rootLocation,
-  severity,
   subfeatureLocation,
 } from "#/findings/index.ts";
 import { subfeatureOf } from "#/subfeature/index.ts";
@@ -78,12 +75,7 @@ export const unsoundTernary: Audit = {
     return Arr.flatMap(parsedFenced(input), (span) =>
       Arr.map(unsoundTrueValues(span.parsed), (value) => {
         const at = subfeatureOf(span.start + value.origin.start)(value.origin.raw);
-        return pipe(
-          finding(meta),
-          confidence(SEVERITY.high),
-          severity(SEVERITY.low),
-          atRaw(locate(ANNOTATION, at)),
-        );
+        return pipe(finding(meta), atRaw(locate(ANNOTATION, at)));
       }),
     );
   },

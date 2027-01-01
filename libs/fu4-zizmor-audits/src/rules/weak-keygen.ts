@@ -1,21 +1,9 @@
 import { Array as Arr, Option, pipe } from "effect";
 
-import type { Audit, AuditContext, Drafts } from "#/auditing/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  at,
-  atPath,
-  confidence,
-  finding,
-  hidden,
-  primary,
-  severity,
-  withKeys,
-  withinAt,
-} from "#/findings/index.ts";
-import { is, matchingCommands, stepCommands, take } from "#/scripts/index.ts";
-import type { StepView } from "#/views/index.ts";
+import type { Audit } from "#/auditing/index.ts";
+import { is, matchingCommands, take } from "#/scripts/index.ts";
+
+import { commandDrafts } from "./command-drafts.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.weak-keygen-meta */
 const meta = { ident: "weak-keygen", desc: "weak key generation" } as const;
@@ -98,26 +86,10 @@ export const keygenCommands = matchingCommands((command) =>
   isWeakKeygen(command.name)(command.args),
 );
 
-const check = (step: StepView, context: AuditContext): Drafts =>
-  pipe(
-    stepCommands(keygenCommands)(context.parseScript)(step),
-    Arr.map((command) =>
-      pipe(
-        finding(meta),
-        severity(SEVERITY.high),
-        confidence(SEVERITY.high),
-        at(hidden(step.location)),
-        at(step.locationWithGrip),
-        atPath(
-          step.location,
-          primary,
-          withKeys("run"),
-          withinAt(command.start)(command.text),
-          annotated("performs weak key generation here"),
-        ),
-      ),
-    ),
-  );
+const check = commandDrafts(meta)({
+  commands: keygenCommands,
+  annotation: "performs weak key generation here",
+});
 
 /** @hime5 fu4-zizmor-audits.rules.weak-keygen-audit */
 export const weakKeygen: Audit = { ...meta, step: check, compositeStep: check };

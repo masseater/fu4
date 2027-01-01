@@ -1,19 +1,13 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { AS_RECORDED, verdictOf, zizmorUnits } from "@r_masseater/fu4-upstream-cases/cases";
 import type { Outcome } from "@r_masseater/fu4-upstream-cases/cases";
-import { parseRepository } from "@r_masseater/fu4-zizmor-documents/common";
+import { parseUses } from "@r_masseater/fu4-zizmor-documents/uses";
 import { Array as Arr, Effect, ManagedRuntime, Schema, Option, Order, Result, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { parsePattern, patternKey, patternMatches, urlRef, usesRef } from "./reference.ts";
 import type { UsesPattern } from "./reference.ts";
-import {
-  commentVersionOf,
-  isAtLeast,
-  isBefore,
-  parseVersion,
-  ratchetVersionOf,
-} from "./version.ts";
+import { commentVersionOf, isBefore, parseVersion, ratchetVersionOf } from "./version.ts";
 import type { Version } from "./version.ts";
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-uses.id */
@@ -171,10 +165,10 @@ const orderingOf = (lhs: Version, rhs: Version): string => {
   if (isBefore(rhs)(lhs)) {
     return "Less";
   }
-  if (isAtLeast(lhs)(rhs)) {
-    return "Equal";
+  if (isBefore(lhs)(rhs)) {
+    return "Greater";
   }
-  return "Greater";
+  return "Equal";
 };
 
 const captured =
@@ -204,10 +198,14 @@ const compared = (found: Case<"versionCompare">): Outcome => ({
 const usesMatched = (found: Case<"usesPatternMatchesUses">): Outcome => ({
   id: found.id,
   want: found.result,
-  have: Result.match(parseRepository(found.uses), {
-    onFailure: () => "unparsed",
-    onSuccess: (uses) => patternMatches(patternOf(found.pattern))(usesRef(uses)),
-  }),
+  have: pipe(
+    Result.getSuccess(parseUses(found.uses)),
+    Option.filter((uses) => uses.type === "repository"),
+    Option.match({
+      onNone: () => "unparsed",
+      onSome: (uses) => patternMatches(patternOf(found.pattern))(usesRef(uses)),
+    }),
+  ),
 });
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-uses.services */

@@ -1,20 +1,7 @@
 import { Effect, Option, pipe } from "effect";
 
 import type { OutsideAudit } from "#/auditing/index.ts";
-import {
-  PERSONA,
-  SEVERITY,
-  at,
-  atPath,
-  confidence,
-  finding,
-  hidden,
-  persona,
-  primary,
-  severity,
-  withKeys,
-  withinText,
-} from "#/findings/index.ts";
+import { at, atPath, finding, hidden, primary, withKeys, withinText } from "#/findings/index.ts";
 import type { FindingDraft } from "#/findings/index.ts";
 import { draftsIf, longestTag, needsOnline, onlineCheck } from "#/online/index.ts";
 import { reusableTargetCheck, stepTargetCheck } from "#/targets/index.ts";
@@ -30,9 +17,6 @@ const meta = {
 const draft = (target: UsesTarget): FindingDraft =>
   pipe(
     finding(meta),
-    confidence(SEVERITY.high),
-    severity(SEVERITY.low),
-    persona(PERSONA.pedantic),
     at(hidden(target.location)),
     atPath(target.location, primary, withKeys("uses"), withinText(target.raw)),
   );

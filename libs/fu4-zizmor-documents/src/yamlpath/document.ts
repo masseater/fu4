@@ -1,54 +1,52 @@
-import { once, pathAt } from "@r_masseater/quinvaro";
+import type { Position, Source, SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
+import { descendants, parentOf } from "@r_masseater/fu4-rule-kit/syntax";
+import { isContainer, namedWhere, nodesAt } from "@r_masseater/fu4-rule-kit/yamlpath";
+import { once } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
-import { lineStartsOf } from "#/engine/index.ts";
-import type { Position, Source, SyntaxNode } from "#/engine/index.ts";
-import { descendants, parentOf } from "#/syntax/index.ts";
+import { isAnchor, isComment, isContent } from "./nodes.ts";
 
-import { isAnchor, isComment, isContainer, isContent, namedWhere } from "./nodes.ts";
-
-/** @hime5 fu4-rule-kit.yamlpath.first */
+/** @hime5 fu4-zizmor-documents.yamlpath.first */
 const FIRST = 1;
 
-/** @hime5 fu4-rule-kit.yamlpath.name-start */
+/** @hime5 fu4-zizmor-documents.yamlpath.name-start */
 const NAME_START = 1;
 
-/** @hime5 fu4-rule-kit.yamlpath.utf8-encoder */
+/** @hime5 fu4-zizmor-documents.yamlpath.utf8-encoder */
 const encoder = new TextEncoder();
 
-/** @hime5 fu4-rule-kit.yamlpath.anchor */
+/** @hime5 fu4-zizmor-documents.yamlpath.anchor */
 export interface Anchor {
   readonly name: string;
   readonly start: number;
   readonly target: SyntaxNode;
 }
 
-/** @hime5 fu4-rule-kit.yamlpath.point */
+/** @hime5 fu4-zizmor-documents.yamlpath.point */
 export interface Point {
   readonly row: number;
   readonly column: number;
 }
 
-/** @hime5 fu4-rule-kit.yamlpath.document */
+/** @hime5 fu4-zizmor-documents.yamlpath.document */
 export interface Document {
   readonly text: string;
   readonly root: SyntaxNode;
   readonly top: SyntaxNode;
   readonly anchors: readonly Anchor[];
-  readonly lineStarts: readonly number[];
   readonly positionOf: Source["positionOf"];
 }
 
-/** @hime5 fu4-rule-kit.yamlpath.fault */
+/** @hime5 fu4-zizmor-documents.yamlpath.fault */
 export interface Fault {
   readonly at: Position;
   readonly message: string;
 }
 
-/** @hime5 fu4-rule-kit.yamlpath.file-start */
+/** @hime5 fu4-zizmor-documents.yamlpath.file-start */
 const FILE_START: Position = { line: FIRST, column: FIRST };
 
-/** @hime5 fu4-rule-kit.yamlpath.empty-file */
+/** @hime5 fu4-zizmor-documents.yamlpath.empty-file */
 export const EMPTY_FILE: Fault = { at: FILE_START, message: "the file is empty" };
 
 const anchorOf = (anchor: SyntaxNode): Option.Option<Anchor> =>
@@ -84,7 +82,7 @@ const anchorsIn = (root: SyntaxNode): readonly Anchor[] =>
     Arr.flatMap((anchor) => Option.toArray(anchorOf(anchor))),
   );
 
-/** @hime5 fu4-rule-kit.yamlpath.cache */
+/** @hime5 fu4-zizmor-documents.yamlpath.cache */
 const cache = new WeakMap<Source, Result.Result<Document, Fault>>();
 
 const build = (source: Source): Result.Result<Document, Fault> => {
@@ -100,7 +98,6 @@ const build = (source: Source): Result.Result<Document, Fault> => {
     get anchors(): readonly Anchor[] {
       return anchors();
     },
-    lineStarts: lineStartsOf(source.text),
     positionOf: source.positionOf,
   }));
 };
@@ -126,6 +123,23 @@ export const pointOf =
     return { row: line - FIRST, column: encoder.encode(before).length };
   };
 
+/** @hime5 fu4-zizmor-documents.yamlpath.stretch */
+interface Stretch {
+  readonly start: number;
+  readonly end: number;
+}
+
+export const wholeLines =
+  ({ text, positionOf }: Document) =>
+  ({ start, end }: Stretch): Stretch => ({
+    start: start - positionOf(start).column + FIRST,
+    end: pipe(
+      Str.slice(end)(text),
+      Str.indexOf("\n"),
+      Option.match({ onNone: () => text.length, onSome: (rest) => end + rest }),
+    ),
+  });
+
 const isAfterHash =
   (document: Document) =>
   (offset: number): boolean => {
@@ -133,19 +147,8 @@ const isAfterHash =
     return Str.includes("#")(Str.slice(offset - column + FIRST, offset + FIRST)(document.text));
   };
 
-/** @hime5 fu4-rule-kit.yamlpath.syntax-tree */
-const SYNTAX_TREE: Parameters<typeof pathAt<SyntaxNode>>[0] = {
-  children: (node) => node.namedChildren,
-  span: ({ start, end }) => ({ start, end }),
-};
-
-/** @hime5 fu4-rule-kit.yamlpath.one-node */
+/** @hime5 fu4-zizmor-documents.yamlpath.one-node */
 const ONE_NODE = 1;
-
-export const nodesAt =
-  (offset: number) =>
-  (root: SyntaxNode): readonly SyntaxNode[] =>
-    pathAt(SYNTAX_TREE)(root, offset);
 
 const containing =
   (offset: number) =>

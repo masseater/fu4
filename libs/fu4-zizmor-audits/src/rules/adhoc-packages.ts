@@ -1,31 +1,11 @@
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import type { Audit, AuditContext, Drafts } from "#/auditing/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  at,
-  atPath,
-  confidence,
-  finding,
-  hidden,
-  primary,
-  severity,
-  withKeys,
-  withinAt,
-} from "#/findings/index.ts";
+import type { Audit } from "#/auditing/index.ts";
 import { NODE_PACKAGE_MANAGER } from "#/package-managers/index.ts";
-import {
-  is,
-  isOperand,
-  matchingCommands,
-  next,
-  reaches,
-  stepCommands,
-  take,
-} from "#/scripts/index.ts";
+import { is, isOperand, matchingCommands, next, reaches, take } from "#/scripts/index.ts";
 import type { Taken } from "#/scripts/index.ts";
-import type { StepView } from "#/views/index.ts";
+
+import { commandDrafts } from "./command-drafts.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.meta */
 const meta = { ident: "adhoc-packages", desc: "ad-hoc installation of packages" } as const;
@@ -124,35 +104,17 @@ const INSTALLERS: Readonly<Record<string, Installer>> = {
   pnpm: addsPackage(NODE_PACKAGE_MANAGER.pnpm),
 };
 
-export const isAdhocInstall =
+const isAdhocInstall =
   (name: string) =>
   (args: readonly string[]): boolean =>
     Option.exists(Rec.get(INSTALLERS, name), (installer) => installer(args));
 
-export const installCommands = matchingCommands((command) =>
-  isAdhocInstall(command.name)(command.args),
-);
+const installCommands = matchingCommands((command) => isAdhocInstall(command.name)(command.args));
 
-const check = (step: StepView, context: AuditContext): Drafts =>
-  pipe(
-    stepCommands(installCommands)(context.parseScript)(step),
-    Arr.map((command) =>
-      pipe(
-        finding(meta),
-        severity(SEVERITY.low),
-        confidence(SEVERITY.high),
-        at(hidden(step.location)),
-        at(step.locationWithGrip),
-        atPath(
-          step.location,
-          primary,
-          withKeys("run"),
-          withinAt(command.start)(command.text),
-          annotated("installs a package outside of a lockfile"),
-        ),
-      ),
-    ),
-  );
+const check = commandDrafts(meta)({
+  commands: installCommands,
+  annotation: "installs a package outside of a lockfile",
+});
 
 /** @hime5 fu4-zizmor-audits.rules.audit */
 export const adhocPackages: Audit = { ...meta, step: check, compositeStep: check };

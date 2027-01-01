@@ -1,5 +1,6 @@
 import codeqlSinks from "@r_masseater/fu4-github-data/zizmor/codeql-injection-sinks.json" with { type: "json" };
-import type { EnvValue, RepositoryUses } from "@r_masseater/fu4-zizmor-documents/common";
+import type { EnvValue } from "@r_masseater/fu4-zizmor-documents/env";
+import type { RepositoryUses } from "@r_masseater/fu4-zizmor-documents/uses";
 import { Array as Arr, Option, Result, Schema, pipe } from "effect";
 
 import { annotated, keyOnly, withKeys } from "#/findings/index.ts";

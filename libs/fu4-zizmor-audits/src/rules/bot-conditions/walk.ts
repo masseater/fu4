@@ -8,17 +8,8 @@ type LiteralExpr = Extract<Expr, { readonly type: "literal" }>;
 
 type BinaryExpr = Extract<Expr, { readonly type: "binary" }>;
 
-/** @hime5 fu4-zizmor-audits.bot-conditions.walk */
-interface Walk {
-  readonly found: Option.Option<Spanned>;
-  readonly dominating: boolean;
-}
-
 /** @hime5 fu4-zizmor-audits.bot-conditions.walker */
-type Walker = (dominating: boolean) => (spanned: Spanned) => Walk;
-
-/** @hime5 fu4-zizmor-audits.bot-conditions.both */
-type Both = (dominating: boolean) => (lhs: Spanned, rhs: Spanned) => Walk;
+type Walker = (spanned: Spanned) => Option.Option<Spanned>;
 
 /** @hime5 fu4-zizmor-audits.bot-conditions.name-contexts */
 const NAME_CONTEXTS = Arr.map(["github.actor", "github.triggering_actor"], matchesPattern);
@@ -70,75 +61,47 @@ const literalOf = (spanned: Spanned): Option.Option<Literal> =>
 const spoofPair = (context: Spanned, literal: Spanned): Option.Option<boolean> =>
   pipe(contextOf(context), Option.zipWith(literalOf(literal), isSpoofable));
 
-const nothing = (dominating: boolean): Walk => ({ found: Option.none(), dominating });
-
-const either =
-  (dominating: boolean) =>
-  (left: Walk, right: Walk): Walk => ({
-    found: Option.orElse(left.found, () => right.found),
-    dominating,
-  });
-
-const firstOf =
+const sides =
   (walk: Walker) =>
-  (dominating: boolean) =>
-  (children: readonly Spanned[]): Walk => {
-    if (Arr.isReadonlyArrayEmpty(children)) {
-      return nothing(dominating);
-    }
-    const inner = walk(false);
-    return { found: Arr.findFirst(children, (child) => inner(child).found), dominating: false };
-  };
+  ({ lhs, rhs }: BinaryExpr): Option.Option<Spanned> =>
+    Option.orElse(walk(lhs), () => walk(rhs));
 
 const equality =
-  (both: Both) =>
+  (walk: Walker) =>
   (spanned: Spanned) =>
-  ({ lhs, rhs }: BinaryExpr): Walk => {
+  (expr: BinaryExpr): Option.Option<Spanned> => {
+    const { lhs, rhs } = expr;
     if (Option.isNone(contextOf(lhs)) && Option.isNone(contextOf(rhs))) {
-      return nothing(true);
+      return Option.none();
     }
-    const pair = pipe(
+    return pipe(
       spoofPair(lhs, rhs),
       Option.orElse(() => spoofPair(rhs, lhs)),
-    );
-    return Option.match(pair, {
-      onNone: () => both(true)(lhs, rhs),
-      onSome: (spoofable) => ({
-        found: Option.liftPredicate(spanned, () => spoofable),
-        dominating: true,
+      Option.match({
+        onNone: () => sides(walk)(expr),
+        onSome: (spoofable) => Option.liftPredicate(spanned, () => spoofable),
       }),
-    });
+    );
   };
 
-const binary =
-  (both: Both) =>
-  (spanned: Spanned) =>
-  (expr: BinaryExpr): Walk => {
-    if (expr.op === "or") {
-      return both(true)(expr.lhs, expr.rhs);
-    }
-    if (expr.op !== "eq") {
-      return both(false)(expr.lhs, expr.rhs);
-    }
-    return equality(both)(spanned)(expr);
-  };
-
-const walk: Walker = (dominating) => (spanned) => {
-  const both: Both = (inner) => (lhs, rhs) => either(inner)(walk(inner)(lhs), walk(inner)(rhs));
-  const children = firstOf(walk)(dominating);
-  return Match.value(spanned.expr).pipe(
+const walk: Walker = (spanned) =>
+  Match.value(spanned.expr).pipe(
     Match.discriminatorsExhaustive("type")({
-      literal: () => nothing(dominating),
-      star: () => nothing(dominating),
-      identifier: () => nothing(dominating),
-      call: (expr) => children(expr.args),
-      context: (expr) => children(expr.parts),
-      index: (expr) => walk(dominating)(expr.inner),
-      not: (expr) => walk(false)(expr.inner),
-      binary: binary(both)(spanned),
+      literal: Option.none<Spanned>,
+      star: Option.none<Spanned>,
+      identifier: Option.none<Spanned>,
+      call: (expr) => Arr.findFirst(expr.args, walk),
+      context: (expr) => Arr.findFirst(expr.parts, walk),
+      index: (expr) => walk(expr.inner),
+      not: (expr) => walk(expr.inner),
+      binary: (expr) => {
+        if (expr.op === "eq") {
+          return equality(walk)(spanned)(expr);
+        }
+        return sides(walk)(expr);
+      },
     }),
   );
-};
 
 /** @hime5 fu4-zizmor-audits.bot-conditions.actor */
 export interface Actor {
@@ -166,15 +129,13 @@ const comparedActor = ({ expr }: Spanned): Option.Option<Actor> => {
 /** @hime5 fu4-zizmor-audits.bot-conditions.spoof */
 export interface Spoof {
   readonly raw: string;
-  readonly dominating: boolean;
   readonly actor: Option.Option<Actor>;
 }
 
-const spoofsOf = ({ found, dominating }: Walk): readonly Spoof[] =>
-  found.pipe(
-    Option.toArray,
-    Arr.map((expr) => ({ raw: expr.origin.raw, dominating, actor: comparedActor(expr) })),
-  );
-
 export const spoofsIn = (raw: string): readonly Spoof[] =>
-  pipe(parseBare(conditionBare(raw)), Option.toArray, Arr.map(walk(true)), Arr.flatMap(spoofsOf));
+  pipe(
+    parseBare(conditionBare(raw)),
+    Option.flatMap(walk),
+    Option.map((expr) => ({ raw: expr.origin.raw, actor: comparedActor(expr) })),
+    Option.toArray,
+  );

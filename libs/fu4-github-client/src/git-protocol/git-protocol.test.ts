@@ -105,7 +105,6 @@ oracleProperty<readonly Packet[], readonly Observation[]>({
   owns: [
     "src/git-protocol/pkt-line.ts#encodePackets",
     "src/git-protocol/pkt-line.ts#decodePackets",
-    "src/git-protocol/pkt-line.ts#packetAt",
   ],
   law: {
     statement:
@@ -145,7 +144,7 @@ const REFUSED_LENGTHS: Readonly<Record<string, string>> = {
 
 oracleProperty<string, readonly Observation[]>({
   id: "fu4-rules.git-protocol.refused-lengths",
-  owns: ["src/git-protocol/pkt-line.ts#packetAt"],
+  owns: ["src/git-protocol/pkt-line.ts#decodePackets"],
   law: {
     statement:
       "A length that is not four hexadecimal digits, or that is neither a flush, a delimiter nor long enough to hold data, is an error that names it.",

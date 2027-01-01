@@ -4,12 +4,11 @@ import type { Evaluation, Origin, Spanned } from "@r_masseater/fu4-expression-tr
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { ParsedFenced } from "#/expressions/index.ts";
-import { PERSONA } from "#/findings/index.ts";
-import type { Edit, Fixer, Persona } from "#/findings/index.ts";
+import type { Edit, Fixer } from "#/findings/index.ts";
 import { locateWithin, subfeatureOf } from "#/subfeature/index.ts";
 
 /** @hime5 fu4-zizmor-audits.obfuscation.annotation */
-export type Annotation = readonly [string, Origin, Persona];
+export type Annotation = readonly [string, Origin];
 
 /** @hime5 fu4-zizmor-audits.obfuscation.template-open */
 const TEMPLATE_OPEN = "${{";
@@ -29,16 +28,12 @@ const reducible = (spanned: Spanned): readonly Annotation[] =>
   pipe(
     constevalSubexprs(spanned),
     Arr.filter(([, evaluation]) => replaceable(evaluation)),
-    Arr.map(([subexpr]): Annotation => [
-      "can be reduced to a constant",
-      subexpr.origin,
-      PERSONA.regular,
-    ]),
+    Arr.map(([subexpr]): Annotation => ["can be reduced to a constant", subexpr.origin]),
   );
 
 const wholeAnnotations = (spanned: Spanned): readonly Annotation[] => {
   if (Option.exists(consteval(spanned.expr), replaceable)) {
-    return [["can be replaced by its static evaluation", spanned.origin, PERSONA.regular]];
+    return [["can be replaced by its static evaluation", spanned.origin]];
   }
   return reducible(spanned);
 };
@@ -48,7 +43,6 @@ export const exprAnnotations = (spanned: Spanned): readonly Annotation[] => [
   ...Arr.map(computedIndices(spanned), (index): Annotation => [
     "index expression is computed",
     index.origin,
-    PERSONA.pedantic,
   ]),
 ];
 

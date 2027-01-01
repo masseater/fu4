@@ -22,7 +22,7 @@ import { parse } from "yaml";
 import { findingsOf } from "#/auditing/index.ts";
 import { settingsOf } from "#/config/index.ts";
 
-import { AUDITS } from "./audits.ts";
+import { AUDITS } from "./index.ts";
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-corpus.node-runtime */
 const services = ManagedRuntime.make(nodeServices);
@@ -129,7 +129,7 @@ const ARGS = /\.args\(\[(?<list>[^\]]*)\]\)/gu;
 const QUOTED = /"(?<text>[^"]*)"/gu;
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-corpus.finding-header-pattern */
-const HEADER = /^\s*(?<level>error|warning|help|info)\[(?<ident>[\w-]+)\]:/u;
+const HEADER = /^\s*(?:error|warning|help|info)\[(?<ident>[\w-]+)\]:/u;
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-corpus.finding-location-pattern */
 const ARROW = /^\s*-->\s+(?<path>\S+):(?<line>\d+):(?<column>\d+)\s*$/u;
@@ -148,14 +148,6 @@ const PREFIX = 1;
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-corpus.next-step */
 const NEXT = 1;
-
-/** @hime5 fu4-zizmor-audits.test.zizmor-corpus.severity-levels */
-const LEVELS: ReadonlyMap<string, string> = new Map([
-  ["error", "High"],
-  ["warning", "Medium"],
-  ["help", "Low"],
-  ["info", "Informational"],
-]);
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-corpus.invocation */
 interface Invocation {
@@ -270,13 +262,11 @@ const findingAt = (lines: readonly string[], index: number): Option.Option<strin
   Option.gen(function* finding() {
     const header = yield* Option.fromNullishOr(HEADER.exec(lineAt(lines, index)));
     const arrow = yield* Option.fromNullishOr(ARROW.exec(lineAt(lines, index + NEXT)));
-    const level = yield* groupOf("level")(header);
     const ident = yield* groupOf("ident")(header);
-    const severity = yield* Option.fromNullishOr(LEVELS.get(level));
     const path = yield* groupOf("path")(arrow);
     const line = yield* groupOf("line")(arrow);
     const column = yield* groupOf("column")(arrow);
-    return `${pathKey(path)}:${line}:${column} ${ident} ${severity}`;
+    return `${pathKey(path)}:${line}:${column} ${ident}`;
   });
 
 const findingsIn = (body: string): readonly string[] => {
@@ -463,9 +453,6 @@ const ExpectedFinding = Schema.Struct({
   line: Schema.Finite,
   column: Schema.Finite,
   annotation: Schema.String,
-  severity: Schema.String,
-  confidence: Schema.String,
-  persona: Schema.String,
 });
 
 type Expected = typeof ExpectedFinding.Type;
@@ -488,9 +475,6 @@ const rendered = (found: Finding): Expected => {
     line: location.concrete.start.row + ONE_BASED,
     column: location.concrete.start.column + ONE_BASED,
     annotation: location.symbolic.annotation,
-    severity: Str.capitalize(found.severity),
-    confidence: Str.capitalize(found.confidence),
-    persona: Str.capitalize(found.persona),
   };
 };
 
@@ -610,9 +594,16 @@ const LOWEST_FIRST = ["informational", "low", "medium", "high"];
 const isAtLeast = (order: readonly string[], wanted: string, given: string): boolean =>
   order.indexOf(Str.toLowerCase(given)) >= order.indexOf(wanted);
 
-const zizmorShows =
+/** @hime5 fu4-zizmor-audits.test.zizmor-corpus.zizmor-levels */
+const Levels = Schema.Struct({
+  severity: Schema.String,
+  confidence: Schema.String,
+  persona: Schema.String,
+});
+
+const shownWith =
   (args: readonly string[]) =>
-  ({ persona, severity, confidence }: Expected): boolean =>
+  ({ persona, severity, confidence }: typeof Levels.Type): boolean =>
     isAtLeast(PERSONAS, personaOf(args), persona) &&
     Option.match(valueOf(MIN_SEVERITY)(args), {
       onNone: () => true,
@@ -657,8 +648,12 @@ const lintedAs =
     return write({ [place]: text }).pipe(Effect.andThen(lint(config, [place])));
   };
 
+/** @hime5 fu4-zizmor-audits.test.zizmor-corpus.levels-of */
+type LevelsOf = (input: string, finding: Expected) => Option.Option<typeof Levels.Type>;
+
 /** @hime5 fu4-zizmor-audits.test.zizmor-corpus.linted */
 interface Linted {
+  readonly levelsOf: LevelsOf;
   readonly root: string;
   readonly repository: Repository;
   readonly config: Fu4Config;
@@ -666,7 +661,7 @@ interface Linted {
 }
 
 const lintTarget = Effect.fn(function* lintTarget(
-  { root, repository, config, args }: Linted,
+  { root, repository, config, args, levelsOf }: Linted,
   target: Target,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -676,10 +671,15 @@ const lintTarget = Effect.fn(function* lintTarget(
   return pipe(
     found,
     Arr.map((diagnostic) => probedOf(diagnostic.message)),
-    Arr.filter(({ finding }) => zizmorShows(args)(finding)),
+    Arr.filter(({ finding }) =>
+      Option.match(levelsOf(target.file, finding), {
+        onNone: () => true,
+        onSome: shownWith(args),
+      }),
+    ),
     Arr.map(({ finding, offset }) => {
       const column = printedColumn(text, offset);
-      return `${target.shown}:${String(finding.line)}:${String(column)} ${finding.ident} ${finding.severity}`;
+      return `${target.shown}:${String(finding.line)}:${String(column)} ${finding.ident}`;
     }),
   );
 });
@@ -742,12 +742,15 @@ const correctedBy = (text: string, found: readonly Diagnostic[]): string => {
 const fixCase = Effect.fn(function* fixCase(repository: Repository, id: string, fixes: FixedFile) {
   const { path, before } = fixes;
   const found = yield* lintedAs(repository, probing({}))(path, before);
-  const shown = pipe(
-    found,
-    Arr.filter(({ message }) => zizmorShows([])(probedOf(message).finding)),
-  );
-  return { id, want: patched(fixes), have: Str.split("\n")(correctedBy(before, shown)) };
+  return { id, want: patched(fixes), have: Str.split("\n")(correctedBy(before, found)) };
 });
+
+/** @hime5 fu4-zizmor-audits.test.zizmor-corpus.recorded */
+interface Recorded {
+  readonly repository: Repository;
+  readonly root: string;
+  readonly levelsOf: LevelsOf;
+}
 
 const reasonsOf = (invocation: Invocation): readonly string[] => [
   ...invocation.unsupported,
@@ -758,8 +761,7 @@ const reasonsOf = (invocation: Invocation): readonly string[] => [
 ];
 
 const findingCase = Effect.fn(function* findingCase(
-  repository: Repository,
-  root: string,
+  { repository, root, levelsOf }: Recorded,
   entry: SnapshotCase,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -774,7 +776,13 @@ const findingCase = Effect.fn(function* findingCase(
       Option.map((file) => fileSystem.readFileString(path.join(root, file))),
     ),
   );
-  const linted = { root, repository, config: configOf(config), args: entry.invocation.args };
+  const linted = {
+    root,
+    repository,
+    config: configOf(config),
+    args: entry.invocation.args,
+    levelsOf,
+  };
   const targets = yield* Effect.forEach(
     entry.invocation.inputs,
     (input) => filesUnder(root, input),
@@ -789,11 +797,11 @@ const findingCase = Effect.fn(function* findingCase(
 });
 
 const run =
-  (repository: Repository, root: string) =>
+  (recorded: Recorded) =>
   (entry: SnapshotCase): ReturnType<typeof findingCase> | ReturnType<typeof fixCase> =>
     Option.match(entry.fixes, {
-      onNone: () => findingCase(repository, root, entry),
-      onSome: (fixes) => fixCase(repository, entry.id, fixes),
+      onNone: () => findingCase(recorded, entry),
+      onSome: (fixes) => fixCase(recorded.repository, entry.id, fixes),
     });
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-corpus.outcome */
@@ -816,11 +824,38 @@ const RecordedCase = Schema.Struct({
   findings: Schema.Array(ExpectedFinding),
 });
 
+/** @hime5 fu4-zizmor-audits.test.zizmor-corpus.levelled-case */
+const LevelledCase = Schema.Struct({
+  input: Schema.String,
+  findings: Schema.Array(Schema.Struct({ ...ExpectedFinding.fields, ...Levels.fields })),
+});
+
 /** @hime5 fu4-zizmor-audits.test.zizmor-corpus.recorded-finding */
 const RecordedFinding = Schema.fromJsonString(ExpectedFinding);
 
 const keyOf = (entry: Expected): string =>
   Result.getOrThrow(Schema.encodeResult(RecordedFinding)(entry));
+
+const placeKey = (input: string, { ident, line, column, annotation }: Expected): string =>
+  Arr.join([input, ident, String(line), String(column), annotation], " ");
+
+const levelsIn = (raw: string): LevelsOf => {
+  const cases = Result.getOrThrow(
+    Schema.decodeResult(LevelledCase.pipe(Schema.Array, Schema.fromJsonString))(raw),
+  );
+  const levels = new Map(
+    pipe(
+      cases,
+      Arr.flatMap(({ input, findings }) =>
+        pipe(
+          findings,
+          Arr.map((found) => [placeKey(input, found), found] as const),
+        ),
+      ),
+    ),
+  );
+  return (input, found) => Option.fromNullishOr(levels.get(placeKey(input, found)));
+};
 
 const recordedOutcome = Effect.fn(function* recordedOutcome(
   repository: Repository,
@@ -921,14 +956,20 @@ test("matches zizmor on its own integration tests, apart from what its own flags
     const path = yield* Path.Path;
     const file = yield* path.fromFileUrl(new URL(import.meta.url));
     const base = path.dirname(file);
+    const [corpusText, knownText] = yield* Effect.all(
+      [
+        fileSystem.readFileString(path.join(base, CORPUS)),
+        fileSystem.readFileString(path.join(base, KNOWN)),
+      ],
+      SEQUENTIAL,
+    );
     const cases = yield* casesOf(path.join(base, ZIZMOR_TESTS));
     const repository = yield* testRepository(fu4(), {});
     const outcomes = yield* Effect.forEach(
       cases,
-      run(repository, path.join(base, INPUTS)),
+      run({ repository, root: path.join(base, INPUTS), levelsOf: levelsIn(corpusText) }),
       SEQUENTIAL,
     );
-    const knownText = yield* fileSystem.readFileString(path.join(base, KNOWN));
 
     expect(cases.length).toBeGreaterThan(MINIMUM_CASES);
     expect(verdictOf(knownIds(knownText), outcomes)).toStrictEqual({ unexpected: [], fixed: [] });

@@ -1,5 +1,6 @@
 export { decodeWorkflow } from "./decode.ts";
 export type {
+  BasePermission,
   Container,
   Defaults,
   DispatchInputType,
@@ -7,6 +8,7 @@ export type {
   MatrixRow,
   MatrixValue,
   NormalJobModel,
+  Permissions,
   ReusableJobModel,
   StepModel,
   WorkflowModel,

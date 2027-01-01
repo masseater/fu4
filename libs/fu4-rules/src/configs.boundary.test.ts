@@ -37,6 +37,9 @@ const workflow = (runner: string, uses: string, name = "test"): string =>
 /** @hime5 fu4-rules.test.configs.unpinned-workflow */
 const UNPINNED = workflow("gpu", "actions/checkout@v4");
 
+/** @hime5 fu4-rules.test.configs.named-by-variable */
+const NAMED_BY_VARIABLE = `\${{ vars.DEPLOY }}`;
+
 /** @hime5 fu4-rules.test.configs.ci */
 const CI = ".github/workflows/ci.yml";
 
@@ -270,7 +273,7 @@ test(
   "passes actionlint options to the rules as settings",
   inServices(
     Effect.gen(function* actionlintSettings() {
-      const text = workflow("ubuntu-latest", "actions/checkout@v4", "${{ vars.DEPLOY }}");
+      const text = workflow("ubuntu-latest", "actions/checkout@v4", NAMED_BY_VARIABLE);
       const plain = yield* reported(actionlint(), { text });
       const named = yield* reported(actionlint({ "config-variables": ["OTHER"] }), { text });
 
@@ -301,7 +304,7 @@ test(
           actionlint: { "config-variables": ["OTHER"] },
           zizmor: { rules: CHECKOUT_DENIED },
         }),
-        { text: workflow("ubuntu-latest", "actions/checkout@v4", "${{ vars.DEPLOY }}") },
+        { text: workflow("ubuntu-latest", "actions/checkout@v4", NAMED_BY_VARIABLE) },
       );
 
       expect(rules).toContain("actionlint/expression");
