@@ -18,7 +18,6 @@ export interface At {
   readonly code: CodeName;
 }
 
-/** @hime5 fu4-bash-checks.checks.place */
 type Place = Pick<SyntaxNode, "start">;
 
 export const findingAt =
