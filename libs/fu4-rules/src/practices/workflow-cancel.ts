@@ -1,11 +1,9 @@
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
+import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import type { Event } from "@r_masseater/fu4-workflow-model/model";
 import { noop, workflowRule } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Visitor } from "@r_masseater/fu4-workflow-model/visiting";
 import { Array as Arr, Option, pipe } from "effect";
-
-/** @hime5 fu4-rules.practices.push-event */
-const PUSH = "push";
 
 /**
  * @hime5 fu4-rules.practices.workflow-cancel-rule
@@ -21,7 +19,7 @@ export const workflowCancel: Rule = workflowRule({
       const pushed = pipe(
         Option.fromNullishOr(workflow.on),
         Option.getOrElse((): readonly Event[] => []),
-        Arr.some((event) => event.type === "webhook" && event.hook.value === PUSH),
+        Arr.some((event) => event.type === "webhook" && event.hook.value === EVENT.push),
       );
       const cancels = pipe(
         Option.fromNullishOr(workflow.concurrency),

@@ -37,7 +37,7 @@ const objectInto =
   };
 
 /** @hime5 fu4-expression-checker.types.scalars */
-const SCALARS: Readonly<Record<string, readonly string[]>> = {
+const SCALARS: Readonly<Record<string, readonly ExprType["kind"][]>> = {
   null: ["null"],
   number: ["number"],
   string: ["string", "number"],

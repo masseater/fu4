@@ -1,4 +1,5 @@
 import webhooks from "@r_masseater/fu4-github-data/github/webhooks.json" with { type: "json" };
+import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import { quote, sortedQuotes } from "@r_masseater/fu4-rule-kit/text";
 import type { WebhookEvent } from "@r_masseater/fu4-workflow-model/model";
 import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
@@ -8,9 +9,6 @@ import { checkExclusive } from "./filters.ts";
 
 /** @hime5 fu4-actionlint-rules.events.activity-types */
 const WEBHOOKS: Readonly<Record<string, readonly string[] | string>> = webhooks;
-
-/** @hime5 fu4-actionlint-rules.events.workflow-run */
-const WORKFLOW_RUN = "workflow_run";
 
 /** @hime5 fu4-actionlint-rules.events.unknown-docs */
 const UNKNOWN_DOCS =
@@ -39,10 +37,10 @@ const checkTypes =
 const checkWorkflows = (fail: Fail, event: WebhookEvent): void => {
   const hook = event.hook.value;
   const configured = Arr.isReadonlyArrayNonEmpty(event.workflows);
-  if (hook === WORKFLOW_RUN && !configured) {
+  if (hook === EVENT.workflow_run && !configured) {
     fail(event, 'no workflow is configured for "workflow_run" event');
   }
-  if (hook !== WORKFLOW_RUN && configured) {
+  if (hook !== EVENT.workflow_run && configured) {
     fail(
       event,
       `"workflows" cannot be configured for ${quote(hook)} event. it is only for workflow_run event`,
@@ -55,14 +53,20 @@ const checkFilters = (fail: Fail, event: WebhookEvent): void => {
   check({
     filter: event.paths,
     ignore: event.pathsIgnore,
-    available: ["push", "pull_request", "pull_request_target"],
+    available: [EVENT.push, EVENT.pull_request, EVENT.pull_request_target],
   });
   check({
     filter: event.branches,
     ignore: event.branchesIgnore,
-    available: ["merge_group", "push", "pull_request", "pull_request_target", WORKFLOW_RUN],
+    available: [
+      EVENT.merge_group,
+      EVENT.push,
+      EVENT.pull_request,
+      EVENT.pull_request_target,
+      EVENT.workflow_run,
+    ],
   });
-  check({ filter: event.tags, ignore: event.tagsIgnore, available: ["push"] });
+  check({ filter: event.tags, ignore: event.tagsIgnore, available: [EVENT.push] });
 };
 
 export const checkWebhook =

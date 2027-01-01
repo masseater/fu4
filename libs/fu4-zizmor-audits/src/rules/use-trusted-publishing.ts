@@ -1,8 +1,9 @@
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { COMMAND_WORD, SHELL } from "@r_masseater/fu4-rule-kit/words";
+import { Array as Arr, Option, String as Str, pipe, Record as Rec } from "effect";
 
 import type { Audit, AuditContext, Drafts } from "#/auditing/index.ts";
 import { all, configurable, field, not, usageOf } from "#/coordinates/index.ts";
-import type { Coordinate } from "#/coordinates/index.ts";
+import type { Coordinate, FieldType } from "#/coordinates/index.ts";
 import {
   SEVERITY,
   annotated,
@@ -52,7 +53,7 @@ const NPM_INDICES = ["https://registry.npmjs.org", "https://registry.npmjs.org/"
 const FREE = { type: "free-string" } as const;
 
 /** @hime5 fu4-zizmor-audits.rules.boolean */
-const BOOLEAN = { type: "boolean" } as const;
+const BOOLEAN: Extract<FieldType, { readonly type: "boolean" }> = { type: "boolean" };
 
 const exact = (items: readonly string[]) => ({ type: "exact", items }) as const;
 
@@ -121,39 +122,42 @@ const uv: Publisher = (args) =>
   });
 
 const yarn: Publisher = (args) =>
-  Option.exists(firstOf("publish", "npm")(args), ({ value, rest }) => {
+  Option.exists(firstOf("publish", COMMAND_WORD.npm)(args), ({ value, rest }) => {
     if (value === "publish") {
       return true;
     }
     return withoutDryRunOrN(is("publish"))(rest);
   });
 
-const isNpm: Predicate = (arg) => arg === "npm" || Str.startsWith("npm@")(arg);
+const isNpm: Predicate = (arg) => arg === COMMAND_WORD.npm || Str.startsWith("npm@")(arg);
 
 const bunx: Publisher = (args) =>
   Option.exists(take(isNpm)(args), ({ rest }) => withoutDryRun(is("publish"))(rest));
 
+/** @hime5 fu4-zizmor-audits.rules.publisher-by-command */
+const PUBLISHER_BY_COMMAND: Readonly<Record<string, Publisher>> = {
+  cargo: withoutDryRunOrN(is("publish")),
+  uv,
+  uvx: reaches(startsWith("twine"), is("upload")),
+  hatch: reaches(is("publish")),
+  pdm: reaches(is("publish")),
+  poetry: withoutDryRun(is("publish")),
+  twine: reaches(is("upload")),
+  pipx: reaches(is("run"), startsWith("twine"), is("upload")),
+  gem: reaches(is(COMMAND_WORD.push)),
+  bundle: reaches(is("exec"), is("gem"), is(COMMAND_WORD.push)),
+  npm: withoutDryRun(is("publish")),
+  yarn,
+  pnpm: withoutDryRun(is("publish")),
+  bunx,
+  bun: withoutDryRun(is("publish")),
+  nuget: reaches(is(COMMAND_WORD.push)),
+  "nuget.exe": reaches(is(COMMAND_WORD.push)),
+  dotnet: reaches(is(COMMAND_WORD.nuget), is(COMMAND_WORD.push)),
+};
+
 /** @hime5 fu4-zizmor-audits.rules.publishers */
-const PUBLISHERS: ReadonlyMap<string, Publisher> = new Map([
-  ["cargo", withoutDryRunOrN(is("publish"))],
-  ["uv", uv],
-  ["uvx", reaches(startsWith("twine"), is("upload"))],
-  ["hatch", reaches(is("publish"))],
-  ["pdm", reaches(is("publish"))],
-  ["poetry", withoutDryRun(is("publish"))],
-  ["twine", reaches(is("upload"))],
-  ["pipx", reaches(is("run"), startsWith("twine"), is("upload"))],
-  ["gem", reaches(is("push"))],
-  ["bundle", reaches(is("exec"), is("gem"), is("push"))],
-  ["npm", withoutDryRun(is("publish"))],
-  ["yarn", yarn],
-  ["pnpm", withoutDryRun(is("publish"))],
-  ["bunx", bunx],
-  ["bun", withoutDryRun(is("publish"))],
-  ["nuget", reaches(is("push"))],
-  ["nuget.exe", reaches(is("push"))],
-  ["dotnet", reaches(is("nuget"), is("push"))],
-]);
+const PUBLISHERS: ReadonlyMap<string, Publisher> = new Map(Rec.toEntries(PUBLISHER_BY_COMMAND));
 
 const pythonPublishes = reaches(is("-m"), is("twine"), is("upload"));
 
@@ -162,7 +166,7 @@ export const isPublishCommand =
   (args: readonly string[]): boolean =>
     Option.match(Option.fromNullishOr(PUBLISHERS.get(name)), {
       onSome: (publisher) => publisher(args),
-      onNone: () => Str.startsWith("python")(name) && pythonPublishes(args),
+      onNone: () => Str.startsWith(SHELL.python)(name) && pythonPublishes(args),
     });
 
 export const publishCommands = matchingCommands((command) =>

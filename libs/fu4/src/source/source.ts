@@ -1,7 +1,7 @@
 import { once } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { YAML_KINDS, YAML_STYLES } from "#/config/index.ts";
+import { YAML_KIND, YAML_KINDS, YAML_STYLE, YAML_STYLES } from "#/config/index.ts";
 import type { ParseError, Position, Source, SyntaxNode, YamlNode } from "#/config/index.ts";
 import { CONCRETE, FLAG, NONE, SEMANTIC } from "#/native/index.ts";
 import type { SourceView } from "#/native/index.ts";
@@ -55,10 +55,10 @@ const yamlTree = (view: SourceView): ((id: number) => YamlNode) => {
     const children = once(() => childrenOf(view, at)(field("childStart"), field("childCount")));
     return {
       id,
-      kind: pick(YAML_KINDS, field("kind"), "scalar"),
+      kind: pick(YAML_KINDS, field("kind"), YAML_KIND.scalar),
       tag: view.stringAt(field("tag")),
       value: view.stringAt(field("value")),
-      style: pick(YAML_STYLES, field("style"), "plain"),
+      style: pick(YAML_STYLES, field("style"), YAML_STYLE.plain),
       line: field("line"),
       column: field("column"),
       start: field("start"),

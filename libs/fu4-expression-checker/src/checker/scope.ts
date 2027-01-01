@@ -13,6 +13,13 @@ export interface TypeEnv {
   readonly configVars: Option.Option<readonly string[]>;
 }
 
+/** @hime5 fu4-expression-checker.checker.call */
+export interface Call {
+  readonly expr: Expr;
+  readonly callee: string;
+  readonly args: readonly Expr[];
+}
+
 /** @hime5 fu4-expression-checker.checker.scope */
 export interface Scope {
   readonly env: TypeEnv;

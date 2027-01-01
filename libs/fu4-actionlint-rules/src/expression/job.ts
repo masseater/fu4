@@ -1,3 +1,4 @@
+import type { ExprType } from "@r_masseater/fu4-expression-checker/types";
 import { describe } from "@r_masseater/fu4-expression-checker/types";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
@@ -22,7 +23,7 @@ import type { Maybe } from "./strings.ts";
 const RUNS_ON = "jobs.<job_id>.runs-on";
 
 /** @hime5 fu4-actionlint-rules.expression.label-kinds */
-const LABEL_KINDS = new Set(["array", "string", "any"]);
+const LABEL_KINDS = new Set<ExprType["kind"]>(["array", "string", "any"]);
 
 const checkLabels = (env: ExprEnv, runner: Runner): void => {
   const expression = Option.fromNullishOr(runner.labelsExpression);

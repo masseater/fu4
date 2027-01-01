@@ -1,3 +1,4 @@
+import { ECOSYSTEM } from "@r_masseater/fu4-zizmor-documents/dependabot";
 import type { Cooldown, UpdateModel } from "@r_masseater/fu4-zizmor-documents/dependabot";
 import { Array as Arr, Option, pipe } from "effect";
 
@@ -33,28 +34,28 @@ const DEFAULT_KEY = "default-days";
 
 /** @hime5 fu4-zizmor-audits.rules.semver-ecosystems */
 const SEMVER_ECOSYSTEMS: ReadonlySet<string> = new Set([
-  "apm",
-  "bun",
-  "bundler",
-  "cargo",
-  "composer",
-  "conda",
-  "deno",
-  "dotnet-sdk",
-  "elm",
-  "gomod",
-  "gradle",
-  "julia",
-  "maven",
-  "mix",
-  "npm",
-  "nuget",
-  "pip",
-  "pub",
-  "rust-toolchain",
-  "sbt",
-  "swift",
-  "uv",
+  ECOSYSTEM.apm,
+  ECOSYSTEM.bun,
+  ECOSYSTEM.bundler,
+  ECOSYSTEM.cargo,
+  ECOSYSTEM.composer,
+  ECOSYSTEM.conda,
+  ECOSYSTEM.deno,
+  ECOSYSTEM.dotnetSdk,
+  ECOSYSTEM.elm,
+  ECOSYSTEM.gomod,
+  ECOSYSTEM.gradle,
+  ECOSYSTEM.julia,
+  ECOSYSTEM.maven,
+  ECOSYSTEM.mix,
+  ECOSYSTEM.npm,
+  ECOSYSTEM.nuget,
+  ECOSYSTEM.pip,
+  ECOSYSTEM.pub,
+  ECOSYSTEM.rustToolchain,
+  ECOSYSTEM.sbt,
+  ECOSYSTEM.swift,
+  ECOSYSTEM.uv,
 ]);
 
 /** @hime5 fu4-zizmor-audits.rules.semver-key */

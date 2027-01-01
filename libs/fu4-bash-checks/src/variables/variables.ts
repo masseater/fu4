@@ -1,5 +1,11 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { descendants, descendantsOfType, fieldOf, isType } from "@r_masseater/fu4-rule-kit/syntax";
+import {
+  BASH_NODE,
+  descendants,
+  descendantsOfType,
+  fieldOf,
+  isType,
+} from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { findingAt, report } from "#/findings/index.ts";
@@ -152,7 +158,7 @@ const SCOPED = new Set(["local", "declare", "typeset"]);
 const SUBSTITUTIONS = new Set(["command_substitution"]);
 
 /** @hime5 fu4-bash-checks.variables.compound-word-kinds */
-const WORDS = new Set(["string", "concatenation"]);
+const WORDS = new Set([BASH_NODE.string, "concatenation"]);
 
 const hasSubstitution = (node: SyntaxNode): boolean =>
   SUBSTITUTIONS.has(node.type) ||

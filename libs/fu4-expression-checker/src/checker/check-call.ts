@@ -8,14 +8,7 @@ import { ANY, assignable, describe } from "#/types/index.ts";
 import type { ExprType } from "#/types/index.ts";
 
 import { checkBuiltin } from "./check-builtin.ts";
-import type { Scope } from "./scope.ts";
-
-/** @hime5 fu4-expression-checker.checker.call */
-export interface Call {
-  readonly expr: Expr;
-  readonly callee: string;
-  readonly args: readonly Expr[];
-}
+import type { Call, Scope } from "./scope.ts";
 
 /** @hime5 fu4-expression-checker.checker.failure */
 interface Failure {

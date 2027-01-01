@@ -79,8 +79,8 @@ export const checkOne =
 /** @hime5 fu4-actionlint-rules.expression.expected */
 export interface Expected {
   readonly what: string;
-  readonly name: string;
-  readonly kinds: readonly string[];
+  readonly name: ExprType["kind"];
+  readonly kinds: readonly ExprType["kind"][];
 }
 
 export const expectType =
@@ -97,7 +97,11 @@ export const expectType =
     return Option.none();
   };
 
-const expectedOf = (what: string, name: string): Expected => ({ what, name, kinds: [name, "any"] });
+const expectedOf = (what: string, name: ExprType["kind"]): Expected => ({
+  what,
+  name,
+  kinds: [name, "any"],
+});
 
 export const checkObjectType =
   (env: ExprEnv) =>
@@ -106,7 +110,7 @@ export const checkObjectType =
     expectType(env)(text)(type, expectedOf(what, "object"));
 
 const checkTyped =
-  (env: ExprEnv, name: string) =>
+  (env: ExprEnv, name: ExprType["kind"]) =>
   (text: Maybe<Text>, what: string, key: Key): Option.Option<ExprType> =>
     pipe(
       Option.all([checkOne(env)(text, what, key), Option.fromNullishOr(text)]),

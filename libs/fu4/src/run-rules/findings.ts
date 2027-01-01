@@ -1,9 +1,8 @@
 import type { installAll, mergeOutcomes } from "@r_masseater/vpa";
 import { Array as Arr, Effect, pipe } from "effect";
 
-import type { ActiveRule, Diagnostic, Rule, RuleContext } from "#/config/index.ts";
+import type { ReadFile, ActiveRule, Diagnostic, Rule, RuleContext } from "#/config/index.ts";
 import { parsersFor } from "#/parse-files/index.ts";
-import type { ReadFile } from "#/parse-files/index.ts";
 
 import { runFile } from "./run.ts";
 

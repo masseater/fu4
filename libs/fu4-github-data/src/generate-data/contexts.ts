@@ -24,7 +24,7 @@ const SINGLE = 1;
 const GITHUB = "github";
 
 /** @hime5 fu4-github-data.generate-data.string-type */
-const STRING = "string";
+const STRING = "string" as const;
 
 /** @hime5 fu4-github-data.generate-data.allowlist-marker */
 const ALLOWLIST_MARKER = "_contextEnvAllowlist";

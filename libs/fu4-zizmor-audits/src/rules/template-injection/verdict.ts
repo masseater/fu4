@@ -28,7 +28,6 @@ const isMatrix = childOf("matrix");
 /** @hime5 fu4-zizmor-audits.template-injection.safe */
 const SAFE = Arr.map(["needs.*.result", "steps.*.outcome", "steps.*.conclusion"], matchesPattern);
 
-/** @hime5 fu4-zizmor-audits.template-injection.unknown */
 const UNKNOWN: Verdict = [SEVERITY.informational, SEVERITY.low, PERSONA.regular];
 
 const isSafe = (context: ContextExpr): boolean =>

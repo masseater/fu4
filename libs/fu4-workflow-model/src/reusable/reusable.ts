@@ -1,5 +1,6 @@
 import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Source, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
+import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import { isPresent, pairsOf, readYaml, valueAt } from "@r_masseater/fu4-rule-kit/yaml";
 import type { Sink } from "@r_masseater/fu4-rule-kit/yaml";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
@@ -8,10 +9,7 @@ import { EMPTY_METADATA } from "./reusable-model.ts";
 import type { ReusableMetadata } from "./reusable-model.ts";
 import { inputsOf, outputsOf, secretsOf } from "./reusable-sections.ts";
 
-/** @hime5 fu4-workflow-model.reusable.call */
-const CALL = "workflow_call";
-
-const isCall = (node: YamlNode): boolean => Str.toLowerCase(node.value) === CALL;
+const isCall = (node: YamlNode): boolean => Str.toLowerCase(node.value) === EVENT.workflow_call;
 
 const metadataOf = (sink: Sink, node: YamlNode): ReusableMetadata => {
   if (!isPresent(sink)(node, YAML_KIND.mapping, "actionlint.ReusableWorkflowMetadata")) {

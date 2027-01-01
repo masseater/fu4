@@ -23,7 +23,7 @@ import type {
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
 import { CALL_TYPES } from "./call-input.ts";
-import type { ExprEnv } from "./env.ts";
+import type { ExprEnv, Vars } from "./env.ts";
 import { checkBool, checkString, checkStrings } from "./strings.ts";
 import type { Maybe } from "./strings.ts";
 
@@ -41,14 +41,9 @@ const DISPATCH_TYPES: Readonly<Record<DispatchInputType, ExprType>> = {
 };
 
 /** @hime5 fu4-actionlint-rules.expression.expected-default-types */
-const EXPECTED: Readonly<Record<string, string>> = { boolean: "bool", number: "number" };
+const EXPECTED: Readonly<Record<string, ExprType["kind"]>> = { boolean: "bool", number: "number" };
 
-/** @hime5 fu4-actionlint-rules.expression.event-vars */
-export interface EventVars {
-  readonly inputs: Option.Option<ObjectType>;
-  readonly dispatchInputs: Option.Option<ObjectType>;
-  readonly secrets: Option.Option<ObjectType>;
-}
+export type EventVars = Pick<Vars, "inputs" | "dispatchInputs" | "secrets">;
 
 /** @hime5 fu4-actionlint-rules.expression.no-vars */
 const NO_VARS: EventVars = {

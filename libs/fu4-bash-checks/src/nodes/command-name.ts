@@ -1,5 +1,5 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { fieldOf, fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
+import { BASH_NODE, fieldOf, fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 /** @hime5 fu4-bash-checks.nodes.word-escape */
@@ -23,7 +23,7 @@ const EXEC_OPTIONS_WITH_VALUE = new Set(["-a"]);
 const literalPart = (node: SyntaxNode): Option.Option<string> => {
   switch (node.type) {
     case "word":
-    case "number": {
+    case BASH_NODE.number: {
       return Option.some(Str.replaceAll(WORD_ESCAPE, "$<char>")(node.text));
     }
     case "raw_string": {
@@ -32,7 +32,7 @@ const literalPart = (node: SyntaxNode): Option.Option<string> => {
     case "string_content": {
       return Option.some(Str.replaceAll(STRING_ESCAPE, "$<char>")(node.text));
     }
-    case "string":
+    case BASH_NODE.string:
     case "concatenation": {
       const parts = pipe(node.namedChildren, Arr.map(literalPart));
       return pipe(Option.all(parts), Option.map(Arr.join("")));

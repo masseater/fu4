@@ -1,5 +1,5 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { descendants, isType } from "@r_masseater/fu4-rule-kit/syntax";
+import { BASH_NODE, descendants, isType } from "@r_masseater/fu4-rule-kit/syntax";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
@@ -241,7 +241,7 @@ const endsBody = isType("elif_clause", "else_clause", FI, "done", "}", ")");
 const emptyBody = (node: SyntaxNode): Option.Option<Unreadable> => {
   const children = pipe(
     node.children,
-    Arr.filter((child) => child.type !== "comment"),
+    Arr.filter((child) => child.type !== BASH_NODE.comment),
   );
   return pipe(
     Arr.findFirstIndex(children, startsBody),

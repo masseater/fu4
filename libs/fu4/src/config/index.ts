@@ -8,6 +8,7 @@ export type {
   ParseError,
   Position,
   Project,
+  ReadFile,
   Report,
   Rule,
   RuleContext,
@@ -18,7 +19,9 @@ export type {
 export {
   INPUT_KIND,
   INPUT_KINDS,
+  YAML_KIND,
   YAML_KINDS,
+  YAML_STYLE,
   YAML_STYLES,
   inputKind,
   scriptLanguage,

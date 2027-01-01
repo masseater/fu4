@@ -1,3 +1,4 @@
+import { DEPENDENCY_SECTION } from "@r_masseater/glossary";
 import { library } from "@r_masseater/msch/library";
 import { lockedCache } from "@r_masseater/msch/locked-inputs";
 import { defineConfig } from "vite-plus";
@@ -14,7 +15,7 @@ export default defineConfig({
       build: { command: "vp pack", cache: lockedCache() },
       test: {
         command: "vp test run",
-        dependsOn: [{ task: "native", from: ["devDependencies"] }],
+        dependsOn: [{ task: "native", from: [DEPENDENCY_SECTION.devDependencies] }],
         cache: lockedCache(),
       },
     },

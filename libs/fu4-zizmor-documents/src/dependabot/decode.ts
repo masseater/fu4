@@ -1,4 +1,5 @@
-import { Option, Result, pipe } from "effect";
+import { SCHEDULE_KEY } from "@r_masseater/fu4-rule-kit/keys";
+import { Option, Result, pipe, Record as Rec } from "effect";
 
 import {
   anyScalar,
@@ -19,57 +20,19 @@ import {
 } from "#/decoding/index.ts";
 import type { Decoder, Fields, Mistake } from "#/decoding/index.ts";
 
-import { ALLOW_DENY } from "./model.ts";
+import { ALLOW_DENY, DEPENDABOT_KEY, ECOSYSTEM } from "./model.ts";
 import type { DependabotModel, UpdateModel } from "./model.ts";
 
-/** @hime5 fu4-zizmor-documents.dependabot.package-ecosystems */
-const ECOSYSTEMS = [
-  "apm",
-  "bazel",
-  "bun",
-  "bundler",
-  "cargo",
-  "composer",
-  "conda",
-  "deno",
-  "devcontainers",
-  "docker",
-  "docker-compose",
-  "dotnet-sdk",
-  "helm",
-  "julia",
-  "elm",
-  "gitsubmodule",
-  "github-actions",
-  "gomod",
-  "gradle",
-  "maven",
-  "mix",
-  "nix",
-  "npm",
-  "nuget",
-  "opentofu",
-  "pip",
-  "pre-commit",
-  "pub",
-  "rust-toolchain",
-  "sbt",
-  "swift",
-  "terraform",
-  "uv",
-  "vcpkg",
-] as const;
-
-/** @hime5 fu4-zizmor-documents.dependabot.schedule-intervals */
-const INTERVALS = [
-  "daily",
-  "weekly",
-  "monthly",
-  "quarterly",
-  "semiannually",
-  "yearly",
-  "cron",
-] as const;
+/** @hime5 fu4-zizmor-documents.dependabot.schedule-interval-by-name */
+const INTERVAL = {
+  daily: "daily",
+  weekly: "weekly",
+  monthly: "monthly",
+  quarterly: "quarterly",
+  semiannually: "semiannually",
+  yearly: "yearly",
+  cron: "cron",
+} as const;
 
 /** @hime5 fu4-zizmor-documents.dependabot.schedule-days */
 const DAYS = [
@@ -106,7 +69,7 @@ const lenientUnsigned: Decoder<number> = (node) =>
 
 const strings = sequence(string);
 
-const intervals = literal(INTERVALS);
+const intervals = literal(Rec.values(INTERVAL));
 
 const days = literal(DAYS);
 
@@ -116,7 +79,7 @@ const updateTypes = sequence(literal(["major", "minor", "patch"]));
 
 const insecureModes = literal(ALLOW_DENY);
 
-const ecosystems = literal(ECOSYSTEMS);
+const ecosystems = literal(Rec.values(ECOSYSTEM));
 
 const rebaseStrategies = literal(["auto", "disabled"]);
 
@@ -135,9 +98,9 @@ const schedule = struct((fields) =>
     const interval = yield* required("interval")(intervals)(fields);
     yield* optional("day")(days)(fields);
     yield* optional("time")(string)(fields);
-    yield* optional("timezone")(string)(fields);
+    yield* optional(SCHEDULE_KEY.timezone)(string)(fields);
     const cronjob = yield* optional("cronjob")(string)(fields);
-    if ((interval === "cron") !== Option.isSome(cronjob)) {
+    if ((interval === INTERVAL.cron) !== Option.isSome(cronjob)) {
       return yield* Result.fail(
         mistake(fields.node)('"cronjob" is needed with the interval "cron", and only with it'),
       );
@@ -190,14 +153,14 @@ const groups = record(group);
 
 const validateUpdate = (fields: Fields): Result.Result<unknown, Mistake> =>
   Result.all([
-    defaulted("allow")(allowEntries)(() => [])(fields),
+    defaulted(DEPENDABOT_KEY.allow)(allowEntries)(() => [])(fields),
     defaulted("assignees")(strings)(noStrings)(fields),
     defaulted("groups")(groups)(noEntries)(fields),
     defaulted("open-pull-requests-limit")(unsigned)(() => NO_LIMIT)(fields),
     defaulted("rebase-strategy")(rebaseStrategies)(() => "auto" as const)(fields),
     defaulted("registries")(registries)(noStrings)(fields),
     defaulted("reviewers")(strings)(noStrings)(fields),
-    optional("schedule")(schedule)(fields),
+    optional(DEPENDABOT_KEY.schedule)(schedule)(fields),
     defaulted("vendor")(boolean)(() => false)(fields),
     optional("versioning-strategy")(versioningStrategies)(fields),
     optional("exclude-paths")(strings)(fields),
@@ -221,7 +184,7 @@ const placementOf = (fields: Fields): Result.Result<Placement, Mistake> =>
     directories: optional("directories")(strings)(fields),
     multiEcosystemGroup: optional("multi-ecosystem-group")(string)(fields),
     patterns: optional("patterns")(strings)(fields),
-    milestone: optional("milestone")(unsigned)(fields),
+    milestone: optional(DEPENDABOT_KEY.milestone)(unsigned)(fields),
     targetBranch: optional("target-branch")(string)(fields),
     commitMessage: optional("commit-message")(commitMessage)(fields),
     branchName: optional("pull-request-branch-name")(branchName)(fields),
@@ -273,9 +236,9 @@ const update: Decoder<UpdateModel> = struct((fields) =>
 
 const multiGroup = struct((fields) =>
   Result.all([
-    required("schedule")(schedule)(fields),
+    required(DEPENDABOT_KEY.schedule)(schedule)(fields),
     defaulted("labels")(strings)(noStrings)(fields),
-    optional("milestone")(unsigned)(fields),
+    optional(DEPENDABOT_KEY.milestone)(unsigned)(fields),
     defaulted("assignees")(strings)(noStrings)(fields),
     optional("target-branch")(string)(fields),
     optional("commit-message")(commitMessage)(fields),

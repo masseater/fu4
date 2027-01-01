@@ -8,6 +8,7 @@ export {
   scriptDialectOf,
   stepCommands,
   treeOf,
+  PWSH_NODE,
 } from "./script.ts";
 export type { Dialect, ScriptParser } from "./script.ts";
 export { normalizeShell } from "./shell.ts";

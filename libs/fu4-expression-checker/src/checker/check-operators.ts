@@ -2,7 +2,7 @@ import { quote } from "@r_masseater/fu4-rule-kit/text";
 
 import { TOKEN } from "#/syntax/index.ts";
 import type { CompareOp, Expr, LogicalOp } from "#/syntax/index.ts";
-import { BOOL, assignable, describe, merge } from "#/types/index.ts";
+import { ANY, BOOL, NUMBER, STRING, assignable, describe, merge } from "#/types/index.ts";
 import type { ExprType } from "#/types/index.ts";
 
 import type { Scope } from "./scope.ts";
@@ -14,13 +14,13 @@ export interface Binary<Op> {
 }
 
 /** @hime5 fu4-expression-checker.checker.scalar-kinds */
-const SCALAR = new Set(["number", "bool", "string"]);
+const SCALAR = new Set<ExprType["kind"]>(["number", "bool", "string"]);
 
 /** @hime5 fu4-expression-checker.checker.container-kinds */
 const CONTAINER = new Set(["object", "array"]);
 
 /** @hime5 fu4-expression-checker.checker.ordered-kinds */
-const ORDERED = new Set(["any", "number", "string"]);
+const ORDERED = new Set<ExprType["kind"]>([ANY.kind, NUMBER.kind, STRING.kind]);
 
 /** @hime5 fu4-expression-checker.checker.unordered-right-kinds */
 const UNORDERED_RIGHT = new Set(["null", "bool", "object", "array"]);
@@ -29,7 +29,7 @@ const UNORDERED_RIGHT = new Set(["null", "bool", "object", "array"]);
 const EQUALITY = new Set(["==", "!="]);
 
 /** @hime5 fu4-expression-checker.checker.loose-kinds */
-const LOOSE = new Set(["any", "null"]);
+const LOOSE = new Set<ExprType["kind"]>(["any", "null"]);
 
 const equalable = (left: ExprType, right: ExprType): boolean => {
   if (LOOSE.has(left.kind)) {

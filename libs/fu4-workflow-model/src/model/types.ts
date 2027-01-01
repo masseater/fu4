@@ -65,11 +65,15 @@ export type DispatchInputType = (typeof DISPATCH_INPUT_TYPE)[keyof typeof DISPAT
 
 export type CallValueType = Exclude<DispatchInputType, "none" | "choice" | "environment">;
 
-/** @hime5 fu4-workflow-model.model.dispatch-input */
-export interface DispatchInput {
+/** @hime5 fu4-workflow-model.model.trigger-parameter */
+export interface TriggerParameter {
   readonly name: Text;
   readonly description?: Text;
   readonly required?: Bool;
+}
+
+/** @hime5 fu4-workflow-model.model.dispatch-input */
+export interface DispatchInput extends TriggerParameter {
   readonly default?: Text;
   readonly kind: DispatchInputType;
   readonly options: readonly Text[];
@@ -98,21 +102,14 @@ export const CALL_INPUT_TYPE = {
 export type CallInputType = (typeof CALL_INPUT_TYPE)[keyof typeof CALL_INPUT_TYPE];
 
 /** @hime5 fu4-workflow-model.model.call-event-input */
-export interface CallEventInput {
+export interface CallEventInput extends TriggerParameter {
   readonly id: string;
-  readonly name: Text;
-  readonly description?: Text;
   readonly default?: Text;
-  readonly required?: Bool;
   readonly kind: CallInputType;
 }
 
 /** @hime5 fu4-workflow-model.model.call-event-secret */
-export interface CallEventSecret {
-  readonly name: Text;
-  readonly description?: Text;
-  readonly required?: Bool;
-}
+export type CallEventSecret = TriggerParameter;
 
 /** @hime5 fu4-workflow-model.model.call-event-output */
 export interface CallEventOutput {

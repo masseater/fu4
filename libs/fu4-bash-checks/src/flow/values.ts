@@ -1,5 +1,5 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { fieldOf } from "@r_masseater/fu4-rule-kit/syntax";
+import { BASH_NODE, fieldOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { STATUS, appendAll, valueOf } from "./scope.ts";
@@ -68,7 +68,7 @@ const wordStatus: Rate = (_scope, node) =>
 /** @hime5 fu4-bash-checks.flow.raters */
 const RATES: ReadonlyMap<string, Rate> = new Map<string, Rate>([
   ["word", wordStatus],
-  ["number", wordStatus],
+  [BASH_NODE.number, wordStatus],
   ["raw_string", (_scope, node): Status => literalStatus(Str.slice(QUOTE, -QUOTE)(node.text))],
   [
     "string_content",
@@ -80,7 +80,7 @@ const RATES: ReadonlyMap<string, Rate> = new Map<string, Rate>([
 ]);
 
 /** @hime5 fu4-bash-checks.flow.compound-types */
-const PARTS = new Set(["string", "concatenation"]);
+const PARTS = new Set([BASH_NODE.string, "concatenation"]);
 
 const rated = (scope: Scope, node: SyntaxNode): Status =>
   pipe(

@@ -1,3 +1,4 @@
+import { COMMAND_WORD } from "@r_masseater/fu4-rule-kit/words";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { Audit, AuditContext, Drafts } from "#/auditing/index.ts";
@@ -115,7 +116,7 @@ const npm: Installer = (args) =>
 const INSTALLERS: ReadonlyMap<string, Installer> = new Map([
   ["gem", reaches(is("install", "i"), isOperand)],
   ["bundle", reaches(is("add"), isOperand)],
-  ["npm", npm],
+  [COMMAND_WORD.npm, npm],
   ["yarn", addsPackage("yarn")],
   ["pnpm", addsPackage("pnpm")],
 ]);

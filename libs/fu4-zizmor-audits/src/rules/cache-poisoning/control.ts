@@ -31,7 +31,7 @@ const TAG_PUSH_GUARD: Expr = Result.getOrThrow(
 ).expr;
 
 /** @hime5 fu4-zizmor-audits.cache-poisoning.tag-control */
-const TAG = { type: "tag" } as const;
+const TAG: Extract<Control, { readonly type: "tag" }> = { type: "tag" };
 
 /** @hime5 fu4-zizmor-audits.cache-poisoning.tag-prefix */
 const TAG_PREFIX = "refs/tags/";

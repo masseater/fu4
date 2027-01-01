@@ -1,3 +1,4 @@
+import { RUNS_KIND } from "@r_masseater/fu4-workflow-model/action";
 import type {
   ActionInput,
   AuditInput,
@@ -61,7 +62,7 @@ export const defaultAction =
   (context: OutsideContext): Produced => {
     const composite = orElse(audit.compositeStep, none);
     const steps = Option.getOrElse(compositeSteps(action), (): readonly StepView[] => []);
-    const docker = Arr.filter([action], (each) => each.model.runs.type === "docker");
+    const docker = Arr.filter([action], (each) => each.model.runs.type === RUNS_KIND.docker);
     return combined([
       pipe(
         docker,

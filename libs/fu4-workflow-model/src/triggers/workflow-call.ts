@@ -1,4 +1,5 @@
 import type { Position, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
+import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import { Array as Arr, Option, Record as Rec } from "effect";
 
@@ -158,7 +159,7 @@ export const parseWorkflowCall =
   (at: Position, node: YamlNode): WorkflowCallEvent => {
     const { set } = setters<WorkflowCallEvent>();
     return foldEntries<WorkflowCallEvent>({
-      entries: emptyableSection(sink)("workflow_call", node),
+      entries: emptyableSection(sink)(EVENT.workflow_call, node),
       initial: emptyCall(at),
       handlers: [
         [
@@ -182,7 +183,7 @@ export const parseWorkflowCall =
       ],
       unknown: rejecting({
         sink,
-        section: "workflow_call",
+        section: EVENT.workflow_call,
         keys: "call",
       }),
     });

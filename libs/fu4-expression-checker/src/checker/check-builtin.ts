@@ -8,14 +8,11 @@ import type { ExprType } from "#/types/index.ts";
 import { formatPlaceholders } from "./format-placeholders.ts";
 import { checkJson } from "./json.ts";
 import { AVAILABILITY_DOCS } from "./scope.ts";
-import type { Scope } from "./scope.ts";
+import type { Call, Scope } from "./scope.ts";
 
 /** @hime5 fu4-expression-checker.checker.builtin */
-export interface Builtin {
-  readonly expr: Expr;
-  readonly callee: string;
+export interface Builtin extends Call {
   readonly lower: string;
-  readonly args: readonly Expr[];
   readonly ret: ExprType;
 }
 

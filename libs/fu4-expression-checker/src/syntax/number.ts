@@ -64,7 +64,7 @@ const exponent = floatPart({
 });
 
 const trailing =
-  (scan: Scan, what: string) =>
+  (scan: Scan, what: "hex integer" | "number") =>
   (at: Cursor): Result.Result<Cursor, Lexed> => {
     if (isAlnum(peek(scan.src)(at))) {
       return Result.fail(

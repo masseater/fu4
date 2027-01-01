@@ -1,4 +1,5 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
+import { BASH_NODE } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, pipe } from "effect";
 
 import { makeAnalysis } from "./analysis.ts";
@@ -41,7 +42,7 @@ const scanOnly: Execute = (analysis, flow, node) => {
 
 /** @hime5 fu4-bash-checks.flow.clean-reads-handlers */
 const HANDLERS: ReadonlyMap<string, Execute> = new Map<string, Execute>([
-  ["comment", (_analysis, flow): Option.Option<Scope> => flow],
+  [BASH_NODE.comment, (_analysis, flow): Option.Option<Scope> => flow],
   ["program", sequence],
   ["compound_statement", sequence],
   ["do_group", sequence],

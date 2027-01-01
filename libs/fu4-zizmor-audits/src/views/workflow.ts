@@ -1,4 +1,5 @@
-import { DISPATCH_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/model";
+import { EVENT } from "@r_masseater/fu4-rule-kit/events";
+import { CACHE_MODE, DISPATCH_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/model";
 import type { Permissions } from "@r_masseater/fu4-zizmor-documents/common";
 import type {
   Job,
@@ -26,15 +27,14 @@ export const DANGEROUS_TRIGGERS = [
   BARE_EVENT.issue_comment,
 ] as const;
 
-/** @hime5 fu4-zizmor-audits.views.cache-write-events */
 const CACHE_WRITE_EVENTS = [
-  "push",
-  "workflow_dispatch",
-  "repository_dispatch",
-  "delete",
-  "registry_package",
-  "page_build",
-  "schedule",
+  EVENT.push,
+  EVENT.workflow_dispatch,
+  EVENT.repository_dispatch,
+  EVENT.delete,
+  EVENT.registry_package,
+  EVENT.page_build,
+  EVENT.schedule,
 ] as const;
 
 export const workflowLocation = (_workflow: WorkflowInput): SymbolicLocation =>
@@ -66,7 +66,7 @@ export const hasSingleTrigger = (workflow: WorkflowInput): boolean =>
   workflow.model.on.events.size === SINGLE;
 
 export const isReusableOnly = (workflow: WorkflowInput): boolean =>
-  hasEvent(workflow)("workflow_call") && hasSingleTrigger(workflow);
+  hasEvent(workflow)(EVENT.workflow_call) && hasSingleTrigger(workflow);
 
 export const isCacheWriteTrigger = (workflow: WorkflowInput): boolean =>
   pipe(
@@ -184,8 +184,8 @@ export const effectiveCacheMode = (
     };
   }
   const mode = Bool.match(isCacheWriteTrigger(job.workflow), {
-    onTrue: () => "write",
-    onFalse: () => "read",
+    onTrue: () => CACHE_MODE.write,
+    onFalse: () => CACHE_MODE.read,
   });
   return { mode, location: Option.none() };
 };

@@ -1,6 +1,6 @@
 import { Array as Arr, Option, pipe } from "effect";
 
-import type { InputKind, ParseError, Source, SyntaxNode, YamlNode } from "#/config/index.ts";
+import type { ReadFile, InputKind, ParseError, SyntaxNode, YamlNode } from "#/config/index.ts";
 
 /** @hime5 fu4.native-read.yaml-json */
 export interface YamlJson {
@@ -35,13 +35,6 @@ export interface Document {
   readonly syntax?: SyntaxJson | undefined;
 }
 
-/** @hime5 fu4.native-read.document-input */
-export interface DocumentInput {
-  readonly path: string;
-  readonly kind: InputKind;
-  readonly source: Source;
-}
-
 const yamlJson = (node: YamlNode): YamlJson => ({
   kind: node.kind,
   tag: node.tag,
@@ -64,7 +57,7 @@ const syntaxJson = (node: SyntaxNode): SyntaxJson => ({
   children: pipe(node.children, Arr.map(syntaxJson)),
 });
 
-export const documentOf = ({ path, kind, source }: DocumentInput): Document => ({
+export const documentOf = ({ path, kind, source }: ReadFile): Document => ({
   path,
   kind,
   errors: source.errors,

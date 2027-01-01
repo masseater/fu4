@@ -3,6 +3,8 @@ import { Array as Arr, Effect, FileSystem, Path, Record as Rec, Schema, pipe } f
 import { shared } from "./shared.ts";
 import { zizmorData } from "./zizmor.ts";
 
+export type { PopularInput } from "./popular.ts";
+
 /** @hime5 fu4-github-data.generate-data.indent */
 const INDENT = 2;
 

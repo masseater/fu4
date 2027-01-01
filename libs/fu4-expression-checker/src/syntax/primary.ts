@@ -9,7 +9,6 @@ import type { Stream } from "./stream.ts";
 /** @hime5 fu4-expression-checker.syntax.parse */
 export type Parse = (stream: Stream) => Option.Option<Expr>;
 
-/** @hime5 fu4-expression-checker.syntax.start-tokens */
 const PRIMARY: readonly TokenKind[] = [
   TOKEN.ident,
   TOKEN.openParen,

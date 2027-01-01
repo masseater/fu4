@@ -3,6 +3,7 @@ import { keysOf, pairsOf, textOf, valueAt } from "@r_masseater/fu4-rule-kit/yaml
 import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 
+import { RUNS_KIND } from "#/action/index.ts";
 import { reportMissing } from "#/decoding/index.ts";
 import type { Sink } from "#/decoding/index.ts";
 import type { Step } from "#/model/index.ts";
@@ -14,9 +15,6 @@ export interface Composite {
   readonly outputs: readonly Text[];
   readonly steps: readonly Step[];
 }
-
-/** @hime5 fu4-workflow-model.documents.using */
-const COMPOSITE = "composite";
 
 const inputsOf = (root: YamlNode): readonly string[] =>
   pipe(
@@ -62,7 +60,10 @@ const stepsOf =
   };
 
 const isComposite = (runs: YamlNode): boolean =>
-  Option.exists(valueAt("using")(runs), ({ value }) => Str.toLowerCase(value) === COMPOSITE);
+  Option.exists(
+    valueAt("using")(runs),
+    ({ value }) => Str.toLowerCase(value) === RUNS_KIND.composite,
+  );
 
 export const parseComposite =
   (sink: Sink) =>

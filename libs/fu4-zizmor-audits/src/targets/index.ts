@@ -41,13 +41,7 @@ interface Written {
   readonly repo: string;
 }
 
-/** @hime5 fu4-zizmor-audits.targets.place */
-interface Place {
-  readonly kind: TargetKind;
-  readonly input: AuditInput;
-  readonly location: SymbolicLocation;
-  readonly grip: SymbolicLocation;
-}
+type Place = Pick<UsesTarget, "kind" | "input" | "location" | "grip">;
 
 const targetOf =
   ({ kind, input, location, grip }: Place) =>

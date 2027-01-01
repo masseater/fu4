@@ -1,5 +1,6 @@
 import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Position, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
+import { ENVIRONMENT_KEY } from "@r_masseater/fu4-rule-kit/keys";
 import { optional } from "@r_masseater/fu4-rule-kit/record";
 import { Record as Rec } from "effect";
 
@@ -122,14 +123,17 @@ export const parseEnvironment =
     }
     const { set, setSome } = setters<Environment>();
     const environment = foldEntries<Environment>({
-      entries: section(sink)("environment", node),
+      entries: section(sink)(ENVIRONMENT_KEY.section, node),
       initial: {},
       handlers: [
         ["name", set("name", entryText(sink)(false))],
         ["url", set("url", entryText(sink)(false))],
-        ["deployment", setSome("deployment", (entry) => parseBool(sink)(entry.value))],
+        [
+          ENVIRONMENT_KEY.deployment,
+          setSome("deployment", (entry) => parseBool(sink)(entry.value)),
+        ],
       ],
-      unknown: rejecting({ sink, section: "environment", keys: "environment" }),
+      unknown: rejecting({ sink, section: ENVIRONMENT_KEY.section, keys: "environment" }),
     });
     reportMissing(sink)(environment.name, at, 'name is missing in "environment" section');
     return environment;

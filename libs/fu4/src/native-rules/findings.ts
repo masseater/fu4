@@ -2,8 +2,7 @@ import type { mergeOutcomes, installAll } from "@r_masseater/vpa";
 import { checkNative } from "@r_masseater/vpa-lintframe/addon";
 import { Array as Arr, Effect, pipe } from "effect";
 
-import type { ActiveRule, NativeRule } from "#/config/index.ts";
-import type { ReadFile } from "#/parse-files/index.ts";
+import type { ReadFile, ActiveRule, NativeRule } from "#/config/index.ts";
 
 import { documentOf } from "./documents.ts";
 

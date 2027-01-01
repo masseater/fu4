@@ -1,3 +1,4 @@
+import { CACHE_MODE } from "@r_masseater/fu4-workflow-model/model";
 import type { NormalJob, ReusableJob } from "@r_masseater/fu4-zizmor-documents/input";
 import { Array as Arr, Option, pipe } from "effect";
 
@@ -31,7 +32,7 @@ import { scenarioOf } from "./scenario.ts";
 
 const writesCache = (job: NormalJob | ReusableJob): Option.Option<SymbolicLocation> => {
   const cache = effectiveCacheMode(job);
-  if (cache.mode !== "write" && cache.mode !== "write-only") {
+  if (cache.mode !== CACHE_MODE.write && cache.mode !== CACHE_MODE.writeOnly) {
     return Option.none();
   }
   return cache.location;
@@ -56,7 +57,7 @@ const dangerousWrite = (job: NormalJob | ReusableJob): Drafts => {
       at(jobAt),
       at(annotated("trigger provides elevated access to external actors")(trigger.value)),
       atPath(cache.value, primary, annotated("cache writes enabled here")),
-      fixedBy(replaceValue(cache.value.route, "none")),
+      fixedBy(replaceValue(cache.value.route, CACHE_MODE.none)),
     ),
   ];
 };
@@ -78,7 +79,7 @@ export const cachePoisoning: Audit = {
   ...meta,
   normalJob: (job) => {
     const dangerous = dangerousWrite(job);
-    if (effectiveCacheMode(job).mode === "none") {
+    if (effectiveCacheMode(job).mode === CACHE_MODE.none) {
       return dangerous;
     }
     return [...dangerous, ...scenarioFindings(job)];

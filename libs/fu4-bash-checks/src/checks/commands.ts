@@ -1,5 +1,5 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { fieldOf, fieldsOf, isType } from "@r_masseater/fu4-rule-kit/syntax";
+import { BASH_NODE, fieldOf, fieldsOf, isType } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { report } from "#/findings/index.ts";
@@ -63,7 +63,7 @@ const checkSpacedAssignment = (state: State, command: Command): void => {
 };
 
 const isQuotedSubstitution = (node: SyntaxNode): boolean =>
-  node.type === "string" &&
+  node.type === BASH_NODE.string &&
   node.namedChildren.length === SINGLE &&
   Option.exists(
     firstNamed(node),
@@ -86,7 +86,7 @@ const checkUselessEcho = (state: State, command: Command): void => {
       Option.exists(substitutionIn(node), ({ namedChildren }) =>
         Option.exists(
           onlyOf(namedChildren),
-          ({ type }) => type !== "file_redirect" && type !== "comment",
+          ({ type }) => type !== "file_redirect" && type !== BASH_NODE.comment,
         ),
       ),
     ),

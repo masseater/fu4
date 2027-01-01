@@ -1,3 +1,5 @@
+import type { Position } from "@r_masseater/fu4-rule-kit/engine";
+
 /** @hime5 fu4-expression-checker.syntax.token */
 export const TOKEN = {
   end: "END",
@@ -34,20 +36,16 @@ export type LogicalOp = (typeof LOGICAL_OPS)[number];
 export type TokenKind = (typeof TOKEN)[keyof typeof TOKEN];
 
 /** @hime5 fu4-expression-checker.syntax.token-type */
-export interface Token {
+export interface Token extends Position {
   readonly kind: TokenKind;
   readonly value: string;
   readonly offset: number;
-  readonly line: number;
-  readonly column: number;
 }
 
 /** @hime5 fu4-expression-checker.syntax.expr-error */
-export interface ExprError {
+export interface ExprError extends Position {
   readonly message: string;
   readonly offset: number;
-  readonly line: number;
-  readonly column: number;
   readonly length: number;
 }
 

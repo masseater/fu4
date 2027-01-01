@@ -1,3 +1,4 @@
+import type { RuleContext } from "@r_masseater/fu4-rule-kit/engine";
 import type { Document, Point, Route } from "@r_masseater/fu4-rule-kit/yamlpath";
 import type { Option } from "effect";
 
@@ -61,12 +62,7 @@ export interface Location {
   readonly concrete: ConcreteFeature;
 }
 
-/** @hime5 fu4-zizmor-audits.findings.edit */
-export interface Edit {
-  readonly start: number;
-  readonly end: number;
-  readonly text: string;
-}
+export type Edit = NonNullable<Parameters<RuleContext["report"]>[0]["fix"]>;
 
 /** @hime5 fu4-zizmor-audits.findings.fixer */
 export type Fixer = (document: Document) => Option.Option<Edit>;

@@ -1,3 +1,4 @@
+import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Source, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
@@ -33,7 +34,7 @@ const parseRoot =
   (root: YamlNode): Workflow => {
     const { set, setSome } = setters<Workflow>();
     const workflow = foldEntries<Workflow>({
-      entries: section(sink)("workflow", root),
+      entries: section(sink)(INPUT_KIND.workflow, root),
       initial: EMPTY_WORKFLOW,
       handlers: [
         ["name", set("name", (entry) => parseString(sink)(entry.value, true))],
@@ -56,7 +57,7 @@ const parseRoot =
         ],
         ["run-name", set("runName", (entry) => parseString(sink)(entry.value, false))],
       ],
-      unknown: rejecting({ sink, section: "workflow", keys: "workflow" }),
+      unknown: rejecting({ sink, section: INPUT_KIND.workflow, keys: "workflow" }),
     });
     reportMissing(sink)(workflow.on, root, '"on" section is missing in workflow');
     reportMissing(sink)(workflow.jobs, root, '"jobs" section is missing in workflow');
