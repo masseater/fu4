@@ -1,43 +1,16 @@
-import { childOf } from "@r_masseater/fu4-expression-tree/contexts";
-import type { ContextExpr, Spanned } from "@r_masseater/fu4-expression-tree/model";
-import { Array as Arr, Boolean as Bool, Match, Option, pipe } from "effect";
+import type { Spanned } from "@r_masseater/fu4-expression-tree/model";
+import { Array as Arr, Match, Option, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
 import { conditionBare, parseBare } from "#/expressions/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  atPath,
-  confidence,
-  finding,
-  primary,
-  severity,
-  withKeys,
-} from "#/findings/index.ts";
-import type { Severity } from "#/findings/index.ts";
+import { annotated, atPath, finding, primary, withKeys } from "#/findings/index.ts";
 import { jobConditions } from "#/views/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.unsound-contains-meta */
 const meta = { ident: "unsound-contains", desc: "unsound contains condition" } as const;
 
-/** @hime5 fu4-zizmor-audits.rules.user-controllable */
-const USER_CONTROLLABLE = Arr.map(
-  [
-    "env",
-    "github.actor",
-    "github.base_ref",
-    "github.head_ref",
-    "github.ref",
-    "github.ref_name",
-    "github.sha",
-    "github.triggering_actor",
-    "inputs",
-  ],
-  childOf,
-);
-
 /** @hime5 fu4-zizmor-audits.rules.found */
-type Found = readonly (readonly [ContextExpr, string])[];
+type Found = readonly string[];
 
 const isStringLiteral = (spanned: Spanned): boolean =>
   spanned.expr.type === "literal" && spanned.expr.literal.kind === "string";
@@ -66,7 +39,7 @@ const contextAt = (second: Spanned): Found => {
   if (second.expr.type !== "context") {
     return [];
   }
-  return [[second.expr, second.origin.raw]];
+  return [second.origin.raw];
 };
 
 const containsCheck = (args: readonly Spanned[]): Found =>
@@ -99,22 +72,8 @@ const walk = (spanned: Spanned): Found =>
     }),
   );
 
-const severityOf = (context: ContextExpr): Severity =>
-  Bool.match(
-    pipe(
-      USER_CONTROLLABLE,
-      Arr.some((test) => test(context)),
-    ),
-    { onTrue: () => "high", onFalse: () => "informational" },
-  );
-
-const unsound = (raw: string): readonly (readonly [Severity, string])[] =>
-  pipe(
-    parseBare(conditionBare(raw)),
-    Option.toArray,
-    Arr.flatMap(walk),
-    Arr.map(([context, text]) => [severityOf(context), text] as const),
-  );
+const unsound = (raw: string): readonly string[] =>
+  pipe(parseBare(conditionBare(raw)), Option.toArray, Arr.flatMap(walk));
 
 /** @hime5 fu4-zizmor-audits.rules.unsound-contains-audit */
 export const unsoundContains: Audit = {
@@ -122,11 +81,9 @@ export const unsoundContains: Audit = {
   normalJob: (job) =>
     Arr.flatMap(jobConditions(job), ([condition, location]) => {
       if (condition.type === "expr") {
-        return Arr.map(unsound(condition.raw), ([level, context]) =>
+        return Arr.map(unsound(condition.raw), (context) =>
           pipe(
             finding(meta),
-            severity(level),
-            confidence(SEVERITY.high),
             atPath(
               location,
               withKeys("if"),

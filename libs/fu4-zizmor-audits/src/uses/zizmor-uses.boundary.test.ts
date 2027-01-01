@@ -7,13 +7,7 @@ import { afterAll, expect, test } from "vite-plus/test";
 
 import { parsePattern, patternKey, patternMatches, urlRef, usesRef } from "./reference.ts";
 import type { UsesPattern } from "./reference.ts";
-import {
-  commentVersionOf,
-  isAtLeast,
-  isBefore,
-  parseVersion,
-  ratchetVersionOf,
-} from "./version.ts";
+import { commentVersionOf, isBefore, parseVersion, ratchetVersionOf } from "./version.ts";
 import type { Version } from "./version.ts";
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-uses.id */
@@ -171,10 +165,10 @@ const orderingOf = (lhs: Version, rhs: Version): string => {
   if (isBefore(rhs)(lhs)) {
     return "Less";
   }
-  if (isAtLeast(lhs)(rhs)) {
-    return "Equal";
+  if (isBefore(lhs)(rhs)) {
+    return "Greater";
   }
-  return "Greater";
+  return "Equal";
 };
 
 const captured =

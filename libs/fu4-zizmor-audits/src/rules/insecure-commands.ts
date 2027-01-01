@@ -4,18 +4,7 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
 import { csharpBool } from "#/expressions/index.ts";
-import {
-  PERSONA,
-  SEVERITY,
-  annotated,
-  atPath,
-  confidence,
-  finding,
-  persona,
-  primary,
-  severity,
-  withKeys,
-} from "#/findings/index.ts";
+import { annotated, atPath, finding, primary, withKeys } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 import {
   jobLocation,
@@ -36,9 +25,6 @@ const check = (env: LoE<ReadonlyMap<string, EnvValue>>, location: SymbolicLocati
     return [
       pipe(
         finding(meta),
-        confidence(SEVERITY.low),
-        severity(SEVERITY.high),
-        persona(PERSONA.auditor),
         atPath(
           location,
           primary,
@@ -59,8 +45,6 @@ const check = (env: LoE<ReadonlyMap<string, EnvValue>>, location: SymbolicLocati
   return [
     pipe(
       finding(meta),
-      confidence(SEVERITY.high),
-      severity(SEVERITY.high),
       atPath(location, primary, withKeys("env"), annotated("insecure commands enabled here")),
     ),
   ];

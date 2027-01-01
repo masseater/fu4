@@ -22,7 +22,6 @@ export interface ResolvedRef extends NamedRef {
 /** @hime5 fu4-github-client.model.advisory */
 export interface Advisory {
   readonly id: string;
-  readonly severity: string;
 }
 
 /** @hime5 fu4-github-client.model.git-hub-client */

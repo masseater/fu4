@@ -1,9 +1,5 @@
-import { matchesPattern, singleTail } from "@r_masseater/fu4-expression-tree/contexts";
-import type { ContextExpr, Spanned } from "@r_masseater/fu4-expression-tree/model";
+import type { Spanned } from "@r_masseater/fu4-expression-tree/model";
 import { parseExpression } from "@r_masseater/fu4-expression-tree/parser";
-import { displayEnv } from "@r_masseater/fu4-zizmor-documents/env";
-import type { EnvValue } from "@r_masseater/fu4-zizmor-documents/env";
-import type { LoE } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
 import { offsetInsideComment, queryPretty } from "@r_masseater/fu4-zizmor-documents/yamlpath";
 import type { Document, Route } from "@r_masseater/fu4-zizmor-documents/yamlpath";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
@@ -25,9 +21,6 @@ const START = 0;
 
 /** @hime5 fu4-zizmor-audits.expressions.scan-step */
 const NEXT = 1;
-
-/** @hime5 fu4-zizmor-audits.expressions.static-flag-index */
-const STATIC_FLAG = 2;
 
 /** @hime5 fu4-zizmor-audits.expressions.extracted */
 export interface Extracted {
@@ -149,86 +142,3 @@ export const fencedInRoute =
   (document: Document) =>
   (route: Route): readonly FencedAt[] =>
     fencedInFeature(document, Result.getOrThrow(queryPretty(document)(route)))(START);
-
-/** @hime5 fu4-zizmor-audits.expressions.default-environment-variables */
-export const DEFAULT_ENVIRONMENT_VARIABLES: readonly (readonly [
-  string,
-  Option.Option<string>,
-  boolean,
-])[] = [
-  ["CI", Option.none(), false],
-  ["GITHUB_ACTION", Option.some("github.action"), true],
-  ["GITHUB_ACTION_PATH", Option.some("github.action_path"), true],
-  ["GITHUB_ACTION_REPOSITORY", Option.some("github.action_repository"), true],
-  ["GITHUB_ACTIONS", Option.none(), true],
-  ["GITHUB_ACTOR", Option.some("github.actor"), true],
-  ["GITHUB_ACTOR_ID", Option.some("github.actor_id"), true],
-  ["GITHUB_API_URL", Option.some("github.api_url"), true],
-  ["GITHUB_BASE_REF", Option.some("github.base_ref"), true],
-  ["GITHUB_ENV", Option.some("github.env"), true],
-  ["GITHUB_EVENT_NAME", Option.some("github.event_name"), true],
-  ["GITHUB_EVENT_PATH", Option.some("github.event_path"), true],
-  ["GITHUB_GRAPHQL_URL", Option.some("github.graphql_url"), true],
-  ["GITHUB_HEAD_REF", Option.some("github.head_ref"), true],
-  ["GITHUB_JOB", Option.some("github.job"), true],
-  ["GITHUB_OUTPUT", Option.none(), true],
-  ["GITHUB_PATH", Option.some("github.path"), true],
-  ["GITHUB_REF", Option.some("github.ref"), true],
-  ["GITHUB_REF_NAME", Option.some("github.ref_name"), true],
-  ["GITHUB_REF_PROTECTED", Option.some("github.ref_protected"), true],
-  ["GITHUB_REF_TYPE", Option.some("github.ref_type"), true],
-  ["GITHUB_REPOSITORY", Option.some("github.repository"), true],
-  ["GITHUB_REPOSITORY_ID", Option.some("github.repository_id"), true],
-  ["GITHUB_REPOSITORY_OWNER", Option.some("github.repository_owner"), true],
-  ["GITHUB_REPOSITORY_OWNER_ID", Option.some("github.repository_owner_id"), true],
-  ["GITHUB_RUN_ATTEMPT", Option.some("github.run_attempt"), true],
-  ["GITHUB_RUN_ID", Option.some("github.run_id"), true],
-  ["GITHUB_RUN_NUMBER", Option.some("github.run_number"), true],
-  ["GITHUB_SERVER_URL", Option.some("github.server_url"), true],
-  ["GITHUB_SHA", Option.some("github.sha"), true],
-  ["GITHUB_TRIGGERING_ACTOR", Option.some("github.triggering_actor"), true],
-  ["GITHUB_WORKFLOW", Option.some("github.workflow"), true],
-  ["GITHUB_WORKFLOW_REF", Option.some("github.workflow_ref"), true],
-  ["GITHUB_WORKFLOW_SHA", Option.some("github.workflow_sha"), true],
-  ["GITHUB_WORKSPACE", Option.some("github.workspace"), true],
-  ["RUNNER_ARCH", Option.some("runner.arch"), true],
-  ["RUNNER_DEBUG", Option.some("runner.debug"), true],
-  ["RUNNER_ENVIRONMENT", Option.some("runner.environment"), true],
-  ["RUNNER_NAME", Option.some("runner.name"), true],
-  ["RUNNER_OS", Option.some("runner.os"), true],
-  ["RUNNER_TEMP", Option.some("runner.temp"), true],
-  ["RUNNER_TOOL_CACHE", Option.some("runner.tool_cache"), true],
-];
-
-const staticIn =
-  (name: string) =>
-  (env: LoE<ReadonlyMap<string, EnvValue>>): Option.Option<boolean> => {
-    if (env.type === "expr") {
-      return Option.some(false);
-    }
-    return pipe(
-      Option.fromNullishOr(env.value.get(name)),
-      Option.map((value) => Arr.isReadonlyArrayEmpty(extractAllFenced(displayEnv(value)))),
-    );
-  };
-
-const envLookup =
-  (envs: readonly LoE<ReadonlyMap<string, EnvValue>>[]) =>
-  (name: string): boolean =>
-    pipe(
-      envs,
-      Arr.findFirst(staticIn(name)),
-      Option.getOrElse(() => false),
-    );
-
-export const envIsStatic =
-  (context: ContextExpr) =>
-  (envs: readonly LoE<ReadonlyMap<string, EnvValue>>[]): boolean =>
-    pipe(
-      DEFAULT_ENVIRONMENT_VARIABLES,
-      Arr.findFirst(([name]) => matchesPattern(`env.${name}`)(context)),
-      Option.match({
-        onNone: () => pipe(singleTail(context), Option.exists(envLookup(envs))),
-        onSome: (entry) => entry[STATIC_FLAG],
-      }),
-    );

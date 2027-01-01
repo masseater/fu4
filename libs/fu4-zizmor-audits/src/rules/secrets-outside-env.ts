@@ -4,17 +4,12 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 import type { Audit } from "#/auditing/index.ts";
 import { asBare, fencedInRoute, parseBare } from "#/expressions/index.ts";
 import {
-  PERSONA,
-  SEVERITY,
   annotated,
   at,
   atRaw,
-  confidence,
   finding,
   hidden,
-  persona,
   primary,
-  severity,
   subfeatureLocation,
 } from "#/findings/index.ts";
 import { subfeatureOf } from "#/subfeature/index.ts";
@@ -59,9 +54,6 @@ export const secretsOutsideEnv: Audit = {
             const within = subfeatureOf(fenced.start + spanned.origin.start)(spanned.origin.raw);
             return pipe(
               finding(meta),
-              persona(PERSONA.auditor),
-              severity(SEVERITY.medium),
-              confidence(SEVERITY.high),
               at(hidden(location)),
               at(jobLocationWithGrip(job)),
               atRaw(subfeatureLocation(document)(symbolic, within)),

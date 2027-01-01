@@ -5,17 +5,12 @@ import { Array as Arr, Result, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
 import {
-  PERSONA,
-  SEVERITY,
   annotated,
   at,
   concretize,
-  confidence,
   finding,
   isMeaningful,
-  persona,
   primary,
-  severity,
   withKeys,
 } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
@@ -59,15 +54,7 @@ const check = (
   if (Arr.isReadonlyArrayEmpty(undocumented)) {
     return [];
   }
-  return [
-    pipe(
-      finding(meta),
-      severity(SEVERITY.low),
-      confidence(SEVERITY.high),
-      persona(PERSONA.pedantic),
-      at(...undocumented),
-    ),
-  ];
+  return [pipe(finding(meta), at(...undocumented))];
 };
 
 /** @hime5 fu4-zizmor-audits.rules.undocumented-permissions-audit */

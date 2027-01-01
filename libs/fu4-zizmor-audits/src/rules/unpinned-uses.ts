@@ -3,15 +3,12 @@ import { Option, pipe } from "effect";
 import type { AuditContext, Drafts, OutsideAudit, OutsideContext } from "#/auditing/index.ts";
 import { USES_POLICY, policyFor } from "#/config/index.ts";
 import {
-  SEVERITY,
   annotated,
   at,
   atPath,
-  confidence,
   finding,
   hidden,
   primary,
-  severity,
   withKeys,
   withinText,
 } from "#/findings/index.ts";
@@ -38,8 +35,6 @@ const placed =
   (annotation: string): FindingDraft =>
     pipe(
       finding(meta),
-      confidence(SEVERITY.high),
-      severity(SEVERITY.high),
       at(hidden(target.location)),
       atPath(
         target.location,

@@ -2,17 +2,7 @@ import type { NamedRef } from "@r_masseater/fu4-github-client/model";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import type { OutsideAudit } from "#/auditing/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  at,
-  confidence,
-  finding,
-  primary,
-  severity,
-  withKeys,
-  withinText,
-} from "#/findings/index.ts";
+import { annotated, at, finding, primary, withKeys, withinText } from "#/findings/index.ts";
 import type { FindingDraft, SymbolicLocation } from "#/findings/index.ts";
 import { draftsIf, needsOnline, onlineCheck, unlessLocked } from "#/online/index.ts";
 import { repoTargetCheck, reusableTargetCheck, stepTargetCheck } from "#/targets/index.ts";
@@ -47,13 +37,7 @@ const locations = (target: UsesTarget): readonly SymbolicLocation[] => {
   return [pipe(target.location, primary, withKeys("uses"), annotated(ANNOTATION))];
 };
 
-const draft = (target: UsesTarget): FindingDraft =>
-  pipe(
-    finding(meta),
-    severity(SEVERITY.medium),
-    confidence(SEVERITY.high),
-    at(...locations(target)),
-  );
+const draft = (target: UsesTarget): FindingDraft => pipe(finding(meta), at(...locations(target)));
 
 const named =
   (name: string) =>

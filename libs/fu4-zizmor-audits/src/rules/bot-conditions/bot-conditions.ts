@@ -1,20 +1,9 @@
 import type { If } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
-import { Array as Arr, Boolean as Bool, Option, pipe } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  at,
-  atPath,
-  confidence,
-  finding,
-  primary,
-  severity,
-  withKeys,
-  withinText,
-} from "#/findings/index.ts";
-import type { Confidence, SymbolicLocation } from "#/findings/index.ts";
+import { annotated, at, atPath, finding, primary, withKeys, withinText } from "#/findings/index.ts";
+import type { SymbolicLocation } from "#/findings/index.ts";
 import {
   conditionsOf,
   jobLocation,
@@ -37,9 +26,6 @@ type Workflow = Parameters<typeof withAuthor>[0];
 /** @hime5 fu4-zizmor-audits.bot-conditions.condition */
 type Condition = readonly [If, SymbolicLocation, SymbolicLocation];
 
-const confidenceOf = (dominating: boolean): Exclude<Confidence, "low"> =>
-  Bool.match(dominating, { onTrue: () => "high", onFalse: () => "medium" });
-
 const spoofedAt =
   (ifLocation: SymbolicLocation) =>
   (raw: string): ((draft: Draft) => Draft) =>
@@ -50,8 +36,6 @@ const draftOf =
   (spoof: Spoof): Draft =>
     pipe(
       finding(meta),
-      severity(SEVERITY.high),
-      confidence(confidenceOf(spoof.dominating)),
       at(parent),
       spoofedAt(ifLocation)(spoof.raw),
       withAuthor(workflow, ifLocation, spoof),

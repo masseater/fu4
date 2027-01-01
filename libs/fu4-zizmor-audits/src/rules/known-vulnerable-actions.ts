@@ -2,18 +2,7 @@ import type { Advisory } from "@r_masseater/fu4-github-client/model";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import type { Drafts, OutsideAudit } from "#/auditing/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  atPath,
-  confidence,
-  primary,
-  severity,
-  singleDraft,
-  withKeys,
-  withUrl,
-} from "#/findings/index.ts";
-import type { Severity } from "#/findings/index.ts";
+import { annotated, atPath, primary, singleDraft, withKeys, withUrl } from "#/findings/index.ts";
 import { needsOnline, onlineCheck, versionOf } from "#/online/index.ts";
 import { stepTargetCheck } from "#/targets/index.ts";
 import type { UsesTarget } from "#/targets/index.ts";
@@ -25,23 +14,11 @@ const meta = {
   desc: "action has a known vulnerability",
 } as const;
 
-const severityOf = (advisory: Advisory): Severity => {
-  if (advisory.severity === "LOW") {
-    return SEVERITY.low;
-  }
-  if (advisory.severity === "MODERATE") {
-    return SEVERITY.medium;
-  }
-  return SEVERITY.high;
-};
-
 const draftOf =
   (target: UsesTarget) =>
   (advisory: Advisory): Drafts =>
     singleDraft(
       meta,
-      confidence(SEVERITY.high),
-      severity(severityOf(advisory)),
       atPath(
         target.location,
         primary,

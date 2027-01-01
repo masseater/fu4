@@ -1,6 +1,5 @@
-import type { ContextExpr } from "@r_masseater/fu4-expression-tree/model";
 import type { EnvValue } from "@r_masseater/fu4-zizmor-documents/env";
-import type { ActionInput, AuditInput, NormalJob } from "@r_masseater/fu4-zizmor-documents/input";
+import type { AuditInput, NormalJob } from "@r_masseater/fu4-zizmor-documents/input";
 import type { LoE } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
 import type { RepositoryUses, Uses } from "@r_masseater/fu4-zizmor-documents/uses";
 import type { StepModel } from "@r_masseater/fu4-zizmor-documents/workflow";
@@ -9,9 +8,6 @@ import { Option } from "effect";
 
 import { keyOnly, withKeys } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
-
-/** @hime5 fu4-zizmor-audits.views.capability */
-export type Capability = "arbitrary" | "structured" | "fixed";
 
 /** @hime5 fu4-zizmor-audits.views.step-body-common */
 export type StepBodyCommon =
@@ -50,7 +46,6 @@ export interface MatrixView {
 
 /** @hime5 fu4-zizmor-audits.views.step-view */
 export interface StepView extends Pick<StepModel, "id" | "if" | "name"> {
-  readonly kind: "workflow" | "composite";
   readonly input: AuditInput;
   readonly document: Document;
   readonly order: readonly number[];
@@ -59,12 +54,8 @@ export interface StepView extends Pick<StepModel, "id" | "if" | "name"> {
   readonly location: SymbolicLocation;
   readonly locationWithGrip: SymbolicLocation;
   readonly matrix: Option.Option<MatrixView>;
-  readonly envIsStatic: (context: ContextExpr) => boolean;
   readonly shell: () => Option.Option<readonly [string, SymbolicLocation]>;
-  readonly getInput: (name: string) => Option.Option<Capability>;
   readonly job: Option.Option<NormalJob>;
-  readonly action: Option.Option<ActionInput>;
-  readonly index: number;
 }
 
 export const bodyOf = (body: StepBodyCommon): StepBodyCommon => {

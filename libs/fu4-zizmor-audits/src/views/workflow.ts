@@ -1,12 +1,12 @@
 import { EVENT } from "@r_masseater/fu4-rule-kit/events";
-import { CACHE_MODE, DISPATCH_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/model";
+import { CACHE_MODE } from "@r_masseater/fu4-workflow-model/model";
 import type {
   Job,
   NormalJob,
   ReusableJob,
   WorkflowInput,
 } from "@r_masseater/fu4-zizmor-documents/input";
-import type { Permissions, DispatchInputType } from "@r_masseater/fu4-zizmor-documents/workflow";
+import type { Permissions } from "@r_masseater/fu4-zizmor-documents/workflow";
 import { BARE_EVENT } from "@r_masseater/fu4-zizmor-documents/workflow";
 import { Array as Arr, Boolean as Bool, Option, pipe } from "effect";
 
@@ -15,7 +15,7 @@ import { annotated, keyOnly, rootLocation, withKeys } from "#/findings/index.ts"
 import type { SymbolicLocation } from "#/findings/index.ts";
 
 import { matrixView } from "./matrix.ts";
-import type { Capability, MatrixView } from "./step.ts";
+import type { MatrixView } from "./step.ts";
 
 /** @hime5 fu4-zizmor-audits.views.single-trigger-count */
 const SINGLE = 1;
@@ -72,44 +72,6 @@ export const isCacheWriteTrigger = (workflow: WorkflowInput): boolean =>
     CACHE_WRITE_EVENTS,
     Arr.some((event) => hasEvent(workflow)(event)),
   );
-
-const inputCapability = (type: DispatchInputType): Capability => {
-  if (type === DISPATCH_INPUT_TYPE.string) {
-    return "arbitrary";
-  }
-  return "fixed";
-};
-
-export const unify =
-  (left: Capability) =>
-  (right: Capability): Capability => {
-    if (left === "arbitrary" || right === "arbitrary") {
-      return "arbitrary";
-    }
-    if (left === "structured" || right === "structured") {
-      return "structured";
-    }
-    return left;
-  };
-
-export const workflowInput =
-  (workflow: WorkflowInput) =>
-  (name: string): Option.Option<Capability> => {
-    const call = pipe(
-      workflow.model.on.workflowCall,
-      Option.flatMap((event) => Option.fromNullishOr(event.inputs.get(name))),
-      Option.map(inputCapability),
-    );
-    const dispatch = pipe(
-      workflow.model.on.workflowDispatch,
-      Option.flatMap((event) => Option.fromNullishOr(event.inputs.get(name))),
-      Option.map(inputCapability),
-    );
-    if (Option.isSome(call) && Option.isSome(dispatch)) {
-      return Option.some(unify(call.value)(dispatch.value));
-    }
-    return Option.orElse(call, () => dispatch);
-  };
 
 export const jobLocation = (job: NormalJob | ReusableJob): SymbolicLocation =>
   withKeys("jobs", job.id)(annotated("this job")(workflowLocation(job.workflow)));

@@ -4,16 +4,13 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 import type { Audit, Drafts } from "#/auditing/index.ts";
 import { extractFenced } from "#/expressions/index.ts";
 import {
-  SEVERITY,
   annotated,
   at,
   atPath,
-  confidence,
   finding,
   fixedBy,
   hidden,
   primary,
-  severity,
   stripLastLineBreak,
   withKeys,
 } from "#/findings/index.ts";
@@ -52,8 +49,6 @@ const process = (conditions: readonly (readonly [If, SymbolicLocation])[]): Draf
     Arr.map(([condition, location]) =>
       pipe(
         finding(meta),
-        severity(SEVERITY.high),
-        confidence(SEVERITY.high),
         at(hidden(location)),
         atPath(location, withKeys("if"), primary, annotated("condition always evaluates to true")),
         withFix(condition, location),

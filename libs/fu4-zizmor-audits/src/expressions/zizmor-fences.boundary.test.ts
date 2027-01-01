@@ -1,6 +1,4 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import type { ContextExpr, Expr } from "@r_masseater/fu4-expression-tree/model";
-import { parseExpression } from "@r_masseater/fu4-expression-tree/parser";
 import {
   AS_RECORDED,
   builtFrom,
@@ -12,7 +10,7 @@ import { inputOf } from "@r_masseater/fu4-zizmor-documents/input";
 import { Array as Arr, Effect, ManagedRuntime, Schema, Option, Result, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
-import { asBare, envIsStatic, extractAllFenced, extractFenced, fencedInRoute } from "./extract.ts";
+import { asBare, extractAllFenced, extractFenced, fencedInRoute } from "./extract.ts";
 import type { FencedAt } from "./extract.ts";
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-fences.id */
@@ -38,9 +36,6 @@ const FencedCase = Schema.Struct({
 /** @hime5 fu4-zizmor-audits.test.zizmor-fences.all-fenced-case */
 const AllFencedCase = Schema.Struct({ id, text: Schema.String, result: Fences });
 
-/** @hime5 fu4-zizmor-audits.test.zizmor-fences.env-case */
-const EnvCase = Schema.Struct({ id, context: Schema.String, result: Schema.Boolean });
-
 /** @hime5 fu4-zizmor-audits.test.zizmor-fences.input-fenced-case */
 const InputFencedCase = Schema.Struct({
   id,
@@ -54,7 +49,6 @@ const recorded = zizmorUnits(
   Schema.Struct({
     extractFenced: Schema.Array(FencedCase),
     extractAllFenced: Schema.Array(AllFencedCase),
-    envIsStatic: Schema.Array(EnvCase),
     fencedInInput: Schema.Array(InputFencedCase),
   }),
 );
@@ -62,15 +56,6 @@ const recorded = zizmorUnits(
 type Units = Effect.Success<typeof recorded>;
 
 type Case<Kind extends keyof Units> = Units[Kind][number];
-
-const isContext = (expr: Expr): expr is ContextExpr => expr.type === "context";
-
-const contextOf = (text: string): Option.Option<ContextExpr> =>
-  pipe(
-    Result.getSuccess(parseExpression(text)),
-    Option.map((spanned) => spanned.expr),
-    Option.filter(isContext),
-  );
 
 const fencedJson = ({ expr, start, end }: FencedAt): unknown => ({ raw: expr.raw, start, end });
 
@@ -88,16 +73,6 @@ const allFenced = (found: Case<"extractAllFenced">): Outcome => ({
   id: found.id,
   want: found.result,
   have: pipe(extractAllFenced(found.text), Arr.map(fencedJson)),
-});
-
-const staticEnv = (found: Case<"envIsStatic">): Outcome => ({
-  id: found.id,
-  want: found.result,
-  have: pipe(
-    contextOf(found.context),
-    Option.map((context) => envIsStatic(context)([])),
-    Option.getOrNull,
-  ),
 });
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-fences.not-built */
@@ -141,7 +116,6 @@ test("matches zizmor's unit tests for fenced expressions", () =>
     const outcomes = [
       ...pipe(units.extractFenced, Arr.map(fenced)),
       ...pipe(units.extractAllFenced, Arr.map(allFenced)),
-      ...pipe(units.envIsStatic, Arr.map(staticEnv)),
       ...inInputs,
     ];
 

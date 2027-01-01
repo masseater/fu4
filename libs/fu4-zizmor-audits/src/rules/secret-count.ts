@@ -3,7 +3,7 @@ import { Array as Arr, Boolean as Bool, Match, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
 import { parsedFenced, spanLocation, supportsTemplates } from "#/expressions/index.ts";
-import { SEVERITY, atRaw, confidence, finding, severity } from "#/findings/index.ts";
+import { atRaw, finding } from "#/findings/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.count */
 export type Count = (spanned: Spanned) => number;
@@ -63,12 +63,7 @@ export const secretAudit = (counter: SecretCounter): Audit => {
       }
       return Arr.flatMap(parsedFenced(input), (span) =>
         Array.from({ length: count(span.parsed) }, () =>
-          pipe(
-            finding(meta),
-            confidence(SEVERITY.high),
-            severity(SEVERITY.medium),
-            atRaw(spanLocation(input)(counter.message)(span)),
-          ),
+          pipe(finding(meta), atRaw(spanLocation(input)(counter.message)(span))),
         ),
       );
     },

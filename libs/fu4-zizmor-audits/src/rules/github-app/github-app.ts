@@ -3,21 +3,16 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
 import {
-  PERSONA,
-  SEVERITY,
   annotated,
   at,
   atPath,
-  confidence,
   finding,
-  persona,
   primary,
-  severity,
   tip,
   withKeys,
   withinText,
 } from "#/findings/index.ts";
-import type { Confidence, FindingDraft, SymbolicLocation } from "#/findings/index.ts";
+import type { SymbolicLocation } from "#/findings/index.ts";
 import { usesMatches } from "#/uses/index.ts";
 import { isRepositoryBody } from "#/views/index.ts";
 import type { StepView } from "#/views/index.ts";
@@ -52,9 +47,6 @@ const ORG_ONLY = new Set([
 
 const isCreateToken = usesMatches("actions/create-github-app-token");
 
-const base = (level: Confidence): FindingDraft =>
-  pipe(finding(meta), confidence(level), severity(SEVERITY.high), persona(PERSONA.regular));
-
 /** @hime5 fu4-zizmor-audits.github-app.token-step */
 interface TokenStep {
   readonly view: StepView;
@@ -67,9 +59,9 @@ const revokedFindings = ({ view, inputs, requested }: TokenStep): Drafts =>
   pipe(
     Option.fromNullishOr(inputs.get("skip-token-revoke")),
     Option.flatMap(revocation),
-    Option.map(([level, annotation]) =>
+    Option.map((annotation) =>
       pipe(
-        base(level),
+        finding(meta),
         at(requested("app token requested here")),
         atPath(
           view.location,
@@ -95,7 +87,7 @@ const ownerFindings = ({ view, inputs, requested, permissions }: TokenStep): Dra
   }
   return [
     pipe(
-      base(SEVERITY.high),
+      finding(meta),
       at(requested("app token requested here")),
       atPath(
         view.location,
@@ -114,7 +106,7 @@ const blanketFindings = ({ requested, permissions }: TokenStep): Drafts => {
   }
   return [
     pipe(
-      base(SEVERITY.high),
+      finding(meta),
       at(requested("app token inherits blanket installation permissions")),
       tip("specify at least one `permission-<name>` input to limit the token's permissions"),
     ),

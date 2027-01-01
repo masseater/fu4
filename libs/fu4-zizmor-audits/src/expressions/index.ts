@@ -3,7 +3,6 @@ export { keepsRunning } from "./conditions.ts";
 export { csharpBool, toolkitBool } from "./env.ts";
 export {
   asBare,
-  envIsStatic,
   extractAllFenced,
   extractFenced,
   extracted,

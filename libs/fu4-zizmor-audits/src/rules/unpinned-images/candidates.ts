@@ -10,8 +10,8 @@ import type { DockerUses } from "@r_masseater/fu4-zizmor-documents/uses";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { parseBare } from "#/expressions/index.ts";
-import { PERSONA, SEVERITY, annotated, keyOnly, withinText } from "#/findings/index.ts";
-import type { Confidence, Persona, SymbolicLocation } from "#/findings/index.ts";
+import { annotated, keyOnly, withinText } from "#/findings/index.ts";
+import type { SymbolicLocation } from "#/findings/index.ts";
 import { hasIndirectExpansions, isStaticExpansion } from "#/views/index.ts";
 import type { MatrixView } from "#/views/index.ts";
 
@@ -21,8 +21,6 @@ const SINGLE = 1;
 /** @hime5 fu4-zizmor-audits.unpinned-images.candidate */
 export interface Candidate {
   readonly annotation: string;
-  readonly confidence: Confidence;
-  readonly persona: Persona;
   readonly location: SymbolicLocation;
   readonly related: readonly SymbolicLocation[];
 }
@@ -35,22 +33,20 @@ const concrete = (
   if (Str.isEmpty(image.image) || Option.isSome(image.hash)) {
     return Option.none();
   }
-  const [annotation, level] = Option.match(image.tag, {
-    onNone: () => ["container image is unpinned", "regular"] as const,
+  const annotation = Option.match(image.tag, {
+    onNone: () => "container image is unpinned",
     onSome: (tag) => {
       if (tag === "latest") {
-        return ["container image uses the floating 'latest' tag", "regular"] as const;
+        return "container image uses the floating 'latest' tag";
       }
-      return ["container image is not pinned to a SHA256 hash", "pedantic"] as const;
+      return "container image is not pinned to a SHA256 hash";
     },
   });
-  return Option.some({ annotation, confidence: "high", persona: level, location, related });
+  return Option.some({ annotation, location, related });
 };
 
 const opaque = (location: SymbolicLocation, related: readonly SymbolicLocation[]): Candidate => ({
   annotation: "container image may be unpinned",
-  confidence: SEVERITY.low,
-  persona: PERSONA.regular,
   location,
   related,
 });

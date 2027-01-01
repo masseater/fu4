@@ -4,23 +4,6 @@ import type { Option } from "effect";
 
 import type { Subfeature } from "#/subfeature/index.ts";
 
-/** @hime5 fu4-zizmor-audits.findings.persona-by-name */
-export const PERSONA = { auditor: "auditor", pedantic: "pedantic", regular: "regular" } as const;
-
-export type Persona = (typeof PERSONA)[keyof typeof PERSONA];
-
-/** @hime5 fu4-zizmor-audits.findings.severity-by-name */
-export const SEVERITY = {
-  informational: "informational",
-  low: "low",
-  medium: "medium",
-  high: "high",
-} as const;
-
-export type Severity = (typeof SEVERITY)[keyof typeof SEVERITY];
-
-export type Confidence = Exclude<Severity, "informational">;
-
 /** @hime5 fu4-zizmor-audits.findings.feature-kind */
 export type FeatureKind =
   | { readonly type: "normal" }
@@ -72,9 +55,6 @@ export interface FindingDraft {
   readonly ident: string;
   readonly desc: string;
   readonly url: string;
-  readonly severity: Severity;
-  readonly confidence: Confidence;
-  readonly persona: Persona;
   readonly locations: readonly SymbolicLocation[];
   readonly rawLocations: readonly Location[];
   readonly tip: Option.Option<string>;
@@ -86,9 +66,6 @@ export interface Finding {
   readonly ident: string;
   readonly desc: string;
   readonly url: string;
-  readonly severity: Severity;
-  readonly confidence: Confidence;
-  readonly persona: Persona;
   readonly locations: readonly Location[];
   readonly tip: Option.Option<string>;
   readonly fix: Option.Option<Edit>;

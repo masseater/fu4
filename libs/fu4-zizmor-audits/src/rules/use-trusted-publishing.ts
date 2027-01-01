@@ -1,35 +1,24 @@
 import { COMMAND, SHELL } from "@r_masseater/fu4-rule-kit/commands";
 import { Array as Arr, Option, String as Str, pipe, Record as Rec } from "effect";
 
-import type { Audit, AuditContext, Drafts } from "#/auditing/index.ts";
+import type { Audit, Drafts } from "#/auditing/index.ts";
 import { all, configurable, field, not, usageOf } from "#/coordinates/index.ts";
 import type { Coordinate, FieldType } from "#/coordinates/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  at,
-  atPath,
-  confidence,
-  finding,
-  hidden,
-  primary,
-  severity,
-  withKeys,
-  withinAt,
-} from "#/findings/index.ts";
+import { annotated, at, atPath, finding, hidden, primary, withKeys } from "#/findings/index.ts";
 import {
   is,
   isNot,
   matchingCommands,
   reaches,
   reachesWithout,
-  stepCommands,
   startsWith,
   take,
 } from "#/scripts/index.ts";
 import type { Predicate, Taken } from "#/scripts/index.ts";
 import { hasIdToken } from "#/views/index.ts";
 import type { StepView } from "#/views/index.ts";
+
+import { commandDrafts } from "./command-drafts.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.use-trusted-publishing-meta */
 const meta = {
@@ -184,8 +173,6 @@ const actionFindings = (step: StepView): Drafts =>
       return [
         pipe(
           finding(meta),
-          severity(SEVERITY.informational),
-          confidence(SEVERITY.high),
           at(hidden(step.location)),
           atPath(step.location, primary, withKeys("uses"), annotated("this step")),
           atPath(step.location, primary, withKeys(...keys), annotated(MANUAL_LOGIN_NOTE)),
@@ -194,26 +181,10 @@ const actionFindings = (step: StepView): Drafts =>
     }),
   );
 
-const commandFindings = (step: StepView, context: AuditContext): Drafts =>
-  pipe(
-    stepCommands(publishCommands)(context.parseScript)(step),
-    Arr.map((command) =>
-      pipe(
-        finding(meta),
-        severity(SEVERITY.informational),
-        confidence(SEVERITY.high),
-        at(hidden(step.location)),
-        at(step.locationWithGrip),
-        atPath(
-          step.location,
-          primary,
-          withKeys("run"),
-          withinAt(command.start)(command.text),
-          annotated("this command"),
-        ),
-      ),
-    ),
-  );
+const commandFindings = commandDrafts(meta)({
+  commands: publishCommands,
+  annotation: "this command",
+});
 
 /** @hime5 fu4-zizmor-audits.rules.use-trusted-publishing-audit */
 export const useTrustedPublishing: Audit = {

@@ -3,18 +3,7 @@ import { literalItems } from "@r_masseater/fu4-zizmor-documents/literal-or-expre
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  at,
-  confidence,
-  finding,
-  persona,
-  primary,
-  severity,
-  withKeys,
-  withinText,
-} from "#/findings/index.ts";
+import { annotated, at, finding, primary, withKeys, withinText } from "#/findings/index.ts";
 import { dockerLocation, jobLocation, matrixOf, stepLocation, stepsOf } from "#/views/index.ts";
 import type { MatrixView } from "#/views/index.ts";
 
@@ -31,9 +20,6 @@ const classify = (images: readonly ImageAt[], matrix: Option.Option<MatrixView>)
       Arr.map(candidatesOf(matrix)(entry), (candidate) =>
         pipe(
           finding(meta),
-          severity(SEVERITY.high),
-          confidence(candidate.confidence),
-          persona(candidate.persona),
           at(annotated(candidate.annotation)(candidate.location)),
           at(...candidate.related),
         ),

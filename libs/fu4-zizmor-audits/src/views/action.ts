@@ -1,11 +1,10 @@
-import type { ContextExpr } from "@r_masseater/fu4-expression-tree/model";
 import { RUNS_KIND } from "@r_masseater/fu4-workflow-model/action";
 import type { ActionStepModel } from "@r_masseater/fu4-zizmor-documents/action";
 import type { ActionInput } from "@r_masseater/fu4-zizmor-documents/input";
 import type { If } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
 import { Array as Arr, Option, pipe } from "effect";
 
-import { envIsStatic, keepsRunning } from "#/expressions/index.ts";
+import { keepsRunning } from "#/expressions/index.ts";
 import { annotated, rootLocation, withKeys } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 
@@ -37,7 +36,6 @@ const shellOf = (
 const compositeView = (action: ActionInput, model: ActionStepModel, index: number): StepView => {
   const location = compositeLocation(action, index);
   return {
-    kind: "composite",
     input: action,
     document: action.document,
     order: [index],
@@ -49,13 +47,8 @@ const compositeView = (action: ActionInput, model: ActionStepModel, index: numbe
     location,
     locationWithGrip: withGrip(model)(location),
     matrix: Option.none(),
-    envIsStatic: (context: ContextExpr) => envIsStatic(context)([model.env]),
     shell: () => shellOf(location, model),
-    getInput: (name: string) =>
-      Option.liftPredicate("arbitrary" as const, () => action.model.inputs.includes(name)),
     job: Option.none(),
-    action: Option.some(action),
-    index,
   };
 };
 

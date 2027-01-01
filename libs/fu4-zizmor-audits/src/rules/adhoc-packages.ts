@@ -1,31 +1,11 @@
 import { COMMAND } from "@r_masseater/fu4-rule-kit/commands";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import type { Audit, AuditContext, Drafts } from "#/auditing/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  at,
-  atPath,
-  confidence,
-  finding,
-  hidden,
-  primary,
-  severity,
-  withKeys,
-  withinAt,
-} from "#/findings/index.ts";
-import {
-  is,
-  isOperand,
-  matchingCommands,
-  next,
-  reaches,
-  stepCommands,
-  take,
-} from "#/scripts/index.ts";
+import type { Audit } from "#/auditing/index.ts";
+import { is, isOperand, matchingCommands, next, reaches, take } from "#/scripts/index.ts";
 import type { Taken } from "#/scripts/index.ts";
-import type { StepView } from "#/views/index.ts";
+
+import { commandDrafts } from "./command-drafts.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.meta */
 const meta = { ident: "adhoc-packages", desc: "ad-hoc installation of packages" } as const;
@@ -128,26 +108,10 @@ const isAdhocInstall =
 
 const installCommands = matchingCommands((command) => isAdhocInstall(command.name)(command.args));
 
-const check = (step: StepView, context: AuditContext): Drafts =>
-  pipe(
-    stepCommands(installCommands)(context.parseScript)(step),
-    Arr.map((command) =>
-      pipe(
-        finding(meta),
-        severity(SEVERITY.low),
-        confidence(SEVERITY.high),
-        at(hidden(step.location)),
-        at(step.locationWithGrip),
-        atPath(
-          step.location,
-          primary,
-          withKeys("run"),
-          withinAt(command.start)(command.text),
-          annotated("installs a package outside of a lockfile"),
-        ),
-      ),
-    ),
-  );
+const check = commandDrafts(meta)({
+  commands: installCommands,
+  annotation: "installs a package outside of a lockfile",
+});
 
 /** @hime5 fu4-zizmor-audits.rules.audit */
 export const adhocPackages: Audit = { ...meta, step: check, compositeStep: check };

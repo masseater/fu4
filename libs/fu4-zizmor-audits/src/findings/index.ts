@@ -1,16 +1,4 @@
-export {
-  at,
-  atPath,
-  atRaw,
-  build,
-  confidence,
-  finding,
-  persona,
-  reportOf,
-  severity,
-  singleDraft,
-  tip,
-} from "./build.ts";
+export { at, atPath, atRaw, build, finding, reportOf, singleDraft, tip } from "./build.ts";
 export type { AuditMeta } from "./build.ts";
 export { addKeys, fixedBy, replaceValue, rewriteWithin, stripLastLineBreak } from "./fix.ts";
 export {
@@ -29,16 +17,12 @@ export {
   withinAt,
   withinText,
 } from "./location.ts";
-export { PERSONA, SEVERITY } from "./model.ts";
 export type {
   Comment,
-  Confidence,
   Edit,
   Finding,
   FindingDraft,
   Fixer,
   Location,
-  Persona,
-  Severity,
   SymbolicLocation,
 } from "./model.ts";
