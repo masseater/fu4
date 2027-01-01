@@ -5,8 +5,10 @@ import type { ExprType, ObjectType } from "#/types/index.ts";
 
 import { documented } from "./contexts.ts";
 
+/** @hime5 fu4-expression-checker.checker.vars */
 export type Vars = Readonly<Record<string, ExprType>>;
 
+/** @hime5 fu4-expression-checker.checker.vars-update */
 type Update = (vars: Vars) => Vars;
 
 /** @hime5 fu4-expression-checker.checker.context-types */

@@ -52,7 +52,7 @@ const STATEMENTS = new Set<string>([
 ]);
 
 /** @hime5 fu4-bash-checks.checks.ok-commands */
-const OK_COMMANDS: ReadonlySet<string> = new Set([
+const OK_COMMANDS = [
   "trap",
   SHELL.sh,
   SHELL.bash,
@@ -77,10 +77,10 @@ const OK_COMMANDS: ReadonlySet<string> = new Set([
   "git filter-branch",
   "mumps -run %XCMD",
   "mumps -run LOOP%XCMD",
-] as const);
+] as const;
 
 /** @hime5 fu4-bash-checks.checks.shells */
-const SHELLS = new Set([
+const SHELLS = [
   SHELL.sh,
   SHELL.bash,
   "dash",
@@ -91,7 +91,7 @@ const SHELLS = new Set([
   "mksh",
   "oksh",
   SHELL.zsh,
-]);
+] as const;
 
 /** @hime5 fu4-bash-checks.checks.dash-c */
 const DASH_C = /^-[a-zA-Z]*c[a-zA-Z]*$/u;
@@ -101,6 +101,8 @@ const VALUED_FLAGS = new Set(["-o", "+o", "-O", "+O"]);
 
 /** @hime5 fu4-bash-checks.checks.value-step */
 const VALUE = 1;
+
+const isListed = (names: readonly string[], name: string): boolean => Arr.contains(names, name);
 
 const literalTexts = (node: SyntaxNode): readonly Option.Option<string>[] =>
   pipe(
@@ -217,7 +219,7 @@ const endsWithDashC = (options: readonly string[]): boolean => {
 const isShellInvocation = (words: readonly string[]): boolean =>
   Option.exists(
     Arr.head(words),
-    (first) => SHELLS.has(baseName(first)) && endsWithDashC(Arr.drop(words, VALUE)),
+    (first) => isListed(SHELLS, baseName(first)) && endsWithDashC(Arr.drop(words, VALUE)),
   );
 
 const anyTail = (words: readonly string[]): boolean =>
@@ -258,7 +260,7 @@ const isProbablyOk = (
   command: string,
 ): boolean =>
   isOkAssignment(node) ||
-  OK_COMMANDS.has(command) ||
+  isListed(OK_COMMANDS, command) ||
   Str.endsWith("awk")(command) ||
   Str.startsWith("perl")(command) ||
   Option.exists(found, (each) => isShellScriptArgument(node, each));

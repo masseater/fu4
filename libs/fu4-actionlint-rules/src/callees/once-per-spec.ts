@@ -15,7 +15,6 @@ export const oncePerSpec = (): OncePerSpec => {
   };
 };
 
-/** @hime5 fu4-actionlint-rules.callees.callee-env */
 export interface CalleeEnv<Metadata> {
   readonly fail: Fail;
   readonly project: Project;
