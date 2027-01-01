@@ -6,9 +6,9 @@ import { Option, Record as Rec } from "effect";
 import {
   checkString,
   emptyableCaselessSection,
+  emptyableEntryText,
   emptyableSection,
   entryRecord,
-  entryText,
   foldEntries,
   parseBool,
   parseMapping,
@@ -38,7 +38,7 @@ const dispatchType =
   (sink: Sink): Handler<DispatchInput> =>
   (state, entry) => {
     const node = entry.value;
-    if (!checkString(sink)(node, false)) {
+    if (!checkString(sink)(node)) {
       return state;
     }
     return Option.match(Rec.get(DISPATCH_TYPES, node.value), {
@@ -60,7 +60,6 @@ const strings =
       section,
       node: entry.value,
       allowEmpty: false,
-      allowElementEmpty: false,
     });
 
 const dispatchInput =
@@ -76,9 +75,9 @@ const dispatchInput =
       }),
       initial: { name: input.key, kind: DISPATCH_INPUT_TYPE.none, options: [] },
       handlers: [
-        ["description", set("description", entryText(sink)(true))],
+        ["description", set("description", emptyableEntryText(sink))],
         ["required", setSome("required", (entry) => parseBool(sink)(entry.value))],
-        ["default", set("default", entryText(sink)(true))],
+        ["default", set("default", emptyableEntryText(sink))],
         ["type", dispatchType(sink)],
         ["options", set("options", strings(sink, "options"))],
       ],

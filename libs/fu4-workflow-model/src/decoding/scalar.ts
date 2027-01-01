@@ -28,33 +28,47 @@ const emptyText = (node: YamlNode): Text => ({
   column: node.column,
 });
 
-export const checkString =
+const isScalar =
   (sink: Sink) =>
-  (node: YamlNode, allowEmpty: boolean): boolean => {
+  (node: YamlNode): boolean => {
     if (node.kind !== YAML_KIND.scalar) {
       sink.error(node, `expected scalar node for string value but found ${nodeShape(node)}`);
       return false;
     }
-    if (!allowEmpty && node.value === "") {
+    return true;
+  };
+
+export const checkString =
+  (sink: Sink) =>
+  (node: YamlNode): boolean => {
+    if (!isScalar(sink)(node)) {
+      return false;
+    }
+    if (node.value === "") {
       sink.error(node, "string should not be empty");
       return false;
     }
     return true;
   };
 
-export const parseString =
+const textWhen =
+  (check: (sink: Sink) => (node: YamlNode) => boolean) =>
   (sink: Sink) =>
-  (node: YamlNode, allowEmpty: boolean): Text => {
-    if (!checkString(sink)(node, allowEmpty)) {
+  (node: YamlNode): Text => {
+    if (!check(sink)(node)) {
       return emptyText(node);
     }
     return textOf(node);
   };
 
+export const parseString = textWhen(checkString);
+
+export const parseEmptyableString = textWhen(isScalar);
+
 export const checkCacheMode =
   (sink: Sink) =>
   (node: YamlNode): void => {
-    if (checkString(sink)(node, false) && !Arr.contains(CACHE_MODES, node.value)) {
+    if (checkString(sink)(node) && !Arr.contains(CACHE_MODES, node.value)) {
       sink.error(
         node,
         `${quote(node.value)} is invalid as cache mode. available values are ${quotes(CACHE_MODES)}`,

@@ -4,6 +4,7 @@ import { Option } from "effect";
 
 import {
   caselessSection,
+  emptyableEntryText,
   entryRecord,
   entryText,
   foldEntries,
@@ -26,7 +27,6 @@ const labels =
       section: name,
       node,
       allowEmpty: false,
-      allowElementEmpty: false,
     });
 
 const labelsHandler =
@@ -52,7 +52,7 @@ export const parseRunsOn =
       initial: { labels: [] },
       handlers: [
         ["labels", labelsHandler(sink)],
-        ["group", setters<Runner>().set("group", entryText(sink)(false))],
+        ["group", setters<Runner>().set("group", entryText(sink))],
       ],
       unknown: rejecting({ sink, section: "runs-on", keys: "runsOn" }),
     });
@@ -66,9 +66,9 @@ const snapshotMapping =
       entries: section(sink)("on", node),
       initial: {},
       handlers: [
-        ["image-name", set("imageName", entryText(sink)(false))],
-        ["version", set("version", entryText(sink)(false))],
-        ["if", set("condition", entryText(sink)(false))],
+        ["image-name", set("imageName", entryText(sink))],
+        ["version", set("version", entryText(sink))],
+        ["if", set("condition", entryText(sink))],
       ],
       unknown: rejecting({ sink, section: "snapshot", keys: "snapshot" }),
     });
@@ -84,7 +84,7 @@ export const parseSnapshot =
   (sink: Sink) =>
   (at: Position, node: YamlNode): Option.Option<Snapshot> => {
     if (node.kind === YAML_KIND.scalar) {
-      return Option.some({ imageName: parseString(sink)(node, false) });
+      return Option.some({ imageName: parseString(sink)(node) });
     }
     if (node.kind === YAML_KIND.mapping) {
       return Option.some(snapshotMapping(sink)(at, node));
@@ -101,5 +101,5 @@ export const parseCallValues =
   (name: string, node: YamlNode): Readonly<Record<string, CallValue>> =>
     entryRecord((entry): CallValue => ({
       name: entry.key,
-      value: parseString(sink)(entry.value, true),
+      value: emptyableEntryText(sink)(entry),
     }))(caselessSection(sink)(name, node));

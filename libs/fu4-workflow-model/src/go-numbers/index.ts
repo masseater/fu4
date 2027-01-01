@@ -81,7 +81,7 @@ export const parseGoFloat = (text: string): Option.Option<number> =>
   Option.orElse(special(text), () => plainFloat(text));
 
 /** @hime5 fu4-workflow-model.go-numbers.atoi */
-export type Atoi = number | "invalid syntax" | "value out of range";
+type Atoi = number | "invalid syntax" | "value out of range";
 
 export const atoi = (text: string): Atoi => {
   if (!DIGITS.test(text)) {

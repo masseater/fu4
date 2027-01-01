@@ -5,6 +5,7 @@ export type { Section } from "./keys.ts";
 export {
   caselessSection,
   emptyableCaselessSection,
+  emptyableEntryText,
   emptyableSection,
   entryRecord,
   entryText,

@@ -19,7 +19,7 @@ import { emptyCall, parseWorkflowCall } from "./workflow-call.ts";
 const withoutConfig =
   (sink: Sink) =>
   (node: YamlNode): Option.Option<Event> => {
-    const name = parseString(sink)(node, false);
+    const name = parseString(sink)(node);
     switch (name.value) {
       case "": {
         return Option.none();

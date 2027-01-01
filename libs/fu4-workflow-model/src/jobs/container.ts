@@ -5,6 +5,7 @@ import { Option, Predicate } from "effect";
 
 import {
   caselessSection,
+  emptyableEntryText,
   entryRecord,
   entryText,
   foldEntries,
@@ -32,8 +33,8 @@ const parseCredentials =
       entries: section(sink)("credentials", entry.value),
       initial: {},
       handlers: [
-        ["username", set("username", entryText(sink)(false))],
-        ["password", set("password", entryText(sink)(false))],
+        ["username", set("username", entryText(sink))],
+        ["password", set("password", entryText(sink))],
       ],
       unknown: rejecting({ sink, section: "credentials", keys: "credentials" }),
     });
@@ -57,26 +58,25 @@ const strings =
       section: name,
       node: entry.value,
       allowEmpty: true,
-      allowElementEmpty: false,
     });
 
 export const parseContainer =
   (sink: Sink) =>
   (name: "container" | "services", at: Position, node: YamlNode): Container => {
     if (node.kind === YAML_KIND.scalar) {
-      return { ports: [], volumes: [], image: parseString(sink)(node, false) };
+      return { ports: [], volumes: [], image: parseString(sink)(node) };
     }
     const { set, setSome } = setters<Container>();
     const container = foldEntries<Container>({
       entries: section(sink)(name, node),
       initial: { ports: [], volumes: [] },
       handlers: [
-        ["image", set("image", entryText(sink)(false))],
+        ["image", set("image", entryText(sink))],
         ["credentials", setSome("credentials", parseCredentials(sink))],
         ["env", set("env", (entry) => parseEnv(sink)(entry.value))],
         ["ports", set("ports", strings(sink, "ports"))],
         ["volumes", set("volumes", strings(sink, "volumes"))],
-        ["options", set("options", entryText(sink)(true))],
+        ["options", set("options", emptyableEntryText(sink))],
       ],
       unknown: rejecting({ sink, section: name, keys: name }),
     });

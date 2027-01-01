@@ -7,9 +7,9 @@ import { Array as Arr, Option, pipe } from "effect";
 import {
   checkSequence,
   emptyableSection,
+  entryText,
   foldEntries,
   parseMapping,
-  parseString,
   parseStringOrSequence,
   rejecting,
   setters,
@@ -36,7 +36,7 @@ interface ScheduleState {
 const nonEmpty =
   (sink: Sink) =>
   (entry: Entry): Option.Option<Text> =>
-    Option.liftPredicate(parseString(sink)(entry.value, false), (text) => text.value !== "");
+    Option.liftPredicate(entryText(sink)(entry), (text) => text.value !== "");
 
 const scheduleEntry =
   (sink: Sink) =>
@@ -87,7 +87,6 @@ const strings =
       section: entry.key.value,
       node: entry.value,
       allowEmpty: false,
-      allowElementEmpty: false,
     });
 
 export const parseRepositoryDispatch =
