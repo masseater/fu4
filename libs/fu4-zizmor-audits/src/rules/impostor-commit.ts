@@ -1,4 +1,3 @@
-import { isImpostor } from "@r_masseater/fu4-github-client/repositories";
 import { Effect, Option, pipe } from "effect";
 
 import type { OutsideAudit } from "#/auditing/index.ts";
@@ -52,7 +51,7 @@ const draft = (target: UsesTarget): FindingDraft =>
 
 const check = onlineCheck((target) => Option.all([refSlug(target.ref), commitRef(target.ref)]))(
   ({ client, found: [slug, sha], target }) =>
-    Effect.map(isImpostor(client)(slug.full)(sha), draftsIf(draft(target))),
+    Effect.map(client.isImpostor(slug.full)(sha), draftsIf(draft(target))),
 );
 
 const step = stepTargetCheck(check);
