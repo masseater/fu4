@@ -16,6 +16,12 @@ import type {
   Usage,
 } from "./model.ts";
 
+/** @hime5 fu4-zizmor-audits.coordinates.boolean */
+export const BOOLEAN: Extract<FieldType, { readonly type: "boolean" }> = { type: "boolean" };
+
+/** @hime5 fu4-zizmor-audits.coordinates.free-string */
+export const FREE = { type: "free-string" } as const;
+
 const pattern = (text: string): UsesPattern => Result.getOrThrow(parsePattern(text));
 
 export const fixed = (text: string): Coordinate => ({ type: "fixed", pattern: pattern(text) });

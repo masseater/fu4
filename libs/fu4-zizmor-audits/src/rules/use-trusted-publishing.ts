@@ -1,8 +1,8 @@
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
-import { all, configurable, field, not, usageOf } from "#/coordinates/index.ts";
-import type { Coordinate, FieldType } from "#/coordinates/index.ts";
+import { BOOLEAN, FREE, all, configurable, field, not, usageOf } from "#/coordinates/index.ts";
+import type { Coordinate } from "#/coordinates/index.ts";
 import { annotated, at, atPath, finding, hidden, primary, withKeys } from "#/findings/index.ts";
 import { NODE_PACKAGE_MANAGER } from "#/package-managers/index.ts";
 import {
@@ -37,12 +37,6 @@ const RUBY_INDICES = ["https://rubygems.org"];
 
 /** @hime5 fu4-zizmor-audits.rules.npm-indices */
 const NPM_INDICES = ["https://registry.npmjs.org", "https://registry.npmjs.org/"];
-
-/** @hime5 fu4-zizmor-audits.rules.free-string */
-const FREE = { type: "free-string" } as const;
-
-/** @hime5 fu4-zizmor-audits.rules.boolean */
-const BOOLEAN: Extract<FieldType, { readonly type: "boolean" }> = { type: "boolean" };
 
 const exact = (items: readonly string[]) => ({ type: "exact", items }) as const;
 

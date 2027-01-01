@@ -1,14 +1,17 @@
 import { Array as Arr, Record as Rec, pipe } from "effect";
 
-import { all, any, configurable, field, fixed, lessThan } from "#/coordinates/index.ts";
-import type { Coordinate, FieldType } from "#/coordinates/index.ts";
+import {
+  BOOLEAN,
+  FREE,
+  all,
+  any,
+  configurable,
+  field,
+  fixed,
+  lessThan,
+} from "#/coordinates/index.ts";
+import type { Coordinate } from "#/coordinates/index.ts";
 import { NODE_PACKAGE_MANAGER } from "#/package-managers/index.ts";
-
-/** @hime5 fu4-zizmor-audits.cache-poisoning.boolean */
-const BOOLEAN: Extract<FieldType, { readonly type: "boolean" }> = { type: "boolean" };
-
-/** @hime5 fu4-zizmor-audits.cache-poisoning.free-string */
-const FREE = { type: "free-string" } as const;
 
 /** @hime5 fu4-zizmor-audits.cache-poisoning.push-input */
 const PUSH_INPUT = "push" as const;

@@ -3,11 +3,11 @@ import {
   leafExpressions,
   matchesPattern,
 } from "@r_masseater/fu4-expression-tree/contexts";
-import type { ContextExpr, Literal, Spanned } from "@r_masseater/fu4-expression-tree/model";
+import type { ContextExpr, Spanned } from "@r_masseater/fu4-expression-tree/model";
 import type { NormalJob } from "@r_masseater/fu4-zizmor-documents/input";
-import { Array as Arr, Match, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { asBare, extracted, parseBare } from "#/expressions/index.ts";
+import { asBare, extracted, literalText, parseBare } from "#/expressions/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 
 import { isStaticExpansion } from "./matrix.ts";
@@ -83,15 +83,6 @@ const indeterminate =
     selfHostedEvidence: evidence,
     fromMatrix,
   });
-
-const literalText: (literal: Literal) => string = Match.type<Literal>().pipe(
-  Match.discriminatorsExhaustive("kind")({
-    string: (literal) => literal.value,
-    null: () => "null",
-    number: (literal) => String(literal.value),
-    boolean: (literal) => String(literal.value),
-  }),
-);
 
 const isMatrix = childOf("matrix");
 

@@ -141,8 +141,6 @@ export const stepView = (step: Step): StepView => {
     input: step.job.workflow,
     document: step.job.workflow.document,
     order: [step.index, Option.getOrElse(step.parallelIndex, () => NOT_PARALLEL)],
-    name: step.model.name,
-    id: step.model.id,
     if: step.model.if,
     env: step.model.env,
     body: bodyOf(step.model.body),

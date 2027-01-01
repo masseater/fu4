@@ -2,7 +2,7 @@ import { childrenOf, matchesPattern } from "@r_masseater/fu4-expression-tree/con
 import type { ContextExpr, Expr, Literal, Spanned } from "@r_masseater/fu4-expression-tree/model";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { conditionBare, parseBare } from "#/expressions/index.ts";
+import { conditionBare, literalText, parseBare } from "#/expressions/index.ts";
 
 type LiteralExpr = Extract<Expr, { readonly type: "literal" }>;
 
@@ -22,16 +22,6 @@ const BOT_IDS = new Set(["29110", "49699333", "27856297", "29139614"]);
 
 /** @hime5 fu4-zizmor-audits.bot-conditions.bot-suffix */
 const BOT_SUFFIX = "[bot]";
-
-const literalText = (literal: Literal): string => {
-  if (literal.kind === "string") {
-    return literal.value;
-  }
-  if (literal.kind === "null") {
-    return "null";
-  }
-  return String(literal.value);
-};
 
 const anyMatches =
   (tests: readonly ((context: ContextExpr) => boolean)[]) =>
