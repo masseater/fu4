@@ -5,9 +5,6 @@ export const STATUS = { clean: "clean", dirty: "dirty", empty: "empty" } as cons
 
 export type Status = (typeof STATUS)[keyof typeof STATUS];
 
-/** @hime5 fu4-bash-checks.flow.empty-status */
-const EMPTY_STATUS = STATUS.empty;
-
 /** @hime5 fu4-bash-checks.flow.scope */
 export interface Scope {
   readonly statuses: ReadonlyMap<string, Status>;
@@ -86,7 +83,7 @@ const append = (left: Status, right: Status): Status => {
 const foldStatuses =
   (combine: (left: Status, right: Status) => Status) =>
   (statuses: readonly Status[]): Status =>
-    Arr.reduce(statuses, EMPTY_STATUS, combine);
+    Arr.reduce(statuses, STATUS.empty as Status, combine);
 
 export const mergeAll = foldStatuses(joinStatus);
 

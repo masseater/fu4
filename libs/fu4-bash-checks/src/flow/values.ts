@@ -2,7 +2,7 @@ import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { fieldOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { BASH_NODE } from "#/nodes/index.ts";
+import { BASH_NODE, literalOf } from "#/nodes/index.ts";
 
 import { STATUS, appendAll, valueOf } from "./scope.ts";
 import type { Scope, Status } from "./scope.ts";
@@ -10,19 +10,10 @@ import type { Scope, Status } from "./scope.ts";
 /** @hime5 fu4-bash-checks.flow.spaceful */
 const SPACEFUL = /[ \t\n*?[]/u;
 
-/** @hime5 fu4-bash-checks.flow.word-escape */
-const WORD_ESCAPE = /\\(?<char>.)/gsu;
-
-/** @hime5 fu4-bash-checks.flow.string-escape */
-const STRING_ESCAPE = /\\(?<char>[$`"\\\n])/gu;
-
 /** @hime5 fu4-bash-checks.flow.variable-name-types */
 const NAMES = new Set<string>([BASH_NODE.variableName, BASH_NODE.specialVariableName]);
 
-/** @hime5 fu4-bash-checks.flow.raw-quote-length */
-const QUOTE = 1;
-
-export const literalStatus = (text: string): Status => {
+const literalStatus = (text: string): Status => {
   if (Str.isEmpty(text)) {
     return STATUS.empty;
   }
@@ -64,25 +55,18 @@ const variableStatus = (scope: Scope, node: SyntaxNode): Status =>
 /** @hime5 fu4-bash-checks.flow.rate */
 type Rate = (scope: Scope, node: SyntaxNode) => Status;
 
-const wordStatus: Rate = (_scope, node) =>
-  literalStatus(Str.replaceAll(WORD_ESCAPE, "$<char>")(node.text));
-
 /** @hime5 fu4-bash-checks.flow.raters */
 const RATES: ReadonlyMap<string, Rate> = new Map<string, Rate>([
-  [BASH_NODE.word, wordStatus],
-  [BASH_NODE.number, wordStatus],
-  [
-    BASH_NODE.rawString,
-    (_scope, node): Status => literalStatus(Str.slice(QUOTE, -QUOTE)(node.text)),
-  ],
-  [
-    BASH_NODE.stringContent,
-    (_scope, node): Status => literalStatus(Str.replaceAll(STRING_ESCAPE, "$<char>")(node.text)),
-  ],
   [BASH_NODE.simpleExpansion, variableStatus],
   [BASH_NODE.expansion, variableStatus],
   [BASH_NODE.arithmeticExpansion, (): Status => STATUS.clean],
 ]);
+
+const unrated: Rate = (_scope, node) =>
+  pipe(
+    literalOf(node),
+    Option.match({ onNone: (): Status => STATUS.dirty, onSome: literalStatus }),
+  );
 
 /** @hime5 fu4-bash-checks.flow.compound-types */
 const PARTS = new Set<string>([BASH_NODE.string, BASH_NODE.concatenation]);
@@ -90,11 +74,8 @@ const PARTS = new Set<string>([BASH_NODE.string, BASH_NODE.concatenation]);
 const rated = (scope: Scope, node: SyntaxNode): Status =>
   pipe(
     Option.fromNullishOr(RATES.get(node.type)),
-    Option.match({
-      onNone: (): Status => STATUS.dirty,
-      onSome: (rate) => rate(scope, node),
-    }),
-  );
+    Option.getOrElse(() => unrated),
+  )(scope, node);
 
 export const valueStatus =
   (scope: Scope) =>
