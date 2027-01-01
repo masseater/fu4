@@ -1,6 +1,6 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation } from "@tanstack/oracles";
-import { Array as Arr, Match, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Match, Option, Record as Rec, Result, String as Str, pipe } from "effect";
 import {
   constant,
   constantFrom,
@@ -14,9 +14,10 @@ import {
 import type { Arbitrary } from "fast-check";
 
 import type { AvailabilityKey } from "#/availability/index.ts";
+import { parse } from "#/syntax/index.ts";
 import { describe as describeType } from "#/types/index.ts";
 
-import { checkedAt } from "./checked-at.test.fixture.ts";
+import { check } from "./index.ts";
 
 /** @hime5 fu4-expression-checker.test.checker.runs */
 const RUNS = 200;
@@ -35,6 +36,26 @@ interface Checked {
   readonly type: string;
   readonly errors: readonly string[];
 }
+
+const checkedAt = (source: string, key: AvailabilityKey): ReturnType<ReturnType<typeof check>> =>
+  pipe(
+    parse(`${source} }}`).result,
+    Result.getOrThrow,
+    check({
+      key: Option.some(key),
+      untrusted: true,
+      configVars: Option.none(),
+      types: {
+        matrix: Option.none(),
+        steps: Option.none(),
+        needs: Option.none(),
+        jobs: Option.none(),
+        secrets: Option.none(),
+        inputs: Option.none(),
+        dispatchInputs: Option.none(),
+      },
+    }),
+  );
 
 const checked = (source: string, key: AvailabilityKey): Checked => {
   const { type, errors } = checkedAt(source, key);

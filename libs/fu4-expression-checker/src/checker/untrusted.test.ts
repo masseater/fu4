@@ -1,9 +1,11 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation } from "@tanstack/oracles";
-import { Array as Arr, Order, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Order, Result, String as Str, pipe } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 
-import { checkedAt } from "./checked-at.test.fixture.ts";
+import { parse } from "#/syntax/index.ts";
+
+import { check } from "./index.ts";
 
 /** @hime5 fu4-expression-checker.test.untrusted.runs */
 const RUNS = 500;
@@ -120,6 +122,26 @@ const reportOf = (access: Access): readonly string[] => {
   return [`object filter extracts potentially untrusted properties ${Arr.join(quoted, ", ")}`];
 };
 
+const checkedScript = (source: string): ReturnType<ReturnType<typeof check>> =>
+  pipe(
+    parse(`${source} }}`).result,
+    Result.getOrThrow,
+    check({
+      key: Option.some("jobs.<job_id>.steps.run"),
+      untrusted: true,
+      configVars: Option.none(),
+      types: {
+        matrix: Option.none(),
+        steps: Option.none(),
+        needs: Option.none(),
+        jobs: Option.none(),
+        secrets: Option.none(),
+        inputs: Option.none(),
+        dispatchInputs: Option.none(),
+      },
+    }),
+  );
+
 oracleProperty<Access, readonly Observation[]>({
   id: "fu4-rules.expression.untrusted",
   owns: ["src/checker/untrusted.ts#untrusted"],
@@ -143,7 +165,7 @@ oracleProperty<Access, readonly Observation[]>({
   },
   model: (access) => [{ checkpoint: REPORTED, value: reportOf(access) }],
   driver: (access, observe) => {
-    const { errors } = checkedAt(surrounded(access), "jobs.<job_id>.steps.run");
+    const { errors } = checkedScript(surrounded(access));
     observe(
       REPORTED,
       pipe(
