@@ -3,10 +3,10 @@ import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { descendants, fieldOf, isType } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import type { State } from "#/findings/index.ts";
 import { ancestors, argumentsOf, assignmentNameOf, commandNameOf } from "#/nodes/index.ts";
 
 import { PROMPT_VARIABLES } from "./prompt-variables.ts";
+import type { State } from "./state.ts";
 
 /** @hime5 fu4-bash-checks.checks.expanded-name */
 const EXPANDED = /\$\{?(?<name>\w+)/gu;

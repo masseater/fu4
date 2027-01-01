@@ -1,4 +1,4 @@
-/** @hime5 fu4-bash-checks.variables.names */
+/** @hime5 fu4-bash-checks.checks.internal-variables */
 export const INTERNAL_VARIABLES: ReadonlySet<string> = new Set([
   "",
   "_",

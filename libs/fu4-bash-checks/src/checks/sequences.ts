@@ -2,8 +2,8 @@ import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { BASH_NODE, fieldOf, fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { report } from "#/findings/index.ts";
-import type { State } from "#/findings/index.ts";
+import { report } from "./state.ts";
+import type { State } from "./state.ts";
 
 /** @hime5 fu4-bash-checks.checks.minimum-appends */
 const MINIMUM_APPENDS = 3;

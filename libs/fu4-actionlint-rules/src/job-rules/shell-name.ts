@@ -8,7 +8,7 @@ import { noop, runOf, stepRule } from "@r_masseater/fu4-workflow-model/visiting"
 import type { Fail, Visitor } from "@r_masseater/fu4-workflow-model/visiting";
 import { Array as Arr, Option, Order, String as Str, pipe } from "effect";
 
-import { defaultShell } from "#/script/index.ts";
+import { defaultShell, isWindows } from "#/shells/index.ts";
 
 /** @hime5 fu4-actionlint-rules.job-rules.platform */
 export type Platform = "any" | "unix" | "windows";
@@ -36,22 +36,22 @@ const UNIX_EXACT = new Set(["macos", "linux"]);
 /** @hime5 fu4-actionlint-rules.job-rules.unix-prefixes */
 const UNIX_PREFIXES: readonly string[] = ["macos-", "ubuntu-"];
 
-const isWindows = (lower: string): boolean =>
-  lower === "windows" || Str.startsWith("windows-")(lower);
-
-const isUnix = (lower: string): boolean =>
-  UNIX_EXACT.has(lower) ||
-  pipe(
-    UNIX_PREFIXES,
-    Arr.some((prefix) => Str.startsWith(prefix)(lower)),
+const isUnix = (label: string): boolean => {
+  const lower = Str.toLowerCase(label);
+  return (
+    UNIX_EXACT.has(lower) ||
+    pipe(
+      UNIX_PREFIXES,
+      Arr.some((prefix) => Str.startsWith(prefix)(lower)),
+    )
   );
+};
 
 const kindOf = (label: Text): Option.Option<Platform> => {
-  const lower = Str.toLowerCase(label.value);
-  if (isWindows(lower)) {
+  if (isWindows(label.value)) {
     return Option.some("windows");
   }
-  if (isUnix(lower)) {
+  if (isUnix(label.value)) {
     return Option.some("unix");
   }
   return Option.none();

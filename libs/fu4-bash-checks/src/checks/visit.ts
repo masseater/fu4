@@ -1,7 +1,11 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { Option, Record as Rec } from "effect";
 
-import type { State } from "#/findings/index.ts";
+import { checkCommand } from "./commands.ts";
+import { checkSingleQuoted } from "./quotes.ts";
+import { checkPipeline, checkRedirect, checkSequence } from "./sequences.ts";
+import type { State } from "./state.ts";
+import { checkUses } from "./uses.ts";
 import {
   checkAssignment,
   checkCommandWrites,
@@ -10,12 +14,7 @@ import {
   checkMaskedReturns,
   checkName,
   checkTestUse,
-} from "#/variables/index.ts";
-
-import { checkCommand } from "./commands.ts";
-import { checkSingleQuoted } from "./quotes.ts";
-import { checkPipeline, checkRedirect, checkSequence } from "./sequences.ts";
-import { checkUses } from "./uses.ts";
+} from "./variables.ts";
 import { checkExpansion, checkSubstitution } from "./words.ts";
 
 /** @hime5 fu4-bash-checks.checks.check */

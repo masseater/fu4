@@ -9,8 +9,6 @@ import {
 } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { findingAt, report } from "#/findings/index.ts";
-import type { State } from "#/findings/index.ts";
 import {
   ancestors,
   commandWrites,
@@ -23,11 +21,13 @@ import {
 } from "#/nodes/index.ts";
 
 import { INTERNAL_VARIABLES } from "./internal-variables.ts";
+import { findingAt, report } from "./state.ts";
+import type { State } from "./state.ts";
 
-/** @hime5 fu4-bash-checks.variables.named-kinds */
+/** @hime5 fu4-bash-checks.checks.named-kinds */
 const NAMED = new Set(["variable_assignment", "subscript"]);
 
-/** @hime5 fu4-bash-checks.variables.flag-offset */
+/** @hime5 fu4-bash-checks.checks.flag-offset */
 const FLAG = 1;
 
 const declarationFlags = (node: SyntaxNode): string =>
@@ -148,16 +148,16 @@ export const checkDeclaration =
     }
   };
 
-/** @hime5 fu4-bash-checks.variables.declaring-builtins */
+/** @hime5 fu4-bash-checks.checks.declaring-builtins */
 const DECLARING = new Set(["local", "declare", "export", "readonly", "typeset"]);
 
-/** @hime5 fu4-bash-checks.variables.scoped-builtins */
+/** @hime5 fu4-bash-checks.checks.scoped-builtins */
 const SCOPED = new Set(["local", "declare", "typeset"]);
 
-/** @hime5 fu4-bash-checks.variables.substitution-kinds */
+/** @hime5 fu4-bash-checks.checks.substitution-kinds */
 const SUBSTITUTIONS = new Set(["command_substitution"]);
 
-/** @hime5 fu4-bash-checks.variables.compound-word-kinds */
+/** @hime5 fu4-bash-checks.checks.compound-word-kinds */
 const WORDS = new Set([BASH_NODE.string, "concatenation"]);
 
 const hasSubstitution = (node: SyntaxNode): boolean =>
@@ -216,10 +216,10 @@ export const checkCommandWrites =
     }
   };
 
-/** @hime5 fu4-bash-checks.variables.set-test-operators */
+/** @hime5 fu4-bash-checks.checks.set-test-operators */
 const TESTED = new Set(["-v", "-R"]);
 
-/** @hime5 fu4-bash-checks.variables.subscript-name */
+/** @hime5 fu4-bash-checks.checks.subscript-name */
 const SUBSCRIPT = /^(?<name>[A-Za-z_]\w*)/u;
 
 export const checkTestUse =
