@@ -1,6 +1,6 @@
 import { ENVIRONMENT_KEY } from "@r_masseater/fu4-rule-kit/keys";
 import { CACHE_MODES } from "@r_masseater/fu4-workflow-model/model";
-import { Array as Arr, Option, Result, pipe } from "effect";
+import { Array as Arr, Option, Result } from "effect";
 
 import {
   DEFAULT_PERMISSIONS,
@@ -21,13 +21,13 @@ import {
   anyScalar,
   boolean,
   defaulted,
-  entriesOf,
   keyed,
   literal,
   map,
   missing,
   number,
   optional,
+  record,
   required,
   sequence,
   string,
@@ -251,15 +251,7 @@ const reusableJob: Decoder<JobModel> = struct((fields) =>
 
 const job = keyed<JobModel>({ "runs-on": normalJob, uses: reusableJob });
 
-const jobs: Decoder<WorkflowModel["jobs"]> = (node) =>
-  Result.flatMap(entriesOf(node), (entries) =>
-    Result.all(
-      pipe(
-        entries,
-        Arr.map(([id, each]) => Result.map(job(each), (decoded) => [id, decoded] as const)),
-      ),
-    ),
-  );
+const jobs: Decoder<WorkflowModel["jobs"]> = map(record(job))((each) => [...each.entries()]);
 
 export const decodeWorkflow: Decoder<WorkflowModel> = struct((fields) =>
   Result.all({

@@ -47,3 +47,15 @@ test("a reusable workflow that declares nothing may use secrets outside an envir
 
     expect(found).toStrictEqual([]);
   }).pipe(services.runPromise));
+
+test("only the last of two jobs with one id is audited", () =>
+  Effect.gen(function* repeated() {
+    const found = yield* rulesIn(
+      workflow(
+        "push",
+        `    steps:\n      - run: echo "\${{ github.head_ref }}"\n  test:\n    name: Test\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo\n`,
+      ),
+    );
+
+    expect(found).toStrictEqual(["11 actionlint/syntax-check"]);
+  }).pipe(services.runPromise));
