@@ -26,18 +26,19 @@ export interface TypeScriptInput extends Pick<RuleContext, "settings"> {
 const CONCURRENT = { concurrency: "unbounded" } as const;
 
 /** @stability experimental */
-export const typeScriptFindings = ({
+export const typeScriptFindings: (
+  input: TypeScriptInput,
+) => Effect.Effect<readonly Finding[], ToolError> = Effect.fn(function* typeScriptFindings({
   root,
   settings,
   files,
   rules,
-}: TypeScriptInput): Effect.Effect<readonly Finding[], ToolError> =>
-  Effect.gen(function* typeScript() {
-    const parsers = yield* parsersFor(root);
-    const results = yield* Effect.forEach(
-      files,
-      (file) => runFile({ ...file, ...parsers(), rules, settings }),
-      CONCURRENT,
-    );
-    return Arr.flatten(results);
-  });
+}: TypeScriptInput): Effect.fn.Return<readonly Finding[], ToolError> {
+  const parsers = yield* parsersFor(root);
+  const results = yield* Effect.forEach(
+    files,
+    (file) => runFile({ ...file, ...parsers(), rules, settings }),
+    CONCURRENT,
+  );
+  return Arr.flatten(results);
+});

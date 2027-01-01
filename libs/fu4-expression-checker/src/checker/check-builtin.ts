@@ -8,7 +8,7 @@ import type { ExprType } from "#/types/index.ts";
 import { formatPlaceholders } from "./format-placeholders.ts";
 import { checkJson } from "./json.ts";
 import { AVAILABILITY_DOCS } from "./scope.ts";
-import type { Call, Scope } from "./scope.ts";
+import type { Call, Scope, TypeEnv } from "./scope.ts";
 
 /** @hime5 fu4-expression-checker.checker.builtin */
 export interface Builtin extends Call {
@@ -25,16 +25,15 @@ const PAIR = 2;
 /** @hime5 fu4-expression-checker.checker.even-remainder */
 const EVEN = 0;
 
-const checkSpecial = (scope: Scope, call: Builtin): void => {
-  for (const allowed of Option.toArray(Rec.get(scope.env.special, call.lower))) {
-    if (!Arr.contains(scope.env.functions, call.lower)) {
-      scope.fail(
-        call.expr,
+const specialError = ({ special, functions }: TypeEnv, call: Builtin): Option.Option<string> =>
+  pipe(
+    Rec.get(special, call.lower),
+    Option.filter(() => !Arr.contains(functions, call.lower)),
+    Option.map(
+      (allowed) =>
         `calling function ${quote(call.callee)} is not allowed here. ${quote(call.callee)} is only available in ${quotes(allowed)}. ${AVAILABILITY_DOCS}`,
-      );
-    }
-  }
-};
+    ),
+  );
 
 const checkFormat = (scope: Scope, call: Builtin, format: string): ExprType => {
   const count = call.args.length - NEXT;
@@ -106,7 +105,9 @@ const withLiteral = (call: Builtin, then: (found: Literal) => ExprType): ExprTyp
 export const checkBuiltin =
   (scope: Scope) =>
   (call: Builtin): ExprType => {
-    checkSpecial(scope, call);
+    for (const message of Option.toArray(specialError(scope.env, call))) {
+      scope.fail(call.expr, message);
+    }
     if (call.lower === "format") {
       return withLiteral(call, (found) => checkFormat(scope, call, found.text));
     }

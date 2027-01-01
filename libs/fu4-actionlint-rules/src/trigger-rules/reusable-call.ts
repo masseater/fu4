@@ -2,8 +2,8 @@ import { quote, sortedQuotes } from "@r_masseater/fu4-rule-kit/text";
 import type { WorkflowCall } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import type { ReusableMetadata } from "@r_masseater/fu4-workflow-model/reusable";
-import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
-import { Array as Arr, Record as Rec, pipe } from "effect";
+import type { Check } from "@r_masseater/fu4-workflow-model/visiting";
+import { Array as Arr, pipe, Record as Rec } from "effect";
 
 /** @hime5 fu4-actionlint-rules.trigger-rules.section */
 interface Section {
@@ -26,37 +26,53 @@ const note = (kind: string, names: readonly string[]): string => {
 };
 
 const checkSection =
-  (fail: Fail, uses: Text) =>
-  (section: Section): void => {
+  (uses: Text): Check<Section> =>
+  ({ kind, declared, given: passed }) => {
     const spec = quote(uses.value);
-    for (const [id, declared] of Rec.toEntries(section.declared)) {
-      if (declared.required && !Rec.has(section.given, id)) {
-        fail(
-          uses,
-          `${section.kind} ${quote(declared.name)} is required by ${spec} reusable workflow`,
-        );
-      }
-    }
     const names = pipe(
-      Rec.values(section.declared),
-      Arr.map((declared) => declared.name),
+      Rec.values(declared),
+      Arr.map(({ name }) => name),
     );
-    for (const [id, value] of Rec.toEntries(section.given)) {
-      if (!Rec.has(section.declared, id)) {
-        fail(
-          value.name,
-          `${section.kind} ${quote(value.name.value)} is not defined in ${spec} reusable workflow. ${note(section.kind, names)}`,
-        );
-      }
-    }
+    const missing = pipe(
+      declared,
+      Rec.filter(({ required }, id) => required && !Rec.has(passed, id)),
+    );
+    const unknown = pipe(
+      passed,
+      Rec.filter((_value, id) => !Rec.has(declared, id)),
+    );
+    return [
+      ...pipe(
+        Rec.values(missing),
+        Arr.map(({ name }) => ({
+          at: uses,
+          message: `${kind} ${quote(name)} is required by ${spec} reusable workflow`,
+        })),
+      ),
+      ...pipe(
+        Rec.values(unknown),
+        Arr.map(({ name }) => ({
+          at: name,
+          message: `${kind} ${quote(name.value)} is not defined in ${spec} reusable workflow. ${note(kind, names)}`,
+        })),
+      ),
+    ];
   };
 
+const secretsOf = (call: WorkflowCall, { secrets }: ReusableMetadata): readonly Section[] => {
+  if (call.inheritSecrets) {
+    return [];
+  }
+  return [{ kind: "secret", declared: secrets, given: call.secrets }];
+};
+
 export const checkReusableCall =
-  ({ fail, uses }: { readonly fail: Fail; readonly uses: Text }) =>
-  (call: WorkflowCall, metadata: ReusableMetadata): void => {
-    const check = checkSection(fail, uses);
-    check({ kind: "input", declared: metadata.inputs, given: call.inputs });
-    if (!call.inheritSecrets) {
-      check({ kind: "secret", declared: metadata.secrets, given: call.secrets });
-    }
-  };
+  (uses: Text, call: WorkflowCall): Check<ReusableMetadata> =>
+  (metadata) =>
+    pipe(
+      [
+        { kind: "input", declared: metadata.inputs, given: call.inputs } as const,
+        ...secretsOf(call, metadata),
+      ],
+      Arr.flatMap(checkSection(uses)),
+    );

@@ -11,6 +11,7 @@ export interface JsonError {
 interface Scanner {
   readonly peek: () => Option.Option<string>;
   readonly skip: () => void;
+  readonly skipAll: (pattern: RegExp) => void;
   readonly position: () => number;
   readonly size: number;
 }
@@ -34,7 +35,7 @@ const HEX_DIGITS = 4;
 const CONTROL_END = 0x20;
 
 /** @hime5 fu4-expression-checker.checker.spaces */
-const SPACES = new Set([" ", "\t", "\r", "\n"]);
+const SPACE = /^[\t\n\r ]$/u;
 
 /** @hime5 fu4-expression-checker.checker.escapes */
 const ESCAPES = new Set(["b", "f", "n", "r", "t", "\\", "/", '"']);
@@ -69,18 +70,6 @@ const invalid = (scan: Scanner, context: string): Step =>
     Option.some,
   );
 
-const space = (scan: Scanner): void => {
-  while (Option.exists(scan.peek(), (found) => SPACES.has(found))) {
-    scan.skip();
-  }
-};
-
-const digits = (scan: Scanner): void => {
-  while (matching(scan, DIGIT)) {
-    scan.skip();
-  }
-};
-
 const literal =
   (word: string) =>
   (scan: Scanner): Step => {
@@ -102,7 +91,7 @@ const fraction = (scan: Scanner): Step => {
   if (!matching(scan, DIGIT)) {
     return invalid(scan, "after decimal point in numeric literal");
   }
-  digits(scan);
+  scan.skipAll(DIGIT);
   return OK;
 };
 
@@ -117,7 +106,7 @@ const exponent = (scan: Scanner): Step => {
   if (!matching(scan, DIGIT)) {
     return invalid(scan, "in exponent of numeric literal");
   }
-  digits(scan);
+  scan.skipAll(DIGIT);
   return OK;
 };
 
@@ -128,7 +117,7 @@ const number = (scan: Scanner): Step => {
   if (at(scan, "0")) {
     scan.skip();
   } else if (matching(scan, NONZERO)) {
-    digits(scan);
+    scan.skipAll(DIGIT);
   } else {
     return invalid(scan, "in numeric literal");
   }
@@ -203,7 +192,7 @@ const member =
     return pipe(
       string(scan),
       Option.orElse(() => {
-        space(scan);
+        scan.skipAll(SPACE);
         if (!at(scan, ":")) {
           return invalid(scan, "after object key");
         }
@@ -216,7 +205,7 @@ const member =
 const closes =
   (close: string, context: string) =>
   (scan: Scanner): Option.Option<Step> => {
-    space(scan);
+    scan.skipAll(SPACE);
     if (at(scan, ",")) {
       scan.skip();
       return Option.none();
@@ -247,7 +236,7 @@ const sequence =
   (close: string, item: Value, after: (scan: Scanner) => Option.Option<Step>) =>
   (scan: Scanner): Step => {
     scan.skip();
-    space(scan);
+    scan.skipAll(SPACE);
     if (at(scan, close)) {
       scan.skip();
       return OK;
@@ -259,7 +248,7 @@ const objectAfter = (scan: Scanner): Option.Option<Step> =>
   pipe(
     closes("}", "after object key:value pair")(scan),
     Option.orElse(() => {
-      space(scan);
+      scan.skipAll(SPACE);
       return Option.none();
     }),
   );
@@ -278,7 +267,7 @@ const STARTS: ReadonlyMap<string, (value: Value) => Value> = new Map<
 ]);
 
 const value: Value = (scan) => {
-  space(scan);
+  scan.skipAll(SPACE);
   if (matching(scan, NUMBER_START)) {
     return number(scan);
   }
@@ -294,14 +283,21 @@ const value: Value = (scan) => {
 const scannerOf = (text: string): Scanner => {
   const bytes = new TextEncoder().encode(text);
   let position = FIRST;
+  const peek = (): Option.Option<string> =>
+    pipe(
+      Option.fromNullishOr(bytes[position]),
+      Option.map((byte) => String.fromCodePoint(byte)),
+    );
+  const skip = (): void => {
+    position += NEXT;
+  };
   return {
-    peek: () =>
-      pipe(
-        Option.fromNullishOr(bytes[position]),
-        Option.map((byte) => String.fromCodePoint(byte)),
-      ),
-    skip: (): void => {
-      position += NEXT;
+    peek,
+    skip,
+    skipAll: (pattern): void => {
+      while (Option.exists(peek(), (found) => pattern.test(found))) {
+        skip();
+      }
     },
     position: () => position,
     size: bytes.length,
@@ -313,7 +309,7 @@ export const checkJson = (text: string): Option.Option<JsonError> => {
   return pipe(
     value(scan),
     Option.orElse(() => {
-      space(scan);
+      scan.skipAll(SPACE);
       if (Option.isSome(scan.peek())) {
         return invalid(scan, "after top-level value");
       }

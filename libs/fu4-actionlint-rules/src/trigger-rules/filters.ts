@@ -2,7 +2,7 @@ import { quote } from "@r_masseater/fu4-rule-kit/text";
 import type { EventFilter } from "@r_masseater/fu4-workflow-model/model";
 import { isBefore } from "@r_masseater/fu4-workflow-model/places";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
-import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
 import { Array as Arr, Option, pipe } from "effect";
 
 /** @hime5 fu4-actionlint-rules.trigger-rules.exclusive */
@@ -28,32 +28,29 @@ const laterOf = (left: Text, right: Text): Text => {
 const filled = (filter: EventFilter | undefined): Option.Option<EventFilter> =>
   Option.filter(Option.fromNullishOr(filter), (found) => Arr.isReadonlyArrayNonEmpty(found.values));
 
-const checkBoth = (fail: Fail, exclusive: Exclusive, hook: string): void => {
-  const both = Option.all([filled(exclusive.filter), filled(exclusive.ignore)]);
-  for (const [filter, ignore] of Option.toArray(both)) {
-    fail(
-      laterOf(filter.name, ignore.name),
-      `both ${quote(filter.name.value)} and ${quote(ignore.name.value)} filters cannot be used for the same event ${quote(hook)}. note: use '!' to negate patterns`,
-    );
-  }
-};
+const checkBoth = (hook: string, exclusive: Exclusive): readonly Finding[] =>
+  pipe(
+    Option.all([filled(exclusive.filter), filled(exclusive.ignore)]),
+    Option.toArray,
+    Arr.map(([filter, ignore]) => ({
+      at: laterOf(filter.name, ignore.name),
+      message: `both ${quote(filter.name.value)} and ${quote(ignore.name.value)} filters cannot be used for the same event ${quote(hook)}. note: use '!' to negate patterns`,
+    })),
+  );
 
 export const checkExclusive =
-  ({ fail, hook }: { readonly fail: Fail; readonly hook: string }) =>
-  (exclusive: Exclusive): void => {
+  (hook: string): Check<Exclusive> =>
+  (exclusive) => {
     if (Arr.contains(exclusive.available, hook)) {
-      checkBoth(fail, exclusive, hook);
-      return;
+      return checkBoth(hook, exclusive);
     }
     const noun = NOUN[String(exclusive.available.length <= SINGLE)];
-    const used = pipe(
-      [exclusive.filter, exclusive.ignore],
-      Arr.flatMap((filter) => Option.toArray(filled(filter))),
+    return pipe(
+      [filled(exclusive.filter), filled(exclusive.ignore)],
+      Arr.getSomes,
+      Arr.map(({ name }) => ({
+        at: name,
+        message: `${quote(name.value)} filter is not available for ${hook} event. it is only for ${Arr.join(exclusive.available, ", ")} ${noun}`,
+      })),
     );
-    for (const item of used) {
-      fail(
-        item.name,
-        `${quote(item.name.value)} filter is not available for ${hook} event. it is only for ${Arr.join(exclusive.available, ", ")} ${noun}`,
-      );
-    }
   };

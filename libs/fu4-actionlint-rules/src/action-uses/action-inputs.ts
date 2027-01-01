@@ -1,9 +1,10 @@
 import { quote, sortedQuotes } from "@r_masseater/fu4-rule-kit/text";
 import type { ActionMetadata } from "@r_masseater/fu4-workflow-model/action";
-import type { ExecAction } from "@r_masseater/fu4-workflow-model/model";
+import type { ExecAction, NamedText } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
-import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
-import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+import { when } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import { Array as Arr, Option, pipe, Record as Rec, String as Str } from "effect";
 
 /** @hime5 fu4-actionlint-rules.action-uses.newline-with-indent */
 const NEWLINE_WITH_INDENT = /\s*\r?\n\s*/gu;
@@ -13,7 +14,6 @@ const TRAILING = /[. ]+$/u;
 
 /** @hime5 fu4-actionlint-rules.action-uses.input-check */
 export interface InputCheck {
-  readonly fail: Fail;
   readonly uses: Text;
   readonly describe: string;
 }
@@ -28,47 +28,51 @@ const suffixOf = (note: string): string => {
   return `: ${note}`;
 };
 
-const checkGiven = (
-  check: InputCheck,
-  metadata: ActionMetadata,
-  given: ExecAction["inputs"],
-): void => {
-  const names = pipe(
-    Rec.values(metadata.inputs),
+const namesOf = (inputs: readonly { readonly name: string }[]): readonly string[] =>
+  pipe(
+    inputs,
     Arr.map((input) => input.name),
   );
-  for (const [id, input] of Rec.toEntries(given ?? {})) {
-    const spec = Rec.get(metadata.inputs, id);
-    if (Option.isNone(spec)) {
-      check.fail(
-        input.name,
-        `input ${quote(input.name.value)} is not defined in action ${check.describe}. available inputs are ${sortedQuotes(names)}`,
-      );
-    } else if (spec.value.deprecated && !spec.value.required) {
-      const suffix = suffixOf(deprecationNote(spec.value.deprecationMessage));
-      check.fail(
-        input.name,
-        `avoid using deprecated input ${quote(input.name.value)} in action ${check.describe}${suffix}`,
-      );
-    }
-  }
-};
+
+const checkGiven =
+  (check: InputCheck, metadata: ActionMetadata) =>
+  (id: string, { name }: NamedText): readonly Finding[] =>
+    Option.match(Rec.get(metadata.inputs, id), {
+      onNone: () => [
+        {
+          at: name,
+          message: `input ${quote(name.value)} is not defined in action ${check.describe}. available inputs are ${sortedQuotes(namesOf(Rec.values(metadata.inputs)))}`,
+        },
+      ],
+      onSome: ({ deprecated, deprecationMessage, required }) =>
+        when(deprecated && !required, () => ({
+          at: name,
+          message: `avoid using deprecated input ${quote(name.value)} in action ${check.describe}${suffixOf(deprecationNote(deprecationMessage))}`,
+        })),
+    });
 
 export const checkInputs =
   (check: InputCheck) =>
-  (metadata: ActionMetadata, exec: ExecAction): void => {
-    checkGiven(check, metadata, exec.inputs);
+  (metadata: ActionMetadata, { inputs = {} }: ExecAction): readonly Finding[] => {
     const required = pipe(
-      Rec.values(metadata.inputs),
-      Arr.filter((input) => input.required),
-      Arr.map((input) => input.name),
+      metadata.inputs,
+      Rec.filter((input) => input.required),
     );
-    for (const [id, input] of Rec.toEntries(metadata.inputs)) {
-      if (input.required && !Rec.has(exec.inputs ?? {}, id)) {
-        check.fail(
-          check.uses,
-          `missing input ${quote(input.name)} which is required by action ${check.describe}. all required inputs are ${sortedQuotes(required)}`,
-        );
-      }
-    }
+    const missing = pipe(
+      required,
+      Rec.filter((_input, id) => !Rec.has(inputs, id)),
+    );
+    return [
+      ...pipe(
+        Rec.toEntries(inputs),
+        Arr.flatMap(([id, input]) => checkGiven(check, metadata)(id, input)),
+      ),
+      ...pipe(
+        Rec.values(missing),
+        Arr.map((input) => ({
+          at: check.uses,
+          message: `missing input ${quote(input.name)} which is required by action ${check.describe}. all required inputs are ${sortedQuotes(namesOf(Rec.values(required)))}`,
+        })),
+      ),
+    ];
   };

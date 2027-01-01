@@ -3,6 +3,7 @@ import { soleOf } from "@r_masseater/fu4-rule-kit/sole";
 import { fieldOf, fieldsOf, isType } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
+import type { CodeName } from "#/codes/index.ts";
 import { BASH_NODE, firstNamed, literalOf, statementsOf } from "#/nodes/index.ts";
 
 import { report } from "./state.ts";
@@ -39,29 +40,21 @@ const nameText = (command: Command): string =>
 
 const isTrailingDot = (name: string): boolean => name.length > SINGLE && Str.endsWith(".")(name);
 
-const checkTrailingDot = (state: State, command: Command): void => {
-  const dotted = pipe(
+const trailingDot = (command: Command): Option.Option<SyntaxNode> =>
+  pipe(
     command.name,
     Option.filter((node) =>
       Option.exists(firstNamed(node), (word) => word.type === BASH_NODE.word),
     ),
     Option.filter((node) => Option.exists(literalOf(node), isTrailingDot)),
   );
-  for (const node of Option.toArray(dotted)) {
-    report({ state, code: "trailingDot" })(node);
-  }
-};
 
-const checkSpacedAssignment = (state: State, command: Command): void => {
-  const first = pipe(
+const spacedAssignment = (command: Command): Option.Option<SyntaxNode> =>
+  pipe(
     Arr.head(command.arguments),
     Option.filter((node) => UNQUOTED.has(node.type) && ASSIGNED.test(node.text)),
     Option.filter(() => Option.isSome(command.name) && !COMPARISONS.has(nameText(command))),
   );
-  for (const node of Option.toArray(first)) {
-    report({ state, code: "spacedAssignment" })(node);
-  }
-};
 
 const isQuotedSubstitution = (node: SyntaxNode): boolean =>
   node.type === BASH_NODE.string &&
@@ -80,8 +73,8 @@ const substitutionIn = (node: SyntaxNode): Option.Option<SyntaxNode> => {
   return Option.liftPredicate(node, isType(BASH_NODE.commandSubstitution));
 };
 
-const checkUselessEcho = (state: State, command: Command): void => {
-  const only = pipe(
+const uselessEcho = (command: Command): Option.Option<SyntaxNode> =>
+  pipe(
     soleOf(command.arguments),
     Option.filter(() => nameText(command) === "echo"),
     Option.filter((node) =>
@@ -93,10 +86,13 @@ const checkUselessEcho = (state: State, command: Command): void => {
       ),
     ),
   );
-  for (const node of Option.toArray(only)) {
-    report({ state, code: "uselessEcho" })(node);
-  }
-};
+
+/** @hime5 fu4-bash-checks.checks.command-checks */
+const CHECKS: readonly (readonly [CodeName, (command: Command) => Option.Option<SyntaxNode>])[] = [
+  ["trailingDot", trailingDot],
+  ["spacedAssignment", spacedAssignment],
+  ["uselessEcho", uselessEcho],
+];
 
 export const checkCommand =
   (state: State) =>
@@ -106,7 +102,9 @@ export const checkCommand =
       name: fieldOf("name")(node),
       arguments: fieldsOf("argument")(node),
     };
-    checkTrailingDot(state, command);
-    checkSpacedAssignment(state, command);
-    checkUselessEcho(state, command);
+    for (const [code, check] of CHECKS) {
+      for (const found of Option.toArray(check(command))) {
+        report({ state, code })(found);
+      }
+    }
   };

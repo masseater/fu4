@@ -1,10 +1,12 @@
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { ScheduleEvent } from "@r_masseater/fu4-workflow-model/model";
+import type { ScheduleEntry, ScheduleEvent } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
-import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
-import { Option, Result, String as Str } from "effect";
+import { given, when } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import { Array as Arr, Option, pipe, Result, String as Str } from "effect";
 
 import { intervalSeconds, parseCron } from "#/cron/index.ts";
+import type { Schedule } from "#/cron/index.ts";
 
 /** @hime5 fu4-actionlint-rules.trigger-rules.min-interval */
 const MIN_INTERVAL = 300;
@@ -12,25 +14,29 @@ const MIN_INTERVAL = 300;
 /** @hime5 fu4-actionlint-rules.trigger-rules.reserved-zones */
 const RESERVED = new Set(["utc", "local"]);
 
-const checkCron =
-  (fail: Fail) =>
-  (spec: Text): void => {
-    const parsed = parseCron(spec.value);
-    if (Result.isFailure(parsed)) {
-      fail(spec, `invalid CRON format ${quote(spec.value)} in schedule event: ${parsed.failure}`);
-      return;
-    }
-    const tooShort = Option.filter(
-      intervalSeconds(parsed.success),
-      (seconds) => seconds < MIN_INTERVAL,
+const checkInterval =
+  (spec: Text): Check<Schedule> =>
+  (schedule) =>
+    pipe(
+      intervalSeconds(schedule),
+      Option.filter((seconds) => seconds < MIN_INTERVAL),
+      Option.toArray,
+      Arr.map((seconds) => ({
+        at: spec,
+        message: `scheduled job runs too frequently. it runs once per ${String(seconds)} seconds. the shortest interval is once every 5 minutes`,
+      })),
     );
-    for (const seconds of Option.toArray(tooShort)) {
-      fail(
-        spec,
-        `scheduled job runs too frequently. it runs once per ${String(seconds)} seconds. the shortest interval is once every 5 minutes`,
-      );
-    }
-  };
+
+const checkCron = (spec: Text): readonly Finding[] =>
+  Result.match(parseCron(spec.value), {
+    onFailure: (reason) => [
+      {
+        at: spec,
+        message: `invalid CRON format ${quote(spec.value)} in schedule event: ${reason}`,
+      },
+    ],
+    onSuccess: checkInterval(spec),
+  });
 
 /** @hime5 fu4-actionlint-rules.trigger-rules.unregistered-zones */
 const UNREGISTERED = new Set([
@@ -73,24 +79,16 @@ const isKnownZone = (name: string): boolean =>
 const isValidZone = (name: string): boolean =>
   isRegistered(name) && !RESERVED.has(Str.toLowerCase(name)) && isKnownZone(name);
 
-const checkTimezone =
-  (fail: Fail) =>
-  (timezone: Text): void => {
-    if (!isValidZone(timezone.value)) {
-      fail(
-        timezone,
-        `invalid timezone ${quote(timezone.value)} in schedule event. it must be a valid IANA timezone name`,
-      );
-    }
-  };
+const checkTimezone = (timezone: Text): readonly Finding[] =>
+  when(!isValidZone(timezone.value), () => ({
+    at: timezone,
+    message: `invalid timezone ${quote(timezone.value)} in schedule event. it must be a valid IANA timezone name`,
+  }));
 
-export const checkSchedule =
-  (fail: Fail) =>
-  (event: ScheduleEvent): void => {
-    for (const schedule of event.schedules) {
-      checkCron(fail)(schedule.cron);
-      for (const timezone of Option.toArray(Option.fromNullishOr(schedule.timezone))) {
-        checkTimezone(fail)(timezone);
-      }
-    }
-  };
+const checkEntry = ({ cron, timezone }: ScheduleEntry): readonly Finding[] => [
+  ...checkCron(cron),
+  ...given(checkTimezone)(timezone),
+];
+
+export const checkSchedule: Check<ScheduleEvent> = ({ schedules }) =>
+  pipe(schedules, Arr.flatMap(checkEntry));

@@ -1,214 +1,137 @@
-import {
-  ANY,
-  BOOL,
-  NULL,
-  NUMBER,
-  STRING,
-  arrayOf,
-  loose,
-  merge,
-  mergeAll,
-  strict,
-} from "@r_masseater/fu4-expression-checker/types";
+import { ANY, loose, merge, mergeAll, strict } from "@r_masseater/fu4-expression-checker/types";
 import type { ExprType, ObjectType } from "@r_masseater/fu4-expression-checker/types";
-import { soleOf } from "@r_masseater/fu4-rule-kit/sole";
-import { isExpressionAssigned } from "@r_masseater/fu4-workflow-model/expression-text";
-import { parseGoFloat } from "@r_masseater/fu4-workflow-model/go-numbers";
 import type {
   Matrix,
+  MatrixCombination,
   MatrixCombinations,
   MatrixRow,
-  RawValue,
 } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
-import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
+import { given } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import { Array as Arr, Option, pipe, Predicate, Record as Rec } from "effect";
 
-import type { ExprEnv } from "./env.ts";
-import { checkExprsIn } from "./scan.ts";
-import { checkArrayExpr, checkObjectExpr, checkObjectType, checkOne } from "./strings.ts";
+import { allIn, allOf, andThen, expecting, mapChecked, sound } from "./checked.ts";
+import type { Checked } from "./checked.ts";
+import type { ExprEnv, Maybe } from "./env.ts";
+import { elemOf, expanded, isObject, withProp } from "./matrix-props.ts";
+import { checkArrayExpr, checkObjectExpr, checkObjectType, checkOne } from "./one-expression.ts";
+import { KEY, rawType } from "./raw-type.ts";
 
-/** @hime5 fu4-actionlint-rules.expression.strategy-key */
-const KEY = "jobs.<job_id>.strategy";
-
-/** @hime5 fu4-actionlint-rules.expression.literals */
-const LITERALS: Readonly<Record<string, ExprType>> = { true: BOOL, false: BOOL, null: NULL };
-
-export const literalType = (value: string): ExprType => {
-  const trimmed = Str.trim(value);
-  return pipe(
-    Rec.get(LITERALS, trimmed),
-    Option.orElse(() => Option.as(parseGoFloat(trimmed), NUMBER)),
-    Option.getOrElse(() => STRING),
+const fromExpression = (env: ExprEnv, text: Text): Checked<ObjectType> =>
+  pipe(
+    checkObjectExpr(env)(text, "matrix", KEY),
+    mapChecked((type) =>
+      pipe(
+        type,
+        Option.filter(isObject),
+        Option.match({ onNone: () => loose(), onSome: expanded }),
+      ),
+    ),
   );
-};
 
-const elemOf = (type: ExprType): Option.Option<ExprType> => {
-  if (type.kind === "array") {
-    return Option.some(type.elem);
-  }
-  return Option.none();
-};
-
-const isObject = (type: ExprType): type is ObjectType => type.kind === "object";
-
-const stringType = (
-  env: ExprEnv,
-  value: Extract<RawValue, { readonly type: "string" }>,
-): ExprType => {
-  const typed = checkExprsIn(env)({ untrusted: false, key: KEY })({
-    value: value.value,
-    quoted: false,
-    line: value.line,
-    column: value.column,
-  });
-  if (!isExpressionAssigned(value.value)) {
-    return literalType(value.value);
-  }
-  return pipe(
-    typed,
-    Option.flatMap(soleOf),
-    Option.map((one) => one.type),
-    Option.getOrElse(() => ANY),
-  );
-};
-
-export const rawType =
+const rowType =
   (env: ExprEnv) =>
-  (value: RawValue): ExprType => {
-    if (value.type === "object") {
-      const props = pipe(value.props, Rec.map(rawType(env)));
-      return strict(props);
+  (row: MatrixRow): Checked<ExprType> =>
+    Option.match(Option.fromNullishOr(row.expression), {
+      onNone: () => pipe(row.values, Arr.map(rawType(env)), allOf, mapChecked(mergeAll)),
+      onSome: (expression) =>
+        pipe(
+          checkArrayExpr(env)(expression, "matrix row", KEY),
+          mapChecked((type) =>
+            pipe(
+              type,
+              Option.flatMap(elemOf),
+              Option.getOrElse(() => ANY),
+            ),
+          ),
+        ),
+    });
+
+const checkExcludeExpression = (env: ExprEnv, expression: Text): readonly Finding[] =>
+  pipe(
+    checkArrayExpr(env)(expression, "exclude", KEY),
+    mapChecked(Option.flatMap(elemOf)),
+    expecting((elem) => checkObjectType(expression, "exclude")(elem).findings),
+  );
+
+const checkCombination =
+  (env: ExprEnv): Check<MatrixCombination> =>
+  ({ expression, assigns }) => {
+    if (Predicate.isNotUndefined(expression)) {
+      return checkObjectExpr(env)(expression, "exclude", KEY).findings;
     }
-    if (value.type === "array") {
-      const elems = pipe(value.elems, Arr.map(rawType(env)));
-      return arrayOf(mergeAll(elems));
-    }
-    return stringType(env, value);
+    return pipe(
+      Rec.values(assigns),
+      Arr.flatMap(({ value }) => rawType(env)(value).findings),
+    );
   };
 
-const mergedProp = (object: ObjectType, name: string, type: ExprType): ExprType =>
-  Option.match(Rec.get(object.props, name), {
-    onNone: () => type,
-    onSome: (current) => merge(current)(type),
-  });
-
-const withProp = (object: ObjectType, name: string, type: ExprType): ObjectType => ({
-  ...object,
-  props: Rec.set(object.props, name, mergedProp(object, name, type)),
-});
-
-const includedObject = (type: ExprType): Option.Option<ObjectType> =>
-  pipe(elemOf(type), Option.filter(isObject));
-
-const withProps = (base: ObjectType, extra: ObjectType): ObjectType => {
-  let out = base;
-  for (const [name, prop] of Rec.toEntries(extra.props)) {
-    out = withProp(out, name, prop);
-  }
-  return out;
-};
-
-const withoutProp = (object: ObjectType, name: string): ObjectType => ({
-  ...object,
-  props: Rec.remove(object.props, name),
-});
-
-const fromExpression = (env: ExprEnv, text: Text): ObjectType => {
-  const type = pipe(checkObjectExpr(env)(text, "matrix", KEY), Option.filter(isObject));
-  if (Option.isNone(type)) {
-    return loose();
-  }
-  const include = pipe(Rec.get(type.value.props, "include"), Option.flatMap(includedObject));
-  const base = withoutProp(type.value, "include");
-  const merged = Option.match(include, {
-    onNone: () => base,
-    onSome: (extra) => withProps(base, extra),
-  });
-  return withoutProp(merged, "exclude");
-};
-
-const rowType = (env: ExprEnv, row: MatrixRow): ExprType => {
-  const expression = Option.fromNullishOr(row.expression);
-  if (Option.isSome(expression)) {
-    return pipe(
-      checkArrayExpr(env)(expression.value, "matrix row", KEY),
-      Option.flatMap(elemOf),
-      Option.getOrElse(() => ANY),
-    );
-  }
-  const values = pipe(row.values, Arr.map(rawType(env)));
-  return mergeAll(values);
-};
-
-const checkExcludeExpression = (env: ExprEnv, expression: Text): void => {
-  const elem = pipe(checkArrayExpr(env)(expression, "exclude", KEY), Option.flatMap(elemOf));
-  for (const found of Option.toArray(elem)) {
-    checkObjectType(env)(expression)(found, "exclude");
-  }
-};
-
-const checkExclude = (env: ExprEnv, exclude: MatrixCombinations): void => {
-  const expression = Option.fromNullishOr(exclude.expression);
-  if (Option.isSome(expression)) {
-    checkExcludeExpression(env, expression.value);
-    return;
-  }
-  for (const combination of exclude.combinations) {
-    const each = Option.fromNullishOr(combination.expression);
-    if (Option.isSome(each)) {
-      checkObjectExpr(env)(each.value, "exclude", KEY);
-    } else {
-      for (const assign of Rec.values(combination.assigns)) {
-        rawType(env)(assign.value);
-      }
+const checkExclude =
+  (env: ExprEnv): Check<MatrixCombinations> =>
+  ({ expression, combinations }) => {
+    if (Predicate.isNotUndefined(expression)) {
+      return checkExcludeExpression(env, expression);
     }
-  }
-};
+    return pipe(combinations, Arr.flatMap(checkCombination(env)));
+  };
 
-const includeExpression = (env: ExprEnv, base: ObjectType, expression: Text): ObjectType =>
+const includeExpression = (env: ExprEnv, base: ObjectType, expression: Text): Checked<ObjectType> =>
   pipe(
     checkOne(env)(expression, "include", KEY),
-    Option.flatMap(elemOf),
-    Option.map((elem) => merge(base)(elem)),
-    Option.filter(isObject),
-    Option.getOrElse(() => loose()),
+    mapChecked((type) =>
+      pipe(
+        type,
+        Option.flatMap(elemOf),
+        Option.map((elem) => merge(base)(elem)),
+        Option.filter(isObject),
+        Option.getOrElse(() => loose()),
+      ),
+    ),
   );
 
-const withInclude = (env: ExprEnv, base: ObjectType, include: MatrixCombinations): ObjectType => {
-  const expression = Option.fromNullishOr(include.expression);
-  if (Option.isSome(expression)) {
-    return includeExpression(env, base, expression.value);
-  }
-  const assigns = pipe(
-    include.combinations,
-    Arr.filter((combination) => Predicate.isUndefined(combination.expression)),
-    Arr.flatMap((combination) => Rec.toEntries(combination.assigns)),
-  );
-  let out = base;
-  for (const [name, assign] of assigns) {
-    out = withProp(out, name, rawType(env)(assign.value));
-  }
-  return out;
-};
+const withInclude =
+  (env: ExprEnv, { expression, combinations }: MatrixCombinations) =>
+  (base: ObjectType): Checked<ObjectType> => {
+    if (Predicate.isNotUndefined(expression)) {
+      return includeExpression(env, base, expression);
+    }
+    const assigns = pipe(
+      combinations,
+      Arr.filter((combination) => Predicate.isUndefined(combination.expression)),
+      Arr.flatMap((combination) => Rec.toEntries(combination.assigns)),
+    );
+    let out = sound(base);
+    for (const [name, assign] of assigns) {
+      const { value, findings } = rawType(env)(assign.value);
+      out = {
+        value: withProp(out.value, name, value),
+        findings: [...out.findings, ...findings],
+      };
+    }
+    return out;
+  };
+
+const included =
+  (env: ExprEnv, include: Maybe<MatrixCombinations>) =>
+  (base: ObjectType): Checked<ObjectType> =>
+    Option.match(Option.fromNullishOr(include), {
+      onNone: () => sound(base),
+      onSome: (found) => withInclude(env, found)(base),
+    });
 
 export const matrixType =
   (env: ExprEnv) =>
-  (matrix: Matrix): ObjectType => {
-    const expression = Option.fromNullishOr(matrix.expression);
-    if (Option.isSome(expression)) {
-      return fromExpression(env, expression.value);
+  ({ expression, exclude, rows, include }: Matrix): Checked<ObjectType> => {
+    if (Predicate.isNotUndefined(expression)) {
+      return fromExpression(env, expression);
     }
-    for (const exclude of Option.toArray(Option.fromNullishOr(matrix.exclude))) {
-      checkExclude(env, exclude);
-    }
-    const base = strict(
-      pipe(
-        matrix.rows,
-        Rec.map((row) => rowType(env, row)),
-      ),
+    const { value, findings } = pipe(
+      rows,
+      Rec.map(rowType(env)),
+      allIn,
+      mapChecked(strict),
+      andThen(included(env, include)),
     );
-    return Option.match(Option.fromNullishOr(matrix.include), {
-      onNone: () => base,
-      onSome: (include) => withInclude(env, base, include),
-    });
+    return { value, findings: [...given(checkExclude(env))(exclude), ...findings] };
   };

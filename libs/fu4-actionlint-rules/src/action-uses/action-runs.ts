@@ -4,9 +4,10 @@ import { DOCKER_PREFIX } from "@r_masseater/fu4-rule-kit/uses";
 import { RUNS_KIND } from "@r_masseater/fu4-workflow-model/action";
 import type { ActionRuns, LocalAction } from "@r_masseater/fu4-workflow-model/action";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
-import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
+import { when } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Finding } from "@r_masseater/fu4-workflow-model/visiting";
 import { baseName } from "@r_masseater/quinvaro";
-import { Array as Arr, Option, Order, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Order, pipe, Record as Rec, String as Str } from "effect";
 
 /** @hime5 fu4-actionlint-rules.action-uses.docs-url */
 export const DOCS =
@@ -52,7 +53,6 @@ const PROPS: readonly (readonly [string, Prop, Kind])[] = [
 
 /** @hime5 fu4-actionlint-rules.action-uses.local */
 export interface Local {
-  readonly fail: Fail;
   readonly action: LocalAction;
   readonly uses: Text;
 }
@@ -96,34 +96,29 @@ const name = (local: Local): string => quote(local.action.metadata.name);
 
 const dir = (local: Local): string => quote(local.action.directory);
 
-const missingProp = (local: Local, prop: string, kind: Kind): void => {
-  local.fail(
-    local.uses,
-    `${quote(prop)} is required in "runs" section because ${name(local)} is a ${kind} action. the action is defined at ${dir(local)}`,
-  );
-};
+const describeRuns = (local: Local, kind: Kind): string =>
+  `in "runs" section because ${name(local)} is a ${kind} action. the action is defined at ${dir(local)}`;
 
-const invalidProps = (local: Local, kind: Kind): void => {
-  const { runs } = local.action.metadata;
-  for (const [prop, key, owner] of PROPS) {
-    if (owner !== kind && isSet(runs, key)) {
-      local.fail(
-        local.uses,
-        `${quote(prop)} is not allowed in "runs" section because ${name(local)} is a ${kind} action. the action is defined at ${dir(local)}`,
-      );
-    }
-  }
-};
+const missingProp = (local: Local, prop: string, kind: Kind): Finding => ({
+  at: local.uses,
+  message: `${quote(prop)} is required ${describeRuns(local, kind)}`,
+});
 
-const fileExists = (local: Local, file: string, prop: string): void => {
-  if (Str.isEmpty(file) || local.action.hasFile(file)) {
-    return;
-  }
-  local.fail(
-    local.uses,
-    `file ${quote(file)} does not exist in ${dir(local)}. it is specified at ${quote(prop)} key in "runs" section in ${name(local)} action`,
+const invalidProps = (local: Local, kind: Kind): readonly Finding[] =>
+  pipe(
+    PROPS,
+    Arr.filter(([, key, owner]) => owner !== kind && isSet(local.action.metadata.runs, key)),
+    Arr.map(([prop]) => ({
+      at: local.uses,
+      message: `${quote(prop)} is not allowed ${describeRuns(local, kind)}`,
+    })),
   );
-};
+
+const missingFile = (local: Local, file: string, prop: string): readonly Finding[] =>
+  when(Str.isNonEmpty(file) && !local.action.hasFile(file), () => ({
+    at: local.uses,
+    message: `file ${quote(file)} does not exist in ${dir(local)}. it is specified at ${quote(prop)} key in "runs" section in ${name(local)} action`,
+  }));
 
 const isOnRegistry = (image: string): boolean =>
   pipe(
@@ -131,95 +126,91 @@ const isOnRegistry = (image: string): boolean =>
     Arr.some((prefix) => Str.startsWith(prefix)(image)),
   );
 
-const checkImage = (local: Local, image: string): void => {
+const checkImage = (local: Local, image: string): readonly Finding[] => {
   if (Str.isEmpty(image)) {
-    missingProp(local, "image", KIND.docker);
-    return;
+    return [missingProp(local, "image", KIND.docker)];
   }
   if (isOnRegistry(image)) {
-    return;
+    return [];
   }
-  fileExists(local, image, "image");
-  if (baseName(image) !== DOCKERFILE) {
-    local.fail(
-      local.uses,
-      `the local file ${quote(image)} referenced from "image" key must be named "Dockerfile" in ${name(local)} action. the action is defined at ${dir(local)}`,
-    );
-  }
+  return [
+    ...missingFile(local, image, "image"),
+    ...when(baseName(image) !== DOCKERFILE, () => ({
+      at: local.uses,
+      message: `the local file ${quote(image)} referenced from "image" key must be named "Dockerfile" in ${name(local)} action. the action is defined at ${dir(local)}`,
+    })),
+  ];
 };
 
-const checkDocker = (local: Local): void => {
+const checkDocker = (local: Local): readonly Finding[] => {
   const { runs } = local.action.metadata;
-  checkImage(local, runs.image);
-  fileExists(local, runs.preEntrypoint, "pre-entrypoint");
-  fileExists(local, runs.entrypoint, "entrypoint");
-  fileExists(local, runs.postEntrypoint, "post-entrypoint");
-  invalidProps(local, KIND.docker);
+  return [
+    ...checkImage(local, runs.image),
+    ...missingFile(local, runs.preEntrypoint, "pre-entrypoint"),
+    ...missingFile(local, runs.entrypoint, "entrypoint"),
+    ...missingFile(local, runs.postEntrypoint, "post-entrypoint"),
+    ...invalidProps(local, KIND.docker),
+  ];
 };
 
-const checkComposite = (local: Local): void => {
-  if (Option.isNone(local.action.metadata.runs.steps)) {
-    missingProp(local, "steps", KIND.composite);
-  }
-  invalidProps(local, KIND.composite);
-};
+const checkComposite = (local: Local): readonly Finding[] => [
+  ...when(Option.isNone(local.action.metadata.runs.steps), () =>
+    missingProp(local, "steps", KIND.composite),
+  ),
+  ...invalidProps(local, KIND.composite),
+];
 
 const checkHook =
   (local: Local) =>
-  (file: string, condition: string, prop: string): void => {
-    fileExists(local, file, prop);
-    if (Str.isEmpty(file) && Str.isNonEmpty(condition)) {
-      local.fail(
-        local.uses,
-        `"${prop}" is required when "${prop}-if" is specified in "runs" section in ${name(local)} action. the action is defined at ${dir(local)}`,
-      );
-    }
-  };
+  (file: string, condition: string, prop: string): readonly Finding[] => [
+    ...missingFile(local, file, prop),
+    ...when(Str.isEmpty(file) && Str.isNonEmpty(condition), () => ({
+      at: local.uses,
+      message: `"${prop}" is required when "${prop}-if" is specified in "runs" section in ${name(local)} action. the action is defined at ${dir(local)}`,
+    })),
+  ];
 
-const checkJavaScript = (local: Local): void => {
+const checkJavaScript = (local: Local): readonly Finding[] => {
   const { runs } = local.action.metadata;
-  if (Str.isEmpty(runs.main)) {
-    missingProp(local, "main", KIND.javascript);
-  } else {
-    fileExists(local, runs.main, "main");
-  }
-  checkHook(local)(runs.pre, runs.preIf, "pre");
-  checkHook(local)(runs.post, runs.postIf, "post");
-  invalidProps(local, KIND.javascript);
+  return [
+    ...when(Str.isEmpty(runs.main), () => missingProp(local, "main", KIND.javascript)),
+    ...missingFile(local, runs.main, "main"),
+    ...checkHook(local)(runs.pre, runs.preIf, "pre"),
+    ...checkHook(local)(runs.post, runs.postIf, "post"),
+    ...invalidProps(local, KIND.javascript),
+  ];
 };
 
-const checkUnknownRunner = (local: Local, using: string): void => {
-  local.fail(
-    local.uses,
-    `invalid runner name ${quote(using)} at runs.using in ${name(local)} action defined at ${dir(local)}. valid runners are ${runtimes()}. see ${DOCS}#runs`,
-  );
+const checkUnknownRunner = (local: Local, using: string): readonly Finding[] => {
+  const unknown: Finding = {
+    at: local.uses,
+    message: `invalid runner name ${quote(using)} at runs.using in ${name(local)} action defined at ${dir(local)}. valid runners are ${runtimes()}. see ${DOCS}#runs`,
+  };
   if (Str.startsWith("node")(using)) {
-    checkJavaScript(local);
+    return [unknown, ...checkJavaScript(local)];
   }
+  return [unknown];
 };
 
 /** @hime5 fu4-actionlint-rules.action-uses.runners */
-const RUNNERS: Readonly<Record<string, (local: Local) => void>> = {
+const RUNNERS: Readonly<Record<string, (local: Local) => readonly Finding[]>> = {
   ...Rec.fromIterableWith(RUNTIMES, (runtime) => [runtime, checkJavaScript]),
   docker: checkDocker,
   composite: checkComposite,
 };
 
-export const checkRuns = (local: Local): void => {
+export const checkRuns = (local: Local): readonly Finding[] => {
   const { using } = local.action.metadata.runs;
   if (Str.isEmpty(using)) {
-    local.fail(
-      local.uses,
-      `"runs.using" is missing in local action ${name(local)} defined at ${dir(local)}`,
-    );
-    return;
+    return [
+      {
+        at: local.uses,
+        message: `"runs.using" is missing in local action ${name(local)} defined at ${dir(local)}`,
+      },
+    ];
   }
-  Option.match(Rec.get(RUNNERS, using), {
-    onNone: () => {
-      checkUnknownRunner(local, using);
-    },
-    onSome: (run) => {
-      run(local);
-    },
+  return Option.match(Rec.get(RUNNERS, using), {
+    onNone: () => checkUnknownRunner(local, using),
+    onSome: (check) => check(local),
   });
 };

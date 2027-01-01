@@ -1,11 +1,13 @@
-import { defineRule } from "@r_masseater/fu4-rule-kit/engine";
-import type { Rule, RuleContext, Source } from "@r_masseater/fu4-rule-kit/engine";
-import { Function as Fn, Option, Record as Rec } from "effect";
+import { INPUT_KIND, defineRule } from "@r_masseater/fu4-rule-kit/engine";
+import type { Rule, RuleContext } from "@r_masseater/fu4-rule-kit/engine";
+import { Function as Fn } from "effect";
 
-import { workflowOf } from "#/documents/index.ts";
-import type { Event, Job, Step, Workflow } from "#/model/index.ts";
+import type { Job, Step, Workflow } from "#/model/index.ts";
 import { problemAt } from "#/places/index.ts";
 import type { Place } from "#/places/index.ts";
+
+import { findingsIn } from "./checks.ts";
+import type { Check } from "./finding.ts";
 
 /** @hime5 fu4-workflow-model.visiting.visitor */
 export interface Visitor {
@@ -28,61 +30,36 @@ const NOOP: Visitor = {
 export const noop = (): Visitor => NOOP;
 
 /** @hime5 fu4-workflow-model.visiting.fail */
-export type Fail = (at: Place, message: string) => void;
+type Fail = (at: Place, message: string) => void;
 
-export const eachEvent =
-  (check: (event: Event) => void) =>
-  (workflow: Workflow): void => {
-    for (const event of Option.getOrElse(Option.fromNullishOr(workflow.on), () => [])) {
-      check(event);
-    }
-  };
-
-export interface VisitorRule<Visits extends Visitor> {
+/** @hime5 fu4-workflow-model.visiting.visitor-rule */
+export interface VisitorRule {
   readonly description: string;
   readonly docs?: string | undefined;
-  readonly visitor: (fail: Fail, context: RuleContext) => Visits;
+  readonly visitor: (fail: Fail, context: RuleContext) => Visitor;
 }
 
-export const failIn =
-  ({ report, source }: RuleContext): Fail =>
-  (at, message) => {
-    report(problemAt(source)(at, message));
+const calling =
+  <Node>(visit: (node: Node) => void): Check<Node> =>
+  (node) => {
+    visit(node);
+    return [];
   };
 
-const visitJob = (visitor: Visitor, job: Job): void => {
-  visitor.jobPre(job);
-  for (const step of Option.getOrElse(Option.fromNullishOr(job.steps), () => [])) {
-    visitor.step(step);
-  }
-  visitor.jobPost(job);
-};
-
-const visit = (visitor: Visitor, workflow: Workflow): void => {
-  visitor.workflowPre(workflow);
-  for (const job of Option.fromNullishOr(workflow.jobs).pipe(
-    Option.getOrElse(() => ({})),
-    Rec.values,
-  )) {
-    visitJob(visitor, job);
-  }
-  visitor.workflowPost(workflow);
-};
-
-export const visitWorkflow = (visitor: Visitor, source: Source): void => {
-  for (const workflow of Option.toArray(Option.fromNullishOr(workflowOf(source).value))) {
-    visit(visitor, workflow);
-  }
-};
-
-export const workflowRule = (rule: VisitorRule<Visitor>): Rule =>
+export const workflowRule = ({ description, docs, visitor }: VisitorRule): Rule =>
   defineRule({
-    meta: {
-      description: rule.description,
-      docs: rule.docs,
-      kinds: ["workflow"],
-    },
+    meta: { description, docs, kinds: [INPUT_KIND.workflow] },
     check: (context) => {
-      visitWorkflow(rule.visitor(failIn(context), context), context.source);
+      const fail: Fail = (at, message) => {
+        context.report(problemAt(context.source)(at, message));
+      };
+      const visits = visitor(fail, context);
+      findingsIn(context)({
+        workflowPre: calling(visits.workflowPre),
+        jobPre: calling(visits.jobPre),
+        step: calling(visits.step),
+        jobPost: calling(visits.jobPost),
+        workflowPost: calling(visits.workflowPost),
+      });
     },
   });

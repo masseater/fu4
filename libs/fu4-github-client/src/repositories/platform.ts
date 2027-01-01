@@ -15,8 +15,15 @@ const savedReachability = Effect.fn(function* savedReachability(root: string) {
   const append = (line: string): Effect.Effect<void> =>
     fileSystem
       .makeDirectory(path.dirname(file), { recursive: true })
-      .pipe(Effect.andThen(fileSystem.writeFileString(file, line, { flag: "a" })), Effect.ignore);
-  const saved = yield* fileSystem.readFileString(file).pipe(Effect.orElseSucceed(() => ""));
+      .pipe(
+        Effect.andThen(fileSystem.writeFileString(file, line, { flag: "a" })),
+        Effect.ignore({ log: "Warn" }),
+      );
+  const saved = yield* fileSystem.readFileString(file).pipe(
+    Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed("")),
+    Effect.tapError((error) => Effect.logWarning(error)),
+    Effect.orElseSucceed(() => ""),
+  );
   const reachability: Reachability = reachabilityOf(append)(saved);
   return reachability;
 });

@@ -1,22 +1,22 @@
 import type { Lookup } from "@r_masseater/fu4-github-client/model";
 import type { Project } from "@r_masseater/fu4-rule-kit/engine";
-import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Finding } from "@r_masseater/fu4-workflow-model/visiting";
 
 /** @hime5 fu4-actionlint-rules.callees.once-per-spec */
-export type OncePerSpec = (spec: string) => (report: () => void) => void;
+export type OncePerSpec = (spec: string) => (find: () => readonly Finding[]) => readonly Finding[];
 
 export const oncePerSpec = (): OncePerSpec => {
   const reported = new Set<string>();
-  return (spec) => (report) => {
-    if (!reported.has(spec)) {
-      reported.add(spec);
-      report();
+  return (spec) => (find) => {
+    if (reported.has(spec)) {
+      return [];
     }
+    reported.add(spec);
+    return find();
   };
 };
 
 export interface CalleeEnv<Metadata> {
-  readonly fail: Fail;
   readonly project: Project;
   readonly once: OncePerSpec;
   readonly remote: Lookup<Metadata>;

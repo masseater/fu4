@@ -1,118 +1,88 @@
-import type { ExprType } from "@r_masseater/fu4-expression-checker/types";
-import { describe } from "@r_masseater/fu4-expression-checker/types";
-import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { Job, Runner } from "@r_masseater/fu4-workflow-model/model";
-import type { Text } from "@r_masseater/fu4-workflow-model/places";
-import { Option, Record as Rec, pipe } from "effect";
+import type {
+  Environment,
+  Job,
+  Services,
+  Snapshot,
+  Strategy,
+} from "@r_masseater/fu4-workflow-model/model";
+import { given } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import { Array as Arr, pipe, Record as Rec } from "effect";
 
 import { checkCall } from "./call.ts";
 import { checkIf } from "./condition.ts";
 import type { ExprEnv } from "./env.ts";
+import { checkBool, checkNumber, checkObjectExpr } from "./one-expression.ts";
+import { checkRunner } from "./runs-on.ts";
 import { checkConcurrency, checkContainer, checkDefaults, checkEnv } from "./sections.ts";
-import {
-  checkBool,
-  checkNumber,
-  checkObjectExpr,
-  checkOne,
-  checkString,
-  checkStrings,
-} from "./strings.ts";
-import type { Maybe } from "./strings.ts";
+import { checkString, checkStrings } from "./strings.ts";
 
-/** @hime5 fu4-actionlint-rules.expression.runs-on-section */
-const RUNS_ON = "jobs.<job_id>.runs-on";
+const checkStrategy =
+  (env: ExprEnv): Check<Strategy> =>
+  (strategy) => [
+    ...checkBool(env)(strategy.failFast, "jobs.<job_id>.strategy"),
+    ...checkNumber(env)(strategy.maxParallel, "integer value", "jobs.<job_id>.strategy"),
+  ];
 
-/** @hime5 fu4-actionlint-rules.expression.label-kinds */
-const LABEL_KINDS = new Set<ExprType["kind"]>(["array", "string", "any"]);
+const checkServices =
+  (env: ExprEnv): Check<Services> =>
+  (services) => [
+    ...checkObjectExpr(env)(services.expression, "services", "jobs.<job_id>.services").findings,
+    ...pipe(
+      Rec.values(services.value),
+      Arr.flatMap(({ container }) =>
+        checkContainer(env)(
+          container,
+          "jobs.<job_id>.services",
+          "jobs.<job_id>.services.<service_id>",
+        ),
+      ),
+    ),
+  ];
 
-const checkLabels = (env: ExprEnv, runner: Runner): void => {
-  const expression = Option.fromNullishOr(runner.labelsExpression);
-  if (Option.isNone(expression)) {
-    checkStrings(env)(runner.labels, RUNS_ON);
-    return;
-  }
-  const type = Option.filter(
-    checkOne(env)(expression.value, 'runner label at "runs-on" section', RUNS_ON),
-    (found) => !LABEL_KINDS.has(found.kind),
-  );
-  for (const found of Option.toArray(type)) {
-    env.fail(
-      expression.value,
-      `type of expression at "runs-on" must be string or array but found type ${quote(describe(found))}`,
-    );
-  }
-};
+const checkRuntime = (env: ExprEnv, job: Job): readonly Finding[] => [
+  ...checkBool(env)(job.continueOnError, "jobs.<job_id>.continue-on-error"),
+  ...checkNumber(env)(job.timeoutMinutes, "float number value", "jobs.<job_id>.timeout-minutes"),
+  ...checkContainer(env)(job.container, "jobs.<job_id>.container", "jobs.<job_id>.container"),
+  ...given(checkServices(env))(job.services),
+  ...given(checkStrategy(env))(job.strategy),
+];
 
-const checkRunsOn = (env: ExprEnv, job: Job): void => {
-  for (const runner of Option.toArray(Option.fromNullishOr(job.runsOn))) {
-    checkLabels(env, runner);
-    checkString(env)(runner.group, RUNS_ON);
-  }
-};
+const checkSections = (env: ExprEnv, job: Job): readonly Finding[] => [
+  ...checkConcurrency(env)(job.concurrency, "jobs.<job_id>.concurrency"),
+  ...checkEnv(env)(job.env, "jobs.<job_id>.env"),
+  ...checkDefaults(env)(job.defaults, "jobs.<job_id>.defaults.run"),
+  ...checkIf(env)(job.condition, "jobs.<job_id>.if"),
+];
 
-const checkStrategy = (env: ExprEnv, job: Job): void => {
-  for (const strategy of Option.toArray(Option.fromNullishOr(job.strategy))) {
-    checkBool(env)(strategy.failFast, "jobs.<job_id>.strategy");
-    checkNumber(env)(strategy.maxParallel, "integer value", "jobs.<job_id>.strategy");
-  }
-};
-
-const checkServices = (env: ExprEnv, job: Job): void => {
-  for (const services of Option.toArray(Option.fromNullishOr(job.services))) {
-    checkObjectExpr(env)(services.expression, "services", "jobs.<job_id>.services");
-    for (const service of Rec.values(services.value)) {
-      checkContainer(env)(
-        service.container,
-        "jobs.<job_id>.services",
-        "jobs.<job_id>.services.<service_id>",
-      );
-    }
-  }
-};
-
-const checkRuntime = (env: ExprEnv, job: Job): void => {
-  checkBool(env)(job.continueOnError, "jobs.<job_id>.continue-on-error");
-  checkNumber(env)(job.timeoutMinutes, "float number value", "jobs.<job_id>.timeout-minutes");
-  checkContainer(env)(job.container, "jobs.<job_id>.container", "jobs.<job_id>.container");
-  checkServices(env, job);
-  checkStrategy(env, job);
-};
-
-const snapshotIf = (job: Job): Maybe<Text> =>
-  pipe(
-    Option.fromNullishOr(job.snapshot),
-    Option.flatMap((snapshot) => Option.fromNullishOr(snapshot.condition)),
-    Option.getOrUndefined,
-  );
-
-const checkSections = (env: ExprEnv, job: Job): void => {
-  checkConcurrency(env)(job.concurrency, "jobs.<job_id>.concurrency");
-  checkEnv(env)(job.env, "jobs.<job_id>.env");
-  checkDefaults(env)(job.defaults, "jobs.<job_id>.defaults.run");
-  checkIf(env)(job.condition, "jobs.<job_id>.if");
-};
+const checkSnapshot =
+  (env: ExprEnv): Check<Snapshot> =>
+  ({ condition }) =>
+    checkIf(env)(condition, "jobs.<job_id>.snapshot.if");
 
 export const checkJobPre =
-  (env: ExprEnv) =>
-  (job: Job): void => {
-    checkString(env)(job.name, "jobs.<job_id>.name");
-    checkStrings(env)(job.needs, "");
-    checkRunsOn(env, job);
-    checkSections(env, job);
-    checkRuntime(env, job);
-    checkCall(env)(job.workflowCall);
-    checkIf(env)(snapshotIf(job), "jobs.<job_id>.snapshot.if");
-  };
+  (env: ExprEnv): Check<Job> =>
+  (job) => [
+    ...checkString(env)(job.name, "jobs.<job_id>.name"),
+    ...checkStrings(env)(job.needs, ""),
+    ...given(checkRunner(env))(job.runsOn),
+    ...checkSections(env, job),
+    ...checkRuntime(env, job),
+    ...checkCall(env)(job.workflowCall),
+    ...given(checkSnapshot(env))(job.snapshot),
+  ];
+
+const checkEnvironment =
+  (env: ExprEnv): Check<Environment> =>
+  (environment) => [
+    ...checkString(env)(environment.name, "jobs.<job_id>.environment"),
+    ...checkString(env)(environment.url, "jobs.<job_id>.environment.url"),
+    ...checkBool(env)(environment.deployment, "jobs.<job_id>.environment"),
+  ];
 
 export const checkJobPost =
-  (env: ExprEnv) =>
-  (job: Job): void => {
-    for (const environment of Option.toArray(Option.fromNullishOr(job.environment))) {
-      checkString(env)(environment.name, "jobs.<job_id>.environment");
-      checkString(env)(environment.url, "jobs.<job_id>.environment.url");
-      checkBool(env)(environment.deployment, "jobs.<job_id>.environment");
-    }
-    for (const output of Rec.values(job.outputs)) {
-      checkString(env)(output, "jobs.<job_id>.outputs.<output_id>");
-    }
-  };
+  (env: ExprEnv): Check<Job> =>
+  (job) => [
+    ...given(checkEnvironment(env))(job.environment),
+    ...checkStrings(env)(Rec.values(job.outputs), "jobs.<job_id>.outputs.<output_id>"),
+  ];
