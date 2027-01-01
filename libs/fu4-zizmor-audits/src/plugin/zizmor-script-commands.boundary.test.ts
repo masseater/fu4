@@ -16,7 +16,7 @@ import { afterAll, describe, expect, test } from "vite-plus/test";
 
 import RAW_CASES from "#/fixtures/script-cases.json" with { type: "json" };
 
-import { zizmorWith } from "./index.ts";
+import { zizmorWith } from "./plugin.ts";
 
 /** @hime5 fu4-zizmor-audits.test.script-commands.services */
 const services = ManagedRuntime.make(nodeServices);

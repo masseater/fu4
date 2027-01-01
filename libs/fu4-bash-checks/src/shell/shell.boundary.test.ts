@@ -18,7 +18,7 @@ import { afterAll, expect, test } from "vite-plus/test";
 
 import { CODES } from "#/codes/index.ts";
 
-import { shellcheck } from "./index.ts";
+import { shellcheck } from "./shell.ts";
 
 /** @hime5 fu4-bash-checks.test.shell.services */
 const services = ManagedRuntime.make(nodeServices);

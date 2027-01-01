@@ -5,7 +5,7 @@ import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Array as Arr, Effect, ManagedRuntime, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
-import { zizmorWith } from "./index.ts";
+import { zizmorWith } from "./plugin.ts";
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-columns.services */
 const services = ManagedRuntime.make(nodeServices);

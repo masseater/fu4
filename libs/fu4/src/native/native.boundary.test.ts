@@ -2,7 +2,7 @@ import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { Array as Arr, Effect, Exit, FileSystem, Path, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { native } from "./index.ts";
+import { native } from "./native.ts";
 
 /** @hime5 fu4.test.native.directory */
 const directory = Effect.gen(function* directory() {
