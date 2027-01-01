@@ -9,6 +9,7 @@ import { checkPipeline, checkRedirect, checkSequence } from "./sequences.ts";
 import type { State } from "./state.ts";
 import { checkUses } from "./uses.ts";
 import {
+  checkArithmeticWrites,
   checkAssignment,
   checkCommandWrites,
   checkDeclaration,
@@ -31,6 +32,9 @@ const CHECKS: Readonly<Record<string, Check>> = {
     checkCommand(state)(node);
     checkCommandWrites(state)(node);
   },
+  [BASH_NODE.arithmeticExpansion]: checkArithmeticWrites,
+  [BASH_NODE.compoundStatement]: checkArithmeticWrites,
+  [BASH_NODE.cStyleForStatement]: checkArithmeticWrites,
   [BASH_NODE.forStatement]: checkLoopVariable,
   [BASH_NODE.unaryExpression]: checkTestUse,
   [BASH_NODE.declarationCommand]: (state) => (node) => {

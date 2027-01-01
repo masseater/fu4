@@ -13,6 +13,9 @@ const STRING_ESCAPE = /\\(?<char>[$`"\\\n])/gu;
 /** @hime5 fu4-bash-checks.nodes.quote-length */
 const QUOTE = 1;
 
+/** @hime5 fu4-bash-checks.nodes.ansi-quote-length */
+const ANSI_QUOTE = 2;
+
 /** @hime5 fu4-bash-checks.nodes.one */
 const ONE = 1;
 
@@ -27,6 +30,12 @@ const literalPart = (node: SyntaxNode): Option.Option<string> => {
     }
     case BASH_NODE.rawString: {
       return Option.some(Str.slice(QUOTE, -QUOTE)(node.text));
+    }
+    case BASH_NODE.ansiCString: {
+      return Option.liftPredicate(
+        Str.slice(ANSI_QUOTE, -QUOTE)(node.text),
+        (text) => !Str.includes("\\")(text),
+      );
     }
     case BASH_NODE.stringContent: {
       return Option.some(Str.replaceAll(STRING_ESCAPE, "$<char>")(node.text));

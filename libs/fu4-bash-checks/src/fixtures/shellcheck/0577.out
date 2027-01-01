@@ -1,0 +1,5 @@
+SC2086:info:1:6: Double quote to prevent globbing and word splitting
+SC2086:info:1:9: Double quote to prevent globbing and word splitting
+SC2193:warning:1:14: The arguments to this comparison can never be equal. Make sure your syntax is correct
+SC2086:info:2:19: Double quote to prevent globbing and word splitting
+SC2086:info:2:24: Double quote to prevent globbing and word splitting

@@ -1,5 +1,7 @@
 import { Array as Arr, Option, pipe } from "effect";
 
+import type { Write } from "#/nodes/index.ts";
+
 /** @hime5 fu4-bash-checks.flow.status-by-name */
 export const STATUS = { clean: "clean", dirty: "dirty", empty: "empty" } as const;
 
@@ -167,3 +169,20 @@ export const setAll =
 
 export const scopeOf = (flow: Option.Option<Scope>): Scope =>
   Option.getOrElse(flow, () => EMPTY_SCOPE);
+
+const writtenStatus = ({ integer }: Write): Status => {
+  if (integer) {
+    return STATUS.clean;
+  }
+  return STATUS.dirty;
+};
+
+export const setWrites = (
+  writes: readonly Write[],
+): ((flow: Option.Option<Scope>) => Option.Option<Scope>) =>
+  setAll(
+    pipe(
+      writes,
+      Arr.map((write) => ({ name: write.name, status: writtenStatus(write) })),
+    ),
+  );

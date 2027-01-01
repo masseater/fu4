@@ -48,6 +48,9 @@ export type Execute = (
   node: SyntaxNode,
 ) => Option.Option<Scope>;
 
+/** @hime5 fu4-bash-checks.flow.step */
+export type Step = (flow: Option.Option<Scope>) => Option.Option<Scope>;
+
 /** @hime5 fu4-bash-checks.flow.expansion-nodes */
 const EXPANSIONS = new Set<string>([BASH_NODE.simpleExpansion, BASH_NODE.expansion]);
 

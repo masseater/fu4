@@ -1,12 +1,13 @@
-import { SCRIPT_LANGUAGE } from "@r_masseater/fu4-rule-kit/engine";
-import type { RuleContext, Source } from "@r_masseater/fu4-rule-kit/engine";
+import type { RuleContext } from "@r_masseater/fu4-rule-kit/engine";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
 import { findingsIn } from "#/checks/index.ts";
 import { describeFinding } from "#/findings/index.ts";
-import type { Finding } from "#/findings/index.ts";
 import { unreadableIn } from "#/reading/index.ts";
 import type { Unreadable } from "#/reading/index.ts";
+
+import { readScript } from "./braced.ts";
+import type { Script } from "./braced.ts";
 
 /** @hime5 fu4-bash-checks.shell.literal-dollar */
 const LITERAL_DOLLAR = "$\\";
@@ -20,26 +21,30 @@ interface ShellProblem {
   readonly message: string;
 }
 
-const problemOf = (finding: Finding): ShellProblem => ({
-  start: finding.start,
-  message: describeFinding(finding),
-});
-
-const problemsIn = ({ syntax, text }: Source): Result.Result<readonly ShellProblem[], Unreadable> =>
-  pipe(
-    Option.fromNullishOr(syntax),
-    Option.match({
+const problemsIn =
+  (source: string) =>
+  ({ syntax, text, originOf }: Script): Result.Result<readonly ShellProblem[], Unreadable> => {
+    const describe = describeFinding(source);
+    const placed = <Found extends { readonly start: number }>(found: Found): Found => ({
+      ...found,
+      start: originOf(found.start),
+    });
+    return Option.match(Option.fromNullishOr(syntax), {
       onNone: () => Result.succeed([]),
       onSome: (root) =>
-        pipe(
-          unreadableIn(text, root),
-          Option.match({
-            onNone: () => Result.succeed(pipe(findingsIn(text, root), Arr.map(problemOf))),
-            onSome: Result.fail,
-          }),
-        ),
-    }),
-  );
+        Option.match(unreadableIn(text, root), {
+          onNone: () =>
+            Result.succeed(
+              pipe(
+                findingsIn(root),
+                Arr.map(placed),
+                Arr.map((finding) => ({ start: finding.start, message: describe(finding) })),
+              ),
+            ),
+          onSome: (unreadable) => Result.fail(placed(unreadable)),
+        }),
+    });
+  };
 
 export const shellcheck =
   (parseScript: RuleContext["parseScript"]) =>
@@ -47,6 +52,6 @@ export const shellcheck =
     pipe(
       script,
       Str.replaceAll(LITERAL_DOLLAR, MASKED_DOLLAR),
-      (parseable) => parseScript(SCRIPT_LANGUAGE.bash, parseable),
-      problemsIn,
+      readScript(parseScript),
+      problemsIn(script),
     );

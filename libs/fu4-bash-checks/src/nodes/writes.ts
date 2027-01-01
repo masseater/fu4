@@ -5,19 +5,12 @@ import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect
 
 import { BASH_NODE } from "./bash-node.ts";
 import { argumentsOf, commandNameOf } from "./command-name.ts";
-
-/** @hime5 fu4-bash-checks.nodes.write */
-export interface Write {
-  readonly node: SyntaxNode;
-  readonly name: string;
-  readonly integer: boolean;
-}
+import { letWrites } from "./let.ts";
+import { IDENTIFIER } from "./write.ts";
+import type { Write } from "./write.ts";
 
 /** @hime5 fu4-bash-checks.nodes.next-offset */
 const NEXT = 1;
-
-/** @hime5 fu4-bash-checks.nodes.identifier */
-const IDENTIFIER = /^[A-Za-z_]\w*$/u;
 
 /** @hime5 fu4-bash-checks.nodes.descriptor */
 const DESCRIPTOR = /^\{(?<name>[A-Za-z_]\w*)\}$/u;
@@ -26,7 +19,7 @@ const DESCRIPTOR = /^\{(?<name>[A-Za-z_]\w*)\}$/u;
 const CLUSTER = /^-[A-Za-z]+$/u;
 
 /** @hime5 fu4-bash-checks.nodes.read-options-with-value */
-const READ_OPTIONS_WITH_VALUE = new Set(["-a", "-d", "-i", "-n", "-N", "-p", "-t", "-u"]);
+const READ_OPTIONS_WITH_VALUE = new Set(["-d", "-i", "-n", "-N", "-p", "-t", "-u"]);
 
 /** @hime5 fu4-bash-checks.nodes.mapfile-options-with-value */
 const MAPFILE_OPTIONS_WITH_VALUE = new Set(["-d", "-n", "-O", "-s", "-u", "-C", "-c"]);
@@ -83,23 +76,31 @@ const targetsOf = (name: string, args: readonly SyntaxNode[]): readonly SyntaxNo
     Option.match({ onNone: () => [], onSome: (targets) => targets(args) }),
   );
 
-export const descriptorOf = (node: SyntaxNode): Option.Option<string> =>
+const descriptorOf = (node: SyntaxNode): Option.Option<string> =>
   pipe(DESCRIPTOR.exec(node.text), groupOf("name"));
 
 export const commandWrites = (command: SyntaxNode): readonly Write[] => {
   const name = Option.getOrElse(commandNameOf(command), () => "");
+  if (name === "let") {
+    return letWrites(command);
+  }
   const integer = name === "wait";
   const named = pipe(
     targetsOf(name, argumentsOf(command)),
     Arr.filter(isIdentifier),
-    Arr.map((node): Write => ({ node, name: node.text, integer })),
+    Arr.map(({ start, text }): Write => ({ start, name: text, integer, reads: false })),
   );
   const descriptors = pipe(
     fieldsOf("argument")(command),
     Arr.flatMap((node) =>
       pipe(
         descriptorOf(node),
-        Option.map((found): Write => ({ node, name: found, integer: true })),
+        Option.map((found): Write => ({
+          start: node.start,
+          name: found,
+          integer: true,
+          reads: true,
+        })),
         Option.toArray,
       ),
     ),

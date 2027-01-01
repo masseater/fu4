@@ -9,6 +9,8 @@ import {
   argumentsOf,
   assignmentNameOf,
   commandNameOf,
+  isOnlyWritten,
+  letReads,
 } from "#/nodes/index.ts";
 
 import { PROMPT_VARIABLES } from "./prompt-variables.ts";
@@ -48,6 +50,7 @@ const DELAYED: Readonly<Record<string, Reader>> = {
       Arr.findFirst((arg) => !isOption(arg)),
       Option.match({ onNone: () => [], onSome: namesIn(EXPANDED) }),
     ),
+  let: letReads,
   alias: (node) => pipe(argumentsOf(node), Arr.flatMap(namesIn(EXPANDED))),
 };
 
@@ -97,7 +100,7 @@ const inLoopHead: Reader = (node) =>
     node.namedChildren,
     Arr.filter(({ field }) => field !== "body"),
     Arr.flatMap(descendants),
-    Arr.filter(isType(BASH_NODE.word)),
+    Arr.filter((word) => word.type === BASH_NODE.word && !isOnlyWritten(word)),
     Arr.flatMap(namesIn(BARE)),
   );
 

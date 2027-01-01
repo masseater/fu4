@@ -1,5 +1,6 @@
 /** @hime5 fu4-bash-checks.nodes.bash-node-by-name */
 export const BASH_NODE = {
+  ansiCString: "ansi_c_string",
   arithmeticExpansion: "arithmetic_expansion",
   array: "array",
   binaryExpression: "binary_expression",
@@ -29,6 +30,7 @@ export const BASH_NODE = {
   negatedCommand: "negated_command",
   number: "number",
   pipeline: "pipeline",
+  postfixExpression: "postfix_expression",
   processSubstitution: "process_substitution",
   program: "program",
   rawString: "raw_string",

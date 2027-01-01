@@ -4,8 +4,8 @@ import { Array as Arr, Option, pipe } from "effect";
 import { BASH_NODE, commandNameOf, commandWrites, isAssignmentOnly } from "#/nodes/index.ts";
 
 import type { Analysis, Callee, Execute } from "./analysis.ts";
-import { STATUS, functionKey, joinAll, scopeOf, setAll, setStatus, statusOf } from "./scope.ts";
-import type { Change, Scope, Status } from "./scope.ts";
+import { STATUS, functionKey, joinAll, scopeOf, setStatus, setWrites, statusOf } from "./scope.ts";
+import type { Scope } from "./scope.ts";
 
 const restore = (before: Scope, locals: ReadonlySet<string>, after: Scope): Scope => {
   const statuses = new Map(after.statuses);
@@ -51,13 +51,6 @@ const call = (analysis: Analysis, flow: Option.Option<Scope>, name: string): Opt
     }),
   );
 
-const writeStatus = (integer: boolean): Status => {
-  if (integer) {
-    return STATUS.clean;
-  }
-  return STATUS.dirty;
-};
-
 /** @hime5 fu4-bash-checks.flow.leaving-commands */
 const LEAVING = new Set(["exit", "return"]);
 
@@ -79,11 +72,7 @@ const command: Execute = (analysis, flow, node) => {
   if (LEAVING.has(name)) {
     return Option.none();
   }
-  const changes = pipe(
-    commandWrites(node),
-    Arr.map((write): Change => ({ name: write.name, status: writeStatus(write.integer) })),
-  );
-  return call(analysis, setAll(changes)(flow), name);
+  return call(analysis, setWrites(commandWrites(node))(flow), name);
 };
 
 const defineFunction: Execute = (analysis, flow, node) => {

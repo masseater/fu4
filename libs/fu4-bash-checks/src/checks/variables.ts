@@ -12,18 +12,21 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 import {
   BASH_NODE,
   ancestors,
+  arithmeticWrites,
   commandWrites,
   SCOPED_BUILTINS,
-  descriptorOf,
   flagsOf,
   hasAllexport,
   isAppending,
+  isArithmeticCommand,
   isAssignmentOnly,
+  isOnlyWritten,
   keywordOf,
   sameNode,
   targetOf,
   COMPOUND_WORDS,
 } from "#/nodes/index.ts";
+import type { Write } from "#/nodes/index.ts";
 
 import { INTERNAL_VARIABLES } from "./internal-variables.ts";
 import { findingAt, report } from "./state.ts";
@@ -71,6 +74,12 @@ const declaredHere = (node: SyntaxNode): Option.Option<string> =>
     Option.exists(parentOf(node), isType(BASH_NODE.declarationCommand)),
   );
 
+const assignedOutsideHead = (node: SyntaxNode): Option.Option<string> =>
+  Option.filter(
+    assignedName(node),
+    () => !Option.exists(parentOf(node), isType(BASH_NODE.cStyleForStatement)),
+  );
+
 export const checkAssignment =
   (state: State) =>
   (node: SyntaxNode): void => {
@@ -86,8 +95,8 @@ export const checkAssignment =
       }
       return;
     }
-    for (const name of Option.toArray(assignedName(node))) {
-      state.assign(findingAt({ state, code: "unusedVariable" })(node, name));
+    for (const name of Option.toArray(assignedOutsideHead(node))) {
+      state.assign(findingAt("unusedVariable")(node, name));
     }
   };
 
@@ -111,7 +120,7 @@ const isUnset = (node: SyntaxNode): boolean =>
 export const checkName =
   (state: State) =>
   (node: SyntaxNode): void => {
-    if (isAssignedName(node) || isLoopVariable(node) || isUnset(node)) {
+    if (isAssignedName(node) || isOnlyWritten(node) || isLoopVariable(node) || isUnset(node)) {
       return;
     }
     const declaration = pipe(
@@ -119,7 +128,7 @@ export const checkName =
       Option.filter((parent) => parent.type === BASH_NODE.declarationCommand),
     );
     if (Option.isSome(declaration) && !isExportingDeclaration(declaration.value)) {
-      state.assign(findingAt({ state, code: "unusedVariable" })(node, node.text));
+      state.assign(findingAt("unusedVariable")(node, node.text));
       return;
     }
     state.use(node.text);
@@ -176,19 +185,35 @@ export const checkLoopVariable =
   (state: State) =>
   (node: SyntaxNode): void => {
     for (const variable of Option.toArray(fieldOf("variable")(node))) {
-      state.assign(findingAt({ state, code: "unusedVariable" })(node, variable.text));
+      state.assign(findingAt("unusedVariable")(node, variable.text));
     }
   };
+
+const checkWrites = (state: State, writes: readonly Write[]): void => {
+  for (const write of writes) {
+    if (write.reads) {
+      state.use(write.name);
+    } else {
+      state.assign(findingAt("unusedVariable")(write, write.name));
+    }
+  }
+};
 
 export const checkCommandWrites =
   (state: State) =>
   (node: SyntaxNode): void => {
-    for (const write of commandWrites(node)) {
-      if (Option.isSome(descriptorOf(write.node))) {
-        state.use(write.name);
-      } else {
-        state.assign(findingAt({ state, code: "unusedVariable" })(write.node, write.name));
-      }
+    checkWrites(state, commandWrites(node));
+  };
+
+export const checkArithmeticWrites =
+  (state: State) =>
+  (node: SyntaxNode): void => {
+    const written = pipe(
+      node.namedChildren,
+      Arr.filter(({ field }) => field !== "body"),
+    );
+    if (node.type !== BASH_NODE.compoundStatement || isArithmeticCommand(node)) {
+      checkWrites(state, arithmeticWrites(written));
     }
   };
 

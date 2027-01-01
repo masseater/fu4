@@ -2,10 +2,10 @@ import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { fieldOf, fieldsOf, namedOfType } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, pipe } from "effect";
 
-import { BASH_NODE, splitAtThen, statementsOf } from "#/nodes/index.ts";
+import { BASH_NODE, arithmeticWrites, splitAtThen, statementsOf } from "#/nodes/index.ts";
 
-import type { Analysis, Execute } from "./analysis.ts";
-import { STATUS, joinAll, mergeAll, scopeOf, setStatus } from "./scope.ts";
+import type { Analysis, Execute, Step } from "./analysis.ts";
+import { STATUS, joinAll, mergeAll, scopeOf, setStatus, setWrites } from "./scope.ts";
 import type { Scope, Status } from "./scope.ts";
 import { valueStatus } from "./values.ts";
 
@@ -88,16 +88,27 @@ const forIn: Execute = (analysis, flow, node) => {
   return joinAll([flow, looped, again]);
 };
 
-const cStyleFor: Execute = (analysis, flow, node) => {
-  for (const child of node.namedChildren) {
-    if (child.field !== "body") {
-      analysis.scan(flow, child);
+const evaluated = (analysis: Analysis, node: SyntaxNode, field: string): Step => {
+  const expressions = pipe(
+    fieldsOf(field)(node),
+    Arr.filter(({ named }) => named),
+  );
+  return (flow) => {
+    for (const expression of expressions) {
+      analysis.scan(flow, expression);
     }
-  }
+    return setWrites(arithmeticWrites(expressions))(flow);
+  };
+};
+
+const cStyleFor: Execute = (analysis, flow, node) => {
   const body = bodyOf(node);
-  const looped = analysis.block(flow, body);
-  const again = analysis.block(joinAll([flow, looped]), body);
-  return joinAll([flow, looped, again]);
+  const test = evaluated(analysis, node, "condition");
+  const update = evaluated(analysis, node, "update");
+  const entry = pipe(flow, evaluated(analysis, node, "initializer"), test);
+  const looped = pipe(analysis.block(entry, body), update, test);
+  const again = pipe(analysis.block(joinAll([entry, looped]), body), update, test);
+  return joinAll([entry, looped, again]);
 };
 
 const isDefaultItem = (item: SyntaxNode): boolean =>
