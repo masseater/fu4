@@ -1,4 +1,4 @@
-import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
+import { INPUT_KIND, YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule, YamlKind } from "@r_masseater/fu4-rule-kit/engine";
 import { quote, sortedQuotes } from "@r_masseater/fu4-rule-kit/text";
 import { describePosition } from "@r_masseater/fu4-rule-kit/yaml";
@@ -11,9 +11,9 @@ import type {
   RawValue,
 } from "@r_masseater/fu4-workflow-model/model";
 import type { Place } from "@r_masseater/fu4-workflow-model/places";
-import { matrixOf, noop, workflowRule } from "@r_masseater/fu4-workflow-model/visiting";
-import type { Fail, Visitor } from "@r_masseater/fu4-workflow-model/visiting";
-import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
+import { findingRule, given, matrixOf, when } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import { Array as Arr, Option, pipe, Predicate, Record as Rec } from "effect";
 
 import { includedOf } from "./matrix-labels.ts";
 import { isSubset, rawDescribe, rawEquals } from "./raw-compare.ts";
@@ -40,22 +40,25 @@ const rowName = (row: MatrixRow): string =>
     Option.getOrElse(() => ""),
   );
 
-const checkDuplicates =
-  (fail: Fail) =>
-  (row: MatrixRow): void => {
-    const seen: RawValue[] = [];
-    for (const value of row.values) {
-      const previous = pipe(seen, Arr.findFirst(rawEquals(value)));
-      if (Option.isSome(previous)) {
-        fail(
-          placeOf(value),
-          `duplicate value ${rawDescribe(value)} is found in matrix ${quote(rowName(row))}. the same value is at ${describePosition(previous.value)}`,
-        );
-      } else {
-        seen.push(value);
-      }
-    }
-  };
+const checkDuplicates = (row: MatrixRow): readonly Finding[] => {
+  if (Predicate.isNotUndefined(row.expression)) {
+    return [];
+  }
+  return pipe(
+    row.values,
+    Arr.flatMap((value, index) =>
+      pipe(
+        Arr.take(row.values, index),
+        Arr.findFirst(rawEquals(value)),
+        Option.toArray,
+        Arr.map((previous) => ({
+          at: placeOf(value),
+          message: `duplicate value ${rawDescribe(value)} is found in matrix ${quote(rowName(row))}. the same value is at ${describePosition(previous)}`,
+        })),
+      ),
+    ),
+  );
+};
 
 const hasExpression = (combinations: MatrixCombinations): boolean =>
   Predicate.isNotUndefined(combinations.expression) ||
@@ -88,28 +91,27 @@ const knownRows = (matrix: Matrix, ignored: readonly string[]): Rows => {
 };
 
 const checkAssign =
-  (fail: Fail, rows: Rows) =>
-  (key: string, assign: MatrixAssign): void => {
-    const found = Rec.get(rows, key);
-    if (Option.isNone(found)) {
-      fail(
-        assign.key,
-        `${quote(key)} in "exclude" section does not exist in matrix. available matrix configurations are ${sortedQuotes(Rec.keys(rows))}`,
-      );
-      return;
-    }
-    if (
-      !pipe(
-        found.value,
-        Arr.some((value) => isSubset(value)(assign.value)),
-      )
-    ) {
-      fail(
-        placeOf(assign.value),
-        `value ${rawDescribe(assign.value)} in "exclude" does not match in matrix ${quote(key)} combinations. possible values are ${pipe(found.value, Arr.map(rawDescribe), Arr.join(", "))}`,
-      );
-    }
-  };
+  (rows: Rows) =>
+  (key: string, assign: MatrixAssign): readonly Finding[] =>
+    Option.match(Rec.get(rows, key), {
+      onNone: () => [
+        {
+          at: assign.key,
+          message: `${quote(key)} in "exclude" section does not exist in matrix. available matrix configurations are ${sortedQuotes(Rec.keys(rows))}`,
+        },
+      ],
+      onSome: (values) =>
+        when(
+          !pipe(
+            values,
+            Arr.some((value) => isSubset(value)(assign.value)),
+          ),
+          () => ({
+            at: placeOf(assign.value),
+            message: `value ${rawDescribe(assign.value)} in "exclude" does not match in matrix ${quote(key)} combinations. possible values are ${pipe(values, Arr.map(rawDescribe), Arr.join(", "))}`,
+          }),
+        ),
+    });
 
 const isEmptyMatrix = (matrix: Matrix): boolean =>
   Rec.isEmptyRecord(matrix.rows) && Arr.isReadonlyArrayEmpty(includedOf(matrix));
@@ -126,51 +128,38 @@ const ignoredOf = (matrix: Matrix): readonly string[] =>
   );
 
 const checkExclude =
-  (fail: Fail) =>
-  (matrix: Matrix, exclude: MatrixCombinations): void => {
+  (matrix: Matrix): Check<MatrixCombinations> =>
+  (exclude) => {
     if (isSkipped(matrix, exclude)) {
-      return;
+      return [];
     }
     if (isEmptyMatrix(matrix)) {
-      fail(matrix, '"exclude" section exists but no matrix variation exists');
-      return;
+      return [{ at: matrix, message: '"exclude" section exists but no matrix variation exists' }];
     }
     const ignored = ignoredOf(matrix);
-    const check = checkAssign(fail, knownRows(matrix, ignored));
-    const assigns = pipe(
+    const check = checkAssign(knownRows(matrix, ignored));
+    return pipe(
       exclude.combinations,
       Arr.flatMap((combination) => Rec.toEntries(combination.assigns)),
       Arr.filter(([key]) => !Arr.contains(ignored, key)),
+      Arr.flatMap(([key, assign]) => check(key, assign)),
     );
-    for (const [key, assign] of assigns) {
-      check(key, assign);
-    }
   };
 
 const literalMatrixOf = (job: Job): Option.Option<Matrix> =>
   Option.filter(matrixOf(job), (found) => Predicate.isUndefined(found.expression));
 
-const checkMatrix = (fail: Fail, found: Matrix): void => {
-  for (const row of Rec.values(found.rows)) {
-    if (!Predicate.isNotUndefined(row.expression)) {
-      checkDuplicates(fail)(row);
-    }
-  }
-  for (const exclude of Option.toArray(Option.fromNullishOr(found.exclude))) {
-    checkExclude(fail)(found, exclude);
-  }
-};
+const checkMatrix = (found: Matrix): readonly Finding[] => [
+  ...pipe(Rec.values(found.rows), Arr.flatMap(checkDuplicates)),
+  ...given(checkExclude(found))(found.exclude),
+];
 
 /** @hime5 fu4-actionlint-rules.job-rules.matrix-rule */
-export const matrix: Rule = workflowRule({
+export const matrix: Rule = findingRule({
   description: "Reports duplicated matrix values and exclude entries that match nothing",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-matrix-values",
-  visitor: (fail): Visitor => ({
-    ...noop(),
-    jobPre: (job): void => {
-      for (const found of Option.toArray(literalMatrixOf(job))) {
-        checkMatrix(fail, found);
-      }
-    },
+  kinds: [INPUT_KIND.workflow],
+  checks: () => ({
+    jobPre: (job) => pipe(Option.toArray(literalMatrixOf(job)), Arr.flatMap(checkMatrix)),
   }),
 });

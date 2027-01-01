@@ -1,143 +1,21 @@
-import type { ContextTypes } from "@r_masseater/fu4-expression-checker/checker";
-import {
-  ANY,
-  BOOL,
-  NUMBER,
-  STRING,
-  describe,
-  strict,
-} from "@r_masseater/fu4-expression-checker/types";
-import type { ExprType, ObjectType } from "@r_masseater/fu4-expression-checker/types";
-import { quote } from "@r_masseater/fu4-rule-kit/text";
-import { CALL_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/model";
-import type {
-  CallEventInput,
-  DispatchInputType,
-  Event,
-  EventFilter,
-  WebhookEvent,
-  WorkflowCallEvent,
-  WorkflowDispatchEvent,
-} from "@r_masseater/fu4-workflow-model/model";
+import type { Event, EventFilter, WebhookEvent } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
-import { Array as Arr, Option, Record as Rec, pipe } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
 
-import { CALL_TYPES } from "./call-input.ts";
-import type { ExprEnv } from "./env.ts";
-import { assignedType, checkBool, checkString, checkStrings } from "./strings.ts";
-import type { Maybe } from "./strings.ts";
-
-/** @hime5 fu4-actionlint-rules.expression.dispatch-types */
-const DISPATCH_TYPES: Readonly<Record<DispatchInputType, ExprType>> = {
-  boolean: BOOL,
-  number: NUMBER,
-  string: STRING,
-  choice: STRING,
-  environment: STRING,
-  none: ANY,
-};
-
-/** @hime5 fu4-actionlint-rules.expression.expected-default-types */
-const EXPECTED: Readonly<Record<string, ExprType["kind"]>> = { boolean: "bool", number: "number" };
-
-export type EventVars = Pick<ContextTypes, "inputs" | "dispatchInputs" | "secrets">;
+import { checkCallEvent } from "./call-event.ts";
+import { andThen, sound } from "./checked.ts";
+import type { Checked } from "./checked.ts";
+import { checkDispatchEvent } from "./dispatch-event.ts";
+import type { ExprEnv, Maybe } from "./env.ts";
+import { withEventVars } from "./event-vars.ts";
+import type { EventVars } from "./event-vars.ts";
+import { checkStrings } from "./strings.ts";
 
 /** @hime5 fu4-actionlint-rules.expression.no-vars */
 const NO_VARS: EventVars = {
   inputs: Option.none(),
   dispatchInputs: Option.none(),
   secrets: Option.none(),
-};
-
-export const withEventVars =
-  (env: ExprEnv) =>
-  (vars: EventVars): ExprEnv => ({
-    ...env,
-    types: () => ({ ...env.types(), ...vars }),
-  });
-
-const callType = (input: CallEventInput): ExprType => {
-  if (input.kind === CALL_INPUT_TYPE.invalid) {
-    return ANY;
-  }
-  return CALL_TYPES[input.kind];
-};
-
-const checkCallDefault = (env: ExprEnv, input: CallEventInput): void => {
-  const typed = checkString(env)(input.default, "on.workflow_call.inputs.<inputs_id>.default");
-  const expected = Rec.get(EXPECTED, input.kind);
-  const defaulted = Option.fromNullishOr(input.default);
-  const assigned = pipe(
-    defaulted,
-    Option.flatMap((value) => assignedType(typed, value.value)),
-  );
-  for (const [name, found, value] of Option.toArray(Option.all([expected, assigned, defaulted]))) {
-    if (found.kind !== "any" && found.kind !== callType(input).kind) {
-      env.fail(
-        value,
-        `type of input ${quote(input.name.value)} must be ${name} but found type ${describe(found)}`,
-      );
-    }
-  }
-};
-
-const checkCallInputs = (env: ExprEnv, call: WorkflowCallEvent, current: EventVars): ObjectType => {
-  let inputs = strict();
-  for (const input of call.inputs) {
-    const scoped = withEventVars(env)({ ...current, inputs: Option.some(inputs) });
-    checkString(scoped)(input.description, "");
-    checkCallDefault(scoped, input);
-    inputs = strict(Rec.set(inputs.props, input.id, callType(input)));
-  }
-  return inputs;
-};
-
-const checkCallEvent = (env: ExprEnv, call: WorkflowCallEvent, current: EventVars): EventVars => {
-  const inputs = checkCallInputs(env, call, current);
-  const after = withEventVars(env)({ ...current, inputs: Option.some(inputs) });
-  const secrets = Option.map(Option.fromNullishOr(call.secrets), (declared) => {
-    for (const secret of Rec.values(declared)) {
-      checkString(after)(secret.description, "");
-    }
-    return strict(
-      pipe(
-        declared,
-        Rec.map(() => STRING),
-      ),
-    );
-  });
-  for (const output of Rec.values(call.outputs)) {
-    checkString(withEventVars(env)({ ...current, inputs: Option.some(inputs), secrets }))(
-      output.description,
-      "",
-    );
-  }
-  return {
-    ...current,
-    inputs: Option.some(inputs),
-    secrets: Option.orElse(secrets, () => current.secrets),
-  };
-};
-
-const checkDispatchEvent = (
-  env: ExprEnv,
-  dispatch: WorkflowDispatchEvent,
-  current: EventVars,
-): EventVars => {
-  for (const input of Rec.values(dispatch.inputs)) {
-    checkString(env)(input.description, "");
-    checkString(env)(input.default, "");
-    checkBool(env)(input.required, "");
-    checkStrings(env)(input.options, "");
-  }
-  const dispatchProps = pipe(
-    dispatch.inputs,
-    Rec.map((input) => DISPATCH_TYPES[input.kind]),
-  );
-  return {
-    ...current,
-    dispatchInputs: Option.some(strict(dispatchProps)),
-  };
 };
 
 const valuesOf = (filter: Maybe<EventFilter>): readonly Text[] =>
@@ -182,25 +60,27 @@ const textsOf = (event: Event): readonly Maybe<Text>[] => {
   return [];
 };
 
-const checkEvent = (env: ExprEnv, event: Event, current: EventVars): EventVars => {
-  for (const text of textsOf(event)) {
-    checkString(env)(text, "");
-  }
+const checkTyped = (env: ExprEnv, event: Event, current: EventVars): Checked<EventVars> => {
   if (event.type === "workflow_dispatch") {
     return checkDispatchEvent(env, event, current);
   }
   if (event.type === "workflow_call") {
     return checkCallEvent(env, event, current);
   }
-  return current;
+  return sound(current);
 };
+
+const checkEvent =
+  (env: ExprEnv, event: Event) =>
+  (current: EventVars): Checked<EventVars> => {
+    const scoped = withEventVars(env)(current);
+    const { value, findings } = checkTyped(scoped, event, current);
+    return { value, findings: [...checkStrings(scoped)(textsOf(event), ""), ...findings] };
+  };
 
 export const checkEvents =
   (env: ExprEnv) =>
-  (events: readonly Event[]): EventVars => {
-    let vars = NO_VARS;
-    for (const event of events) {
-      vars = checkEvent(withEventVars(env)(vars), event, vars);
-    }
-    return vars;
-  };
+  (events: readonly Event[]): Checked<EventVars> =>
+    Arr.reduce(events, sound(NO_VARS), (checked, event) =>
+      andThen(checkEvent(env, event))(checked),
+    );

@@ -99,19 +99,20 @@ const repositoryWith = Effect.fn(function* repositoryWith(config: string) {
   return root;
 });
 
-const runIn = (root: string): Effect.Effect<Run, ToolError, ToolServices> =>
-  Effect.gen(function* inRoot() {
-    const queried: string[] = [];
-    const fakeFetch: typeof globalThis.fetch = (input) => {
-      queried.push(new Request(input).url);
-      return Promise.resolve(new Response("", { status: NOT_FOUND }));
-    };
-    const outcome = yield* checkTool(fu4(), root).pipe(
-      Effect.provideService(FetchHttpClient.Fetch, fakeFetch),
-      Effect.provideService(ConfigProvider.ConfigProvider, WITH_TOKEN),
-    );
-    return { found: outcome.findings, queried };
-  });
+const runIn = Effect.fn(function* runIn(
+  root: string,
+): Effect.fn.Return<Run, ToolError, ToolServices> {
+  const queried: string[] = [];
+  const fakeFetch: typeof globalThis.fetch = (input) => {
+    queried.push(new Request(input).url);
+    return Promise.resolve(new Response("", { status: NOT_FOUND }));
+  };
+  const outcome = yield* checkTool(fu4(), root).pipe(
+    Effect.provideService(FetchHttpClient.Fetch, fakeFetch),
+    Effect.provideService(ConfigProvider.ConfigProvider, WITH_TOKEN),
+  );
+  return { found: outcome.findings, queried };
+});
 
 /** @hime5 fu4-rules.test.skill-official.forbidden-line */
 const FORBIDDEN_LINE = 12;

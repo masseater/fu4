@@ -37,20 +37,19 @@ const goLiteralBraces = (source: string): string => {
   return pipe(chars, Arr.map(escapeAt(chars)), Arr.join(""));
 };
 
-const attempt =
-  (source: string) =>
-  (flags: string): Option.Option<RegExp> => {
-    try {
-      return Option.some(new RegExp(source, flags));
-    } catch {
-      return Option.none();
-    }
-  };
+const attempt = Option.liftThrowable(
+  (source: string, flags: string): RegExp => new RegExp(source, flags),
+);
 
 const compile = (source: string): Option.Option<RegExp> =>
   pipe(
     [source, goLiteralBraces(source)],
-    Arr.flatMap((candidate) => pipe(FLAGS, Arr.map(attempt(candidate)))),
+    Arr.flatMap((candidate) =>
+      pipe(
+        FLAGS,
+        Arr.map((flags) => attempt(candidate, flags)),
+      ),
+    ),
     Arr.getSomes,
     Arr.head,
   );

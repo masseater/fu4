@@ -5,17 +5,18 @@ import { isOutdated } from "@r_masseater/fu4-workflow-model/action";
 import type { ActionMetadata } from "@r_masseater/fu4-workflow-model/action";
 import type { ExecAction } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
-import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { when } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import { Array as Arr, Option, pipe, String as Str } from "effect";
 
 import { checkInputs } from "./action-inputs.ts";
 
-const invalidFormat = (fail: Fail, uses: Text, why: string): void => {
-  fail(
-    uses,
-    `specifying action ${quote(uses.value)} in invalid format because ${why}. available formats are "{owner}/{repo}@{ref}" or "{owner}/{repo}/{path}@{ref}"`,
-  );
-};
+const invalidFormat =
+  (uses: Text) =>
+  (why: string): Finding => ({
+    at: uses,
+    message: `specifying action ${quote(uses.value)} in invalid format because ${why}. available formats are "{owner}/{repo}@{ref}" or "{owner}/{repo}/{path}@{ref}"`,
+  });
 
 const repoOf = (rest: string): string =>
   pipe(
@@ -40,41 +41,40 @@ const formatProblem = (spec: string): Option.Option<string> =>
     onSome: ([path, reference]) => ownedProblem(path, reference),
   });
 
-/** @hime5 fu4-actionlint-rules.action-uses.remote */
-export interface Remote {
-  readonly fail: Fail;
-  readonly uses: Text;
-}
+const unknownAction = (uses: Text): readonly Finding[] =>
+  when(isOutdated(uses.value), () => ({
+    at: uses,
+    message: `the runner of ${quote(uses.value)} action is too old to run on GitHub Actions. update the action's version to fix this issue`,
+  }));
+
+const checkKnown =
+  (uses: Text, exec: ExecAction) =>
+  (metadata: ActionMetadata): readonly Finding[] => {
+    if (metadata.skipInputs) {
+      return [];
+    }
+    return checkInputs({ uses, describe: quote(uses.value) })(metadata, exec);
+  };
 
 export const checkRepo =
-  ({ fail, uses }: Remote, actions: Lookup<ActionMetadata>) =>
-  (exec: ExecAction): void => {
-    for (const why of Option.toArray(formatProblem(uses.value))) {
-      invalidFormat(fail, uses, why);
-    }
-    const metadata = actions(uses.value);
-    if (Option.isNone(metadata)) {
-      if (isOutdated(uses.value)) {
-        fail(
-          uses,
-          `the runner of ${quote(uses.value)} action is too old to run on GitHub Actions. update the action's version to fix this issue`,
-        );
-      }
-      return;
-    }
-    if (!metadata.value.skipInputs) {
-      checkInputs({ fail, uses, describe: quote(uses.value) })(metadata.value, exec);
-    }
-  };
+  (actions: Lookup<ActionMetadata>) =>
+  (uses: Text, exec: ExecAction): readonly Finding[] => [
+    ...pipe(formatProblem(uses.value), Option.map(invalidFormat(uses)), Option.toArray),
+    ...Option.match(actions(uses.value), {
+      onNone: () => unknownAction(uses),
+      onSome: checkKnown(uses, exec),
+    }),
+  ];
 
 export const isDocker = (spec: string): boolean => Str.startsWith(DOCKER_PREFIX)(spec);
 
-export const checkDocker = ({ fail, uses }: Remote): void => {
-  const rest = Str.slice(DOCKER_PREFIX.length)(uses.value);
-  const tagged = splitOnce(rest, ":");
-  for (const [image, tag] of Option.toArray(tagged)) {
-    if (Str.isEmpty(tag)) {
-      fail(uses, `tag of Docker action should not be empty: ${quote(`${DOCKER_PREFIX}${image}`)}`);
-    }
-  }
-};
+export const checkDocker = (uses: Text): readonly Finding[] =>
+  pipe(
+    splitOnce(Str.slice(DOCKER_PREFIX.length)(uses.value), ":"),
+    Option.filter(([, tag]) => Str.isEmpty(tag)),
+    Option.map(([image]) => ({
+      at: uses,
+      message: `tag of Docker action should not be empty: ${quote(`${DOCKER_PREFIX}${image}`)}`,
+    })),
+    Option.toArray,
+  );

@@ -1,16 +1,14 @@
 import runners from "@r_masseater/fu4-github-data/github/runners.json" with { type: "json" };
 import { quote, quotes } from "@r_masseater/fu4-rule-kit/text";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
-import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
-import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+import { when } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import { Array as Arr, Option, pipe, Record as Rec, String as Str } from "effect";
 
 type Hosted = (typeof runners.hosted)[number];
 
 /** @hime5 fu4-actionlint-rules.job-rules.compat */
 export type Compat = readonly string[];
-
-/** @hime5 fu4-actionlint-rules.job-rules.invalid */
-export const INVALID: Compat = [];
 
 /** @hime5 fu4-actionlint-rules.job-rules.hosted */
 const HOSTED: readonly Hosted[] = runners.hosted;
@@ -58,7 +56,7 @@ const osCompats: Readonly<Record<string, Compat>> = Rec.fromEntries(
   ),
 );
 
-const compatOf = (label: string): Option.Option<Compat> =>
+export const compatOf = (label: string): Option.Option<Compat> =>
   Option.orElse(Rec.get(hostedCompats, Str.toLowerCase(label)), () =>
     Rec.get(osCompats, Str.toLowerCase(label)),
   );
@@ -71,24 +69,14 @@ export const overlaps =
       Arr.some((image) => Arr.contains(right, image)),
     );
 
-export const labelVerifier =
-  (fail: Fail) =>
-  (label: Text): Compat => {
-    const found = compatOf(label.value);
-    if (Option.isSome(found)) {
-      return found.value;
-    }
-    const lower = Str.toLowerCase(label.value);
-    const isOther = pipe(
-      SELF_OTHER,
-      Arr.some((other) => Str.toLowerCase(other) === lower),
-    );
-    if (isOther) {
-      return INVALID;
-    }
-    fail(
-      label,
-      `label ${quote(label.value)} is unknown. available labels are ${quotes(KNOWN_LABELS)}`,
-    );
-    return INVALID;
-  };
+const isOther = (label: string): boolean =>
+  pipe(
+    SELF_OTHER,
+    Arr.some((other) => Str.toLowerCase(other) === Str.toLowerCase(label)),
+  );
+
+export const checkKnown = (label: Text): readonly Finding[] =>
+  when(Option.isNone(compatOf(label.value)) && !isOther(label.value), () => ({
+    at: label,
+    message: `label ${quote(label.value)} is unknown. available labels are ${quotes(KNOWN_LABELS)}`,
+  }));

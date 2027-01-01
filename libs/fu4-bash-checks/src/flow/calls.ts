@@ -20,7 +20,7 @@ const restore = (before: Scope, locals: ReadonlySet<string>, after: Scope): Scop
   return { statuses };
 };
 
-const callFunction = (
+export const callFunction = (
   analysis: Analysis,
   flow: Option.Option<Scope>,
   callee: Callee,
@@ -85,12 +85,6 @@ const defineFunction: Execute = (analysis, flow, node) => {
     analysis.define(name, body);
   }
   return setStatus({ name: functionKey(name), status: STATUS.clean })(flow);
-};
-
-export const callUncalled = (analysis: Analysis, flow: Option.Option<Scope>): void => {
-  for (const callee of analysis.uncalled()) {
-    callFunction(analysis, flow, callee);
-  }
 };
 
 /** @hime5 fu4-bash-checks.flow.call-handlers */

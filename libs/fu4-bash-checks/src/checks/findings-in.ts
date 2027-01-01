@@ -7,6 +7,7 @@ import { hasError } from "#/nodes/index.ts";
 import { soundIn } from "#/reading/index.ts";
 
 import { sortedFindings } from "./order.ts";
+import { findingAt } from "./state.ts";
 import type { State } from "./state.ts";
 import { associativeNames, unusedReported } from "./variables.ts";
 import { visit } from "./visit.ts";
@@ -26,6 +27,13 @@ export const findingsIn = (root: SyntaxNode): readonly Finding[] => {
     },
     use: (name) => {
       used.add(name);
+    },
+    write: (write) => {
+      if (write.reads) {
+        state.use(write.name);
+      } else {
+        state.assign(findingAt("unusedVariable")(write, write.name));
+      }
     },
   };
   visit(state)(root);

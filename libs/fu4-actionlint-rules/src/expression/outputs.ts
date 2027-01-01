@@ -1,9 +1,9 @@
-import { STRING, loose, mapOf, strict } from "@r_masseater/fu4-expression-checker/types";
+import { loose, mapOf, strict, STRING } from "@r_masseater/fu4-expression-checker/types";
 import type { ObjectType } from "@r_masseater/fu4-expression-checker/types";
 import type { ActionMetadata } from "@r_masseater/fu4-workflow-model/action";
-import type { Job, Workflow } from "@r_masseater/fu4-workflow-model/model";
+import type { Job, Workflow, WorkflowCallEvent } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
-import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Option, pipe, Record as Rec, String as Str } from "effect";
 
 import type { ExprEnv } from "./env.ts";
 
@@ -83,3 +83,33 @@ export const needsType =
     }
     return strict(props);
   };
+
+export const callEventOf = (workflow: Workflow): Option.Option<WorkflowCallEvent> =>
+  pipe(
+    workflow.on ?? [],
+    Arr.findFirst((event): event is WorkflowCallEvent => event.type === "workflow_call"),
+  );
+
+const outputsType = (info: JobInfo): ObjectType => {
+  if (info.type === "call") {
+    return loose();
+  }
+  return stringProps(info.outputs);
+};
+
+const jobsType = (infos: Readonly<Record<string, JobInfo>>): ObjectType =>
+  strict(
+    pipe(
+      infos,
+      Rec.map((info) => strict({ outputs: outputsType(info) })),
+    ),
+  );
+
+export const callOutputsJobs = (workflow: Workflow): Option.Option<ObjectType> =>
+  pipe(
+    callEventOf(workflow),
+    Option.filter((call) => !Rec.isEmptyRecord(call.outputs)),
+    Option.map(() => jobInfos(workflow)),
+    Option.filter((infos) => !Rec.isEmptyRecord(infos)),
+    Option.map(jobsType),
+  );

@@ -1,67 +1,16 @@
-import type { AvailabilityKey } from "@r_masseater/fu4-expression-checker/availability";
-import { check } from "@r_masseater/fu4-expression-checker/checker";
-import { parse } from "@r_masseater/fu4-expression-checker/syntax";
-import type { Expr, ExprError } from "@r_masseater/fu4-expression-checker/syntax";
-import type { ExprType } from "@r_masseater/fu4-expression-checker/types";
 import { EXPRESSION_OPEN } from "@r_masseater/fu4-rule-kit/expression-fence";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
-import { Array as Arr, Option, Result, String as Str } from "effect";
+import { Option, pipe, String as Str } from "effect";
 
+import { mapChecked, sound } from "./checked.ts";
+import type { Checked } from "./checked.ts";
 import type { ExprEnv, Typed } from "./env.ts";
 import type { Start } from "./locate.ts";
+import { checkSource } from "./source.ts";
+import type { Semantics, Site } from "./source.ts";
 
 /** @hime5 fu4-actionlint-rules.expression.zero-offset */
 const NONE = 0;
-
-/** @hime5 fu4-actionlint-rules.expression.key */
-export type Key = AvailabilityKey | "";
-
-/** @hime5 fu4-actionlint-rules.expression.site */
-export interface Site {
-  readonly untrusted: boolean;
-  readonly key: Key;
-}
-
-export const report =
-  (env: ExprEnv) =>
-  (start: Start) =>
-  (error: ExprError): void => {
-    env.fail(env.locate(start)(error), error.message);
-  };
-
-export const checkNode =
-  (env: ExprEnv) =>
-  ({ key, untrusted }: Site) =>
-  (expr: Expr, start: Start): Option.Option<ExprType> => {
-    const checked = check({
-      key: Option.liftPredicate(key, (given) => given !== ""),
-      untrusted,
-      configVars: env.configVars,
-      types: env.types(),
-    })(expr);
-    for (const error of checked.errors) {
-      report(env)(start)(error);
-    }
-    return Option.liftPredicate(checked.type, () => Arr.isReadonlyArrayEmpty(checked.errors));
-  };
-
-/** @hime5 fu4-actionlint-rules.expression.semantics */
-export interface Semantics {
-  readonly type: Option.Option<ExprType>;
-  readonly offset: number;
-}
-
-export const checkSource =
-  (env: ExprEnv) =>
-  (site: Site) =>
-  (source: string, start: Start): Semantics => {
-    const parsed = parse(source);
-    if (Result.isFailure(parsed.result)) {
-      report(env)(start)(parsed.result.failure);
-      return { type: Option.none(), offset: parsed.offset };
-    }
-    return { type: checkNode(env)(site)(parsed.result.success, start), offset: parsed.offset };
-  };
 
 /** @hime5 fu4-actionlint-rules.expression.cursor */
 interface Cursor {
@@ -90,35 +39,46 @@ const startAt =
   (text: Text) =>
   (offset: number): Start => ({ text, offset });
 
-const scanAt = ({ env, site, text }: Scan, cursor: Cursor, open: number): Scanned => {
-  const inner = open + EXPRESSION_OPEN.length;
-  const rest = Str.slice(inner)(cursor.rest);
-  const offset = cursor.offset + inner;
-  const checked = checkSource(env)(site)(rest, startAt(text)(offset));
-  if (Option.isNone(checked.type)) {
-    return { kind: "invalid" };
-  }
-  if (checked.offset === NONE) {
-    return { kind: "empty" };
-  }
-  return {
-    kind: "typed",
-    typed: {
-      ...env.locate(startAt(text)(cursor.offset + open))({
-        offset: NONE,
-        length: EXPRESSION_OPEN.length + checked.offset,
-      }),
-      type: checked.type.value,
-    },
-    cursor: { rest: Str.slice(checked.offset)(rest), offset: offset + checked.offset },
+const scannedAt =
+  ({ env, text }: Scan, cursor: Cursor, open: number) =>
+  ({ type, offset: length }: Semantics): Scanned => {
+    if (Option.isNone(type)) {
+      return { kind: "invalid" };
+    }
+    if (length === NONE) {
+      return { kind: "empty" };
+    }
+    const inner = open + EXPRESSION_OPEN.length;
+    return {
+      kind: "typed",
+      typed: {
+        ...env.locate(startAt(text)(cursor.offset + open))({
+          offset: NONE,
+          length: EXPRESSION_OPEN.length + length,
+        }),
+        type: type.value,
+      },
+      cursor: {
+        rest: Str.slice(inner + length)(cursor.rest),
+        offset: cursor.offset + inner + length,
+      },
+    };
   };
+
+const scanAt = (scan: Scan, cursor: Cursor, open: number): Checked<Scanned> => {
+  const { env, site, text } = scan;
+  const inner = open + EXPRESSION_OPEN.length;
+  return pipe(
+    checkSource(env)(site)(Str.slice(inner)(cursor.rest), startAt(text)(cursor.offset + inner)),
+    mapChecked(scannedAt(scan, cursor, open)),
+  );
 };
 
 const scanNext =
   (scan: Scan) =>
-  (cursor: Cursor): Scanned =>
+  (cursor: Cursor): Checked<Scanned> =>
     Option.match(Str.indexOf(EXPRESSION_OPEN)(cursor.rest), {
-      onNone: (): Scanned => ({ kind: "end" }),
+      onNone: () => sound<Scanned>({ kind: "end" }),
       onSome: (open) => scanAt(scan, cursor, open),
     });
 
@@ -135,13 +95,13 @@ const finish = (scanned: Scanned, typed: readonly Typed[]): Option.Option<readon
 export const checkExprsIn =
   (env: ExprEnv) =>
   (site: Site) =>
-  (text: Text): Option.Option<readonly Typed[]> => {
+  (text: Text): Checked<Option.Option<readonly Typed[]>> => {
     const advance = scanNext({ env, site, text });
     const typed: Typed[] = [];
     let scanned = advance({ ...START, rest: text.value });
-    while (scanned.kind === "typed") {
-      typed.push(scanned.typed);
-      scanned = advance(scanned.cursor);
+    while (scanned.value.kind === "typed") {
+      typed.push(scanned.value.typed);
+      scanned = advance(scanned.value.cursor);
     }
-    return finish(scanned, typed);
+    return { value: finish(scanned.value, typed), findings: scanned.findings };
   };

@@ -1,11 +1,21 @@
-import type { Position, Rule } from "@r_masseater/fu4-rule-kit/engine";
+import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
+import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import { describePosition } from "@r_masseater/fu4-rule-kit/yaml";
 import type { Job } from "@r_masseater/fu4-workflow-model/model";
 import { isBefore } from "@r_masseater/fu4-workflow-model/places";
-import { noop, workflowRule } from "@r_masseater/fu4-workflow-model/visiting";
-import type { Fail, Visitor } from "@r_masseater/fu4-workflow-model/visiting";
-import { Array as Arr, Option, Order, String as Str, pipe } from "effect";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
+import { findingRule } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import {
+  Array as Arr,
+  Function as Fn,
+  Option,
+  Order,
+  pipe,
+  Record as Rec,
+  String as Str,
+} from "effect";
 
 import { findCycle } from "./cycle.ts";
 import type { Cycle } from "./cycle.ts";
@@ -14,24 +24,54 @@ import type { Cycle } from "./cycle.ts";
 interface Node {
   readonly id: string;
   readonly needs: readonly string[];
-  readonly position: Position;
+  readonly position: Text;
 }
 
-const uniqueNeeds = (fail: Fail, job: Job): readonly string[] => {
-  const needs: string[] = [];
-  for (const need of job.needs) {
-    const id = Str.toLowerCase(need.value);
-    if (Arr.contains(needs, id)) {
-      fail(
-        need,
-        `job ID ${quote(need.value)} duplicates in "needs" section. note that job ID is case insensitive`,
-      );
-    } else if (Str.isNonEmpty(id)) {
-      needs.push(id);
-    }
-  }
-  return needs;
-};
+const needIds = (needs: readonly Text[]): readonly string[] =>
+  pipe(
+    needs,
+    Arr.map((need) => Str.toLowerCase(need.value)),
+    Arr.filter(Str.isNonEmpty),
+  );
+
+const checkNeeds = ({ needs }: Job): readonly Finding[] =>
+  pipe(
+    needs,
+    Arr.filter((need, index) =>
+      Arr.contains(needIds(Arr.take(needs, index)), Str.toLowerCase(need.value)),
+    ),
+    Arr.map((need) => ({
+      at: need,
+      message: `job ID ${quote(need.value)} duplicates in "needs" section. note that job ID is case insensitive`,
+    })),
+  );
+
+const nodesOf = (jobs: readonly Job[]): readonly Node[] =>
+  pipe(
+    jobs,
+    Arr.map((job) => ({
+      id: Str.toLowerCase(job.id.value),
+      needs: Arr.dedupe(needIds(job.needs)),
+      position: job.id,
+    })),
+    Arr.filter(({ id }) => Str.isNonEmpty(id)),
+  );
+
+const checkDuplicates = (nodes: readonly Node[]): readonly Finding[] =>
+  pipe(
+    nodes,
+    Arr.flatMap(({ id, position }, index) =>
+      pipe(
+        Arr.take(nodes, index),
+        Arr.findLast((previous) => previous.id === id),
+        Option.toArray,
+        Arr.map((previous) => ({
+          at: position,
+          message: `job ID ${quote(position.value)} duplicates. previously defined at ${describePosition(previous.position)}. note that job ID is case insensitive`,
+        })),
+      ),
+    ),
+  );
 
 const startOf = (nodes: readonly Node[], cycle: Cycle): number => {
   let start = cycle.from;
@@ -43,97 +83,87 @@ const startOf = (nodes: readonly Node[], cycle: Cycle): number => {
   return start;
 };
 
-const cycleMessage = (nodes: readonly Node[], cycle: Cycle): readonly [Position, string] => {
-  const start = startOf(nodes, cycle);
-  const idOf = (node: number): string => quote(Arr.getUnsafe(nodes, node).id);
-  const path = [idOf(start)];
-  for (let next = cycle.next(start); ; next = cycle.next(next)) {
-    path.push(idOf(next));
-    if (next === start) {
-      break;
+const cycleFinding =
+  (nodes: readonly Node[]) =>
+  (cycle: Cycle): Finding => {
+    const start = startOf(nodes, cycle);
+    const idOf = (node: number): string => quote(Arr.getUnsafe(nodes, node).id);
+    const path = [idOf(start)];
+    for (let next = cycle.next(start); ; next = cycle.next(next)) {
+      path.push(idOf(next));
+      if (next === start) {
+        break;
+      }
     }
-  }
-  return [
-    Arr.getUnsafe(nodes, start).position,
-    `cyclic dependencies in "needs" job configurations are detected. detected cycle is ${Arr.join(path, " -> ")}`,
-  ];
-};
-
-const targetsOf =
-  (fail: Fail, lookup: (dep: string) => Option.Option<number>) =>
-  (node: Node): Option.Option<readonly number[]> => {
-    const missing = pipe(
-      node.needs,
-      Arr.filter((dep) => Option.isNone(lookup(dep))),
-    );
-    for (const dep of missing) {
-      fail(
-        node.position,
-        `job ${quote(node.id)} needs job ${quote(dep)} which does not exist in this workflow`,
-      );
-    }
-    return Option.liftPredicate(
-      pipe(
-        node.needs,
-        Arr.flatMap((dep) => Option.toArray(lookup(dep))),
-      ),
-      () => Arr.isReadonlyArrayEmpty(missing),
-    );
+    return {
+      at: Arr.getUnsafe(nodes, start).position,
+      message: `cyclic dependencies in "needs" job configurations are detected. detected cycle is ${Arr.join(path, " -> ")}`,
+    };
   };
 
-const resolve = (
-  fail: Fail,
+const checkMissing =
+  (ids: Readonly<Record<string, number>>): Check<Node> =>
+  (node) =>
+    pipe(
+      node.needs,
+      Arr.filter((dep) => !Rec.has(ids, dep)),
+      Arr.map((dep) => ({
+        at: node.position,
+        message: `job ${quote(node.id)} needs job ${quote(dep)} which does not exist in this workflow`,
+      })),
+    );
+
+const checkCycle = (
   nodes: readonly Node[],
-  lookup: (dep: string) => Option.Option<number>,
-): Option.Option<readonly (readonly number[])[]> => {
+  ids: Readonly<Record<string, number>>,
+): readonly Finding[] => {
   const graph = pipe(
     nodes,
-    Arr.map((node) => targetsOf(fail, lookup)(node)),
+    Arr.map(({ needs }) =>
+      pipe(
+        needs,
+        Arr.map((dep) => Rec.get(ids, dep)),
+        Arr.getSomes,
+      ),
+    ),
   );
-  return Option.all(graph);
+  const order = pipe(
+    Arr.sort(Rec.keys(ids), Order.String),
+    Arr.map((id) => Rec.get(ids, id)),
+    Arr.getSomes,
+  );
+  const found = cycleFinding(nodes);
+  return pipe(findCycle(graph)(order), Option.map(found), Option.toArray);
+};
+
+const checkGraph = (nodes: readonly Node[]): readonly Finding[] => {
+  const ids = Rec.fromEntries(
+    pipe(
+      nodes,
+      Arr.map(({ id }, index) => [id, index] as const),
+    ),
+  );
+  const missing = pipe(nodes, Arr.flatMap(checkMissing(ids)));
+  return Arr.match(missing, {
+    onEmpty: () => checkCycle(nodes, ids),
+    onNonEmpty: Fn.identity<readonly Finding[]>,
+  });
 };
 
 /** @hime5 fu4-actionlint-rules.job-rules.job-needs-rule */
-export const jobNeeds: Rule = workflowRule({
+export const jobNeeds: Rule = findingRule({
   description: "Reports duplicated, missing and cyclic job dependencies in needs",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-job-deps",
-  visitor: (fail): Visitor => {
-    const nodes: Node[] = [];
-    const index = new Map<string, number>();
-    return {
-      ...noop(),
-      jobPre: (job): void => {
-        const needs = uniqueNeeds(fail, job);
-        const id = Str.toLowerCase(job.id.value);
-        if (Str.isEmpty(id)) {
-          return;
-        }
-        for (const previous of Option.toArray(Option.fromNullishOr(index.get(id)))) {
-          fail(
-            job,
-            `job ID ${quote(job.id.value)} duplicates. previously defined at ${describePosition(Arr.getUnsafe(nodes, previous).position)}. note that job ID is case insensitive`,
-          );
-        }
-        index.set(id, nodes.length);
-        nodes.push({ id, needs, position: job.id });
-      },
-      workflowPost: (): void => {
-        const order = pipe(
-          Arr.sort(
-            [...index.entries()],
-            Order.mapInput(Order.String, ([key]: readonly [string, number]) => key),
-          ),
-          Arr.map(([, node]) => node),
-        );
-        const cycle = pipe(
-          resolve(fail, nodes, (dep) => Option.fromNullishOr(index.get(dep))),
-          Option.flatMap((graph) => findCycle(graph)(order)),
-        );
-        for (const found of Option.toArray(cycle)) {
-          const [position, message] = cycleMessage(nodes, found);
-          fail(position, message);
-        }
-      },
-    };
-  },
+  kinds: [INPUT_KIND.workflow],
+  checks: () => ({
+    workflowPost: ({ jobs = {} }): readonly Finding[] => {
+      const found = Rec.values(jobs);
+      const nodes = nodesOf(found);
+      return [
+        ...pipe(found, Arr.flatMap(checkNeeds)),
+        ...checkDuplicates(nodes),
+        ...checkGraph(nodes),
+      ];
+    },
+  }),
 });

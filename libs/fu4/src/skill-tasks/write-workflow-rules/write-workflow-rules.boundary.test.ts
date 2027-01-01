@@ -94,21 +94,22 @@ const repositoryWith = Effect.fn(function* repositoryWith(rules: string) {
   return root;
 });
 
-const lintIn = (root: string): Effect.Effect<readonly Finding[], ToolError, ToolServices> =>
-  Effect.gen(function* lintRoot() {
-    const loaded = yield* loadConfig(root);
-    const settings = yield* Schema.decodeUnknownEffect(linter.settings)(
-      Rec.get(loaded.values, "fu4").pipe(Option.getOrElse(() => ({}))),
-    ).pipe(Effect.mapError(toolFailed("fu4")));
-    const outcome = yield* linter.check({
-      key: "fu4",
-      root,
-      configFiles: loaded.files,
-      settings,
-      arguments: [],
-    });
-    return outcome.findings;
+const lintIn = Effect.fn(function* lintIn(
+  root: string,
+): Effect.fn.Return<readonly Finding[], ToolError, ToolServices> {
+  const loaded = yield* loadConfig(root);
+  const settings = yield* Schema.decodeUnknownEffect(linter.settings)(
+    Rec.get(loaded.values, "fu4").pipe(Option.getOrElse(() => ({}))),
+  ).pipe(Effect.mapError(toolFailed("fu4")));
+  const outcome = yield* linter.check({
+    key: "fu4",
+    root,
+    configFiles: loaded.files,
+    settings,
+    arguments: [],
   });
+  return outcome.findings;
+});
 
 const isOfficial = (rule: string): boolean =>
   Str.startsWith("zizmor/")(rule) || Str.startsWith("actionlint/")(rule);

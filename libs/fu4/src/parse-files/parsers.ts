@@ -41,10 +41,11 @@ const scriptParser = (addon: Native): RuleContext["parseScript"] => {
 };
 
 /** @stability experimental */
-export const parsersFor = (root: string): Effect.Effect<Parsers, ToolError> =>
-  Effect.gen(function* openParsers() {
+export const parsersFor: (root: string) => Effect.Effect<Parsers, ToolError> = Effect.fn(
+  function* parsersFor(root: string): Effect.fn.Return<Parsers, ToolError> {
     const addon = yield* native;
     const projectForFile = projectsOf(root, addon);
     const parseYaml = yamlParser(addon);
     return () => ({ project: projectForFile(), parseScript: scriptParser(addon), parseYaml });
-  });
+  },
+);

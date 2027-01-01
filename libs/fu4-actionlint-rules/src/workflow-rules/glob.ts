@@ -1,9 +1,15 @@
+import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
-import type { Event, EventFilter, WebhookEvent } from "@r_masseater/fu4-workflow-model/model";
+import type {
+  Event,
+  EventFilter,
+  Snapshot,
+  WebhookEvent,
+} from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
-import { eachEvent, noop, workflowRule } from "@r_masseater/fu4-workflow-model/visiting";
-import type { Fail, Visitor } from "@r_masseater/fu4-workflow-model/visiting";
-import { Array as Arr, Option, pipe } from "effect";
+import { eachEvent, findingRule, given } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import { Array as Arr, Option, pipe, String as Str } from "effect";
 
 import { validatePath, validateRef } from "#/glob/index.ts";
 import type { InvalidGlob } from "#/glob/index.ts";
@@ -26,16 +32,14 @@ const shiftOf = (text: Text, error: InvalidGlob): number => {
   return quote + error.column - NEXT;
 };
 
-const reportErrors =
-  (fail: Fail) =>
-  (errors: readonly InvalidGlob[], text: Text): void => {
-    for (const error of errors) {
-      fail(
-        { line: text.line, column: text.column + shiftOf(text, error), within: text },
-        `${error.message}. ${NOTE}`,
-      );
-    }
-  };
+const findingsOf = (text: Text, errors: readonly InvalidGlob[]): readonly Finding[] =>
+  pipe(
+    errors,
+    Arr.map((error) => ({
+      at: { line: text.line, column: text.column + shiftOf(text, error), within: text },
+      message: `${error.message}. ${NOTE}`,
+    })),
+  );
 
 const nonEmpty = (filter: EventFilter | undefined): readonly Text[] =>
   pipe(
@@ -44,56 +48,41 @@ const nonEmpty = (filter: EventFilter | undefined): readonly Text[] =>
     Arr.filter((value) => value.value.length > NONE),
   );
 
-const checkRef =
-  (fail: Fail) =>
-  (text: Text): void => {
-    if (text.value.length > NONE) {
-      reportErrors(fail)(validateRef(text.value), text);
-    }
-  };
+const checkRef: Check<Text> = (text) => {
+  if (Str.isEmpty(text.value)) {
+    return [];
+  }
+  return findingsOf(text, validateRef(text.value));
+};
 
-const checkWebhook =
-  (fail: Fail) =>
-  (event: WebhookEvent): void => {
-    for (const filter of [event.branches, event.branchesIgnore, event.tags, event.tagsIgnore]) {
-      for (const value of nonEmpty(filter)) {
-        checkRef(fail)(value);
-      }
-    }
-    for (const value of [...nonEmpty(event.paths), ...nonEmpty(event.pathsIgnore)]) {
-      reportErrors(fail)(validatePath(value.value), value);
-    }
-  };
+const checkPath: Check<Text> = (text) => findingsOf(text, validatePath(text.value));
 
-const checkEvent =
-  (fail: Fail) =>
-  (event: Event): void => {
-    if (event.type === "image_version") {
-      for (const version of event.versions) {
-        checkRef(fail)(version);
-      }
-      return;
-    }
-    if (event.type === "webhook") {
-      checkWebhook(fail)(event);
-    }
-  };
+const checkWebhook = (event: WebhookEvent): readonly Finding[] => [
+  ...pipe(
+    [event.branches, event.branchesIgnore, event.tags, event.tagsIgnore],
+    Arr.flatMap(nonEmpty),
+    Arr.flatMap(checkRef),
+  ),
+  ...pipe([event.paths, event.pathsIgnore], Arr.flatMap(nonEmpty), Arr.flatMap(checkPath)),
+];
+
+const checkEvent: Check<Event> = (event) => {
+  if (event.type === "image_version") {
+    return pipe(event.versions, Arr.flatMap(checkRef));
+  }
+  if (event.type === "webhook") {
+    return checkWebhook(event);
+  }
+  return [];
+};
 
 /** @hime5 fu4-actionlint-rules.workflow-rules.glob-rule */
-export const glob: Rule = workflowRule({
+export const glob: Rule = findingRule({
   description: "Reports invalid branch, tag and path filter patterns",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-glob-pattern",
-  visitor: (fail): Visitor => ({
-    ...noop(),
-    workflowPre: eachEvent(checkEvent(fail)),
-    jobPre: (job): void => {
-      const version = pipe(
-        Option.fromNullishOr(job.snapshot),
-        Option.flatMap((snapshot) => Option.fromNullishOr(snapshot.version)),
-      );
-      for (const found of Option.toArray(version)) {
-        checkRef(fail)(found);
-      }
-    },
+  kinds: [INPUT_KIND.workflow],
+  checks: () => ({
+    workflowPre: eachEvent(checkEvent),
+    jobPre: ({ snapshot }) => given(({ version }: Snapshot) => given(checkRef)(version))(snapshot),
   }),
 });

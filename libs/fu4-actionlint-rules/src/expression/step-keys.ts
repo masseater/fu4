@@ -1,4 +1,4 @@
-import type { Key } from "./scan.ts";
+import type { Key } from "./env.ts";
 
 /** @hime5 fu4-actionlint-rules.expression.step-keys */
 export interface StepKeys {

@@ -1,51 +1,26 @@
-import { BOOL, assignable, describe } from "@r_masseater/fu4-expression-checker/types";
+import { assignable, BOOL, describe } from "@r_masseater/fu4-expression-checker/types";
 import type { ExprType } from "@r_masseater/fu4-expression-checker/types";
-import { EXPRESSION_CLOSE } from "@r_masseater/fu4-rule-kit/expression-fence";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import { containsExpression } from "@r_masseater/fu4-workflow-model/expression-text";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
-import { Option, pipe } from "effect";
+import { given, when } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import { pipe } from "effect";
 
-import type { ExprEnv } from "./env.ts";
-import type { Start } from "./locate.ts";
-import { checkSource } from "./scan.ts";
-import type { Key } from "./scan.ts";
-import { assignedType, checkString } from "./strings.ts";
-import type { Maybe } from "./strings.ts";
+import { expecting } from "./checked.ts";
+import { conditionOf } from "./condition-type.ts";
+import type { ExprEnv, Key, Maybe } from "./env.ts";
 
-/** @hime5 fu4-actionlint-rules.expression.condition-start */
-const START = 0;
-
-const embedded = (env: ExprEnv, text: Text, key: Key): Option.Option<ExprType> =>
-  assignedType(checkString(env)(text, key), text.value);
-
-const bare = (env: ExprEnv, text: Text, key: Key): Option.Option<ExprType> => {
-  const start: Start = { text, offset: START };
-  const source = `${text.value}${EXPRESSION_CLOSE}`;
-  return checkSource(env)({ untrusted: false, key })(source, start).type;
-};
-
-const conditionOf = (env: ExprEnv, text: Text, key: Key): Option.Option<ExprType> => {
-  if (containsExpression(text.value)) {
-    return embedded(env, text, key);
-  }
-  return bare(env, text, key);
-};
+const expectCondition =
+  (text: Text) =>
+  (type: ExprType): readonly Finding[] =>
+    when(!assignable(BOOL)(type), () => ({
+      at: text,
+      message: `"if" condition should be type "bool" but got type ${quote(describe(type))}`,
+    }));
 
 export const checkIf =
   (env: ExprEnv) =>
-  (found: Maybe<Text>, key: Key): void => {
-    for (const text of Option.toArray(Option.fromNullishOr(found))) {
-      const condition = conditionOf(env, text, key);
-      const wrong = pipe(
-        condition,
-        Option.filter((type) => !assignable(BOOL)(type)),
-      );
-      for (const type of Option.toArray(wrong)) {
-        env.fail(
-          text,
-          `"if" condition should be type "bool" but got type ${quote(describe(type))}`,
-        );
-      }
-    }
-  };
+  (found: Maybe<Text>, key: Key): readonly Finding[] =>
+    given((text: Text) => pipe(conditionOf(env, text, key), expecting(expectCondition(text))))(
+      found,
+    );

@@ -38,14 +38,13 @@ const contextNote = (contexts: readonly string[]): string => {
   return `available contexts are ${quotes(contexts)}`;
 };
 
-const checkContext = (scope: Scope, expr: Expr, name: string): void => {
-  const { contexts } = scope.env;
-  if (!Arr.contains(contexts, Str.toLowerCase(name))) {
-    scope.fail(
-      expr,
-      `context ${quote(name)} is not allowed here. ${contextNote(contexts)}. ${AVAILABILITY_DOCS}`,
-    );
+const contextError = (contexts: readonly string[], name: string): Option.Option<string> => {
+  if (Arr.contains(contexts, Str.toLowerCase(name))) {
+    return Option.none();
   }
+  return Option.some(
+    `context ${quote(name)} is not allowed here. ${contextNote(contexts)}. ${AVAILABILITY_DOCS}`,
+  );
 };
 
 const checkVariable = (scope: Scope, expr: Expr & { readonly type: "variable" }): ExprType =>
@@ -58,7 +57,9 @@ const checkVariable = (scope: Scope, expr: Expr & { readonly type: "variable" })
       return ANY;
     },
     onSome: (type) => {
-      checkContext(scope, expr, expr.name);
+      for (const message of Option.toArray(contextError(scope.env.contexts, expr.name))) {
+        scope.fail(expr, message);
+      }
       return type;
     },
   });

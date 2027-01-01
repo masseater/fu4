@@ -233,9 +233,6 @@ const CHECKS: readonly (readonly [Kind, (name: string) => readonly string[]])[] 
   ["uses a common typo for", typos],
 ];
 
-/** @hime5 fu4-zizmor-audits.typosquat-uses.squat-cache */
-const squats = new Map<string, Option.Option<string>>();
-
 const searched = (name: string, owner: string): Option.Option<string> => {
   if (CORPUS.has(name)) {
     return Option.none();
@@ -248,9 +245,13 @@ const searched = (name: string, owner: string): Option.Option<string> => {
   );
 };
 
-export const firstSquat =
-  (name: string) =>
-  (owner: string): Option.Option<string> => {
-    const key = `${owner}/${name}`;
-    return squats.getOrInsertComputed(key, () => searched(name, owner));
-  };
+/** @hime5 fu4-zizmor-audits.typosquat-uses.find-squat */
+type FindSquat = (name: string, owner: string) => Option.Option<string>;
+
+const rememberedByName = (find: FindSquat): FindSquat => {
+  const known = new Map<string, Option.Option<string>>();
+  return (name, owner) => known.getOrInsertComputed(name, () => find(name, owner));
+};
+
+/** @hime5 fu4-zizmor-audits.typosquat-uses.first-squat */
+export const firstSquat = rememberedByName(searched);

@@ -26,7 +26,6 @@ import {
   targetOf,
   COMPOUND_WORDS,
 } from "#/nodes/index.ts";
-import type { Write } from "#/nodes/index.ts";
 
 import { INTERNAL_VARIABLES } from "./internal-variables.ts";
 import { findingAt, report } from "./state.ts";
@@ -189,20 +188,12 @@ export const checkLoopVariable =
     }
   };
 
-const checkWrites = (state: State, writes: readonly Write[]): void => {
-  for (const write of writes) {
-    if (write.reads) {
-      state.use(write.name);
-    } else {
-      state.assign(findingAt("unusedVariable")(write, write.name));
-    }
-  }
-};
-
 export const checkCommandWrites =
   (state: State) =>
   (node: SyntaxNode): void => {
-    checkWrites(state, commandWrites(node));
+    for (const write of commandWrites(node)) {
+      state.write(write);
+    }
   };
 
 export const checkArithmeticWrites =
@@ -213,7 +204,9 @@ export const checkArithmeticWrites =
       Arr.filter(({ field }) => field !== "body"),
     );
     if (node.type !== BASH_NODE.compoundStatement || isArithmeticCommand(node)) {
-      checkWrites(state, arithmeticWrites(written));
+      for (const write of arithmeticWrites(written)) {
+        state.write(write);
+      }
     }
   };
 

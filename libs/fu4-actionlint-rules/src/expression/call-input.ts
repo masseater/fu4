@@ -1,22 +1,29 @@
 import {
   ANY,
+  assignable,
   BOOL,
+  describe,
   NUMBER,
   STRING,
-  assignable,
-  describe,
 } from "@r_masseater/fu4-expression-checker/types";
 import type { ExprType } from "@r_masseater/fu4-expression-checker/types";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { NamedText, WorkflowCall } from "@r_masseater/fu4-workflow-model/model";
+import { CALL_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/model";
+import type {
+  CallEventInput,
+  NamedText,
+  WorkflowCall,
+} from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { CALL_INPUT_KIND } from "@r_masseater/fu4-workflow-model/reusable";
 import type { CallInput, CallInputKind } from "@r_masseater/fu4-workflow-model/reusable";
-import { Array as Arr, Option, Record as Rec } from "effect";
+import { when } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import { Array as Arr, Option, pipe, Record as Rec } from "effect";
 
 import type { ExprEnv, Typed } from "./env.ts";
-import { literalType } from "./matrix-type.ts";
-import { assignedType, checkString } from "./strings.ts";
+import { literalType } from "./raw-type.ts";
+import { assignedType, typedString } from "./strings.ts";
 
 /** @hime5 fu4-actionlint-rules.expression.call-types */
 export const CALL_TYPES: Readonly<Record<CallInputKind, ExprType>> = {
@@ -24,6 +31,13 @@ export const CALL_TYPES: Readonly<Record<CallInputKind, ExprType>> = {
   boolean: BOOL,
   number: NUMBER,
   string: STRING,
+};
+
+export const callType = (input: CallEventInput): ExprType => {
+  if (input.kind === CALL_INPUT_TYPE.invalid) {
+    return ANY;
+  }
+  return CALL_TYPES[input.kind];
 };
 
 const givenType = (typed: readonly Typed[], value: Text): ExprType => {
@@ -41,25 +55,33 @@ export interface Call {
 }
 
 const checkInput =
-  ({ env, uses }: Call, spec: CallInput) =>
-  (input: NamedText, typed: readonly Typed[]): void => {
-    const expected = CALL_TYPES[spec.kind];
-    const given = givenType(typed, input.value);
-    if (spec.kind !== CALL_INPUT_KIND.any && !assignable(expected)(given)) {
-      env.fail(
-        input.value,
-        `input ${quote(spec.name)} is typed as ${describe(expected)} by reusable workflow ${quote(uses.value)}. ${describe(given)} value cannot be assigned`,
-      );
-    }
+  ({ uses }: Call, { value }: NamedText, typed: readonly Typed[]): Check<CallInput> =>
+  ({ kind, name }) => {
+    const expected = CALL_TYPES[kind];
+    const type = givenType(typed, value);
+    return when(kind !== CALL_INPUT_KIND.any && !assignable(expected)(type), () => ({
+      at: value,
+      message: `input ${quote(name)} is typed as ${describe(expected)} by reusable workflow ${quote(uses.value)}. ${describe(type)} value cannot be assigned`,
+    }));
+  };
+
+const checkGiven =
+  (call: Call) =>
+  ([id, input]: readonly [string, NamedText]): readonly Finding[] => {
+    const { value: typed, findings } = typedString(call.env)(
+      input.value,
+      "jobs.<job_id>.with.<input_id>",
+    );
+    return [
+      ...findings,
+      ...pipe(
+        Option.toArray(Rec.get(call.declared, id)),
+        Arr.flatMap(checkInput(call, input, typed)),
+      ),
+    ];
   };
 
 export const checkCallInputs =
-  (call: Call) =>
-  (found: WorkflowCall): void => {
-    for (const [id, input] of Rec.toEntries(found.inputs)) {
-      const typed = checkString(call.env)(input.value, "jobs.<job_id>.with.<input_id>");
-      for (const spec of Option.toArray(Rec.get(call.declared, id))) {
-        checkInput(call, spec)(input, typed);
-      }
-    }
-  };
+  (call: Call): Check<WorkflowCall> =>
+  ({ inputs }) =>
+    pipe(Rec.toEntries(inputs), Arr.flatMap(checkGiven(call)));

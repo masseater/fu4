@@ -1,7 +1,6 @@
 import type { ContextTypes } from "@r_masseater/fu4-expression-checker/checker";
 import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { RuleContext } from "@r_masseater/fu4-rule-kit/engine";
-import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
 
 import type { Callees } from "#/callees/index.ts";
 import { settingsOf } from "#/settings/index.ts";
@@ -13,7 +12,6 @@ import type { StepKeys } from "./step-keys.ts";
 
 /** @hime5 fu4-actionlint-rules.expression.target */
 export interface Target {
-  readonly fail: Fail;
   readonly context: RuleContext;
   readonly callees: Callees;
 }
@@ -25,11 +23,8 @@ const keysFor = ({ kind }: RuleContext): StepKeys => {
   return JOB_STEP;
 };
 
-export const scopeOf = (
-  { fail, context, callees }: Target,
-  types: () => ContextTypes,
-): StepScope => {
+export const scopeOf = ({ context, callees }: Target, types: () => ContextTypes): StepScope => {
   const { configVariables: configVars } = settingsOf(context);
   const locate = locateIn(context.source);
-  return { keys: keysFor(context), env: { fail, locate, configVars, callees, types } };
+  return { keys: keysFor(context), env: { locate, configVars, callees, types } };
 };

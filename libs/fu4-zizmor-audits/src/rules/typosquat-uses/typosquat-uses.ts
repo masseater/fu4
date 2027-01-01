@@ -26,7 +26,7 @@ interface Squat {
 const squat = (ref: RepoRef): Option.Option<Squat> =>
   Option.flatMap(refSlug(ref), (slug) => {
     const normalized = Str.toLowerCase(slug.full);
-    return Option.map(firstSquat(normalized)(Str.toLowerCase(slug.owner)), (found) => ({
+    return Option.map(firstSquat(normalized, Str.toLowerCase(slug.owner)), (found) => ({
       slug: slug.full,
       annotation: `${normalized} ${found}`,
     }));

@@ -83,17 +83,16 @@ const makeEngine = (run: Run): Render => {
 };
 
 /** @internal */
-export const renderDocs = (
+export const renderDocs = Effect.fn(function* renderDocs(
   url: string,
-): Effect.Effect<string, GenerateDataError, HttpClient.HttpClient> =>
-  Effect.gen(function* rendered() {
-    const context = yield* Effect.context<HttpClient.HttpClient>();
-    const render = makeEngine((effect) => Effect.runPromiseWith(context)(effect));
-    const source = yield* fetchText(url);
-    const output = yield* render(source);
-    return pipe(
-      Str.split(output, "\n"),
-      Arr.filter((line) => !isEmptyRow(line)),
-      Arr.join("\n"),
-    );
-  });
+): Effect.fn.Return<string, GenerateDataError, HttpClient.HttpClient> {
+  const context = yield* Effect.context<HttpClient.HttpClient>();
+  const render = makeEngine((effect) => Effect.runPromiseWith(context)(effect));
+  const source = yield* fetchText(url);
+  const output = yield* render(source);
+  return pipe(
+    Str.split(output, "\n"),
+    Arr.filter((line) => !isEmptyRow(line)),
+    Arr.join("\n"),
+  );
+});

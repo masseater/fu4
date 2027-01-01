@@ -97,28 +97,29 @@ const repositoryWith = Effect.fn(function* repositoryWith(config: string) {
   return root;
 });
 
-const runIn = (root: string): Effect.Effect<Run, ToolError, ToolServices> =>
-  Effect.gen(function* inRoot() {
-    const queried: string[] = [];
-    const fakeFetch: typeof globalThis.fetch = (input) => {
-      queried.push(new Request(input).url);
-      return Promise.resolve(new Response("", { status: 404 }));
-    };
-    const loaded = yield* loadConfig(root);
-    const settings = yield* Schema.decodeUnknownEffect(linter.settings)(
-      Rec.get(loaded.values, "fu4").pipe(Option.getOrElse(() => ({}))),
-    ).pipe(Effect.mapError(toolFailed("fu4")));
-    const outcome = yield* linter
-      .check({
-        key: "fu4",
-        root,
-        configFiles: loaded.files,
-        settings,
-        arguments: [],
-      })
-      .pipe(Effect.provideService(FetchHttpClient.Fetch, fakeFetch));
-    return { found: outcome.findings, queried };
-  });
+const runIn = Effect.fn(function* runIn(
+  root: string,
+): Effect.fn.Return<Run, ToolError, ToolServices> {
+  const queried: string[] = [];
+  const fakeFetch: typeof globalThis.fetch = (input) => {
+    queried.push(new Request(input).url);
+    return Promise.resolve(new Response("", { status: 404 }));
+  };
+  const loaded = yield* loadConfig(root);
+  const settings = yield* Schema.decodeUnknownEffect(linter.settings)(
+    Rec.get(loaded.values, "fu4").pipe(Option.getOrElse(() => ({}))),
+  ).pipe(Effect.mapError(toolFailed("fu4")));
+  const outcome = yield* linter
+    .check({
+      key: "fu4",
+      root,
+      configFiles: loaded.files,
+      settings,
+      arguments: [],
+    })
+    .pipe(Effect.provideService(FetchHttpClient.Fetch, fakeFetch));
+  return { found: outcome.findings, queried };
+});
 
 const of =
   (found: readonly Finding[]) =>
