@@ -10,7 +10,13 @@
     "#/*": "./src/*"
   },
   "exports": {
-    "./*": "./src/*/index.ts"
+    "./*": "./src/*/index.ts",
+    "./decoding": null,
+    "./go-yaml": null,
+    "./jobs": null,
+    "./project-lookup": null,
+    "./steps": null,
+    "./triggers": null
   },
   "dependencies": {
     "@r_masseater/fu4-github-client": "workspace:*",

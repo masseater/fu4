@@ -3,7 +3,7 @@ import inWorkflows from "@r_masseater/fu4-github-data/github/availability.json" 
 import { Array as Arr, Order, Record as Rec, pipe } from "effect";
 
 /** @hime5 fu4-expression-checker.availability.availability */
-export interface Availability {
+interface Availability {
   readonly contexts: readonly string[];
   readonly functions: readonly string[];
 }
@@ -12,7 +12,7 @@ export interface Availability {
 export type SpecialFunctions = Readonly<Record<string, readonly string[]>>;
 
 /** @hime5 fu4-expression-checker.availability.key-availability */
-export interface KeyAvailability extends Availability {
+interface KeyAvailability extends Availability {
   readonly special: SpecialFunctions;
 }
 

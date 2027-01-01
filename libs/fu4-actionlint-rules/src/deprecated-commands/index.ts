@@ -94,7 +94,7 @@ const matchAfterDelimiter = (rest: string): Option.Option<Matched> =>
   );
 
 /** @hime5 fu4-actionlint-rules.deprecated-commands.found */
-export interface Found {
+interface Found {
   readonly command: string;
   readonly offset: number;
 }

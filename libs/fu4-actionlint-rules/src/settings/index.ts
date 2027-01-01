@@ -14,7 +14,7 @@ const ActionlintSettings = Schema.Struct({
 });
 
 /** @hime5 fu4-actionlint-rules.settings.settings */
-export interface Settings {
+interface Settings {
   readonly runnerLabels: readonly string[];
   readonly configVariables: Option.Option<readonly string[]>;
 }
