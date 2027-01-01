@@ -26,6 +26,8 @@ test.each([
   ["join(fromJSON('{\"a\":1}'), '-')", ""],
   ["fromJSON('{}') == 0", "false"],
   ["fromJSON('{}') <= 0", "false"],
+  ["fromJSON('{}') >= 0", "false"],
+  ["fromJSON('[]') >= 0", "false"],
   ["true > false", "true"],
   ["true == true", "true"],
   ["true == false", "false"],
@@ -59,11 +61,22 @@ test.each([
   ["(github.ref", "expected `)`"],
   ["format('a'", "expected `,` or `)`"],
   ["github.ref github.sha", "unexpected trailing input"],
+  ["success(1)", "Invalid function call"],
   ["always(1)", "Invalid function call"],
+  ["cancelled(1)", "Invalid function call"],
+  ["failure(1)", "Invalid function call"],
+  ["hashFiles()", "Invalid function call"],
   [`${Str.repeat(NESTING)("!")}true`, "expression exceeds maximum recursion depth"],
 ])("refuses %j", (text, message) => {
   expect(messageOf(text)).toStrictEqual(Option.some(message));
 });
+
+test.each(["success()", "always()", "cancelled()", "failure()", "hashFiles('a', 'b')"])(
+  "reads %s",
+  (text) => {
+    expect(messageOf(text)).toStrictEqual(Option.none());
+  },
+);
 
 test("reads an expression that is nested as deep as zizmor reads", () => {
   expect(shown(`${Str.repeat(NESTING - ONE)("!")}true`)).toStrictEqual(Option.some("false"));
