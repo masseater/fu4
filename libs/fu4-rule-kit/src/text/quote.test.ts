@@ -3,6 +3,10 @@ import { expect, test } from "vite-plus/test";
 import { quote } from "./index.ts";
 
 test.each([
+  ["\u0007\b\f\n\r\t\v\\", String.raw`"\a\b\f\n\r\t\v\\"`],
+  ["\u0001", String.raw`"\x01"`],
+  ["\u007F", String.raw`"\x7f"`],
+  ["\u0080", String.raw`"\u0080"`],
   ["\u00AD", String.raw`"\u00ad"`],
   ["\u202E", String.raw`"\u202e"`],
   ["\u0378", String.raw`"\u0378"`],

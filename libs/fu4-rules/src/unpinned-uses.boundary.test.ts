@@ -14,6 +14,9 @@ afterAll(() => services.dispose());
 /** @hime5 fu4-rules.test.unpinned-uses.sha-256-commit */
 const SHA_256 = "5555555555555555555555555555555555555555555555555555555555555555";
 
+/** @hime5 fu4-rules.test.unpinned-uses.once */
+const ONCE = 1;
+
 /** @hime5 fu4-rules.test.unpinned-uses.hooks-url */
 const HOOKS = "https://github.com/pre-commit/pre-commit-hooks";
 
@@ -41,6 +44,16 @@ test.each([HOOKS, "https://example.com/hooks.git", "git@github.com:pre-commit/pr
       expect(more).toStrictEqual([]);
       expect(Str.startsWith("3:10 ")(only)).toBe(true);
       expect(only).toContain("is not pinned to a hash");
+    }).pipe(services.runPromise),
+);
+
+test.each(["3e8a8703264a2f4a69428a0aa4dcb512790b2c8c0", "3e8a8703264a2f4a69428a0aa4dcb512790b2c8"])(
+  "flags the rev %s, which has the letters of a commit but not its length",
+  (rev) =>
+    Effect.gen(function* flagged() {
+      const found = yield* unpinnedIn(configOf(HOOKS, rev));
+
+      expect(found).toHaveLength(ONCE);
     }).pipe(services.runPromise),
 );
 

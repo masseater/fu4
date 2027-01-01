@@ -1,7 +1,7 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { fu4 } from "@r_masseater/fu4";
 import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
-import { Array as Arr, Effect, ManagedRuntime, pipe } from "effect";
+import { Array as Arr, Effect, ManagedRuntime, Option, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { zizmor } from "./configs.ts";
@@ -69,5 +69,36 @@ test.each([
     const found = yield* rulesIn(workflow(`{ push: ${push} }`, steps));
 
     expect(found).toStrictEqual(expected);
+  }).pipe(services.runPromise),
+);
+
+/** @hime5 fu4-rules.test.zizmor-reading.env-write */
+const ENV_WRITE = "echo VERSION=$VERSION >> $GITHUB_ENV";
+
+test.each([
+  {
+    script: "on one line",
+    step: `run: ${ENV_WRITE}`,
+    length: Option.some(`run: ${ENV_WRITE}`.length),
+  },
+  { script: "in a block", step: `run: |\n          ${ENV_WRITE}`, length: Option.none() },
+])("a finding about a script $script has a length only within its line", ({ step, length }) =>
+  Effect.gen(function* measured() {
+    const found = yield* lintFiles(fu4(), {
+      files: {
+        ".github/workflows/ci.yml": workflow(
+          "pull_request_target",
+          `    steps:\n      - ${step}\n`,
+        ),
+      },
+      settings: zizmor(),
+    });
+    const lengths = pipe(
+      found,
+      Arr.filter(({ rule }) => rule === "zizmor/github-env"),
+      Arr.map((each) => Option.fromNullishOr(each.length)),
+    );
+
+    expect(lengths).toStrictEqual([length]);
   }).pipe(services.runPromise),
 );
