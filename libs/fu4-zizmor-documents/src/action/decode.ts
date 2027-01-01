@@ -19,7 +19,7 @@ import {
   untagged,
 } from "#/decoding/index.ts";
 import type { Decoder } from "#/decoding/index.ts";
-import { emptyEnv, env, ifCondition, loe, stepHead, stepUses } from "#/field-decoding/index.ts";
+import { emptyEnv, env, ifCondition, loe, stepHead, usesBody } from "#/field-decoding/index.ts";
 import { parseDocker } from "#/uses/index.ts";
 
 import type { ActionModel, ActionStepModel, DockerImage, Runs } from "./model.ts";
@@ -36,14 +36,6 @@ const output = struct((fields) =>
   Result.all([optional("description")(anyScalar)(fields), optional("value")(anyScalar)(fields)]),
 );
 
-const usesBody: Decoder<ActionStepModel["body"]> = struct((fields) =>
-  Result.gen(function* decode() {
-    const uses = yield* required("uses")(stepUses)(fields);
-    const withs = yield* defaulted("with")(loe(env))(emptyEnv)(fields);
-    return { type: "uses", uses, with: withs };
-  }),
-);
-
 const runBody: Decoder<ActionStepModel["body"]> = struct((fields) =>
   Result.gen(function* decode() {
     const run = yield* required("run")(string)(fields);
@@ -53,7 +45,7 @@ const runBody: Decoder<ActionStepModel["body"]> = struct((fields) =>
   }),
 );
 
-const stepBody = keyed<ActionStepModel["body"]>({ uses: usesBody, run: runBody });
+const stepBody = keyed<ActionStepModel["body"]>({ uses: struct(usesBody), run: runBody });
 
 const step: Decoder<ActionStepModel> = struct((fields) =>
   Result.gen(function* decode() {

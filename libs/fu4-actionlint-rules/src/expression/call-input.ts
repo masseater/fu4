@@ -8,7 +8,6 @@ import {
 } from "@r_masseater/fu4-expression-checker/types";
 import type { ExprType } from "@r_masseater/fu4-expression-checker/types";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import { isExpressionAssigned } from "@r_masseater/fu4-workflow-model/expression-text";
 import type { NamedText, WorkflowCall } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { CALL_INPUT_KIND } from "@r_masseater/fu4-workflow-model/reusable";
@@ -17,10 +16,7 @@ import { Array as Arr, Option, Record as Rec } from "effect";
 
 import type { ExprEnv, Typed } from "./env.ts";
 import { literalType } from "./matrix-type.ts";
-import { checkString } from "./strings.ts";
-
-/** @hime5 fu4-actionlint-rules.expression.single-expression */
-const SINGLE = 1;
+import { assignedType, checkString } from "./strings.ts";
 
 /** @hime5 fu4-actionlint-rules.expression.call-types */
 export const CALL_TYPES: Readonly<Record<CallInputKind, ExprType>> = {
@@ -34,11 +30,7 @@ const givenType = (typed: readonly Typed[], value: Text): ExprType => {
   if (Arr.isReadonlyArrayEmpty(typed)) {
     return literalType(value.value);
   }
-  const one = Arr.head(typed);
-  if (typed.length === SINGLE && isExpressionAssigned(value.value) && Option.isSome(one)) {
-    return one.value.type;
-  }
-  return STRING;
+  return Option.getOrElse(assignedType(typed, value.value), () => STRING);
 };
 
 /** @hime5 fu4-actionlint-rules.expression.call */

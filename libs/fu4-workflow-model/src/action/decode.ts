@@ -1,9 +1,8 @@
 import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Source, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
-import { valueAt } from "@r_masseater/fu4-rule-kit/yaml";
 import { Array as Arr, Option, Result, pipe } from "effect";
 
-import { decodeString, isPresent, readYaml } from "#/go-yaml/index.ts";
+import { decodeString, isPresent, readYaml, section } from "#/go-yaml/index.ts";
 import type { Complain } from "#/go-yaml/index.ts";
 
 import { decodeInputs, decodeOutputs } from "./decode-inputs.ts";
@@ -13,11 +12,6 @@ import type { ActionMetadata } from "./types.ts";
 
 /** @hime5 fu4-workflow-model.action.single-error-count */
 const SINGLE = 1;
-
-const section =
-  (node: YamlNode) =>
-  <Value>(key: string, decode: (value: YamlNode) => Value, fallback: Value): Value =>
-    Option.match(valueAt(key)(node), { onNone: () => fallback, onSome: decode });
 
 const metadataOf = (complain: Complain, node: YamlNode): ActionMetadata => {
   if (!isPresent(complain)(node, YAML_KIND.mapping, "actionlint.ActionMetadata")) {

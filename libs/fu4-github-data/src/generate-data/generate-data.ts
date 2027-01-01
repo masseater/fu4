@@ -14,13 +14,15 @@ export const generateData = Effect.fn(function* generateData(output: string) {
   const path = yield* Path.Path;
   const data = yield* Effect.all({ ...shared, zizmor: zizmorData }, { concurrency: "unbounded" });
   const { zizmor, ...files } = data;
-  yield* fileSystem.makeDirectory(path.join(output, "zizmor"), { recursive: true });
   yield* pipe(
     [...Rec.toEntries(files), ...Rec.toEntries(zizmor)],
     Arr.map(([name, value]) =>
-      encodeJson(value).pipe(
-        Effect.flatMap((json) => fileSystem.writeFileString(path.join(output, name), `${json}\n`)),
-      ),
+      Effect.gen(function* write() {
+        const file = path.join(output, name);
+        const json = yield* encodeJson(value);
+        yield* fileSystem.makeDirectory(path.dirname(file), { recursive: true });
+        yield* fileSystem.writeFileString(file, `${json}\n`);
+      }),
     ),
     Effect.all,
   );

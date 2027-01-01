@@ -13,14 +13,14 @@ import { webhooks } from "./webhooks.ts";
  * @internal
  */
 export const shared = {
-  "availability.json": availability,
-  "action-availability.json": actionAvailability,
-  "contexts.json": contexts,
-  "webhooks.json": webhooks,
-  "popular-actions.json": popularActions,
-  "keys.json": keys,
-  "permissions.json": permissions,
-  "shells.json": shells,
-  "runners.json": runners,
-  "action.json": actionVocabulary,
+  "github/availability.json": availability,
+  "github/action-availability.json": actionAvailability,
+  "github/contexts.json": contexts,
+  "github/webhooks.json": webhooks,
+  "github/popular-actions.json": popularActions,
+  "github/keys.json": keys,
+  "github/permissions.json": permissions,
+  "github/shells.json": shells,
+  "github/runners.json": runners,
+  "github/action.json": actionVocabulary,
 };

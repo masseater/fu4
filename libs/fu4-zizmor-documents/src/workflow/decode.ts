@@ -29,7 +29,7 @@ import {
   loe,
   reusableUses,
   stepHead,
-  stepUses,
+  usesBody,
 } from "#/field-decoding/index.ts";
 
 import { container, services, strategy } from "./job-decode.ts";
@@ -113,13 +113,9 @@ const shared = (fields: Fields): Result.Result<SharedStepFields, Mistake> =>
 
 const usesStep: Decoder<StepModel> = struct((fields) =>
   Result.gen(function* decode() {
-    const uses = yield* required("uses")(stepUses)(fields);
-    const withs = yield* defaulted("with")(loe(env))(emptyEnv)(fields);
+    const body = yield* usesBody(fields);
     const common = yield* shared(fields);
-    return {
-      ...common,
-      body: { type: "uses", uses, with: withs },
-    };
+    return { ...common, body };
   }),
 );
 

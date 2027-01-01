@@ -66,7 +66,7 @@ export const defaultAction =
     ]);
   };
 
-const defaultPreCommit =
+const preCommitRepos =
   (audit: AnyAudit): Handler<PreCommitConfigInput> =>
   (config, context) => {
     const repo = audit.preCommitRepo ?? none;
@@ -92,9 +92,8 @@ const structured = (audit: AnyAudit, context: OutsideContext): ((input: AuditInp
           context,
         ),
       dependabot: (input) => (audit.dependabot ?? none)(input, context),
-      "pre-commit-config": (input) =>
-        (audit.preCommitConfig ?? defaultPreCommit(audit))(input, context),
-      "pre-commit-hooks": (input) => (audit.preCommitHooks ?? none)(input, context),
+      "pre-commit-config": (input) => preCommitRepos(audit)(input, context),
+      "pre-commit-hooks": none,
     }),
   );
 

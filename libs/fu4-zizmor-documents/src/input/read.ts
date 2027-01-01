@@ -53,7 +53,7 @@ const BUILDERS: Readonly<Record<InputKind, Build>> = {
 
 const decoded = (kind: InputKind, path: string, source: Source): Result.Result<AuditInput, Fault> =>
   Result.flatMap(documentOf(source), (document) => {
-    const build = BUILDERS[kind]({ filename: baseName(path), path, source, document });
+    const build = BUILDERS[kind]({ filename: baseName(path), path, document });
     return pipe(
       Option.fromNullishOr(source.yaml),
       Result.fromOption(() => EMPTY_FILE),

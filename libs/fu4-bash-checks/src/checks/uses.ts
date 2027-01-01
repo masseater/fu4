@@ -1,5 +1,6 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { descendants, fieldOf, isType } from "@r_masseater/fu4-rule-kit/syntax";
+import { groupOf } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import {
@@ -30,7 +31,7 @@ const namesIn =
   (node: SyntaxNode): readonly string[] =>
     pipe(
       Arr.fromIterable(Str.matchAll(pattern)(node.text)),
-      Arr.map((match) => Rec.get(match.groups ?? {}, "name")),
+      Arr.map(groupOf("name")),
       Arr.getSomes,
     );
 

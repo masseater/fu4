@@ -172,3 +172,8 @@ export const allOrNone =
     });
     return Option.liftPredicate(value, () => !failed);
   };
+
+export const section =
+  (node: YamlNode) =>
+  <Value>(key: string, decode: (value: YamlNode) => Value, fallback: Value): Value =>
+    Option.match(valueAt(key)(node), { onNone: () => fallback, onSome: decode });

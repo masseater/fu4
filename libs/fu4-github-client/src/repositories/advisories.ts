@@ -1,3 +1,4 @@
+import { groupsOf } from "@r_masseater/quinvaro";
 import {
   Array as Arr,
   Effect,
@@ -95,8 +96,7 @@ const readAnswer = (reply: Reply): GitHubEffect<typeof Answer.Type> => {
 
 const semVerOf = (tag: string): Option.Option<SemVer.SemVer> =>
   pipe(
-    Str.match(TAG)(tag),
-    Option.flatMap(({ groups }) => Option.fromNullishOr(groups)),
+    groupsOf(TAG)(tag),
     Option.flatMap(({ numbers = "", label = "" }) => {
       const core = pipe(
         [...Str.split(numbers, "."), ...MISSING_PARTS],

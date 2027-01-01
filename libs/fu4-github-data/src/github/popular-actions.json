@@ -3517,7 +3517,7 @@
         },
         "private-key": {
           "name": "private-key",
-          "required": true,
+          "required": false,
           "deprecated": false,
           "deprecationMessage": ""
         },
@@ -7852,6 +7852,12 @@
         },
         "translate-env-variables": {
           "name": "translate-env-variables",
+          "required": false,
+          "deprecated": false,
+          "deprecationMessage": ""
+        },
+        "aws-client-timeout-ms": {
+          "name": "aws-client-timeout-ms",
           "required": false,
           "deprecated": false,
           "deprecationMessage": ""
@@ -19479,7 +19485,7 @@
       "using": "node24"
     },
     "openai/codex-action@v1": {
-      "name": "Codex Exec Action",
+      "name": "OpenAI Codex GitHub Action",
       "inputs": {
         "prompt": {
           "name": "prompt",
@@ -19501,6 +19507,30 @@
         },
         "openai-api-key": {
           "name": "openai-api-key",
+          "required": false,
+          "deprecated": false,
+          "deprecationMessage": ""
+        },
+        "github-oidc": {
+          "name": "github-oidc",
+          "required": false,
+          "deprecated": false,
+          "deprecationMessage": ""
+        },
+        "oidc-audience": {
+          "name": "oidc-audience",
+          "required": false,
+          "deprecated": false,
+          "deprecationMessage": ""
+        },
+        "identity-provider-id": {
+          "name": "identity-provider-id",
+          "required": false,
+          "deprecated": false,
+          "deprecationMessage": ""
+        },
+        "service-account-id": {
+          "name": "service-account-id",
           "required": false,
           "deprecated": false,
           "deprecationMessage": ""

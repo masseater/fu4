@@ -11,6 +11,7 @@ import {
   flagAt,
   isMappingOrError,
   lowerKey,
+  section,
   typeError,
 } from "#/go-yaml/index.ts";
 import type { Pair, Complain } from "#/go-yaml/index.ts";
@@ -43,10 +44,7 @@ const defaulted = (complain: Complain, node: YamlNode): boolean => {
 const fieldsOf = (complain: Complain, node: YamlNode): Fields => ({
   required: flagAt(complain)("required")(node),
   defaulted: Option.exists(valueAt("default")(node), (value) => defaulted(complain, value)),
-  message: Option.match(valueAt(DEPRECATION)(node), {
-    onNone: () => "",
-    onSome: decodeString(complain),
-  }),
+  message: section(node)(DEPRECATION, decodeString(complain), ""),
 });
 
 const fieldsFor = (complain: Complain, node: YamlNode): Option.Option<Fields> => {

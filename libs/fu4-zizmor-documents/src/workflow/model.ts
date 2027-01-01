@@ -5,7 +5,7 @@ import { Struct } from "effect";
 import type { Option } from "effect";
 
 import type { EnvValue } from "#/env/index.ts";
-import type { StepHead } from "#/field-decoding/index.ts";
+import type { StepHead, UsesBody } from "#/field-decoding/index.ts";
 import type { If, LoE } from "#/literal-or-expression/index.ts";
 import type { DockerUses, Uses } from "#/uses/index.ts";
 
@@ -57,11 +57,7 @@ export interface SharedStepFields extends StepHead {
 
 /** @hime5 fu4-zizmor-documents.workflow.step-body */
 export type StepBody =
-  | {
-      readonly type: "uses";
-      readonly uses: Uses;
-      readonly with: LoE<ReadonlyMap<string, EnvValue>>;
-    }
+  | UsesBody
   | {
       readonly type: "run";
       readonly run: string;

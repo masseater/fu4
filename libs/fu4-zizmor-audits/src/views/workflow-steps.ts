@@ -8,7 +8,6 @@ import { keepsRunning } from "#/expressions/index.ts";
 import { annotated, withKeys } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 
-import { bodyOf } from "./step.ts";
 import type { StepView } from "./step.ts";
 import { jobLocation, matrixOf, workflowLocation } from "./workflow.ts";
 
@@ -143,7 +142,7 @@ export const stepView = (step: Step): StepView => {
     order: [step.index, Option.getOrElse(step.parallelIndex, () => NOT_PARALLEL)],
     if: step.model.if,
     env: step.model.env,
-    body: bodyOf(step.model.body),
+    body: step.model.body,
     location,
     matrix: matrixOf(step.job),
     shell: () => runShell(step),

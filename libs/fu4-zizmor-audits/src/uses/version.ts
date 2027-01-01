@@ -17,7 +17,6 @@ const MISSING = 0;
 
 /** @hime5 fu4-zizmor-audits.uses.version */
 export interface Version {
-  readonly raw: string;
   readonly major: number;
   readonly minor: number;
   readonly patch: number;
@@ -42,7 +41,6 @@ export const parseVersion = (raw: string): Option.Option<Version> =>
   pipe(
     groupsOf(VERSION)(raw),
     Option.map((groups) => ({
-      raw,
       major: numberOf(groups["major"]),
       minor: numberOf(groups["minor"]),
       patch: numberOf(groups["patch"]),

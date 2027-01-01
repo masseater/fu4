@@ -9,7 +9,6 @@ import {
 } from "@r_masseater/fu4-expression-checker/types";
 import type { ExprType, ObjectType } from "@r_masseater/fu4-expression-checker/types";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import { isExpressionAssigned } from "@r_masseater/fu4-workflow-model/expression-text";
 import { CALL_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/model";
 import type {
   CallEventInput,
@@ -25,11 +24,8 @@ import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
 import { CALL_TYPES } from "./call-input.ts";
 import type { ExprEnv } from "./env.ts";
-import { checkBool, checkString, checkStrings } from "./strings.ts";
+import { assignedType, checkBool, checkString, checkStrings } from "./strings.ts";
 import type { Maybe } from "./strings.ts";
-
-/** @hime5 fu4-actionlint-rules.expression.events-single-expression */
-const SINGLE = 1;
 
 /** @hime5 fu4-actionlint-rules.expression.dispatch-types */
 const DISPATCH_TYPES: Readonly<Record<DispatchInputType, ExprType>> = {
@@ -70,15 +66,16 @@ const callType = (input: CallEventInput): ExprType => {
 const checkCallDefault = (env: ExprEnv, input: CallEventInput): void => {
   const typed = checkString(env)(input.default, "on.workflow_call.inputs.<inputs_id>.default");
   const expected = Rec.get(EXPECTED, input.kind);
-  const one = Option.filter(Arr.head(typed), () => typed.length === SINGLE);
-  const defaulted = Option.filter(Option.fromNullishOr(input.default), (value) =>
-    isExpressionAssigned(value.value),
+  const defaulted = Option.fromNullishOr(input.default);
+  const assigned = pipe(
+    defaulted,
+    Option.flatMap((value) => assignedType(typed, value.value)),
   );
-  for (const [name, found, value] of Option.toArray(Option.all([expected, one, defaulted]))) {
-    if (found.type.kind !== "any" && found.type.kind !== callType(input).kind) {
+  for (const [name, found, value] of Option.toArray(Option.all([expected, assigned, defaulted]))) {
+    if (found.kind !== "any" && found.kind !== callType(input).kind) {
       env.fail(
         value,
-        `type of input ${quote(input.name.value)} must be ${name} but found type ${describe(found.type)}`,
+        `type of input ${quote(input.name.value)} must be ${name} but found type ${describe(found)}`,
       );
     }
   }

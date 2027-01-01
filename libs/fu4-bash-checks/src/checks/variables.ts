@@ -6,6 +6,7 @@ import {
   isType,
   parentOf,
 } from "@r_masseater/fu4-rule-kit/syntax";
+import { groupOf } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import {
@@ -208,11 +209,7 @@ export const checkTestUse =
       return;
     }
     for (const operand of Arr.drop(node.namedChildren, FLAG)) {
-      const name = pipe(
-        Option.fromNullishOr(SUBSCRIPT.exec(operand.text)),
-        Option.flatMap((match) => Option.fromNullishOr(match.groups)),
-        Option.flatMap((groups) => Option.fromNullishOr(groups["name"])),
-      );
+      const name = pipe(SUBSCRIPT.exec(operand.text), groupOf("name"));
       for (const found of Option.toArray(name)) {
         state.use(found);
       }

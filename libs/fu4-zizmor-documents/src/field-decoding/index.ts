@@ -6,6 +6,6 @@ export {
   loe,
   reusableUses,
   stepHead,
-  stepUses,
+  usesBody,
 } from "./field-decoding.ts";
-export type { StepHead } from "./field-decoding.ts";
+export type { StepHead, UsesBody } from "./field-decoding.ts";

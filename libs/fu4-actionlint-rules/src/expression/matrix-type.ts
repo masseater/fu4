@@ -11,6 +11,7 @@ import {
   strict,
 } from "@r_masseater/fu4-expression-checker/types";
 import type { ExprType, ObjectType } from "@r_masseater/fu4-expression-checker/types";
+import { soleOf } from "@r_masseater/fu4-rule-kit/sole";
 import { isExpressionAssigned } from "@r_masseater/fu4-workflow-model/expression-text";
 import { parseGoFloat } from "@r_masseater/fu4-workflow-model/go-numbers";
 import type {
@@ -28,9 +29,6 @@ import { checkArrayExpr, checkObjectExpr, checkObjectType, checkOne } from "./st
 
 /** @hime5 fu4-actionlint-rules.expression.strategy-key */
 const KEY = "jobs.<job_id>.strategy";
-
-/** @hime5 fu4-actionlint-rules.expression.matrix-type-single-expression */
-const SINGLE = 1;
 
 /** @hime5 fu4-actionlint-rules.expression.literals */
 const LITERALS: Readonly<Record<string, ExprType>> = { true: BOOL, false: BOOL, null: NULL };
@@ -68,8 +66,7 @@ const stringType = (
   }
   return pipe(
     typed,
-    Option.filter((found) => found.length === SINGLE),
-    Option.flatMap(Arr.head),
+    Option.flatMap(soleOf),
     Option.map((one) => one.type),
     Option.getOrElse(() => ANY),
   );

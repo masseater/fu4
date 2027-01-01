@@ -3,7 +3,7 @@ import type { YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { valueAt } from "@r_masseater/fu4-rule-kit/yaml";
 import { Option, Record as Rec, pipe } from "effect";
 
-import { decodeString, isPresent } from "#/go-yaml/index.ts";
+import { decodeString, isPresent, section } from "#/go-yaml/index.ts";
 import type { Complain } from "#/go-yaml/index.ts";
 
 import { EMPTY_RUNS } from "./types.ts";
@@ -24,11 +24,7 @@ const TYPED_KEYS = {
 const stringAt =
   (complain: Complain, node: YamlNode) =>
   (key: string): string =>
-    pipe(
-      valueAt(key)(node),
-      Option.map(decodeString(complain)),
-      Option.getOrElse(() => ""),
-    );
+    section(node)(key, decodeString(complain), "");
 
 const stepsOf = (complain: Complain, node: YamlNode): Option.Option<number> =>
   pipe(
