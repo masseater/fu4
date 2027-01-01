@@ -1,10 +1,5 @@
+import { EXPRESSION_CLOSE, EXPRESSION_OPEN } from "@r_masseater/fu4-rule-kit/expression-fence";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
-
-/** @hime5 fu4-workflow-model.expression-text.open */
-const OPEN = "${{";
-
-/** @hime5 fu4-workflow-model.expression-text.close */
-const CLOSE = "}}";
 
 /** @hime5 fu4-workflow-model.expression-text.single */
 const SINGLE = 2;
@@ -19,27 +14,30 @@ interface Span {
 }
 
 export const containsExpression = (text: string): boolean =>
-  Option.match(Option.all([Str.indexOf(OPEN)(text), Str.indexOf(CLOSE)(text)]), {
-    onNone: () => false,
-    onSome: ([open, close]) => open < close,
-  });
+  Option.match(
+    Option.all([Str.indexOf(EXPRESSION_OPEN)(text), Str.indexOf(EXPRESSION_CLOSE)(text)]),
+    {
+      onNone: () => false,
+      onSome: ([open, close]) => open < close,
+    },
+  );
 
 export const isExpressionAssigned = (text: string): boolean => {
   const trimmed = Str.trim(text);
   return (
-    Str.startsWith(OPEN)(trimmed) &&
-    Str.endsWith(CLOSE)(trimmed) &&
-    Str.split(OPEN)(trimmed).length === SINGLE
+    Str.startsWith(EXPRESSION_OPEN)(trimmed) &&
+    Str.endsWith(EXPRESSION_CLOSE)(trimmed) &&
+    Str.split(EXPRESSION_OPEN)(trimmed).length === SINGLE
   );
 };
 
 const spanFrom =
   (text: string) =>
   (from: number): Option.Option<Span> =>
-    Option.flatMap(Str.indexOf(OPEN, from)(text), (start) =>
-      Option.map(Str.indexOf(CLOSE, start)(text), (close) => ({
+    Option.flatMap(Str.indexOf(EXPRESSION_OPEN, from)(text), (start) =>
+      Option.map(Str.indexOf(EXPRESSION_CLOSE, start)(text), (close) => ({
         start,
-        end: close + CLOSE.length,
+        end: close + EXPRESSION_CLOSE.length,
       })),
     );
 

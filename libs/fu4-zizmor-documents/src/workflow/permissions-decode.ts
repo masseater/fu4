@@ -1,9 +1,12 @@
+import { Record as Rec } from "effect";
+
 import { literal, map, record, untagged } from "#/decoding/index.ts";
 import type { Decoder } from "#/decoding/index.ts";
 
+import { PERMISSION_LEVEL } from "./model.ts";
 import type { Permissions } from "./model.ts";
 
-const PERMISSION_LEVELS = record(literal(["read", "write", "none"]));
+const PERMISSION_LEVELS = record(literal(Rec.values(PERMISSION_LEVEL)));
 
 export const permissions: Decoder<Permissions> = untagged<Permissions>(
   map(literal(["read-all", "write-all"]))((base) => ({ type: "base", base })),

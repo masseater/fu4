@@ -1,14 +1,9 @@
 import type { Spanned } from "@r_masseater/fu4-expression-tree/model";
 import { parseExpression } from "@r_masseater/fu4-expression-tree/parser";
+import { EXPRESSION_CLOSE, EXPRESSION_OPEN } from "@r_masseater/fu4-rule-kit/expression-fence";
 import { offsetInsideComment, queryPretty } from "@r_masseater/fu4-zizmor-documents/yamlpath";
 import type { Document, Route } from "@r_masseater/fu4-zizmor-documents/yamlpath";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
-
-/** @hime5 fu4-zizmor-audits.expressions.open-fence */
-const OPEN = "${{";
-
-/** @hime5 fu4-zizmor-audits.expressions.close-fence */
-const CLOSE = "}}";
 
 /** @hime5 fu4-zizmor-audits.expressions.string-quote */
 const QUOTE = "'";
@@ -37,14 +32,14 @@ export interface FencedAt {
 
 export const extracted = (raw: string): Extracted => ({
   raw,
-  fenced: Str.startsWith(OPEN)(raw) && Str.endsWith(CLOSE)(raw),
+  fenced: Str.startsWith(EXPRESSION_OPEN)(raw) && Str.endsWith(EXPRESSION_CLOSE)(raw),
 });
 
 export const asBare = (expr: Extracted): string => {
   if (!expr.fenced) {
     return expr.raw;
   }
-  return Str.slice(OPEN.length, expr.raw.length - CLOSE.length)(expr.raw);
+  return Str.slice(EXPRESSION_OPEN.length, expr.raw.length - EXPRESSION_CLOSE.length)(expr.raw);
 };
 
 export const parseBare = (raw: string): Option.Option<Spanned> => {
@@ -89,7 +84,7 @@ export const extractFenced =
   (text: string) =>
   (offset: number): Option.Option<FencedAt> => {
     const view = Str.slice(offset)(text);
-    return pipe(view, Str.indexOf(OPEN), Option.flatMap(fencedAt(view, offset)));
+    return pipe(view, Str.indexOf(EXPRESSION_OPEN), Option.flatMap(fencedAt(view, offset)));
   };
 
 const shifted =

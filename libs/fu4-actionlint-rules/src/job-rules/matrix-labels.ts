@@ -1,4 +1,5 @@
 import { parse } from "@r_masseater/fu4-expression-checker/syntax";
+import { EXPRESSION_OPEN } from "@r_masseater/fu4-rule-kit/expression-fence";
 import {
   containsExpression,
   isExpressionAssigned,
@@ -7,14 +8,11 @@ import type { Matrix, MatrixAssign, RawValue } from "@r_masseater/fu4-workflow-m
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { Array as Arr, Option, Record as Rec, Result, String as Str, pipe } from "effect";
 
-/** @hime5 fu4-actionlint-rules.job-rules.open */
-const OPEN = 3;
-
 const matrixProperty = (label: Text): Option.Option<string> => {
   if (!isExpressionAssigned(label.value)) {
     return Option.none();
   }
-  const parsed = parse(Str.slice(OPEN)(Str.trim(label.value))).result;
+  const parsed = parse(Str.slice(EXPRESSION_OPEN.length)(Str.trim(label.value))).result;
   return pipe(
     Result.getSuccess(parsed),
     Option.flatMap((expr) => {

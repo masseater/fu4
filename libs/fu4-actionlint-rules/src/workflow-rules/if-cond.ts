@@ -1,17 +1,12 @@
 import { isConstant } from "@r_masseater/fu4-expression-checker/functions";
 import { parse } from "@r_masseater/fu4-expression-checker/syntax";
 import type { Position, Rule } from "@r_masseater/fu4-rule-kit/engine";
+import { EXPRESSION_CLOSE, EXPRESSION_OPEN } from "@r_masseater/fu4-rule-kit/expression-fence";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { noop, stepRule } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Fail, Visitor } from "@r_masseater/fu4-workflow-model/visiting";
 import { Option, Result, String as Str, pipe } from "effect";
-
-/** @hime5 fu4-actionlint-rules.workflow-rules.open */
-const OPEN = "${{";
-
-/** @hime5 fu4-actionlint-rules.workflow-rules.close */
-const CLOSE = "}}";
 
 /** @hime5 fu4-actionlint-rules.workflow-rules.if-cond-start */
 const START = 0;
@@ -24,7 +19,7 @@ const checkExpression =
   (at: Position, input: string): void => {
     const trimmed = Str.trim(input);
     const constant = pipe(
-      parse(`${trimmed}${CLOSE}`).result,
+      parse(`${trimmed}${EXPRESSION_CLOSE}`).result,
       Result.getSuccess,
       Option.exists(isConstant),
     );
@@ -38,7 +33,9 @@ const checkPlaceholder =
   (condition: Text, start: number, end: number): void => {
     const { value } = condition;
     const extra =
-      start > START || end + CLOSE.length < value.length || Str.split(OPEN)(value).length > SINGLE;
+      start > START ||
+      end + EXPRESSION_CLOSE.length < value.length ||
+      Str.split(EXPRESSION_OPEN)(value).length > SINGLE;
     if (extra) {
       fail(
         condition,
@@ -46,21 +43,27 @@ const checkPlaceholder =
       );
       return;
     }
-    checkExpression(fail)(condition, Str.slice(start + OPEN.length, end)(value));
+    checkExpression(fail)(condition, Str.slice(start + EXPRESSION_OPEN.length, end)(value));
   };
 
 const checkCondition =
   (fail: Fail) =>
   (condition: Text | undefined): void => {
     for (const found of Option.toArray(Option.fromNullishOr(condition))) {
-      Option.match(Option.all([Str.indexOf(OPEN)(found.value), Str.indexOf(CLOSE)(found.value)]), {
-        onNone: () => {
-          checkExpression(fail)(found, found.value);
+      Option.match(
+        Option.all([
+          Str.indexOf(EXPRESSION_OPEN)(found.value),
+          Str.indexOf(EXPRESSION_CLOSE)(found.value),
+        ]),
+        {
+          onNone: () => {
+            checkExpression(fail)(found, found.value);
+          },
+          onSome: ([start, end]) => {
+            checkPlaceholder(fail)(found, start, end);
+          },
         },
-        onSome: ([start, end]) => {
-          checkPlaceholder(fail)(found, start, end);
-        },
-      });
+      );
     }
   };
 

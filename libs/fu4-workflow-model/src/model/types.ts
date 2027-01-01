@@ -1,5 +1,5 @@
 import type { Position } from "@r_masseater/fu4-rule-kit/engine";
-import { Struct } from "effect";
+import { Record as Rec, Struct } from "effect";
 
 import type { Text } from "#/places/index.ts";
 
@@ -164,14 +164,9 @@ export const CACHE_MODE = {
   none: "none",
 } as const;
 
-export const CACHE_MODES = [
-  CACHE_MODE.read,
-  CACHE_MODE.write,
-  CACHE_MODE.writeOnly,
-  CACHE_MODE.none,
-] as const;
+export type CacheMode = (typeof CACHE_MODE)[keyof typeof CACHE_MODE];
 
-export type CacheMode = (typeof CACHE_MODES)[number];
+export const CACHE_MODES: readonly CacheMode[] = Rec.values(CACHE_MODE);
 
 /** @hime5 fu4-workflow-model.model.defaults-run */
 export interface DefaultsRun {

@@ -118,7 +118,10 @@ export type Container =
 /** @hime5 fu4-zizmor-documents.workflow.base-permission */
 export type BasePermission = "default" | "read-all" | "write-all";
 
-export type Permission = Exclude<CacheMode, "write-only">;
+/** @hime5 fu4-zizmor-documents.workflow.permission-level-by-name */
+export const PERMISSION_LEVEL = { read: "read", write: "write", none: "none" } as const;
+
+export type Permission = (typeof PERMISSION_LEVEL)[keyof typeof PERMISSION_LEVEL];
 
 /** @hime5 fu4-zizmor-documents.workflow.permissions */
 export type Permissions =
