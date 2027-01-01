@@ -1,0 +1,6 @@
+args=()
+args+=(${TAG:+--tag "$TAG"})
+args=(${X:+--x})
+cmd "${args[@]}" ${X+a}
+b=(--a ${X:+"$X"} --b $X)
+echo "${b[@]}"

@@ -1,0 +1,1 @@
+SC2206:warning:5:23: Quote to prevent word splitting/globbing, or split robustly with mapfile or read -a

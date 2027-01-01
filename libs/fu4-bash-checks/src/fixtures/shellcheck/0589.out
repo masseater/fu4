@@ -1,0 +1,3 @@
+SC2004:style:3:6: $/${} is unnecessary on arithmetic variables
+SC2004:style:4:6: $/${} is unnecessary on arithmetic variables
+SC2004:style:5:9: $/${} is unnecessary on arithmetic variables

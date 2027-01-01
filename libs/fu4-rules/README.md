@@ -7,7 +7,7 @@ The official rules of [fu4](https://github.com/masseater/fu4), the linter for Gi
 ## Core Concepts
 
 - **Plugin**: one of `actionlint`, `zizmor` and `practices`.
-- **Config function**: `recommended()` turns on all three, and `actionlint()`, `zizmor()` and `practices()` turn on one.
+- **Config function**: `recommended()` turns on all three, and `actionlint()`, `zizmor()` and `practices()` turn on the rules of one.
 - **Online audit**: a zizmor audit that asks GitHub. It runs only with `zizmor: { online: true }`, and the run fails when GitHub does not answer.
 
 ## Usage
@@ -36,7 +36,7 @@ export default defineConfig({
 });
 ```
 
-`recommended()` turns on every rule that can report with the options given: the five online audits wait for `zizmor: { online: true }`, and `zizmor/forbidden-uses` for its list. `actionlint()`, `zizmor()` and `practices()` each turn on one of the three plugins, so a repository can extend only the ones it wants.
+`recommended()` turns on every rule that can report with the options given: the five online audits wait for `zizmor: { online: true }`, and `zizmor/forbidden-uses` for its list. `actionlint()`, `zizmor()` and `practices()` each turn on one of the three plugins, so a repository can extend only the ones it wants. `zizmor()` also turns on `actionlint/syntax-check`, which reports the files that the audits cannot read.
 
 The inputs and outputs of an action pinned to a commit are checked against the `action.yml` of that commit. The first run that sees a commit fetches the file from GitHub and keeps it in the cache directory of the user, so later runs need no network.
 

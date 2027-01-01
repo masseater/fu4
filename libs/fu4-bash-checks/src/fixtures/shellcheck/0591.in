@@ -1,0 +1,4 @@
+declare -A m
+k=1
+(( m[$k]++ ))
+echo "$(( m[$k] + 1 ))"

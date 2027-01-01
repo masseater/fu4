@@ -47,10 +47,10 @@ const assignmentContext = (node: SyntaxNode): Context => {
 };
 
 const subscriptContext = (node: SyntaxNode): Context => {
-  if (Option.exists(parentOf(node), isType(BASH_NODE.variableAssignment))) {
-    return "index";
+  if (Option.exists(parentOf(node), isType(BASH_NODE.expansion))) {
+    return "quiet";
   }
-  return "quiet";
+  return "index";
 };
 
 const commandContext = (node: SyntaxNode): Context => {

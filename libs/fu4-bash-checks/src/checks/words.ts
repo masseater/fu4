@@ -28,7 +28,7 @@ const isNumeric = (expansion: string): boolean =>
 const ARRAY = /^\$(?:@$|\{(?:!?\w+\[@\]|@)(?!:?\+))/u;
 
 /** @hime5 fu4-bash-checks.checks.arithmetic-variable */
-const ARITHMETIC_VARIABLE = /^\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*(?:\[[^\]]*\])?\})$/u;
+const ARITHMETIC_VARIABLE = /^\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*(?:\[[^\]/.:#%?*@$!+=^,-]*\])?\})$/u;
 
 /** @hime5 fu4-bash-checks.checks.assigning */
 const ASSIGNING = /^\$\{\w+(?:\[[^\]]*\])?:?=/u;
@@ -169,15 +169,20 @@ const arrayCode = (node: SyntaxNode): Option.Option<ExpansionCode> => {
   const keyed = Option.exists(parentOf(node), ({ text }) => KEYED.test(text));
   return Option.liftPredicate(
     "unquotedArrayElement" as const,
-    () => !keyed && !isNumeric(node.text),
+    () => !keyed && !isNumeric(node.text) && !QUOTED_ALTERNATIVE.test(node.text),
   );
 };
 
 const listCode = (node: SyntaxNode): Option.Option<ExpansionCode> =>
   Option.liftPredicate("unquotedArray" as const, () => ARRAY.test(node.text));
 
-const arithmeticCode = (node: SyntaxNode): Option.Option<ExpansionCode> =>
-  Option.liftPredicate("arithmeticDollar" as const, () => ARITHMETIC_VARIABLE.test(node.text));
+const arithmeticCode = (node: SyntaxNode): Option.Option<ExpansionCode> => {
+  const based = Option.exists(parentOf(node), isType(BASH_NODE.number));
+  return Option.liftPredicate(
+    "arithmeticDollar" as const,
+    () => !based && ARITHMETIC_VARIABLE.test(node.text),
+  );
+};
 
 const isAssociativeIndex = (state: State, node: SyntaxNode): boolean =>
   pipe(
