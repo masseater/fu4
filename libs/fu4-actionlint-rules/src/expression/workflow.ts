@@ -1,4 +1,4 @@
-import { STRING, loose, strict } from "@r_masseater/fu4-expression-checker/types";
+import { loose, strict } from "@r_masseater/fu4-expression-checker/types";
 import type { ObjectType } from "@r_masseater/fu4-expression-checker/types";
 import type { Workflow, WorkflowCallEvent } from "@r_masseater/fu4-workflow-model/model";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
@@ -6,7 +6,7 @@ import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { ExprEnv } from "./env.ts";
 import { checkEvents, withEventVars } from "./events.ts";
 import type { EventVars } from "./events.ts";
-import { jobInfos } from "./outputs.ts";
+import { jobInfos, stringProps } from "./outputs.ts";
 import type { JobInfo } from "./outputs.ts";
 import { checkConcurrency, checkDefaults, checkEnv } from "./sections.ts";
 import { checkString } from "./strings.ts";
@@ -34,7 +34,7 @@ const outputsType = (info: JobInfo): ObjectType => {
   if (info.type === "call") {
     return loose();
   }
-  return strict(Rec.fromIterableWith(info.outputs, (name) => [name, STRING]));
+  return stringProps(info.outputs);
 };
 
 const jobsType = (infos: Readonly<Record<string, JobInfo>>): ObjectType =>

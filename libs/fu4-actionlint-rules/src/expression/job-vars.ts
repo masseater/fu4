@@ -1,6 +1,7 @@
 import type { ContextTypes } from "@r_masseater/fu4-expression-checker/checker";
 import { strict } from "@r_masseater/fu4-expression-checker/types";
 import type { Job } from "@r_masseater/fu4-workflow-model/model";
+import { matrixOf } from "@r_masseater/fu4-workflow-model/visiting";
 import { Option, pipe } from "effect";
 
 import type { ExprEnv } from "./env.ts";
@@ -15,10 +16,6 @@ export const jobVars =
   (job: Job, infos: Readonly<Record<string, JobInfo>>): JobVars => {
     const needs = Option.some(needsType(env)(job, infos));
     const withNeeds: ExprEnv = { ...env, types: () => ({ ...env.types(), needs }) };
-    const matrix = pipe(
-      Option.fromNullishOr(job.strategy),
-      Option.flatMap((strategy) => Option.fromNullishOr(strategy.matrix)),
-      Option.map(matrixType(withNeeds)),
-    );
+    const matrix = pipe(matrixOf(job), Option.map(matrixType(withNeeds)));
     return { needs, matrix, steps: Option.some(strict()) };
   };

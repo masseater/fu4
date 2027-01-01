@@ -14,7 +14,7 @@ const stringMap = (): ObjectType => mapOf(STRING);
 
 const stringEntry = (name: string): readonly [string, typeof STRING] => [name, STRING];
 
-const stringProps = (names: readonly string[]): ObjectType => {
+export const stringProps = (names: readonly string[]): ObjectType => {
   const entries = pipe(names, Arr.map(stringEntry));
   return strict(Rec.fromEntries(entries));
 };
