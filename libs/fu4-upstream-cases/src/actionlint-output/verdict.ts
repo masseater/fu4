@@ -1,5 +1,7 @@
 import { Array as Arr, String as Str, pipe } from "effect";
 
+import { verdictOf } from "#/cases/index.ts";
+
 import { sameLines } from "./patterns.ts";
 
 /** @hime5 fu4-upstream-cases.actionlint-output.comment */
@@ -42,61 +44,30 @@ const knownOf = (line: string): readonly Known[] => {
   return [{ id, kind }];
 };
 
-const differs = (outcome: OutputOutcome): boolean => !sameLines(outcome.have)(outcome.want);
+const matchesLines = (outcome: OutputOutcome): boolean => sameLines(outcome.have)(outcome.want);
 
 const report = (outcome: OutputOutcome): string =>
   Arr.join([outcome.id, "  want", ...outcome.want, "  have", ...outcome.have], "\n");
-
-const unexpectedOf = (
-  failing: readonly OutputOutcome[],
-  listed: readonly Known[],
-): readonly string[] => {
-  const ids = pipe(
-    listed,
-    Arr.map((entry) => entry.id),
-  );
-  return pipe(
-    failing,
-    Arr.filter((outcome) => !Arr.contains(ids, outcome.id)),
-    Arr.map(report),
-  );
-};
-
-const fixedOf =
-  (
-    rules: readonly string[],
-    failing: readonly OutputOutcome[],
-    checked: readonly OutputOutcome[],
-  ) =>
-  (listed: readonly Known[]): readonly string[] => {
-    const failed = pipe(
-      failing,
-      Arr.map((outcome) => outcome.id),
-    );
-    const ids = pipe(
-      checked,
-      Arr.map((outcome) => outcome.id),
-    );
-    return pipe(
-      listed,
-      Arr.filter(
-        (entry) =>
-          Arr.contains(rules, entry.kind) &&
-          Arr.contains(ids, entry.id) &&
-          !Arr.contains(failed, entry.id),
-      ),
-      Arr.map((entry) => entry.id),
-    );
-  };
 
 /** @internal */
 export const outputVerdict =
   ({ rules, known }: Recorded) =>
   (outcomes: readonly OutputOutcome[]): OutputVerdict => {
     const listed = pipe(Str.split("\n")(known), Arr.flatMap(knownOf));
-    const failing = pipe(outcomes, Arr.filter(differs));
+    const { unexpected, fixed } = verdictOf(
+      pipe(
+        listed,
+        Arr.map((entry) => entry.id),
+      ),
+      matchesLines,
+    )(outcomes);
+    const checked = pipe(
+      listed,
+      Arr.filter((entry) => Arr.contains(rules, entry.kind)),
+      Arr.map((entry) => entry.id),
+    );
     return {
-      unexpected: unexpectedOf(failing, listed),
-      fixed: fixedOf(rules, failing, outcomes)(listed),
+      unexpected: pipe(unexpected, Arr.map(report)),
+      fixed: Arr.intersection(checked, fixed),
     };
   };

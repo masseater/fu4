@@ -2,15 +2,9 @@ import type { If } from "@r_masseater/fu4-zizmor-documents/literal-or-expression
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
-import { annotated, at, atPath, finding, primary, withKeys, withinText } from "#/findings/index.ts";
+import { annotated, finding, withKeys, withinText } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
-import {
-  conditionsOf,
-  jobLocation,
-  jobLocationWithGrip,
-  stepLocation,
-  stepView,
-} from "#/views/index.ts";
+import { conditionsOf, jobLocation, stepLocation } from "#/views/index.ts";
 
 import { withAuthor } from "./authors.ts";
 import { spoofsIn } from "./walk.ts";
@@ -24,30 +18,26 @@ type Draft = Drafts[number];
 type Workflow = Parameters<typeof withAuthor>[0];
 
 /** @hime5 fu4-zizmor-audits.bot-conditions.condition */
-type Condition = readonly [If, SymbolicLocation, SymbolicLocation];
-
-const spoofedAt =
-  (ifLocation: SymbolicLocation) =>
-  (raw: string): ((draft: Draft) => Draft) =>
-    atPath(ifLocation, primary, withinText(raw), annotated("actor context may be spoofable"));
+type Condition = readonly [If, SymbolicLocation];
 
 const draftOf =
-  (workflow: Workflow, parent: SymbolicLocation, ifLocation: SymbolicLocation) =>
+  (workflow: Workflow, ifLocation: SymbolicLocation) =>
   (spoof: Spoof): Draft =>
     pipe(
+      ifLocation,
+      withinText(spoof.raw),
+      annotated("actor context may be spoofable"),
       finding(meta),
-      at(parent),
-      spoofedAt(ifLocation)(spoof.raw),
       withAuthor(workflow, ifLocation, spoof),
     );
 
 const conditionDrafts =
   (workflow: Workflow) =>
-  ([condition, parent, ifLocation]: Condition): Drafts => {
+  ([condition, ifLocation]: Condition): Drafts => {
     if (condition.type !== "expr") {
       return [];
     }
-    return Arr.map(spoofsIn(condition.raw), draftOf(workflow, parent, ifLocation));
+    return Arr.map(spoofsIn(condition.raw), draftOf(workflow, ifLocation));
   };
 
 const process =
@@ -62,19 +52,14 @@ export const botConditions: Audit = {
     process(job.workflow)(
       conditionsOf(
         job,
-        (condition) =>
-          [condition, jobLocationWithGrip(job), withKeys("if")(jobLocation(job))] as const,
-        (condition, step) =>
-          [condition, stepView(step).locationWithGrip, withKeys("if")(stepLocation(step))] as const,
+        (condition) => [condition, withKeys("if")(jobLocation(job))] as const,
+        (condition, step) => [condition, withKeys("if")(stepLocation(step))] as const,
       ),
     ),
   reusableJob: (job) =>
     job.model.if.pipe(
       Option.toArray,
-      Arr.map(
-        (condition) =>
-          [condition, jobLocationWithGrip(job), withKeys("if")(jobLocation(job))] as const,
-      ),
+      Arr.map((condition) => [condition, withKeys("if")(jobLocation(job))] as const),
       process(job.workflow),
     ),
 };

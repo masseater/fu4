@@ -1,3 +1,4 @@
+import { DOCKER_PREFIX } from "@r_masseater/fu4-rule-kit/uses";
 import { String as Str } from "effect";
 
 import {
@@ -25,7 +26,7 @@ const lift =
   (state, entry) => ({ ...state, step: handler(state.step, entry) });
 
 const usesShape: Handler<StepState> = (state, entry) => {
-  if (Str.startsWith("docker://")(entry.value.value)) {
+  if (Str.startsWith(DOCKER_PREFIX)(entry.value.value)) {
     return { ...state, shape: "docker" };
   }
   return { ...state, shape: "action" };

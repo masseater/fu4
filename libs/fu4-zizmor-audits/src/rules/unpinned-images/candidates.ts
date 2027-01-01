@@ -10,7 +10,7 @@ import type { DockerUses } from "@r_masseater/fu4-zizmor-documents/uses";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { parseBare } from "#/expressions/index.ts";
-import { annotated, keyOnly, withinText } from "#/findings/index.ts";
+import { withinText } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 import { hasIndirectExpansions, isStaticExpansion } from "#/views/index.ts";
 import type { MatrixView } from "#/views/index.ts";
@@ -22,14 +22,9 @@ const SINGLE = 1;
 export interface Candidate {
   readonly annotation: string;
   readonly location: SymbolicLocation;
-  readonly related: readonly SymbolicLocation[];
 }
 
-const concrete = (
-  image: DockerUses,
-  location: SymbolicLocation,
-  related: readonly SymbolicLocation[],
-): Option.Option<Candidate> => {
+const concrete = (image: DockerUses, location: SymbolicLocation): Option.Option<Candidate> => {
   if (Str.isEmpty(image.image) || Option.isSome(image.hash)) {
     return Option.none();
   }
@@ -42,13 +37,12 @@ const concrete = (
       return "container image is not pinned to a SHA256 hash";
     },
   });
-  return Option.some({ annotation, location, related });
+  return Option.some({ annotation, location });
 };
 
-const opaque = (location: SymbolicLocation, related: readonly SymbolicLocation[]): Candidate => ({
+const opaque = (location: SymbolicLocation): Candidate => ({
   annotation: "container image may be unpinned",
   location,
-  related,
 });
 
 const isMatrix = childOf("matrix");
@@ -66,34 +60,12 @@ const fromMatrix = (
     Arr.filter(
       (expansion) => matchesPattern(expansion.path)(context) && isStaticExpansion(expansion),
     ),
-    Arr.flatMap((expansion) =>
-      Option.toArray(
-        concrete(parseDocker(expansion.value), location, [
-          keyOnly(matrix.location),
-          annotated(`this expansion of ${expansion.path}`)(expansion.location),
-        ]),
-      ),
-    ),
+    Arr.flatMap((expansion) => Option.toArray(concrete(parseDocker(expansion.value), location))),
   );
   if (!hasIndirectExpansions(matrix)) {
     return candidates;
   }
-  const indirectlyExpanded = matrix.indirectlyExpanded.pipe(
-    Option.toArray,
-    Arr.map(annotated("indirect `matrix` adds unanalyzable combinations")),
-  );
-  const indirectInclusions = matrix.indirectInclusions.pipe(
-    Option.toArray,
-    Arr.map(annotated("`include` may add unanalyzable combinations")),
-  );
-  return [
-    ...candidates,
-    opaque(location, [
-      annotated("this matrix")(keyOnly(matrix.location)),
-      ...indirectlyExpanded,
-      ...indirectInclusions,
-    ]),
-  ];
+  return [...candidates, opaque(location)];
 };
 
 const forLeaf = (
@@ -106,7 +78,7 @@ const forLeaf = (
     if (Str.isEmpty(expr.literal.value)) {
       return [];
     }
-    return Option.toArray(concrete(parseDocker(expr.literal.value), location, []));
+    return Option.toArray(concrete(parseDocker(expr.literal.value), location));
   }
   if (expr.type === "context" && isMatrix(expr)) {
     return Option.match(matrix, {
@@ -114,7 +86,7 @@ const forLeaf = (
       onSome: (view) => fromMatrix(expr, location, view),
     });
   }
-  return [opaque(location, [])];
+  return [opaque(location)];
 };
 
 const leafLocation =
@@ -130,10 +102,10 @@ export const candidatesOf =
   (matrix: Option.Option<MatrixView>) =>
   ([image, location]: ImageAt): readonly Candidate[] => {
     if (image.type === "literal") {
-      return Option.toArray(concrete(image.value, location, []));
+      return Option.toArray(concrete(image.value, location));
     }
     return Option.match(parseBare(image.raw), {
-      onNone: () => [opaque(location, [])],
+      onNone: () => [opaque(location)],
       onSome: (parsed) => {
         const leaves = leafExpressions(parsed);
         const single = leaves.length === SINGLE;

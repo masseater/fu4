@@ -83,6 +83,9 @@ const ZIZMOR_TESTS = "../fixtures/zizmor-tests/audit";
 /** @hime5 fu4-zizmor-audits.test.zizmor-corpus.known-failures-file */
 const KNOWN = "../fixtures/zizmor-tests-known-failures.txt";
 
+/** @hime5 fu4-zizmor-audits.test.zizmor-corpus.hidden-elsewhere-file */
+const HIDDEN_ELSEWHERE = "../fixtures/zizmor-hidden-elsewhere.txt";
+
 /** @hime5 fu4-zizmor-audits.test.zizmor-corpus.rust-function-pattern */
 const FUNCTION = /\nfn (?<name>\w+)\(\)/gu;
 
@@ -360,7 +363,7 @@ const casesIn =
   (source: string): readonly SnapshotCase[] =>
     pipe(functionsIn(source), Arr.flatMap(casesOfFunction(file)));
 
-const knownIds = (text: string): readonly string[] =>
+const listedIn = (text: string): readonly string[] =>
   pipe(
     Str.split("\n")(text),
     Arr.map((line) => Str.trim(Arr.headNonEmpty(Str.split(" #")(line)))),
@@ -470,24 +473,18 @@ const ProbeMessage = Schema.fromJsonString(
 const probedOf = (message: string): typeof ProbeMessage.Type =>
   Result.getOrThrow(Schema.decodeResult(ProbeMessage)(message));
 
-const primaryLocation = (found: Finding): Finding["locations"][number] =>
-  Option.getOrThrow(Arr.findFirst(found.locations, (each) => each.symbolic.kind === "primary"));
-
-const rendered = (found: Finding): Expected => {
-  const location = primaryLocation(found);
-  return {
-    ident: found.ident,
-    line: location.concrete.start.row + ONE_BASED,
-    column: location.concrete.start.column + ONE_BASED,
-    annotation: location.symbolic.annotation,
-  };
-};
+const rendered = ({ ident, location }: Finding): Expected => ({
+  ident,
+  line: location.concrete.start.row + ONE_BASED,
+  column: location.concrete.start.column + ONE_BASED,
+  annotation: location.symbolic.annotation,
+});
 
 const messageOf = (found: Finding, index: number): string =>
   Result.getOrThrow(
     Schema.encodeResult(ProbeMessage)({
       index,
-      offset: primaryLocation(found).concrete.startOffset,
+      offset: found.location.concrete.startOffset,
       finding: rendered(found),
     }),
   );
@@ -501,19 +498,27 @@ const ignoredIn = (comment: string): readonly string[] =>
     onSome: (rules) => pipe(Str.split(",")(rules), Arr.map(Str.trim)),
   });
 
-const hidesByComment = ({ ident, locations }: Finding): boolean =>
-  pipe(
-    locations,
-    Arr.flatMap(({ concrete }) => concrete.comments),
-    Arr.some(({ raw }) => Arr.contains(ignoredIn(raw), ident)),
-  );
+const coveredLines = (
+  text: string,
+  { start, end }: Finding["location"]["concrete"],
+): readonly string[] =>
+  pipe(Str.split("\n")(text), Arr.drop(start.row), Arr.take(end.row - start.row + ONE_BASED));
+
+const hidesByComment =
+  (text: string) =>
+  ({ ident, location }: Finding): boolean =>
+    pipe(
+      coveredLines(text, location.concrete),
+      Arr.some((line) => Arr.contains(ignoredIn(line), ident)),
+    );
 
 const reportedIn =
   (context: RuleContext) =>
   (findings: readonly Finding[]): void => {
+    const hidden = hidesByComment(context.source.text);
     const shown = pipe(
       findings,
-      Arr.filter((each) => !hidesByComment(each)),
+      Arr.filter((each) => !hidden(each)),
     );
     for (const [index, found] of shown.entries()) {
       context.report({
@@ -646,6 +651,9 @@ const printedColumn = (text: string, offset: number): number => {
   return Arr.fromIterable(before).length + ONE_BASED;
 };
 
+const hiddenKey = (input: string, { line, ident }: Expected): string =>
+  `${input}:${String(line)} ${ident}`;
+
 const lintedAs =
   ({ write, lint }: Repository, config: Fu4Config) =>
   (file: string, text: string): ReturnType<Repository["lint"]> => {
@@ -663,10 +671,11 @@ interface Linted {
   readonly repository: Repository;
   readonly config: Fu4Config;
   readonly args: readonly string[];
+  readonly hidden: readonly string[];
 }
 
 const lintTarget = Effect.fn(function* lintTarget(
-  { root, repository, config, args, levelsOf }: Linted,
+  { root, repository, config, args, levelsOf, hidden }: Linted,
   target: Target,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -676,6 +685,7 @@ const lintTarget = Effect.fn(function* lintTarget(
   return pipe(
     found,
     Arr.map((diagnostic) => probedOf(diagnostic.message)),
+    Arr.filter(({ finding }) => !Arr.contains(hidden, hiddenKey(target.file, finding))),
     Arr.filter(({ finding }) =>
       Option.match(levelsOf(target.file, finding), {
         onNone: () => true,
@@ -755,6 +765,7 @@ interface Recorded {
   readonly repository: Repository;
   readonly root: string;
   readonly levelsOf: LevelsOf;
+  readonly hidden: readonly string[];
 }
 
 const reasonsOf = (invocation: Invocation): readonly string[] => [
@@ -766,7 +777,7 @@ const reasonsOf = (invocation: Invocation): readonly string[] => [
 ];
 
 const findingCase = Effect.fn(function* findingCase(
-  { repository, root, levelsOf }: Recorded,
+  { repository, root, levelsOf, hidden }: Recorded,
   entry: SnapshotCase,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -787,6 +798,7 @@ const findingCase = Effect.fn(function* findingCase(
     config: configOf(config),
     args: entry.invocation.args,
     levelsOf,
+    hidden,
   };
   const targets = yield* Effect.forEach(
     entry.invocation.inputs,
@@ -863,22 +875,29 @@ const levelsIn = (raw: string): LevelsOf => {
 };
 
 const recordedOutcome = Effect.fn(function* recordedOutcome(
-  repository: Repository,
-  inputs: string,
+  { repository, root, hidden }: Omit<Recorded, "levelsOf">,
   entry: typeof RecordedCase.Type,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const text = yield* fileSystem.readFileString(path.join(inputs, entry.input));
+  const text = yield* fileSystem.readFileString(path.join(root, entry.input));
   const config = yield* Option.fromNullishOr(entry.config).pipe(
-    Option.map((file) => fileSystem.readFileString(path.join(inputs, file))),
+    Option.map((file) => fileSystem.readFileString(path.join(root, file))),
     Effect.transposeOption,
   );
   const found = yield* lintedAs(repository, configOf(config))(entry.input, text);
-  const have = pipe(
+  const [shown, silenced] = pipe(
     found,
-    Arr.map((diagnostic) => keyOf(probedOf(diagnostic.message).finding)),
+    Arr.map((diagnostic) => probedOf(diagnostic.message).finding),
+    Arr.partition((finding) =>
+      Result.liftPredicate(
+        finding,
+        (each) => !Arr.contains(hidden, hiddenKey(entry.input, each)),
+        (each) => hiddenKey(entry.input, each),
+      ),
+    ),
   );
+  const have = pipe(shown, Arr.map(keyOf));
   const want = pipe(
     entry.findings,
     Arr.filter(({ ident }) => Arr.contains(KNOWN_AUDITS, ident)),
@@ -888,28 +907,50 @@ const recordedOutcome = Effect.fn(function* recordedOutcome(
     id: entry.input,
     want: Arr.sort(want, Str.Order),
     have: Arr.sort(have, Str.Order),
-  } satisfies Outcome;
+    silenced,
+  } satisfies Outcome & { readonly silenced: readonly string[] };
+});
+
+const beside = Effect.fn(function* beside(name: string) {
+  const path = yield* Path.Path;
+  return yield* path.fromFileUrl(new URL(name, import.meta.url));
+});
+
+const textBeside = Effect.fn(function* textBeside(name: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const file = yield* beside(name);
+  return yield* fileSystem.readFileString(file);
 });
 
 test("matches zizmor on its recorded corpus, apart from what a zizmor comment hides", () =>
   Effect.gen(function* corpus() {
-    const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const file = yield* path.fromFileUrl(new URL(import.meta.url));
-    const base = path.dirname(file);
-    const raw = yield* fileSystem.readFileString(path.join(base, CORPUS));
+    const raw = yield* textBeside(CORPUS);
+    const hidden = yield* Effect.map(textBeside(HIDDEN_ELSEWHERE), listedIn);
     const cases = yield* Schema.decodeEffect(
       RecordedCase.pipe(Schema.Array, Schema.fromJsonString),
     )(raw);
-    const inputs = path.join(base, INPUTS);
     const repository = yield* testRepository(fu4(), {});
+    const root = yield* beside(INPUTS);
+    const recorded = { repository, root, hidden };
     const outcomes = yield* Effect.forEach(
       cases,
-      (entry) => recordedOutcome(repository, inputs, entry),
+      (entry) => recordedOutcome(recorded, entry),
       SEQUENTIAL,
+    );
+    const silenced = new Set(
+      pipe(
+        outcomes,
+        Arr.flatMap((outcome) => outcome.silenced),
+      ),
     );
 
     expect(pipe(outcomes, Arr.filter(differs))).toStrictEqual([]);
+    expect(
+      pipe(
+        hidden,
+        Arr.filter((key) => !silenced.has(key)),
+      ),
+    ).toStrictEqual([]);
   }).pipe(Effect.scoped, services.runPromise));
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-corpus.rust-extension */
@@ -957,25 +998,25 @@ const verdictOf = (known: readonly string[], outcomes: readonly Outcome[]): Verd
 
 test("matches zizmor on its own integration tests, apart from what its own flags and comments hide", () =>
   Effect.gen(function* integration() {
-    const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const file = yield* path.fromFileUrl(new URL(import.meta.url));
-    const base = path.dirname(file);
-    const [corpusText, knownText] = yield* Effect.all(
-      [
-        fileSystem.readFileString(path.join(base, CORPUS)),
-        fileSystem.readFileString(path.join(base, KNOWN)),
-      ],
+    const [corpusText, knownText, hiddenText] = yield* Effect.all(
+      [textBeside(CORPUS), textBeside(KNOWN), textBeside(HIDDEN_ELSEWHERE)],
       SEQUENTIAL,
     );
-    const cases = yield* casesOf(path.join(base, ZIZMOR_TESTS));
+    const directory = yield* beside(ZIZMOR_TESTS);
+    const cases = yield* casesOf(directory);
     const repository = yield* testRepository(fu4(), {});
+    const root = yield* beside(INPUTS);
     const outcomes = yield* Effect.forEach(
       cases,
-      run({ repository, root: path.join(base, INPUTS), levelsOf: levelsIn(corpusText) }),
+      run({
+        repository,
+        root,
+        levelsOf: levelsIn(corpusText),
+        hidden: listedIn(hiddenText),
+      }),
       SEQUENTIAL,
     );
 
     expect(cases.length).toBeGreaterThan(MINIMUM_CASES);
-    expect(verdictOf(knownIds(knownText), outcomes)).toStrictEqual({ unexpected: [], fixed: [] });
+    expect(verdictOf(listedIn(knownText), outcomes)).toStrictEqual({ unexpected: [], fixed: [] });
   }).pipe(Effect.scoped, services.runPromise));

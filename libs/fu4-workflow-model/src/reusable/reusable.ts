@@ -4,7 +4,7 @@ import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import { pairsOf, valueAt } from "@r_masseater/fu4-rule-kit/yaml";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
-import { isPresent, readYaml } from "#/go-yaml/index.ts";
+import { isPresent, readYaml, section } from "#/go-yaml/index.ts";
 import type { Complain } from "#/go-yaml/index.ts";
 
 import { EMPTY_METADATA } from "./reusable-model.ts";
@@ -17,23 +17,11 @@ const metadataOf = (complain: Complain, node: YamlNode): ReusableMetadata => {
   if (!isPresent(complain)(node, YAML_KIND.mapping, "actionlint.ReusableWorkflowMetadata")) {
     return EMPTY_METADATA;
   }
-  const section = (key: string): Option.Option<YamlNode> => valueAt(key)(node);
+  const at = section(node);
   return {
-    inputs: pipe(
-      section("inputs"),
-      Option.map(inputsOf(complain)),
-      Option.getOrElse(() => ({})),
-    ),
-    outputs: pipe(
-      section("outputs"),
-      Option.map(outputsOf(complain)),
-      Option.getOrElse(() => ({})),
-    ),
-    secrets: pipe(
-      section("secrets"),
-      Option.map(secretsOf(complain)),
-      Option.getOrElse(() => ({})),
-    ),
+    inputs: at("inputs", inputsOf(complain), {}),
+    outputs: at("outputs", outputsOf(complain), {}),
+    secrets: at("secrets", secretsOf(complain), {}),
   };
 };
 

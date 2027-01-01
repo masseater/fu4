@@ -4,6 +4,7 @@ import { Option, Result, pipe, Record as Rec } from "effect";
 import {
   anyScalar,
   boolean,
+  checked,
   defaulted,
   literal,
   missing,
@@ -48,15 +49,8 @@ const DAYS = [
 /** @hime5 fu4-zizmor-documents.dependabot.dependency-types */
 const DEPENDENCY_TYPES = ["direct", "indirect", "all", "production", "development"] as const;
 
-/** @hime5 fu4-zizmor-documents.dependabot.default-open-pull-requests-limit */
-const NO_LIMIT = 0;
-
 /** @hime5 fu4-zizmor-documents.dependabot.digits */
 const DIGITS = /^\d+$/u;
-
-const noStrings = (): readonly string[] => [];
-
-const noEntries = <Value>(): ReadonlyMap<string, Value> => new Map();
 
 const lenientUnsigned: Decoder<number> = (node) =>
   Result.flatMap(anyScalar(node), (text) =>
@@ -125,8 +119,8 @@ const cooldown = struct((fields) =>
     const semverMajorDays = yield* optional("semver-major-days")(unsigned)(fields);
     const semverMinorDays = yield* optional("semver-minor-days")(unsigned)(fields);
     const semverPatchDays = yield* optional("semver-patch-days")(unsigned)(fields);
-    yield* defaulted("include")(strings)(noStrings)(fields);
-    yield* defaulted("exclude")(strings)(noStrings)(fields);
+    yield* checked("include")(strings)(fields);
+    yield* checked("exclude")(strings)(fields);
     return { defaultDays, semverMajorDays, semverMinorDays, semverPatchDays };
   }),
 );
@@ -134,9 +128,9 @@ const cooldown = struct((fields) =>
 const group = struct((fields) =>
   Result.all([
     optional("dependency-type")(dependencyTypes)(fields),
-    defaulted("patterns")(strings)(noStrings)(fields),
-    defaulted("exclude-patterns")(strings)(noStrings)(fields),
-    defaulted("update-types")(updateTypes)(() => [])(fields),
+    checked("patterns")(strings)(fields),
+    checked("exclude-patterns")(strings)(fields),
+    checked("update-types")(updateTypes)(fields),
   ]),
 );
 
@@ -153,15 +147,15 @@ const groups = record(group);
 
 const validateUpdate = (fields: Fields): Result.Result<unknown, Mistake> =>
   Result.all([
-    defaulted(DEPENDABOT_KEY.allow)(allowEntries)(() => [])(fields),
-    defaulted("assignees")(strings)(noStrings)(fields),
-    defaulted("groups")(groups)(noEntries)(fields),
-    defaulted("open-pull-requests-limit")(unsigned)(() => NO_LIMIT)(fields),
-    defaulted("rebase-strategy")(rebaseStrategies)(() => "auto" as const)(fields),
-    defaulted("registries")(registries)(noStrings)(fields),
-    defaulted("reviewers")(strings)(noStrings)(fields),
+    checked(DEPENDABOT_KEY.allow)(allowEntries)(fields),
+    checked("assignees")(strings)(fields),
+    checked("groups")(groups)(fields),
+    checked("open-pull-requests-limit")(unsigned)(fields),
+    checked("rebase-strategy")(rebaseStrategies)(fields),
+    checked("registries")(registries)(fields),
+    checked("reviewers")(strings)(fields),
     optional(DEPENDABOT_KEY.schedule)(schedule)(fields),
-    defaulted("vendor")(boolean)(() => false)(fields),
+    checked("vendor")(boolean)(fields),
     optional("versioning-strategy")(versioningStrategies)(fields),
     optional("exclude-paths")(strings)(fields),
   ]);
@@ -203,23 +197,20 @@ const GROUP_CONFLICT =
 
 const checkPlacement =
   ({ node }: Fields) =>
-  (placement: Placement): Result.Result<Option.Option<string>, Mistake> => {
+  (placement: Placement): Result.Result<Placement, Mistake> => {
     if (Option.isNone(placement.directory) && Option.isNone(placement.directories)) {
       return Result.fail(missing(node, "directory", "directories"));
     }
     if (Option.isSome(placement.multiEcosystemGroup) && conflictsWithGroup(placement)) {
       return Result.fail(mistake(node)(GROUP_CONFLICT));
     }
-    return Result.succeed(placement.multiEcosystemGroup);
+    return Result.succeed(placement);
   };
 
 const update: Decoder<UpdateModel> = struct((fields) =>
   Result.gen(function* decode() {
     yield* validateUpdate(fields);
-    const multiEcosystemGroup = yield* pipe(
-      placementOf(fields),
-      Result.flatMap(checkPlacement(fields)),
-    );
+    yield* pipe(placementOf(fields), Result.flatMap(checkPlacement(fields)));
     const packageEcosystem = yield* required("package-ecosystem")(ecosystems)(fields);
     const insecureExternalCodeExecution = yield* defaulted("insecure-external-code-execution")(
       insecureModes,
@@ -229,7 +220,6 @@ const update: Decoder<UpdateModel> = struct((fields) =>
       packageEcosystem,
       insecureExternalCodeExecution,
       cooldown: cooldownOf,
-      multiEcosystemGroup,
     };
   }),
 );
@@ -237,9 +227,9 @@ const update: Decoder<UpdateModel> = struct((fields) =>
 const multiGroup = struct((fields) =>
   Result.all([
     required(DEPENDABOT_KEY.schedule)(schedule)(fields),
-    defaulted("labels")(strings)(noStrings)(fields),
+    checked("labels")(strings)(fields),
     optional(DEPENDABOT_KEY.milestone)(unsigned)(fields),
-    defaulted("assignees")(strings)(noStrings)(fields),
+    checked("assignees")(strings)(fields),
     optional("target-branch")(string)(fields),
     optional("commit-message")(commitMessage)(fields),
     optional("pull-request-branch-name")(branchName)(fields),
@@ -253,8 +243,8 @@ const updates = sequence(update);
 export const decodeDependabot: Decoder<DependabotModel> = struct((fields) =>
   Result.gen(function* decode() {
     yield* required("version")(lenientUnsigned)(fields);
-    yield* defaulted("enable-beta-ecosystems")(boolean)(() => false)(fields);
-    yield* defaulted("multi-ecosystem-groups")(multiGroups)(noEntries)(fields);
+    yield* checked("enable-beta-ecosystems")(boolean)(fields);
+    yield* checked("multi-ecosystem-groups")(multiGroups)(fields);
     const decoded = yield* required("updates")(updates)(fields);
     return { updates: decoded };
   }),

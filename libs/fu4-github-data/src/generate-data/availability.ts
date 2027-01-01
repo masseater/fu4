@@ -15,9 +15,6 @@ const OPEN_PLACEHOLDER = "<";
 /** @hime5 fu4-github-data.generate-data.close-placeholder */
 const CLOSE_PLACEHOLDER = ">";
 
-/** @hime5 fu4-github-data.generate-data.start */
-const START = 0;
-
 /** @hime5 fu4-github-data.generate-data.wildcard */
 const WILDCARD = "*";
 
@@ -142,46 +139,15 @@ const schemaKeys =
       Option.getOrElse(Arr.empty<Entry>),
     );
 
-const nextPlaceholder = (key: string, offset: number): Option.Option<readonly [number, number]> =>
-  pipe(
-    Str.indexOf(OPEN_PLACEHOLDER)(Str.slice(offset)(key)),
-    Option.map((relOpen) => offset + relOpen),
-    Option.flatMap((open) =>
-      pipe(
-        Str.indexOf(CLOSE_PLACEHOLDER)(Str.slice(open + OPEN_PLACEHOLDER.length)(key)),
-        Option.map((relClose): readonly [number, number] => [
-          open,
-          open + OPEN_PLACEHOLDER.length + relClose,
-        ]),
-      ),
-    ),
-  );
-
-const placeholderSegment = (
-  key: string,
-  offset: number,
-  bounds: readonly [number, number],
-): string => {
-  const [open, close] = bounds;
-  if (close > open + OPEN_PLACEHOLDER.length) {
-    return `${Str.slice(offset, open)(key)}${WILDCARD}`;
+const wildcardedSegment = (segment: string): string => {
+  if (Str.startsWith(OPEN_PLACEHOLDER)(segment) && Str.endsWith(CLOSE_PLACEHOLDER)(segment)) {
+    return WILDCARD;
   }
-  return Str.slice(offset, close + CLOSE_PLACEHOLDER.length)(key);
+  return segment;
 };
 
-const wildcarded = (key: string): string => {
-  let result = "";
-  let offset = START;
-  for (;;) {
-    const found = nextPlaceholder(key, offset);
-    if (Option.isNone(found)) {
-      return `${result}${Str.slice(offset)(key)}`;
-    }
-    const [, close] = found.value;
-    result += placeholderSegment(key, offset, found.value);
-    offset = close + CLOSE_PLACEHOLDER.length;
-  }
-};
+const wildcarded = (key: string): string =>
+  pipe(Str.split(key, SEPARATOR), Arr.map(wildcardedSegment), Arr.join(SEPARATOR));
 
 const prefixesOf = (key: string): readonly string[] => {
   const parts = Str.split(key, SEPARATOR);

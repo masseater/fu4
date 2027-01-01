@@ -1,4 +1,3 @@
-import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { endOf } from "@r_masseater/fu4-rule-kit/yamlpath";
 import {
   featureComments,
@@ -6,26 +5,20 @@ import {
   queryExact,
   queryKeyOnly,
   queryPretty,
-  wholeLines,
-  withLeadingWhitespace,
 } from "@r_masseater/fu4-zizmor-documents/yamlpath";
-import type { Component, Document } from "@r_masseater/fu4-zizmor-documents/yamlpath";
-import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
+import type { Component, Document, Route } from "@r_masseater/fu4-zizmor-documents/yamlpath";
+import { Array as Arr, Option, Result } from "effect";
 
 import { locateWithin, subfeature, subfeatureOf } from "#/subfeature/index.ts";
 import type { Subfeature } from "#/subfeature/index.ts";
 
 import type { Comment, ConcreteFeature, Location, SymbolicLocation } from "./model.ts";
 
-/** @hime5 fu4-zizmor-audits.findings.hash */
-const HASH = "#";
-
 export const rootLocation = (annotation: string): SymbolicLocation => ({
   annotation,
   link: Option.none(),
   route: [],
   feature: { type: "normal" },
-  kind: "related",
 });
 
 export const withKeys =
@@ -65,37 +58,13 @@ export const withUrl =
   (url: string) =>
   (location: SymbolicLocation): SymbolicLocation => ({ ...location, link: Option.some(url) });
 
-export const primary = (location: SymbolicLocation): SymbolicLocation => ({
-  ...location,
-  kind: "primary",
-});
-
-export const hidden = (location: SymbolicLocation): SymbolicLocation => ({
-  ...location,
-  kind: "hidden",
-});
-
-const commentOf =
+export const spanFeature =
   (document: Document) =>
-  (node: SyntaxNode): Comment => ({
-    raw: node.text,
-    start: pointOf(document)(node.start),
-    offset: node.start,
-  });
-
-const concrete =
-  (document: Document) =>
-  (
-    feature: SyntaxNode,
-    span: { readonly start: number; readonly end: number },
-    text: string,
-  ): ConcreteFeature => ({
+  (span: { readonly start: number; readonly end: number }): ConcreteFeature => ({
     start: pointOf(document)(span.start),
     end: pointOf(document)(span.end),
     startOffset: span.start,
     endOffset: span.end,
-    text,
-    comments: Arr.map(featureComments(document)(feature), commentOf(document)),
   });
 
 const located = (
@@ -113,11 +82,10 @@ const located = (
           locateWithin(feature.subfeature)(node.text).pipe(
             Result.fromOption(() => "failed to locate subfeature"),
             Result.map((span) =>
-              concrete(document)(
-                node,
-                { start: span.start + node.start, end: span.end + node.start },
-                node.text,
-              ),
+              spanFeature(document)({
+                start: span.start + node.start,
+                end: span.end + node.start,
+              }),
             ),
           ),
         ),
@@ -125,16 +93,10 @@ const located = (
     );
   }
   if (feature.type === "key-only") {
-    return Result.map(queryKeyOnly(document)(location.route), (node) =>
-      concrete(document)(node, node, node.text),
-    );
+    return Result.map(queryKeyOnly(document)(location.route), spanFeature(document));
   }
   return Result.map(queryPretty(document)(location.route), (node) =>
-    concrete(document)(
-      node,
-      { start: node.start, end: endOf(node) },
-      withLeadingWhitespace(document)(node),
-    ),
+    spanFeature(document)({ start: node.start, end: endOf(node) }),
   );
 };
 
@@ -143,47 +105,12 @@ export const concretize =
   (location: SymbolicLocation): Result.Result<Location, string> =>
     Result.map(located(document, location), (found) => ({ symbolic: location, concrete: found }));
 
-/** @hime5 fu4-zizmor-audits.findings.newline */
-const NEWLINE = "\n";
-
-const lineComment =
+export const commentsAt =
   (document: Document) =>
-  (line: string, lineStart: number): readonly Comment[] =>
-    pipe(
-      Str.indexOf(HASH)(line),
-      Option.map((index) => ({
-        raw: Str.trimEnd(Str.slice(index)(line)),
-        start: pointOf(document)(lineStart + index),
-        offset: lineStart + index,
-      })),
-      Option.toArray,
+  (route: Route): Result.Result<readonly Comment[], string> =>
+    Result.map(queryPretty(document)(route), (found) =>
+      Arr.map(featureComments(document)(found), (node) => ({ raw: node.text, offset: node.start })),
     );
-
-const lineComments =
-  (document: Document) =>
-  (span: { readonly start: number; readonly end: number }): readonly Comment[] => {
-    const { start, end } = wholeLines(document)(span);
-    const [, comments] = pipe(
-      Str.slice(start, end)(document.text),
-      Str.split(NEWLINE),
-      Arr.mapAccum(start, (lineStart, line) => [
-        lineStart + line.length + NEWLINE.length,
-        lineComment(document)(line, lineStart),
-      ]),
-    );
-    return Arr.flatten(comments);
-  };
-
-export const spanFeature =
-  (document: Document) =>
-  (span: { readonly start: number; readonly end: number }): ConcreteFeature => ({
-    start: pointOf(document)(span.start),
-    end: pointOf(document)(span.end),
-    startOffset: span.start,
-    endOffset: span.end,
-    text: Str.slice(span.start, span.end)(document.text),
-    comments: lineComments(document)(span),
-  });
 
 export const subfeatureLocation =
   (document: Document) =>

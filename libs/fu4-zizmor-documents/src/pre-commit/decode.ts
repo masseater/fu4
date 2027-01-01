@@ -37,40 +37,31 @@ const parseUrl = (text: string): Result.Result<RemoteUrl, string> =>
     catch: () => `invalid URL: ${text}`,
   });
 
-const invalidScp = (raw: string): string => `invalid SCP Git target: ${raw}`;
-
-const scpRest = (raw: string): Result.Result<string, string> =>
+const scpRest = (raw: string): Option.Option<string> =>
   Option.match(splitOnce(raw, "@"), {
-    onNone: () => Result.succeed(raw),
-    onSome: ([user, rest]) =>
-      Result.liftPredicate(
-        rest,
-        () => Str.isNonEmpty(user),
-        () => invalidScp(raw),
-      ),
+    onNone: () => Option.some(raw),
+    onSome: ([user, rest]) => Option.liftPredicate(rest, () => Str.isNonEmpty(user)),
   });
 
-const scpOf = (raw: string): Result.Result<RemoteTarget, string> =>
-  Result.flatMap(scpRest(raw), (rest) =>
-    pipe(
-      splitOnce(rest, ":"),
-      Option.filter(([host, path]) => Str.isNonEmpty(host) && Str.isNonEmpty(path)),
-      Option.map(([host, path]): RemoteTarget => ({ type: "scp", raw, host, path })),
-      Result.fromOption(() => invalidScp(raw)),
-    ),
+const scpOf = (raw: string): Option.Option<RemoteTarget> =>
+  pipe(
+    scpRest(raw),
+    Option.flatMap((rest) => splitOnce(rest, ":")),
+    Option.filter(([host, path]) => Str.isNonEmpty(host) && Str.isNonEmpty(path)),
+    Option.map(([host, path]): RemoteTarget => ({ type: "scp", raw, host, path })),
   );
+
+const pathOf = (path: string): Result.Result<RemoteTarget, string> =>
+  Result.map(parseUrl(`file://${path}`), (url) => ({ type: "path", path, url }));
 
 const targetOf = (text: string): Result.Result<RemoteTarget, string> =>
   Result.match(parseUrl(text), {
     onSuccess: (url) => Result.succeed<RemoteTarget>({ type: "url", url }),
     onFailure: () =>
-      Result.orElse(scpOf(text), () =>
-        Result.map(parseUrl(`file://${text}`), (url): RemoteTarget => ({
-          type: "path",
-          path: text,
-          url,
-        })),
-      ),
+      Option.match(scpOf(text), {
+        onNone: () => pathOf(text),
+        onSome: Result.succeed<RemoteTarget>,
+      }),
   });
 
 const remoteTarget: Decoder<RemoteTarget> = (node) =>

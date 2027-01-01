@@ -2,7 +2,7 @@ import { ACCESS } from "@r_masseater/fu4-zizmor-documents/dependabot";
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, AuditContext, Drafts } from "#/auditing/index.ts";
-import { annotated, atPath, finding, primary, withKeys, withinText } from "#/findings/index.ts";
+import { annotated, finding, withKeys, withinText } from "#/findings/index.ts";
 import { patternMatches, targetRef, targetText, usesRef } from "#/uses/index.ts";
 import type { RepoRef } from "#/uses/index.ts";
 import { isRepositoryBody, repoLocation } from "#/views/index.ts";
@@ -46,11 +46,9 @@ const step = (view: StepView, context: AuditContext): Drafts => {
     return [];
   }
   return [
-    pipe(
-      finding(meta),
-      atPath(
+    finding(meta)(
+      pipe(
         view.location,
-        primary,
         withKeys("uses"),
         withinText(body.uses.raw),
         annotated("use of this action is forbidden"),
@@ -75,14 +73,12 @@ export const forbiddenUses: Audit = {
     }
     const text = targetText(model.target);
     return [
-      pipe(
-        finding(meta),
-        atPath(
+      finding(meta)(
+        pipe(
           repoLocation(repo),
           withKeys("repo"),
           withinText(text),
           annotated("use of this repository is forbidden"),
-          primary,
         ),
       ),
     ];

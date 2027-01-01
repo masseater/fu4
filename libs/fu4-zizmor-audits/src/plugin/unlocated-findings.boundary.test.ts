@@ -6,15 +6,7 @@ import { afterAll, expect, test } from "vite-plus/test";
 
 import type { Audit } from "#/auditing/index.ts";
 import { settingsOf } from "#/config/index.ts";
-import {
-  at,
-  atPath,
-  primary,
-  rootLocation,
-  singleDraft,
-  withKeys,
-  withinText,
-} from "#/findings/index.ts";
+import { finding, rootLocation, withKeys, withinText } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 
 import { auditRule } from "./rule.ts";
@@ -49,15 +41,5 @@ const nameWith = (text: string): SymbolicLocation =>
 
 test("an audit whose finding has no place in the file stops with the reason", () =>
   expect(
-    messagesOf(() => [
-      ...singleDraft(meta, atPath(nameWith("ci"), primary)),
-      ...singleDraft(meta, atPath(nameWith("absent"), primary)),
-    ]),
+    messagesOf(() => [finding(meta)(nameWith("ci")), finding(meta)(nameWith("absent"))]),
   ).resolves.toStrictEqual([`${STOPPED}failed to locate subfeature`]));
-
-test("an audit whose finding marks no primary place stops with the reason", () =>
-  expect(
-    messagesOf(() => singleDraft(meta, at(nameWith("ci"), nameWith("c")))),
-  ).resolves.toStrictEqual([
-    `${STOPPED}API misuse: at least one location must be marked with primary()`,
-  ]));

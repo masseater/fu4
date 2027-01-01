@@ -2,16 +2,11 @@ import type { AuditInput, ReusableJob } from "@r_masseater/fu4-zizmor-documents/
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { AuditContext, Produced } from "#/auditing/index.ts";
-import { annotated, primary, withKeys, withinText } from "#/findings/index.ts";
+import { annotated, withKeys, withinText } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 import { targetRef, targetText, usesRef } from "#/uses/index.ts";
 import type { RepoRef } from "#/uses/index.ts";
-import {
-  jobLocation,
-  jobLocationWithGrip,
-  repoLocation,
-  repoLocationWithGrip,
-} from "#/views/index.ts";
+import { jobLocation, repoLocation } from "#/views/index.ts";
 import type { RepoView, StepView } from "#/views/index.ts";
 
 /** @hime5 fu4-zizmor-audits.targets.target-kind */
@@ -25,7 +20,6 @@ export interface UsesTarget {
   readonly raw: string;
   readonly repo: string;
   readonly location: SymbolicLocation;
-  readonly grip: SymbolicLocation;
   readonly at: (annotation: string) => SymbolicLocation;
 }
 
@@ -41,10 +35,10 @@ interface Written {
   readonly repo: string;
 }
 
-type Place = Pick<UsesTarget, "kind" | "input" | "location" | "grip">;
+type Place = Pick<UsesTarget, "kind" | "input" | "location">;
 
 const targetOf =
-  ({ kind, input, location, grip }: Place) =>
+  ({ kind, input, location }: Place) =>
   ({ key, text, raw, repo }: Written, ref: RepoRef): UsesTarget => {
     const within = withinText(text);
     return {
@@ -54,8 +48,7 @@ const targetOf =
       raw,
       repo,
       location,
-      grip,
-      at: (annotation) => pipe(location, withKeys(key), within, annotated(annotation), primary),
+      at: (annotation) => pipe(location, withKeys(key), within, annotated(annotation)),
     };
   };
 
@@ -88,24 +81,14 @@ export const stepTargetCheck =
     if (view.body.type !== "uses") {
       return [];
     }
-    const place: Place = {
-      kind: "step",
-      input: view.input,
-      location: view.location,
-      grip: view.locationWithGrip,
-    };
+    const place: Place = { kind: "step", input: view.input, location: view.location };
     return checked(check, context)(usesTarget(view.body.uses, place));
   };
 
 export const reusableTargetCheck =
   <Context extends AuditContext>(check: Check<Context>) =>
   (job: ReusableJob, context: Context): Produced => {
-    const place: Place = {
-      kind: "reusable",
-      input: job.workflow,
-      location: jobLocation(job),
-      grip: jobLocationWithGrip(job),
-    };
+    const place: Place = { kind: "reusable", input: job.workflow, location: jobLocation(job) };
     return checked(check, context)(usesTarget(job.model.uses, place));
   };
 
@@ -116,12 +99,7 @@ export const repoTargetCheck =
     if (model.type !== "remote") {
       return [];
     }
-    const place: Place = {
-      kind: "repo",
-      input: repo.input,
-      location: repoLocation(repo),
-      grip: repoLocationWithGrip(repo),
-    };
+    const place: Place = { kind: "repo", input: repo.input, location: repoLocation(repo) };
     const written = {
       key: "repo",
       text: targetText(model.target),

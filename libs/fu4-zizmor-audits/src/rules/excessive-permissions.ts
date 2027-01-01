@@ -3,7 +3,7 @@ import type { BasePermission, Permissions } from "@r_masseater/fu4-zizmor-docume
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
-import { annotated, at, finding, primary, withKeys } from "#/findings/index.ts";
+import { annotated, finding, withKeys } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 import { jobLocation, jobsOf, workflowLocation } from "#/views/index.ts";
 
@@ -61,20 +61,19 @@ export const excessivePermissions: Audit = {
   ...meta,
   workflow: (workflow) => {
     const explicitParent = !isDefault(workflow.model.permissions);
-    const workflowAt = primary(workflowLocation(workflow));
-    const own = Arr.map(broadInWorkflow(workflow.model.permissions, workflowAt), (location) =>
-      at(location)(finding(meta)),
+    const own = Arr.map(
+      broadInWorkflow(workflow.model.permissions, workflowLocation(workflow)),
+      finding(meta),
     );
     const perJob = pipe(
       jobsOf(workflow),
-      Arr.flatMap(({ job }) => {
-        const location = jobLocation(job);
-        return pipe(
-          broadInJob(job.model.permissions, explicitParent, location),
-          Option.map((broadAt) => pipe(finding(meta), at(location), at(primary(broadAt)))),
+      Arr.flatMap(({ job }) =>
+        pipe(
+          broadInJob(job.model.permissions, explicitParent, jobLocation(job)),
+          Option.map(finding(meta)),
           Option.toArray,
-        );
-      }),
+        ),
+      ),
     );
     return [...own, ...perJob];
   },

@@ -1,16 +1,7 @@
 import { Array as Arr, pipe } from "effect";
 
 import type { AuditContext, Drafts } from "#/auditing/index.ts";
-import {
-  annotated,
-  at,
-  atPath,
-  finding,
-  hidden,
-  primary,
-  withKeys,
-  withinAt,
-} from "#/findings/index.ts";
+import { annotated, finding, withKeys, withinAt } from "#/findings/index.ts";
 import type { AuditMeta } from "#/findings/index.ts";
 import { stepCommands } from "#/scripts/index.ts";
 import type { StepView } from "#/views/index.ts";
@@ -28,13 +19,9 @@ export const commandDrafts =
     pipe(
       stepCommands(commands)(context.parseScript)(step),
       Arr.map((command) =>
-        pipe(
-          finding(meta),
-          at(hidden(step.location)),
-          at(step.locationWithGrip),
-          atPath(
+        finding(meta)(
+          pipe(
             step.location,
-            primary,
             withKeys("run"),
             withinAt(command.start)(command.text),
             annotated(annotation),

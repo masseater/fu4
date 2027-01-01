@@ -5,6 +5,7 @@ import { Array as Arr, Option, Result } from "effect";
 import {
   anyScalar,
   boolean,
+  checked,
   defaulted,
   keyed,
   literal,
@@ -28,7 +29,7 @@ import {
   loe,
   reusableUses,
   stepHead,
-  stepUses,
+  usesBody,
 } from "#/field-decoding/index.ts";
 
 import { container, services, strategy } from "./job-decode.ts";
@@ -66,9 +67,7 @@ const concurrency: Decoder<Concurrency> = untagged<Concurrency>(
   struct((fields) =>
     Result.gen(function* decode() {
       yield* required("group")(string)(fields);
-      yield* defaulted("cancel-in-progress")(loe(boolean))(
-        () => ({ type: "literal", value: false }) as const,
-      )(fields);
+      yield* checked("cancel-in-progress")(loe(boolean))(fields);
       return { type: "rich" };
     }),
   ),
@@ -106,23 +105,17 @@ const shared = (fields: Fields): Result.Result<SharedStepFields, Mistake> =>
   Result.gen(function* decode() {
     const head = yield* stepHead(fields);
     yield* optional("timeout-minutes")(loe(number))(fields);
-    yield* defaulted("continue-on-error")(loe(boolean))(
-      () => ({ type: "literal", value: false }) as const,
-    )(fields);
-    yield* defaulted("background")(boolean)(() => false)(fields);
+    yield* checked("continue-on-error")(loe(boolean))(fields);
+    yield* checked("background")(boolean)(fields);
     const stepEnv = yield* defaulted("env")(loe(env))(emptyEnv)(fields);
     return { ...head, env: stepEnv };
   });
 
 const usesStep: Decoder<StepModel> = struct((fields) =>
   Result.gen(function* decode() {
-    const uses = yield* required("uses")(stepUses)(fields);
-    const withs = yield* defaulted("with")(loe(env))(emptyEnv)(fields);
+    const body = yield* usesBody(fields);
     const common = yield* shared(fields);
-    return {
-      ...common,
-      body: { type: "uses", uses, with: withs },
-    };
+    return { ...common, body };
   }),
 );
 
@@ -179,7 +172,7 @@ const jobCommon = (fields: Fields): Result.Result<JobCommon, Mistake> =>
       name: optional("name")(string)(fields),
       cacheMode: optional("cache-mode")(cacheMode)(fields),
       permissions: defaulted("permissions")(permissions)(() => DEFAULT_PERMISSIONS)(fields),
-      needs: defaulted("needs")(strings)(noStrings)(fields),
+      needs: checked("needs")(strings)(fields),
       if: optional("if")(ifCondition)(fields),
     }),
     ({ needs: _needs, ...common }) => common,
@@ -202,15 +195,13 @@ const normalJob: Decoder<JobModel> = struct((fields) =>
       runsOn: required("runs-on")(loeRunsOn)(fields),
       environment: optional(ENVIRONMENT_KEY.section)(environment)(fields),
       concurrency: optional("concurrency")(concurrency)(fields),
-      outputs: defaulted("outputs")(env)(() => new Map())(fields),
+      outputs: checked("outputs")(env)(fields),
       env: defaulted("env")(loeEnv)(emptyEnv)(fields),
       defaults: optional("defaults")(defaults)(fields),
       steps: required("steps")(sequenceStep)(fields),
       timeout: optional("timeout-minutes")(loeNumber)(fields),
       strategy: optional("strategy")(strategy)(fields),
-      continueOnError: defaulted("continue-on-error")(loeBoolean)(
-        () => ({ type: "literal", value: false }) as const,
-      )(fields),
+      continueOnError: checked("continue-on-error")(loeBoolean)(fields),
       container: optional("container")(container)(fields),
       services: defaulted("services")(services)(() => ({ type: "literal", value: [] }))(fields),
     }),

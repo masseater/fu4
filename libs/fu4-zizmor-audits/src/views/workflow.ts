@@ -122,11 +122,7 @@ export const matrixOf = (job: NormalJob): Option.Option<MatrixView> =>
   pipe(
     job.model.strategy,
     Option.flatMap((strategy) => strategy.matrix),
-    Option.map((matrix) =>
-      matrixView(matrix)(
-        pipe(jobLocation(job), withKeys("strategy", "matrix"), annotated("this matrix")),
-      ),
-    ),
+    Option.map(matrixView),
   );
 
 export const effectiveCacheMode = (

@@ -1,5 +1,6 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
+import { groupOf } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { BASH_NODE } from "./bash-node.ts";
@@ -83,11 +84,7 @@ const targetsOf = (name: string, args: readonly SyntaxNode[]): readonly SyntaxNo
   );
 
 export const descriptorOf = (node: SyntaxNode): Option.Option<string> =>
-  pipe(
-    Option.fromNullishOr(DESCRIPTOR.exec(node.text)),
-    Option.flatMapNullishOr((match) => match.groups),
-    Option.flatMapNullishOr((groups) => groups["name"]),
-  );
+  pipe(DESCRIPTOR.exec(node.text), groupOf("name"));
 
 export const commandWrites = (command: SyntaxNode): readonly Write[] => {
   const name = Option.getOrElse(commandNameOf(command), () => "");

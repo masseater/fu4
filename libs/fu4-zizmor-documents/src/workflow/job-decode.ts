@@ -1,14 +1,14 @@
 import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { isNull } from "@r_masseater/fu4-rule-kit/yaml";
-import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
+import { Array as Arr, Result, pipe } from "effect";
 
 import {
   boolean,
+  checked,
   defaulted,
   entriesOf,
   map,
-  numberOf,
   optional,
   record,
   required,
@@ -31,34 +31,12 @@ import type {
   NormalJobModel,
   Strategy,
 } from "./model.ts";
-import { noStrings } from "./strings.ts";
 
-const floatText = (value: number): string => {
-  if (Number.isInteger(value)) {
-    return `${String(value)}.0`;
-  }
-  return String(value);
-};
-
-const numberText = ({ tag }: YamlNode, value: number): string => {
-  if (tag === "!!float") {
-    return floatText(value);
-  }
-  return String(value);
-};
-
-const scalarText = (node: YamlNode): MatrixValue => {
+const scalarValue = (node: YamlNode): MatrixValue => {
   if (isNull(node)) {
     return { kind: "null" };
   }
-  if (node.tag === "!!bool") {
-    return { kind: "scalar", text: Str.toLowerCase(node.value) };
-  }
-  const text = Option.match(numberOf(node), {
-    onNone: () => node.value,
-    onSome: (value) => numberText(node, value),
-  });
-  return { kind: "scalar", text };
+  return { kind: "scalar", text: node.value };
 };
 
 export const matrixValue = (node: YamlNode): MatrixValue => {
@@ -74,7 +52,7 @@ export const matrixValue = (node: YamlNode): MatrixValue => {
       ),
     };
   }
-  return scalarText(node);
+  return scalarValue(node);
 };
 
 const anyValue: Decoder<MatrixValue> = (node) => Result.succeed(matrixValue(node));
@@ -144,9 +122,9 @@ const dockerImage = loe(map(string)((raw) => parseDocker(raw)));
 
 const credentials = struct((fields) =>
   Result.gen(function* decode() {
-    const username = yield* optional("username")(string)(fields);
+    yield* optional("username")(string)(fields);
     const password = yield* optional("password")(string)(fields);
-    return { username, password };
+    return { password };
   }),
 );
 
@@ -157,7 +135,7 @@ export const container: Decoder<Container> = untagged<Container>(
       const image = yield* required("image")(dockerImage)(fields);
       const creds = yield* optional("credentials")(credentials)(fields);
       const containerEnv = yield* defaulted("env")(loe(env))(emptyEnv)(fields);
-      yield* defaulted("volumes")(sequence(string))(noStrings)(fields);
+      yield* checked("volumes")(sequence(string))(fields);
       yield* optional("options")(string)(fields);
       return {
         type: "container",

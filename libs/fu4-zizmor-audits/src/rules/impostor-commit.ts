@@ -1,7 +1,7 @@
 import { Effect, Option, pipe } from "effect";
 
 import type { OutsideAudit } from "#/auditing/index.ts";
-import { annotated, at, finding, primary, withKeys, withinText } from "#/findings/index.ts";
+import { annotated, finding, withKeys, withinText } from "#/findings/index.ts";
 import type { FindingDraft, SymbolicLocation } from "#/findings/index.ts";
 import { draftsIf, needsOnline, onlineCheck, unlessLocked } from "#/online/index.ts";
 import { repoTargetCheck, reusableTargetCheck, stepTargetCheck } from "#/targets/index.ts";
@@ -19,19 +19,12 @@ const ANNOTATION = "uses a commit that doesn't belong to the specified org/repo"
 
 const flagged = (target: UsesTarget): SymbolicLocation => {
   if (target.kind === "repo") {
-    return pipe(target.location, withKeys("rev"), annotated(ANNOTATION), primary);
+    return pipe(target.location, withKeys("rev"), annotated(ANNOTATION));
   }
-  return pipe(
-    target.location,
-    withKeys("uses"),
-    withinText(target.raw),
-    primary,
-    annotated(ANNOTATION),
-  );
+  return pipe(target.location, withKeys("uses"), withinText(target.raw), annotated(ANNOTATION));
 };
 
-const draft = (target: UsesTarget): FindingDraft =>
-  pipe(finding(meta), at(target.grip), at(flagged(target)));
+const draft = (target: UsesTarget): FindingDraft => finding(meta)(flagged(target));
 
 const check = onlineCheck((target) => Option.all([refSlug(target.ref), commitRef(target.ref)]))(
   ({ client, found: [slug, sha], target }) =>

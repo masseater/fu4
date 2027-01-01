@@ -1,22 +1,10 @@
-export {
-  at,
-  atPath,
-  atRaw,
-  auditUrl,
-  build,
-  finding,
-  reportOf,
-  singleDraft,
-  tip,
-} from "./build.ts";
+export { auditUrl, build, finding, reportOf, tip } from "./build.ts";
 export type { AuditMeta } from "./build.ts";
 export { addKeys, fixedBy, replaceValue, rewriteWithin, stripLastLineBreak } from "./fix.ts";
 export {
   annotated,
-  concretize,
-  hidden,
+  commentsAt,
   keyOnly,
-  primary,
   rootLocation,
   spanFeature,
   subfeatureLocation,

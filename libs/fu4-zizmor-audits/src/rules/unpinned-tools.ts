@@ -3,7 +3,7 @@ import { Array as Arr, Option, pipe } from "effect";
 import type { Audit, Drafts } from "#/auditing/index.ts";
 import { configurable, field, usageOf } from "#/coordinates/index.ts";
 import type { ControlOrigin, Usage } from "#/coordinates/index.ts";
-import { annotated, at, atPath, finding, primary, withKeys, withinText } from "#/findings/index.ts";
+import { annotated, finding, withKeys, withinText } from "#/findings/index.ts";
 import type { FindingDraft } from "#/findings/index.ts";
 import { isRepositoryBody } from "#/views/index.ts";
 import type { StepView } from "#/views/index.ts";
@@ -13,8 +13,6 @@ const meta = {
   ident: "unpinned-tools",
   desc: "action installs an unpinned external tool",
 } as const;
-
-const USES = withKeys("uses");
 
 /** @hime5 fu4-zizmor-audits.rules.coordinates */
 const COORDINATES = [
@@ -47,15 +45,10 @@ const fieldOf = (
   });
 
 const draftOf = (view: StepView, raw: string, usage: Usage): Option.Option<FindingDraft> => {
-  const uses = withinText(raw)(withKeys("uses")(view.location));
   const viaInput =
     (annotation: string) =>
     (name: string): FindingDraft =>
-      pipe(
-        finding(meta),
-        at(annotated("this action")(uses)),
-        atPath(view.location, primary, withKeys("with", name), annotated(annotation)),
-      );
+      finding(meta)(pipe(view.location, withKeys("with", name), annotated(annotation)));
   if (usage.type === "always") {
     return Option.none();
   }
@@ -64,10 +57,9 @@ const draftOf = (view: StepView, raw: string, usage: Usage): Option.Option<Findi
   }
   return Option.match(fieldOf(usage.origins, "default"), {
     onSome: (name) => {
-      const usesAt = withinText(raw);
       const omitted = annotated(`omitting \`${name}\` implicitly selects an unpinned tool version`);
-      const located = atPath(view.location, primary, USES, usesAt, omitted);
-      return Option.some(located(finding(meta)));
+      const located = pipe(view.location, withKeys("uses"), withinText(raw), omitted);
+      return Option.some(finding(meta)(located));
     },
     onNone: () =>
       Option.map(fieldOf(usage.origins, "input"), viaInput("selects an unpinned tool version")),

@@ -1,15 +1,11 @@
 import type { EnvValue } from "#/env/index.ts";
-import type { StepHead } from "#/field-decoding/index.ts";
+import type { StepHead, UsesBody } from "#/field-decoding/index.ts";
 import type { LoE } from "#/literal-or-expression/index.ts";
-import type { DockerUses, Uses } from "#/uses/index.ts";
+import type { DockerUses } from "#/uses/index.ts";
 
 /** @hime5 fu4-zizmor-documents.action.action-step-body */
 export type ActionStepBody =
-  | {
-      readonly type: "uses";
-      readonly uses: Uses;
-      readonly with: LoE<ReadonlyMap<string, EnvValue>>;
-    }
+  | UsesBody
   | {
       readonly type: "run";
       readonly run: string;

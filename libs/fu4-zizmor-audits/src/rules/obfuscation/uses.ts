@@ -2,16 +2,7 @@ import type { RepositoryUses } from "@r_masseater/fu4-zizmor-documents/uses";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { Drafts } from "#/auditing/index.ts";
-import {
-  annotated,
-  at,
-  atPath,
-  finding,
-  fixedBy,
-  primary,
-  replaceValue,
-  withKeys,
-} from "#/findings/index.ts";
+import { annotated, finding, fixedBy, replaceValue, withKeys } from "#/findings/index.ts";
 import type { FindingDraft } from "#/findings/index.ts";
 import { isRepositoryBody } from "#/views/index.ts";
 import type { StepView } from "#/views/index.ts";
@@ -68,31 +59,25 @@ const normalizedUses = ({ owner, repo, subpath, gitRef }: RepositoryUses): Optio
   );
 
 const repoFindings = (view: StepView, target: RepositoryUses): Drafts => {
-  const annotations = repoAnnotations(target.subpath);
-  if (Arr.isReadonlyArrayEmpty(annotations)) {
-    return [];
-  }
-  const uses = withKeys("uses")(primary(view.location));
-  const locations = pipe(
-    annotations,
-    Arr.map((annotation) => annotated(annotation)(uses)),
+  const uses = withKeys("uses")(view.location);
+  return target.subpath.pipe(
+    repoAnnotations,
+    Arr.head,
+    Option.map((annotation) => finding(meta)(annotated(annotation)(uses))),
+    Option.map((found) =>
+      Option.match(normalizedUses(target), {
+        onNone: () => found,
+        onSome: (text) => fixedBy(replaceValue(uses.route, text))(found),
+      }),
+    ),
+    Option.toArray,
   );
-  const found = pipe(finding(meta), at(...locations));
-  return [
-    Option.match(normalizedUses(target), {
-      onNone: () => found,
-      onSome: (text) => fixedBy(replaceValue(uses.route, text))(found),
-    }),
-  ];
 };
 
 const opaqueWith = (view: StepView): FindingDraft =>
-  pipe(
-    finding(meta),
-    atPath(view.location, withKeys("uses"), annotated("this action")),
-    atPath(
+  finding(meta)(
+    pipe(
       view.location,
-      primary,
       withKeys("with"),
       annotated("use of an expression for `with:` prevents analysis"),
     ),

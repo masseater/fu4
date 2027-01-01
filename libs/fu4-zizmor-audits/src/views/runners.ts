@@ -8,25 +8,14 @@ import type { NormalJob } from "@r_masseater/fu4-zizmor-documents/input";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { asBare, extracted, literalText, parseBare } from "#/expressions/index.ts";
-import type { SymbolicLocation } from "#/findings/index.ts";
 
 import { isStaticExpansion } from "./matrix.ts";
-import { jobLocation, matrixOf } from "./workflow.ts";
+import { matrixOf } from "./workflow.ts";
 
 /** @hime5 fu4-zizmor-audits.views.runner */
 export type Runner =
-  | {
-      readonly type: "self-hosted";
-      readonly location: SymbolicLocation;
-      readonly runnerGroup: boolean;
-      readonly fromMatrix: boolean;
-    }
-  | {
-      readonly type: "indeterminate";
-      readonly location: SymbolicLocation;
-      readonly selfHostedEvidence: boolean;
-      readonly fromMatrix: boolean;
-    };
+  | { readonly type: "self-hosted"; readonly runnerGroup: boolean }
+  | { readonly type: "indeterminate"; readonly selfHostedEvidence: boolean };
 
 /** @hime5 fu4-zizmor-audits.views.runner-policy */
 export interface RunnerPolicy {
@@ -37,7 +26,6 @@ export interface RunnerPolicy {
 interface Scope {
   readonly job: NormalJob;
   readonly policy: RunnerPolicy;
-  readonly fromMatrix: boolean;
 }
 
 /** @hime5 fu4-zizmor-audits.views.expanded */
@@ -48,20 +36,13 @@ const sameText =
   (right: string): boolean =>
     Str.toLowerCase(left) === Str.toLowerCase(right);
 
-const selfHosted =
-  (runnerGroup: boolean) =>
-  ({ job, fromMatrix }: Scope): Runner => ({
-    type: "self-hosted",
-    location: jobLocation(job),
-    runnerGroup,
-    fromMatrix,
-  });
+const selfHosted = (runnerGroup: boolean): Runner => ({ type: "self-hosted", runnerGroup });
 
 const deniedRunners =
   (scope: Scope) =>
   (label: string): readonly Runner[] => {
     if (pipe(Arr.fromIterable(scope.policy.denyRunners), Arr.some(sameText(label)))) {
-      return [selfHosted(false)(scope)];
+      return [selfHosted(false)];
     }
     return [];
   };
@@ -75,14 +56,10 @@ const selfHostedEvidence =
       Arr.some((runner) => Str.includes(runner)(input)),
     );
 
-const indeterminate =
-  ({ job, fromMatrix }: Scope) =>
-  (evidence: boolean): Runner => ({
-    type: "indeterminate",
-    location: jobLocation(job),
-    selfHostedEvidence: evidence,
-    fromMatrix,
-  });
+const indeterminate = (evidence: boolean): Runner => ({
+  type: "indeterminate",
+  selfHostedEvidence: evidence,
+});
 
 const isMatrix = childOf("matrix");
 
@@ -95,10 +72,10 @@ const matrixRunners =
       Arr.map(([, value]) => value),
     );
     if (pipe(statics, Arr.some(sameText("self-hosted")))) {
-      return [selfHosted(false)(scope)];
+      return [selfHosted(false)];
     }
     if (pipe(statics, Arr.some(selfHostedEvidence(scope.policy)))) {
-      return [indeterminate(scope)(true)];
+      return [indeterminate(true)];
     }
     return pipe(
       expanded,
@@ -106,7 +83,7 @@ const matrixRunners =
         if (isStatic) {
           return deniedRunners(scope)(value);
         }
-        return [indeterminate(scope)(false)];
+        return [indeterminate(false)];
       }),
     );
   };
@@ -115,13 +92,13 @@ const fromMatrix =
   (scope: Scope) =>
   (context: ContextExpr): readonly Runner[] =>
     Option.match(matrixOf(scope.job), {
-      onNone: () => [indeterminate({ ...scope, fromMatrix: false })(false)],
+      onNone: () => [indeterminate(false)],
       onSome: (matrix) =>
         pipe(
           matrix.expansions,
           Arr.filter((expansion) => matchesPattern(expansion.path)(context)),
           Arr.map((expansion): Expanded => [isStaticExpansion(expansion), expansion.value]),
-          matrixRunners({ ...scope, fromMatrix: true }),
+          matrixRunners(scope),
         ),
     });
 
@@ -135,15 +112,13 @@ const expand =
     if (expr.type === "context" && isMatrix(expr)) {
       return fromMatrix(scope)(expr);
     }
-    return [indeterminate(scope)(selfHostedEvidence(scope.policy)(leaf.origin.raw))];
+    return [indeterminate(selfHostedEvidence(scope.policy)(leaf.origin.raw))];
   };
 
 const opaqueRunner =
   (scope: Scope) =>
-  (bare: string): Runner => {
-    const evidence = selfHostedEvidence(scope.policy)(bare);
-    return indeterminate(scope)(evidence);
-  };
+  (bare: string): Runner =>
+    indeterminate(selfHostedEvidence(scope.policy)(bare));
 
 const expressionRunners =
   (scope: Scope) =>
@@ -156,7 +131,7 @@ const expressionRunners =
 export const runnersOf =
   (job: NormalJob) =>
   (policy: RunnerPolicy): readonly Runner[] => {
-    const scope: Scope = { job, policy, fromMatrix: false };
+    const scope: Scope = { job, policy };
     const { runsOn } = job.model;
     if (runsOn.type === "expr") {
       return expressionRunners(scope)(runsOn.raw);
@@ -165,11 +140,11 @@ export const runnersOf =
     if (value.type !== "target") {
       return Option.match(value.group, {
         onNone: () => [],
-        onSome: () => [selfHosted(true)(scope)],
+        onSome: () => [selfHosted(true)],
       });
     }
     if (pipe(value.labels, Arr.some(sameText("self-hosted")))) {
-      return [selfHosted(false)(scope)];
+      return [selfHosted(false)];
     }
     return pipe(value.labels, Arr.flatMap(deniedRunners(scope)));
   };

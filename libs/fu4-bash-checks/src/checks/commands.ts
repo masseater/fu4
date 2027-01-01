@@ -1,4 +1,5 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
+import { soleOf } from "@r_masseater/fu4-rule-kit/sole";
 import { fieldOf, fieldsOf, isType } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
@@ -35,9 +36,6 @@ const nameText = (command: Command): string =>
     Option.map((name) => name.text),
     Option.getOrElse(() => ""),
   );
-
-const onlyOf = (nodes: readonly SyntaxNode[]): Option.Option<SyntaxNode> =>
-  Option.filter(Arr.head(nodes), () => nodes.length === SINGLE);
 
 const isTrailingDot = (name: string): boolean => name.length > SINGLE && Str.endsWith(".")(name);
 
@@ -84,12 +82,12 @@ const substitutionIn = (node: SyntaxNode): Option.Option<SyntaxNode> => {
 
 const checkUselessEcho = (state: State, command: Command): void => {
   const only = pipe(
-    onlyOf(command.arguments),
+    soleOf(command.arguments),
     Option.filter(() => nameText(command) === "echo"),
     Option.filter((node) =>
       Option.exists(substitutionIn(node), ({ namedChildren }) =>
         Option.exists(
-          onlyOf(namedChildren),
+          soleOf(namedChildren),
           ({ type }) => type !== BASH_NODE.fileRedirect && type !== BASH_NODE.comment,
         ),
       ),

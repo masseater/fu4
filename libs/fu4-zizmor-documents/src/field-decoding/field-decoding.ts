@@ -1,4 +1,4 @@
-import { EXPRESSION_CLOSE, EXPRESSION_OPEN } from "@r_masseater/fu4-rule-kit/expression-fence";
+import { isFenced } from "@r_masseater/fu4-rule-kit/expression-fence";
 import { Result, String as Str } from "effect";
 import type { Option } from "effect";
 
@@ -8,7 +8,9 @@ import {
   map,
   mistake,
   number,
+  defaulted,
   optional,
+  required,
   record,
   string,
   unit,
@@ -22,9 +24,6 @@ import type { Uses } from "#/uses/index.ts";
 
 /** @hime5 fu4-zizmor-documents.field-decoding.falsy */
 const FALSY = 0;
-
-const isFenced = (raw: string): boolean =>
-  Str.startsWith(EXPRESSION_OPEN)(raw) && Str.endsWith(EXPRESSION_CLOSE)(raw);
 
 export const loe =
   <Value>(inner: Decoder<Value>): Decoder<LoE<Value>> =>
@@ -55,7 +54,7 @@ export const ifCondition: Decoder<If> = untagged<If>(
   map(string)((raw) => ({ type: "expr", raw })),
 );
 
-export const stepUses: Decoder<Uses> = (node) =>
+const stepUses: Decoder<Uses> = (node) =>
   Result.flatMap(string(node), (raw) => Result.mapError(parseUses(raw), mistake(node)));
 
 export const reusableUses: Decoder<Uses> = (node) =>
@@ -71,15 +70,27 @@ export const reusableUses: Decoder<Uses> = (node) =>
 
 /** @hime5 fu4-zizmor-documents.field-decoding.step-head */
 export interface StepHead {
-  readonly id: Option.Option<string>;
   readonly if: Option.Option<If>;
-  readonly name: Option.Option<string>;
 }
 
 export const stepHead = (fields: Fields): Result.Result<StepHead, Mistake> =>
   Result.gen(function* decode() {
-    const id = yield* optional("id")(string)(fields);
+    yield* optional("id")(string)(fields);
     const condition = yield* optional("if")(ifCondition)(fields);
-    const name = yield* optional("name")(string)(fields);
-    return { id, if: condition, name };
+    yield* optional("name")(string)(fields);
+    return { if: condition };
+  });
+
+/** @hime5 fu4-zizmor-documents.field-decoding.uses-body */
+export interface UsesBody {
+  readonly type: "uses";
+  readonly uses: Uses;
+  readonly with: LoE<ReadonlyMap<string, EnvValue>>;
+}
+
+export const usesBody = (fields: Fields): Result.Result<UsesBody, Mistake> =>
+  Result.gen(function* decode() {
+    const uses = yield* required("uses")(stepUses)(fields);
+    const withs = yield* defaulted("with")(loe(env))(emptyEnv)(fields);
+    return { type: "uses", uses, with: withs };
   });

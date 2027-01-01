@@ -1,3 +1,4 @@
+import { groupsOf } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
 import { decodePackets, encodePackets } from "./pkt-line.ts";
@@ -52,8 +53,7 @@ const withoutNewline = (line: string): string => {
 
 const refOf = (line: string): Result.Result<RemoteRef, string> =>
   pipe(
-    Option.fromNullishOr(LINE.exec(line)),
-    Option.flatMap((match) => Option.fromNullishOr(match.groups)),
+    groupsOf(LINE)(line),
     Option.flatMap(({ oid, name, peeled }) =>
       Option.map(
         Option.all([Option.fromNullishOr(oid), Option.fromNullishOr(name)]),

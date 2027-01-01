@@ -2,7 +2,7 @@ import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, AuditContext, Drafts } from "#/auditing/index.ts";
-import { annotated, atPath, finding, primary, withKeys } from "#/findings/index.ts";
+import { annotated, finding, withKeys } from "#/findings/index.ts";
 import { environmentWrites } from "#/scripts/index.ts";
 import { hasEvent } from "#/views/index.ts";
 import type { StepView } from "#/views/index.ts";
@@ -14,11 +14,9 @@ const check = (step: StepView, context: AuditContext): Drafts =>
   pipe(
     environmentWrites(context.parseScript)(step),
     Arr.map((destination) =>
-      pipe(
-        finding(meta),
-        atPath(
+      finding(meta)(
+        pipe(
           step.location,
-          primary,
           withKeys("run"),
           annotated(`write to ${destination} may allow code execution`),
         ),

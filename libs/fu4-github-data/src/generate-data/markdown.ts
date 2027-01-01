@@ -8,8 +8,6 @@ import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { visit } from "unist-util-visit";
 
-import { groupedUnder } from "./grouped.ts";
-
 /** @hime5 fu4-github-data.generate-data.empty-cell */
 const EMPTY_CELL = "none" as const;
 
@@ -18,6 +16,9 @@ const HEADER_ROWS = 1;
 
 /** @hime5 fu4-github-data.generate-data.single-child */
 const SINGLE = 1;
+
+/** @hime5 fu4-github-data.generate-data.next */
+const NEXT = 1;
 
 /** @hime5 fu4-github-data.generate-data.section */
 export interface Section {
@@ -51,17 +52,22 @@ export const codeAt =
 export const bodyRows = (table: Table): readonly TableRow[] =>
   pipe(table.children, Arr.drop(HEADER_ROWS));
 
-const asHeading = (node: RootContent): Option.Option<Heading> =>
-  Option.liftPredicate(node, (candidate): candidate is Heading => candidate.type === "heading");
-
-const sectionsUnder = groupedUnder(asHeading)(
-  (_heading, next: RootContent) => next.type === "heading",
-);
+const isHeading = (node: RootContent): node is Heading => node.type === "heading";
 
 export const sections = (root: Root): readonly Section[] =>
   pipe(
-    sectionsUnder(root.children),
-    Arr.map(({ head, items }) => ({ title: textOf(head), depth: head.depth, nodes: items })),
+    root.children,
+    Arr.flatMap((node, index): readonly Section[] => {
+      if (!isHeading(node)) {
+        return [];
+      }
+      const nodes = pipe(
+        root.children,
+        Arr.drop(index + NEXT),
+        Arr.takeWhile((next) => !isHeading(next)),
+      );
+      return [{ title: textOf(node), depth: node.depth, nodes }];
+    }),
   );
 
 export const tablesOf = (section: Section): readonly Table[] =>

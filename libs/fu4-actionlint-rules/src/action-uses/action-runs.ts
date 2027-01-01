@@ -1,5 +1,6 @@
 import data from "@r_masseater/fu4-github-data/github/action.json" with { type: "json" };
 import { quote } from "@r_masseater/fu4-rule-kit/text";
+import { DOCKER_PREFIX } from "@r_masseater/fu4-rule-kit/uses";
 import { RUNS_KIND } from "@r_masseater/fu4-workflow-model/action";
 import type { ActionRuns, LocalAction } from "@r_masseater/fu4-workflow-model/action";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
@@ -16,7 +17,7 @@ const RUNTIMES: readonly string[] = data.runtimes;
 
 /** @hime5 fu4-actionlint-rules.action-uses.registries */
 const REGISTRIES: readonly string[] = [
-  "docker://",
+  DOCKER_PREFIX,
   "gcr.io/",
   "pkg.dev/",
   "ghcr.io/",
@@ -28,49 +29,25 @@ const DOCKERFILE = "Dockerfile";
 
 type Prop = keyof ActionRuns;
 
+/** @hime5 fu4-actionlint-rules.action-uses.runtime-kinds */
+const KIND = { javascript: "JavaScript", composite: "Composite", docker: "Docker" } as const;
+
+type Kind = (typeof KIND)[keyof typeof KIND];
+
 /** @hime5 fu4-actionlint-rules.action-uses.props */
-const PROPS: readonly (readonly [string, Prop])[] = [
-  ["main", "main"],
-  ["pre", "pre"],
-  ["pre-if", "preIf"],
-  ["post", "post"],
-  ["post-if", "postIf"],
-  ["steps", "steps"],
-  ["image", "image"],
-  ["pre-entrypoint", "preEntrypoint"],
-  ["entrypoint", "entrypoint"],
-  ["post-entrypoint", "postEntrypoint"],
-  ["args", "args"],
-  ["env", "env"],
-];
-
-/** @hime5 fu4-actionlint-rules.action-uses.docker-invalid */
-const DOCKER_INVALID: readonly string[] = ["main", "pre", "pre-if", "post", "post-if", "steps"];
-
-/** @hime5 fu4-actionlint-rules.action-uses.composite-invalid */
-const COMPOSITE_INVALID: readonly string[] = [
-  "main",
-  "pre",
-  "pre-if",
-  "post",
-  "post-if",
-  "image",
-  "pre-entrypoint",
-  "entrypoint",
-  "post-entrypoint",
-  "args",
-  "env",
-];
-
-/** @hime5 fu4-actionlint-rules.action-uses.javascript-invalid */
-const JAVASCRIPT_INVALID: readonly string[] = [
-  "steps",
-  "image",
-  "pre-entrypoint",
-  "entrypoint",
-  "post-entrypoint",
-  "args",
-  "env",
+const PROPS: readonly (readonly [string, Prop, Kind])[] = [
+  ["main", "main", KIND.javascript],
+  ["pre", "pre", KIND.javascript],
+  ["pre-if", "preIf", KIND.javascript],
+  ["post", "post", KIND.javascript],
+  ["post-if", "postIf", KIND.javascript],
+  ["steps", "steps", KIND.composite],
+  ["image", "image", KIND.docker],
+  ["pre-entrypoint", "preEntrypoint", KIND.docker],
+  ["entrypoint", "entrypoint", KIND.docker],
+  ["post-entrypoint", "postEntrypoint", KIND.docker],
+  ["args", "args", KIND.docker],
+  ["env", "env", KIND.docker],
 ];
 
 /** @hime5 fu4-actionlint-rules.action-uses.local */
@@ -119,17 +96,17 @@ const name = (local: Local): string => quote(local.action.metadata.name);
 
 const dir = (local: Local): string => quote(local.action.directory);
 
-const missingProp = (local: Local, prop: string, kind: string): void => {
+const missingProp = (local: Local, prop: string, kind: Kind): void => {
   local.fail(
     local.uses,
     `${quote(prop)} is required in "runs" section because ${name(local)} is a ${kind} action. the action is defined at ${dir(local)}`,
   );
 };
 
-const invalidProps = (local: Local, kind: string, props: readonly string[]): void => {
+const invalidProps = (local: Local, kind: Kind): void => {
   const { runs } = local.action.metadata;
-  for (const [prop, key] of PROPS) {
-    if (Arr.contains(props, prop) && isSet(runs, key)) {
+  for (const [prop, key, owner] of PROPS) {
+    if (owner !== kind && isSet(runs, key)) {
       local.fail(
         local.uses,
         `${quote(prop)} is not allowed in "runs" section because ${name(local)} is a ${kind} action. the action is defined at ${dir(local)}`,
@@ -156,7 +133,7 @@ const isOnRegistry = (image: string): boolean =>
 
 const checkImage = (local: Local, image: string): void => {
   if (Str.isEmpty(image)) {
-    missingProp(local, "image", "Docker");
+    missingProp(local, "image", KIND.docker);
     return;
   }
   if (isOnRegistry(image)) {
@@ -177,14 +154,14 @@ const checkDocker = (local: Local): void => {
   fileExists(local, runs.preEntrypoint, "pre-entrypoint");
   fileExists(local, runs.entrypoint, "entrypoint");
   fileExists(local, runs.postEntrypoint, "post-entrypoint");
-  invalidProps(local, "Docker", DOCKER_INVALID);
+  invalidProps(local, KIND.docker);
 };
 
 const checkComposite = (local: Local): void => {
   if (Option.isNone(local.action.metadata.runs.steps)) {
-    missingProp(local, "steps", "Composite");
+    missingProp(local, "steps", KIND.composite);
   }
-  invalidProps(local, "Composite", COMPOSITE_INVALID);
+  invalidProps(local, KIND.composite);
 };
 
 const checkHook =
@@ -202,13 +179,13 @@ const checkHook =
 const checkJavaScript = (local: Local): void => {
   const { runs } = local.action.metadata;
   if (Str.isEmpty(runs.main)) {
-    missingProp(local, "main", "JavaScript");
+    missingProp(local, "main", KIND.javascript);
   } else {
     fileExists(local, runs.main, "main");
   }
   checkHook(local)(runs.pre, runs.preIf, "pre");
   checkHook(local)(runs.post, runs.postIf, "post");
-  invalidProps(local, "JavaScript", JAVASCRIPT_INVALID);
+  invalidProps(local, KIND.javascript);
 };
 
 const checkUnknownRunner = (local: Local, using: string): void => {

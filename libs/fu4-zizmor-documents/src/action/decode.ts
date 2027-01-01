@@ -5,6 +5,7 @@ import { Result } from "effect";
 import {
   anyScalar,
   boolean,
+  checked,
   defaulted,
   keyed,
   map,
@@ -18,7 +19,7 @@ import {
   untagged,
 } from "#/decoding/index.ts";
 import type { Decoder } from "#/decoding/index.ts";
-import { emptyEnv, env, ifCondition, loe, stepHead, stepUses } from "#/field-decoding/index.ts";
+import { emptyEnv, env, ifCondition, loe, stepHead, usesBody } from "#/field-decoding/index.ts";
 import { parseDocker } from "#/uses/index.ts";
 
 import type { ActionModel, ActionStepModel, DockerImage, Runs } from "./model.ts";
@@ -35,14 +36,6 @@ const output = struct((fields) =>
   Result.all([optional("description")(anyScalar)(fields), optional("value")(anyScalar)(fields)]),
 );
 
-const usesBody: Decoder<ActionStepModel["body"]> = struct((fields) =>
-  Result.gen(function* decode() {
-    const uses = yield* required("uses")(stepUses)(fields);
-    const withs = yield* defaulted("with")(loe(env))(emptyEnv)(fields);
-    return { type: "uses", uses, with: withs };
-  }),
-);
-
 const runBody: Decoder<ActionStepModel["body"]> = struct((fields) =>
   Result.gen(function* decode() {
     const run = yield* required("run")(string)(fields);
@@ -52,14 +45,12 @@ const runBody: Decoder<ActionStepModel["body"]> = struct((fields) =>
   }),
 );
 
-const stepBody = keyed<ActionStepModel["body"]>({ uses: usesBody, run: runBody });
+const stepBody = keyed<ActionStepModel["body"]>({ uses: struct(usesBody), run: runBody });
 
 const step: Decoder<ActionStepModel> = struct((fields) =>
   Result.gen(function* decode() {
     const head = yield* stepHead(fields);
-    yield* defaulted("continue-on-error")(loe(boolean))(
-      () => ({ type: "literal", value: false }) as const,
-    )(fields);
+    yield* checked("continue-on-error")(loe(boolean))(fields);
     const stepEnv = yield* defaulted("env")(loe(env))(emptyEnv)(fields);
     const body = yield* stepBody(fields.node);
     return { ...head, env: stepEnv, body };
@@ -101,7 +92,7 @@ const runs: Decoder<Runs> = keyed<Runs>({
     Result.gen(function* decode() {
       yield* required("using")(string)(fields);
       const image = yield* required("image")(dockerImage)(fields);
-      yield* defaulted("env")(env)(() => new Map())(fields);
+      yield* checked("env")(env)(fields);
       yield* optional("entrypoint")(string)(fields);
       yield* optional("pre-entrypoint")(string)(fields);
       yield* optional("pre-if")(ifCondition)(fields);
@@ -117,8 +108,8 @@ export const decodeAction: Decoder<ActionModel> = struct((fields) =>
     yield* optional("name")(anyScalar)(fields);
     yield* optional("author")(anyScalar)(fields);
     yield* optional("description")(anyScalar)(fields);
-    yield* defaulted("inputs")(record(input))(() => new Map())(fields);
-    yield* defaulted("outputs")(record(output))(() => new Map())(fields);
+    yield* checked("inputs")(record(input))(fields);
+    yield* checked("outputs")(record(output))(fields);
     const each = yield* required("runs")(runs)(fields);
     return { runs: each };
   }),

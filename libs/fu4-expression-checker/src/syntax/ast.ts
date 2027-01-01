@@ -25,7 +25,7 @@ export const TOKEN = {
   comma: ",",
 } as const;
 
-const COMPARE_OPS = [TOKEN.lt, TOKEN.le, TOKEN.gt, TOKEN.ge, TOKEN.eq, TOKEN.ne] as const;
+export const COMPARE_OPS = [TOKEN.lt, TOKEN.le, TOKEN.gt, TOKEN.ge, TOKEN.eq, TOKEN.ne] as const;
 
 export type CompareOp = (typeof COMPARE_OPS)[number];
 

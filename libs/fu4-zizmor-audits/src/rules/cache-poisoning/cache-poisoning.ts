@@ -3,23 +3,14 @@ import type { NormalJob, ReusableJob } from "@r_masseater/fu4-zizmor-documents/i
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
-import {
-  annotated,
-  at,
-  atPath,
-  finding,
-  fixedBy,
-  primary,
-  replaceValue,
-} from "#/findings/index.ts";
+import { annotated, finding, fixedBy, replaceValue } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 import {
   DANGEROUS_TRIGGERS,
   effectiveCacheMode,
-  jobLocationWithGrip,
+  hasEvent,
   stepView,
   stepsOf,
-  triggerAt,
 } from "#/views/index.ts";
 
 import { cacheAware, meta } from "./locations.ts";
@@ -34,21 +25,13 @@ const writesCache = (job: NormalJob | ReusableJob): Option.Option<SymbolicLocati
 };
 
 const dangerousWrite = (job: NormalJob | ReusableJob): Drafts => {
-  const trigger = pipe(
-    DANGEROUS_TRIGGERS,
-    Arr.findFirst((event) => triggerAt(event)(job.workflow)),
-  );
   const cache = writesCache(job);
-  if (Option.isNone(trigger) || Option.isNone(cache)) {
+  if (!pipe(DANGEROUS_TRIGGERS, Arr.some(hasEvent(job.workflow))) || Option.isNone(cache)) {
     return [];
   }
-  const jobAt = annotated("this job can write to the cache")(jobLocationWithGrip(job));
   return [
     pipe(
-      finding(meta),
-      at(jobAt),
-      at(annotated("trigger provides elevated access to external actors")(trigger.value)),
-      atPath(cache.value, primary, annotated("cache writes enabled here")),
+      finding(meta)(annotated("cache writes enabled here")(cache.value)),
       fixedBy(replaceValue(cache.value.route, CACHE_MODE.none)),
     ),
   ];
@@ -58,11 +41,7 @@ const scenarioFindings = (job: NormalJob): Drafts => {
   const steps = pipe(stepsOf(job), Arr.map(stepView));
   return Option.match(scenarioOf(job)(steps), {
     onNone: () => [],
-    onSome: (scenario) =>
-      pipe(
-        steps,
-        Arr.flatMap((step) => cacheAware(job.workflow)(scenario)(step)),
-      ),
+    onSome: (scenario) => pipe(steps, Arr.flatMap(cacheAware(scenario))),
   });
 };
 

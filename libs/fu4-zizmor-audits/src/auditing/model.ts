@@ -6,8 +6,6 @@ import type {
   AuditInput,
   DependabotInput,
   NormalJob,
-  PreCommitConfigInput,
-  PreCommitHooksInput,
   ReusableJob,
   WorkflowInput,
 } from "@r_masseater/fu4-zizmor-documents/input";
@@ -47,9 +45,7 @@ interface AuditOf<Context> {
   readonly dockerAction?: (action: ActionInput, context: Context) => Produced;
   readonly compositeStep?: (step: StepView, context: Context) => Produced;
   readonly dependabot?: (dependabot: DependabotInput, context: Context) => Produced;
-  readonly preCommitConfig?: (config: PreCommitConfigInput, context: Context) => Produced;
   readonly preCommitRepo?: (repo: RepoView, context: Context) => Produced;
-  readonly preCommitHooks?: (hooks: PreCommitHooksInput, context: Context) => Produced;
   readonly raw?: (input: AuditInput, context: Context) => Produced;
 }
 

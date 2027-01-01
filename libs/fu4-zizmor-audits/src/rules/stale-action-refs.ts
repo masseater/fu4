@@ -1,7 +1,7 @@
 import { Effect, Option, pipe } from "effect";
 
 import type { OutsideAudit } from "#/auditing/index.ts";
-import { at, atPath, finding, hidden, primary, withKeys, withinText } from "#/findings/index.ts";
+import { finding, withKeys, withinText } from "#/findings/index.ts";
 import type { FindingDraft } from "#/findings/index.ts";
 import { draftsIf, longestTag, needsOnline, onlineCheck } from "#/online/index.ts";
 import { reusableTargetCheck, stepTargetCheck } from "#/targets/index.ts";
@@ -15,11 +15,7 @@ const meta = {
 } as const;
 
 const draft = (target: UsesTarget): FindingDraft =>
-  pipe(
-    finding(meta),
-    at(hidden(target.location)),
-    atPath(target.location, primary, withKeys("uses"), withinText(target.raw)),
-  );
+  finding(meta)(pipe(target.location, withKeys("uses"), withinText(target.raw)));
 
 const check = onlineCheck((target) => commitRef(target.ref))(({ client, found: commit, target }) =>
   Effect.map(longestTag(client)(target.ref)(commit), (tag) =>

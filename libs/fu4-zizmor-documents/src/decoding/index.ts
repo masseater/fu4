@@ -1,6 +1,7 @@
 export {
   anyScalar,
   boolean,
+  checked,
   defaulted,
   entriesOf,
   keyed,

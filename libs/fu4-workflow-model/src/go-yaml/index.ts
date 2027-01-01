@@ -8,6 +8,7 @@ export {
   isMappingOrError,
   isPresent,
   lowerKey,
+  section,
   typeError,
 } from "./decoder.ts";
 export type { Complain } from "./decoder.ts";

@@ -1,7 +1,7 @@
 import { Array as Arr, Option, Order, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
-import { annotated, at, atPath, finding, primary } from "#/findings/index.ts";
+import { annotated, finding } from "#/findings/index.ts";
 import { compositeSteps, stepView, stepsOf } from "#/views/index.ts";
 import type { StepView } from "#/views/index.ts";
 
@@ -16,19 +16,14 @@ const meta = {
 const before = (left: readonly number[], right: readonly number[]): boolean =>
   Order.isLessThan(Arr.makeOrder(Order.Number))(left, right);
 
+const unpersisted = ({ location }: StepView): Drafts[number] =>
+  finding(meta)(annotated("does not set persist-credentials: false")(location));
+
 const draftsOf = (steps: readonly StepView[]): Drafts => {
   const checkouts = pipe(steps, Arr.filter(persistsCredentials));
   const uploads = pipe(steps, Arr.filter(isVulnerableUpload));
   if (Arr.isReadonlyArrayEmpty(uploads)) {
-    return pipe(
-      checkouts,
-      Arr.map((checkout) =>
-        pipe(
-          finding(meta),
-          atPath(checkout.location, primary, annotated("does not set persist-credentials: false")),
-        ),
-      ),
-    );
+    return pipe(checkouts, Arr.map(unpersisted));
   }
   return pipe(
     checkouts,
@@ -36,17 +31,7 @@ const draftsOf = (steps: readonly StepView[]): Drafts => {
       pipe(
         uploads,
         Arr.filter((upload) => before(checkout.order, upload.order)),
-        Arr.map((upload) =>
-          pipe(
-            finding(meta),
-            atPath(
-              checkout.location,
-              primary,
-              annotated("does not set persist-credentials: false"),
-            ),
-            at(annotated("may leak the credentials persisted above")(upload.location)),
-          ),
-        ),
+        Arr.map(() => unpersisted(checkout)),
       ),
     ),
   );

@@ -3,12 +3,11 @@ import type { NamedRef, ResolvedRef } from "@r_masseater/fu4-github-client/model
 import { Effect, Option, pipe } from "effect";
 
 import type { Drafts } from "#/auditing/index.ts";
-import { at, atRaw, finding, hidden, tip } from "#/findings/index.ts";
-import type { Comment, FindingDraft } from "#/findings/index.ts";
+import { finding, tip } from "#/findings/index.ts";
+import type { Comment } from "#/findings/index.ts";
 import { longestTag, lookupRef } from "#/online/index.ts";
-import type { UsesTarget } from "#/targets/index.ts";
 
-import { commentLocation, flagged, suggested } from "./parts.ts";
+import { commentLocation, flagged } from "./parts.ts";
 import type { CommentState, Pin } from "./parts.ts";
 
 /** @hime5 fu4-zizmor-audits.ref-version-mismatch.meta */
@@ -37,14 +36,7 @@ const missingVersion =
   (pin: Pin, state: CommentState) =>
   (tag: NamedRef): Drafts => {
     const { annotation, advice } = wording(state, tag.name);
-    return [
-      pipe(
-        finding(meta),
-        at(hidden(pin.target.location)),
-        at(flagged(annotation)(pin)),
-        tip(advice),
-      ),
-    ];
+    return [pipe(finding(meta)(flagged(annotation)(pin)), tip(advice))];
   };
 
 const withoutVersion = (pin: Pin, state: CommentState): GitHubEffect<Drafts> =>
@@ -55,32 +47,17 @@ const withoutVersion = (pin: Pin, state: CommentState): GitHubEffect<Drafts> =>
     }),
   );
 
-const withSuggestion =
-  (target: UsesTarget) =>
-  (draft: FindingDraft) =>
-  (tag: Option.Option<NamedRef>): FindingDraft =>
-    Option.match(tag, {
-      onNone: () => draft,
-      onSome: (found) => at(hidden(target.location), suggested(found.name)(target))(draft),
-    });
-
 const mismatch =
   (pin: Pin, version: string, comment: Comment) =>
-  (found: Option.Option<ResolvedRef>): GitHubEffect<Drafts> => {
-    const draft = pipe(
-      finding(meta),
-      at(hidden(pin.target.location)),
-      atRaw(commentLocation({ target: pin.target, version, comment })(found)),
-    );
-    return Effect.map(longestTag(pin.client)(pin.target.ref)(pin.commit), (tag): Drafts => [
-      withSuggestion(pin.target)(draft)(tag),
-    ]);
+  (found: Option.Option<ResolvedRef>): Drafts => {
+    const located = commentLocation({ target: pin.target, version, comment });
+    return [found.pipe(located, finding(meta))];
   };
 
 const withVersion = (pin: Pin, version: string, comment: Comment): GitHubEffect<Drafts> =>
-  Effect.flatMap(lookupRef(pin.client)(pin.slug)(version), (found) => {
+  Effect.map(lookupRef(pin.client)(pin.slug)(version), (found): Drafts => {
     if (Option.exists(found, (ref) => ref.commit === pin.commit)) {
-      return Effect.succeed<Drafts>([]);
+      return [];
     }
     return mismatch(pin, version, comment)(found);
   });

@@ -1,5 +1,6 @@
+import { soleOf } from "@r_masseater/fu4-rule-kit/sole";
 import type { WorkflowInput } from "@r_masseater/fu4-zizmor-documents/input";
-import { Array as Arr, Boolean as Bool, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Boolean as Bool, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { fixedBy, rewriteWithin } from "#/findings/index.ts";
 import type { FindingDraft, SymbolicLocation } from "#/findings/index.ts";
@@ -38,14 +39,9 @@ const AUTHOR_BY_EVENT: Readonly<Record<string, Author>> = {
   public: user("sender"),
 };
 
-/** @hime5 fu4-zizmor-audits.bot-conditions.only */
-const ONLY = 1;
-
 const authorOf = (workflow: WorkflowInput): Option.Option<Author> =>
   pipe(
-    Option.some([...workflow.model.on.events.keys()]),
-    Option.filter((events) => events.length === ONLY),
-    Option.flatMap(Arr.head),
+    soleOf([...workflow.model.on.events.keys()]),
     Option.flatMap((event) => Rec.get(AUTHOR_BY_EVENT, event)),
   );
 

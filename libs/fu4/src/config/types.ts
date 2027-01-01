@@ -1,5 +1,6 @@
 import type { defineLinter } from "@r_masseater/vpa-lintframe";
 import type { Effect, Option } from "effect";
+import { Record as Rec } from "effect";
 
 import type { OwnSchema } from "./own-settings.ts";
 
@@ -25,12 +26,7 @@ export const YAML_KIND = {
 
 export const yamlKind = (): typeof YAML_KIND => YAML_KIND;
 
-export const YAML_KINDS = [
-  YAML_KIND.scalar,
-  YAML_KIND.sequence,
-  YAML_KIND.mapping,
-  YAML_KIND.alias,
-] as const;
+export const YAML_KINDS = Rec.values(YAML_KIND);
 
 export type YamlKind = (typeof YAML_KINDS)[number];
 
@@ -45,13 +41,7 @@ export const YAML_STYLE = {
 
 export const yamlStyle = (): typeof YAML_STYLE => YAML_STYLE;
 
-export const YAML_STYLES = [
-  YAML_STYLE.plain,
-  YAML_STYLE.singleQuoted,
-  YAML_STYLE.doubleQuoted,
-  YAML_STYLE.literal,
-  YAML_STYLE.folded,
-] as const;
+export const YAML_STYLES = Rec.values(YAML_STYLE);
 
 export type YamlStyle = (typeof YAML_STYLES)[number];
 
@@ -112,12 +102,7 @@ export const INPUT_KIND = {
 
 export const inputKind = (): typeof INPUT_KIND => INPUT_KIND;
 
-export const INPUT_KINDS = [
-  INPUT_KIND.workflow,
-  INPUT_KIND.action,
-  INPUT_KIND.dependabot,
-  INPUT_KIND["pre-commit"],
-] as const;
+export const INPUT_KINDS = Rec.values(INPUT_KIND);
 
 export type InputKind = (typeof INPUT_KINDS)[number];
 
@@ -177,10 +162,3 @@ export interface Rule extends RuleMeta {
 export type Fu4Config = ReturnType<
   typeof defineLinter<Rule, typeof OwnSchema.fields>
 >["settings"]["Type"];
-
-/** @hime5 fu4.config-types.diagnostic */
-export interface Diagnostic extends Pick<Report, "line" | "column" | "message" | "fix"> {
-  readonly path: string;
-  readonly length?: number | undefined;
-  readonly rule: string;
-}

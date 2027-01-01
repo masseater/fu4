@@ -12,6 +12,7 @@ import {
   isMappingOrError,
   isPresent,
   lowerKey,
+  section,
   typeError,
 } from "#/go-yaml/index.ts";
 import type { Complain } from "#/go-yaml/index.ts";
@@ -38,7 +39,7 @@ const fieldsOf = (complain: Complain, node: YamlNode): Fields => ({
   defaulted: Option.exists(valueAt("default")(node), (value) =>
     Option.isSome(decodeOptionalString(complain)(value)),
   ),
-  type: Option.match(valueAt("type")(node), { onNone: () => "", onSome: decodeString(complain) }),
+  type: section(node)("type", decodeString(complain), ""),
 });
 
 const inputOf =

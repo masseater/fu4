@@ -2,7 +2,7 @@ import type { NamedRef } from "@r_masseater/fu4-github-client/model";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import type { OutsideAudit } from "#/auditing/index.ts";
-import { annotated, at, finding, primary, withKeys, withinText } from "#/findings/index.ts";
+import { annotated, finding, withKeys, withinText } from "#/findings/index.ts";
 import type { FindingDraft, SymbolicLocation } from "#/findings/index.ts";
 import { draftsIf, needsOnline, onlineCheck, unlessLocked } from "#/online/index.ts";
 import { repoTargetCheck, reusableTargetCheck, stepTargetCheck } from "#/targets/index.ts";
@@ -18,26 +18,17 @@ const meta = {
 /** @hime5 fu4-zizmor-audits.rules.ref-confusion-annotation */
 const ANNOTATION = "uses a ref that's provided by both the branch and tag namespaces";
 
-const locations = (target: UsesTarget): readonly SymbolicLocation[] => {
+const located = (target: UsesTarget): SymbolicLocation => {
   if (target.kind === "repo") {
-    return [
-      pipe(target.location, withKeys("repo"), withinText(target.repo), annotated("this repo")),
-      pipe(
-        target.location,
-        primary,
-        withKeys("rev"),
-        withinText(target.raw),
-        annotated(ANNOTATION),
-      ),
-    ];
+    return pipe(target.location, withKeys("rev"), withinText(target.raw), annotated(ANNOTATION));
   }
   if (target.kind === "reusable") {
-    return [pipe(target.location, primary, annotated(ANNOTATION))];
+    return annotated(ANNOTATION)(target.location);
   }
-  return [pipe(target.location, primary, withKeys("uses"), annotated(ANNOTATION))];
+  return pipe(target.location, withKeys("uses"), annotated(ANNOTATION));
 };
 
-const draft = (target: UsesTarget): FindingDraft => pipe(finding(meta), at(...locations(target)));
+const draft = (target: UsesTarget): FindingDraft => finding(meta)(located(target));
 
 const named =
   (name: string) =>

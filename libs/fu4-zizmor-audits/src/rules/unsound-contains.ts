@@ -4,7 +4,7 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
 import { conditionBare, parseBare } from "#/expressions/index.ts";
-import { annotated, atPath, finding, primary, withKeys } from "#/findings/index.ts";
+import { annotated, finding, withKeys } from "#/findings/index.ts";
 import { jobConditions } from "#/views/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.unsound-contains-meta */
@@ -56,12 +56,10 @@ export const unsoundContains: Audit = {
     Arr.flatMap(jobConditions(job), ([condition, location]) => {
       if (condition.type === "expr") {
         return Arr.map(unsound(condition.raw), (context) =>
-          pipe(
-            finding(meta),
-            atPath(
+          finding(meta)(
+            pipe(
               location,
               withKeys("if"),
-              primary,
               annotated(
                 `contains(..) condition can be bypassed if attacker can control '${context}'`,
               ),

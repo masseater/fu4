@@ -1,6 +1,8 @@
 import { describe } from "@r_masseater/fu4-expression-checker/types";
 import type { ExprType } from "@r_masseater/fu4-expression-checker/types";
+import { soleOf } from "@r_masseater/fu4-rule-kit/sole";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
+import { isExpressionAssigned } from "@r_masseater/fu4-workflow-model/expression-text";
 import type { Bool, NumberValue } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { Array as Arr, Option, pipe } from "effect";
@@ -8,9 +10,6 @@ import { Array as Arr, Option, pipe } from "effect";
 import type { ExprEnv, Typed } from "./env.ts";
 import { checkExprsIn } from "./scan.ts";
 import type { Key } from "./scan.ts";
-
-/** @hime5 fu4-actionlint-rules.expression.strings-single-expression */
-const SINGLE = 1;
 
 /** @hime5 fu4-actionlint-rules.expression.evaluated-badly */
 const EVALUATED_BADLY: readonly ExprType["kind"][] = ["object", "array", "null"];
@@ -41,6 +40,13 @@ const checkTemplate =
       Option.getOrElse((): readonly Typed[] => []),
     );
 
+export const assignedType = (typed: readonly Typed[], value: string): Option.Option<ExprType> =>
+  pipe(
+    soleOf(typed),
+    Option.filter(() => isExpressionAssigned(value)),
+    Option.map((one) => one.type),
+  );
+
 export const checkString = (env: ExprEnv): ReturnType<typeof checkTemplate> =>
   checkTemplate(env, false);
 
@@ -66,14 +72,17 @@ export const checkOne =
     if (Option.isNone(typed)) {
       return Option.none();
     }
-    if (typed.value.length !== SINGLE) {
+    const one = soleOf(typed.value);
+    if (Option.isNone(one)) {
       env.fail(
         found.value,
         `one \${{ }} expression should be included in ${quote(what)} value but got ${String(typed.value.length)} expressions`,
       );
-      return Option.none();
     }
-    return Option.map(Arr.last(typed.value), (last) => last.type);
+    return pipe(
+      one,
+      Option.map(({ type }) => type),
+    );
   };
 
 /** @hime5 fu4-actionlint-rules.expression.expected */

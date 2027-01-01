@@ -4,17 +4,9 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
 import { asBare, fencedInRoute, parseBare } from "#/expressions/index.ts";
-import {
-  annotated,
-  at,
-  atRaw,
-  finding,
-  hidden,
-  primary,
-  subfeatureLocation,
-} from "#/findings/index.ts";
+import { annotated, finding, subfeatureLocation } from "#/findings/index.ts";
 import { subfeatureOf } from "#/subfeature/index.ts";
-import { hasEvent, jobLocation, jobLocationWithGrip } from "#/views/index.ts";
+import { hasEvent, jobLocation } from "#/views/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.secrets-outside-env-meta */
 const meta = {
@@ -52,14 +44,9 @@ export const secretsOutsideEnv: Audit = {
               !Option.exists(singleTail(each), (name) => Str.toLowerCase(name) === ALWAYS_GIVEN),
           ),
           Arr.map(({ spanned }) => {
-            const symbolic = pipe(location, primary, annotated(OUTSIDE));
+            const symbolic = pipe(location, annotated(OUTSIDE));
             const within = subfeatureOf(fenced.start + spanned.origin.start)(spanned.origin.raw);
-            return pipe(
-              finding(meta),
-              at(hidden(location)),
-              at(jobLocationWithGrip(job)),
-              atRaw(subfeatureLocation(document)(symbolic, within)),
-            );
+            return finding(meta)(subfeatureLocation(document)(symbolic, within));
           }),
         ),
       ),

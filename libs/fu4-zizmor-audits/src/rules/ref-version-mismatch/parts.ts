@@ -3,8 +3,7 @@ import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
 import {
   annotated,
-  concretize,
-  primary,
+  commentsAt,
   subfeatureLocation,
   withKeys,
   withinText,
@@ -57,23 +56,15 @@ export const usesLocation = (target: UsesTarget): SymbolicLocation =>
 
 export const commentState = (target: UsesTarget): Option.Option<CommentState> =>
   pipe(
-    concretize(target.input.document)(usesLocation(target)),
+    commentsAt(target.input.document)(usesLocation(target).route),
     Result.getSuccess,
-    Option.map(({ concrete }) => stateOf(concrete.comments)),
+    Option.map(stateOf),
   );
-
-const notedUses = (target: UsesTarget, annotation: string): SymbolicLocation =>
-  pipe(usesLocation(target), withinText(target.raw), annotated(annotation));
 
 export const flagged =
   (annotation: string) =>
   ({ target }: Pin): SymbolicLocation =>
-    primary(notedUses(target, annotation));
-
-export const suggested =
-  (tag: string) =>
-  (target: UsesTarget): SymbolicLocation =>
-    notedUses(target, `is pointed to by tag ${tag}`);
+    pipe(usesLocation(target), withinText(target.raw), annotated(annotation));
 
 const pointsTo = (found: Option.Option<ResolvedRef>): string =>
   Option.match(found, {
@@ -91,7 +82,7 @@ export interface VersionComment {
 export const commentLocation =
   ({ target, version, comment }: VersionComment) =>
   (found: Option.Option<ResolvedRef>): Location => {
-    const symbolic = pipe(usesLocation(target), primary, annotated(pointsTo(found)));
+    const symbolic = pipe(usesLocation(target), annotated(pointsTo(found)));
     const within = subfeatureOf(comment.offset)(version);
     return subfeatureLocation(target.input.document)(symbolic, within);
   };

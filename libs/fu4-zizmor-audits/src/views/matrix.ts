@@ -3,40 +3,32 @@ import type { ContextExpr } from "@r_masseater/fu4-expression-tree/model";
 import { literalItems } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
 import type { LoE } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
 import type { Matrix, MatrixRow, MatrixValue } from "@r_masseater/fu4-zizmor-documents/workflow";
-import { Array as Arr, Match, Option, pipe } from "effect";
+import { Array as Arr, Match, pipe } from "effect";
 
 import { extractAllFenced } from "#/expressions/index.ts";
-import { annotated, withKeys } from "#/findings/index.ts";
-import type { SymbolicLocation } from "#/findings/index.ts";
 
 import type { Expansion, MatrixView } from "./step.ts";
 
 const walkPath =
-  (path: string, base: SymbolicLocation) =>
+  (path: string) =>
   (tree: MatrixValue): readonly Expansion[] =>
     Match.value(tree).pipe(
       Match.discriminatorsExhaustive("kind")({
         null: (): readonly Expansion[] => [],
-        scalar: ({ text }) => [{ path, value: text, location: base }],
-        array: ({ items }) =>
-          pipe(
-            items,
-            Arr.flatMap((item, index) => walkPath(path, withKeys(index)(base))(item)),
-          ),
+        scalar: ({ text }) => [{ path, value: text }],
+        array: ({ items }) => pipe(items, Arr.flatMap(walkPath(path))),
         object: ({ entries }) =>
           pipe(
             entries,
-            Arr.flatMap(([key, value]) => walkPath(`${path}.${key}`, withKeys(key)(base))(value)),
+            Arr.flatMap(([key, value]) => walkPath(`${path}.${key}`)(value)),
           ),
       }),
     );
 
-const expand = (values: MatrixRow, base: SymbolicLocation): readonly Expansion[] =>
+const expand = (values: MatrixRow): readonly Expansion[] =>
   pipe(
     values,
-    Arr.flatMap(([key, value]) =>
-      walkPath(`matrix.${key}`, annotated("this expansion")(withKeys(key)(base)))(value),
-    ),
+    Arr.flatMap(([key, value]) => walkPath(`matrix.${key}`)(value)),
   );
 
 const sameExpansion = (left: Expansion, right: Expansion): boolean =>
@@ -55,23 +47,19 @@ const dimensionRow = (
     }),
   );
 
-const expressionMatrix = (location: SymbolicLocation): MatrixView => ({
-  location,
+/** @hime5 fu4-zizmor-audits.views.expression-matrix */
+const EXPRESSION_MATRIX: MatrixView = {
   expansions: [],
-  indirectlyExpanded: Option.some(location),
-  indirectInclusions: Option.none(),
-  indirectExclusions: Option.none(),
-});
+  indirectlyExpanded: true,
+  indirectInclusions: false,
+};
 
-const literalMatrix = (inner: Matrix, location: SymbolicLocation): MatrixView => {
+const literalMatrix = (inner: Matrix): MatrixView => {
   if (inner.dimensions.type === "expr") {
-    return expressionMatrix(location);
+    return EXPRESSION_MATRIX;
   }
-  const expanded = expand(dimensionRow(inner.dimensions.value), location);
-  const excluded = pipe(
-    literalItems(inner.exclude),
-    Arr.flatMap((row) => expand(row, withKeys("exclude")(location))),
-  );
+  const expanded = expand(dimensionRow(inner.dimensions.value));
+  const excluded = pipe(literalItems(inner.exclude), Arr.flatMap(expand));
   const kept = pipe(
     expanded,
     Arr.filter(
@@ -82,44 +70,31 @@ const literalMatrix = (inner: Matrix, location: SymbolicLocation): MatrixView =>
         ),
     ),
   );
-  const included = pipe(
-    literalItems(inner.include),
-    Arr.flatMap((row, index) => expand(row, withKeys("include", index)(location))),
-  );
+  const included = pipe(literalItems(inner.include), Arr.flatMap(expand));
   return {
-    location,
     expansions: [...kept, ...included],
-    indirectlyExpanded: Option.none(),
-    indirectInclusions: Option.liftPredicate(
-      withKeys("include")(location),
-      () => inner.include.type === "expr",
-    ),
-    indirectExclusions: Option.liftPredicate(
-      withKeys("exclude")(location),
-      () => inner.exclude.type === "expr",
-    ),
+    indirectlyExpanded: false,
+    indirectInclusions: inner.include.type === "expr",
   };
 };
 
-export const matrixView =
-  (matrix: LoE<Matrix>) =>
-  (location: SymbolicLocation): MatrixView => {
-    if (matrix.type === "expr") {
-      return expressionMatrix(location);
-    }
-    return literalMatrix(matrix.value, location);
-  };
+export const matrixView = (matrix: LoE<Matrix>): MatrixView => {
+  if (matrix.type === "expr") {
+    return EXPRESSION_MATRIX;
+  }
+  return literalMatrix(matrix.value);
+};
 
 export const isStaticExpansion = (expansion: Expansion): boolean =>
   Arr.isReadonlyArrayEmpty(extractAllFenced(expansion.value));
 
 export const hasIndirectExpansions = (matrix: MatrixView): boolean =>
-  Option.isSome(matrix.indirectlyExpanded) || Option.isSome(matrix.indirectInclusions);
+  matrix.indirectlyExpanded || matrix.indirectInclusions;
 
 export const expandsToStaticValues =
   (matrix: MatrixView) =>
   (context: ContextExpr): boolean => {
-    if (Option.isSome(matrix.indirectlyExpanded)) {
+    if (matrix.indirectlyExpanded) {
       return false;
     }
     return !pipe(

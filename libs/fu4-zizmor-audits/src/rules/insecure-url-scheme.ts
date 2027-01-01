@@ -1,7 +1,7 @@
 import { String as Str, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
-import { annotated, atPath, finding, primary, withKeys, withinText } from "#/findings/index.ts";
+import { annotated, finding, withKeys, withinText } from "#/findings/index.ts";
 import { repoLocation } from "#/views/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.insecure-url-scheme-meta */
@@ -19,13 +19,6 @@ const COLON = ":";
 /** @hime5 fu4-zizmor-audits.rules.insecure-url-scheme-start */
 const START = 0;
 
-const stripColon = (protocol: string): string => {
-  if (Str.endsWith(COLON)(protocol)) {
-    return Str.slice(START, -COLON.length)(protocol);
-  }
-  return protocol;
-};
-
 /** @hime5 fu4-zizmor-audits.rules.insecure-url-scheme-audit */
 export const insecureUrlScheme: Audit = {
   ...meta,
@@ -34,17 +27,12 @@ export const insecureUrlScheme: Audit = {
       return [];
     }
     const { url: remote } = repo.model.target;
-    const scheme = stripColon(remote.protocol);
+    const scheme = Str.slice(START, -COLON.length)(remote.protocol);
     if (!INSECURE.has(scheme)) {
       return [];
     }
     const annotation = `repository URL uses an insecure scheme: "${scheme}"`;
     const url = withinText(remote.href);
-    return [
-      pipe(
-        finding(meta),
-        atPath(repoLocation(repo), primary, withKeys("repo"), annotated(annotation), url),
-      ),
-    ];
+    return [finding(meta)(pipe(repoLocation(repo), withKeys("repo"), annotated(annotation), url))];
   },
 };

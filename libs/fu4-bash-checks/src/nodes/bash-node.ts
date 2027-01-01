@@ -48,3 +48,9 @@ export const BASH_NODE = {
   whileStatement: "while_statement",
   word: "word",
 } as const;
+
+/** @hime5 fu4-bash-checks.nodes.compound-word-kinds */
+export const COMPOUND_WORDS: ReadonlySet<string> = new Set([
+  BASH_NODE.string,
+  BASH_NODE.concatenation,
+]);

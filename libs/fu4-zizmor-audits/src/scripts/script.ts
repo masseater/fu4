@@ -28,16 +28,14 @@ export interface Command {
 export type Original = (node: SyntaxNode) => string;
 
 /** @hime5 fu4-zizmor-audits.scripts.dialects */
-const DIALECTS: ReadonlyMap<string, Dialect> = new Map<string, Dialect>(
-  Rec.toEntries<string, Dialect>({
-    bash: SHELL.bash,
-    sh: SHELL.bash,
-    zsh: SHELL.bash,
-    cmd: SHELL.cmd,
-    pwsh: SHELL.pwsh,
-    powershell: SHELL.pwsh,
-  }),
-);
+const DIALECTS: Readonly<Record<string, Dialect>> = {
+  bash: SHELL.bash,
+  sh: SHELL.bash,
+  zsh: SHELL.bash,
+  cmd: SHELL.cmd,
+  pwsh: SHELL.pwsh,
+  powershell: SHELL.pwsh,
+};
 
 const LANGUAGES = { bash: SCRIPT_LANGUAGE.bash, pwsh: SCRIPT_LANGUAGE.powershell } as const;
 
@@ -57,7 +55,7 @@ export const shellOf = (step: StepView): string =>
   Option.match(step.shell(), { onNone: (): string => SHELL.bash, onSome: ([shell]) => shell });
 
 export const dialectOf = (step: StepView): Option.Option<Dialect> =>
-  pipe(shellOf(step), normalizeShell, (shell) => Option.fromNullishOr(DIALECTS.get(shell)));
+  pipe(shellOf(step), normalizeShell, (shell) => Rec.get(DIALECTS, shell));
 
 export const scriptDialectOf = (step: StepView): Option.Option<ScriptDialect> =>
   Option.filter(dialectOf(step), (dialect): dialect is ScriptDialect => dialect !== SHELL.cmd);

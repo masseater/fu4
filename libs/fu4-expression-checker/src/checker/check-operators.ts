@@ -100,6 +100,6 @@ const narrowed =
 export const checkLogical =
   (scope: Scope) =>
   (logical: Binary<LogicalOp>): ExprType => {
-    const left = narrowed(scope)(logical.left, logical.op === "||");
+    const left = narrowed(scope)(logical.left, logical.op === TOKEN.or);
     return merge(left)(scope.check(logical.right));
   };

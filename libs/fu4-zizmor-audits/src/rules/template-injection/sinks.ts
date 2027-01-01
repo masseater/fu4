@@ -3,7 +3,7 @@ import type { EnvValue } from "@r_masseater/fu4-zizmor-documents/env";
 import type { RepositoryUses } from "@r_masseater/fu4-zizmor-documents/uses";
 import { Array as Arr, Option, Result, Schema, pipe } from "effect";
 
-import { annotated, keyOnly, withKeys } from "#/findings/index.ts";
+import { withKeys } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 import { parsePattern, patternMatches, usesRef } from "#/uses/index.ts";
 import type { UsesPattern } from "#/uses/index.ts";
@@ -39,7 +39,6 @@ const SINKS: readonly (readonly [UsesPattern, readonly string[]])[] = pipe(
 export interface Script {
   readonly text: string;
   readonly location: SymbolicLocation;
-  readonly related: readonly SymbolicLocation[];
 }
 
 const sinksOf = (uses: RepositoryUses): readonly string[] =>
@@ -64,13 +63,7 @@ const stringInput =
 export const scriptsOf = (view: StepView): readonly Script[] => {
   const { body, location } = view;
   if (body.type === "run") {
-    return [
-      {
-        text: body.run,
-        location: withKeys("run")(location),
-        related: [keyOnly(annotated("this run block")(withKeys("run")(location)))],
-      },
-    ];
+    return [{ text: body.run, location: withKeys("run")(location) }];
   }
   if (!isRepositoryBody(body) || body.with.type !== "literal") {
     return [];
@@ -81,14 +74,7 @@ export const scriptsOf = (view: StepView): readonly Script[] => {
     Arr.flatMap((input) =>
       pipe(
         stringInput(inputs)(input),
-        Option.map((text) => ({
-          text,
-          location: withKeys("with", input)(location),
-          related: [
-            annotated("action accepts arbitrary code")(withKeys("uses")(location)),
-            keyOnly(annotated("via this input")(withKeys("with", input)(location))),
-          ],
-        })),
+        Option.map((text) => ({ text, location: withKeys("with", input)(location) })),
         Option.toArray,
       ),
     ),

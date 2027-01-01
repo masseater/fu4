@@ -1,0 +1,16 @@
+cache-poisoning.yml:18 use-trusted-publishing # the ignore comment is on the step's name, outside the reported command
+cache-poisoning/caching-not-configurable.yml:26 use-trusted-publishing # the ignore comment is on the step's name, outside the reported command
+cache-poisoning/caching-opt-in-boolean-toggle.yml:27 use-trusted-publishing # the ignore comment is on the run key, outside the reported command
+cache-poisoning/caching-opt-in-expression.yml:25 use-trusted-publishing # the ignore comment is on the step's name, outside the reported command
+cache-poisoning/no-cache-aware-steps.yml:20 use-trusted-publishing # the ignore comment is on the step's name, outside the reported command
+cache-poisoning/workflow-release-branch-trigger.yml:25 use-trusted-publishing # the ignore comment is on the step's name, outside the reported command
+cache-poisoning/workflow-release-trigger-object.yml:26 use-trusted-publishing # the ignore comment is on the step's name, outside the reported command
+cache-poisoning/workflow-tag-trigger.yml:27 use-trusted-publishing # the ignore comment is on the step's name, outside the reported command
+dangerous-triggers/issue-2448-repro.yml:2 dangerous-triggers # the ignore comment is on the on key, above the reported trigger
+issue-612-repro/action.yml:27 template-injection # the ignore comment is on the step's id, outside the reported expression
+obfuscation.yml:53 template-injection # the ignore comment is on the run key, outside the reported expression
+obfuscation.yml:55 template-injection # the ignore comment is on the run key, outside the reported expression
+obfuscation.yml:57 template-injection # the ignore comment is on the run key, outside the reported expression
+secrets-outside-env/issue-2157-repro.yml:24 secrets-outside-env # the ignore comment is on its own line above the reported secret
+superfluous-actions.yml:24 superfluous-actions # the ignore comment is on the step's name, above the reported action
+template-injection/issue-1664-repro.yml:17 secrets-outside-env # the ignore comment is on the job key, outside the reported secret

@@ -3,7 +3,7 @@ import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect
 import type { Audit, Drafts } from "#/auditing/index.ts";
 import { BOOLEAN, FREE, all, configurable, field, not, usageOf } from "#/coordinates/index.ts";
 import type { Coordinate } from "#/coordinates/index.ts";
-import { annotated, at, atPath, finding, hidden, primary, withKeys } from "#/findings/index.ts";
+import { annotated, finding, withKeys } from "#/findings/index.ts";
 import { NODE_PACKAGE_MANAGER } from "#/package-managers/index.ts";
 import {
   is,
@@ -25,9 +25,6 @@ const meta = {
   ident: "use-trusted-publishing",
   desc: "prefer trusted publishing for authentication",
 } as const;
-
-/** @hime5 fu4-zizmor-audits.rules.manual-login-note */
-const MANUAL_LOGIN_NOTE = "uses a manually-configured credential instead of Trusted Publishing";
 
 /** @hime5 fu4-zizmor-audits.rules.python-indices */
 const PYTHON_INDICES = ["https://upload.pypi.org/legacy/", "https://test.pypi.org/legacy/"];
@@ -67,17 +64,11 @@ const NPM_REGISTRY = optIn("registry-url")(exact(NPM_INDICES))(true);
 const NPM_AUTH = optIn("always-auth")(BOOLEAN)(false);
 
 /** @hime5 fu4-zizmor-audits.rules.actions */
-const ACTIONS: readonly (readonly [Coordinate, readonly string[]])[] = [
-  [
-    configurable("pypa/gh-action-pypi-publish")(all(PYPI_PASSWORD, PYPI_INDEX)),
-    ["with", "password"],
-  ],
-  [configurable("rubygems/release-gem")(not(RUBY_TRUSTED)), ["with", "setup-trusted-publisher"]],
-  [
-    configurable("rubygems/configure-rubygems-credentials")(all(RUBY_TOKEN, RUBY_SERVER)),
-    ["with", "api-token"],
-  ],
-  [configurable("actions/setup-node")(all(NPM_REGISTRY, NPM_AUTH)), ["with", "always-auth"]],
+const ACTIONS: readonly Coordinate[] = [
+  configurable("pypa/gh-action-pypi-publish")(all(PYPI_PASSWORD, PYPI_INDEX)),
+  configurable("rubygems/release-gem")(not(RUBY_TRUSTED)),
+  configurable("rubygems/configure-rubygems-credentials")(all(RUBY_TOKEN, RUBY_SERVER)),
+  configurable("actions/setup-node")(all(NPM_REGISTRY, NPM_AUTH)),
 ];
 
 /** @hime5 fu4-zizmor-audits.rules.publish-verb-by-name */
@@ -149,15 +140,12 @@ const PUBLISHER_BY_COMMAND: Readonly<Record<string, Publisher>> = {
   dotnet: reaches(is(PROGRAM.nuget), is(VERB.push)),
 };
 
-/** @hime5 fu4-zizmor-audits.rules.publishers */
-const PUBLISHERS: ReadonlyMap<string, Publisher> = new Map(Rec.toEntries(PUBLISHER_BY_COMMAND));
-
 const pythonPublishes = reaches(is("-m"), is(PROGRAM.twine), is(VERB.upload));
 
 const isPublishCommand =
   (name: string) =>
   (args: readonly string[]): boolean =>
-    Option.match(Option.fromNullishOr(PUBLISHERS.get(name)), {
+    Option.match(Rec.get(PUBLISHER_BY_COMMAND, name), {
       onSome: (publisher) => publisher(args),
       onNone: () => Str.startsWith(PROGRAM.python)(name) && pythonPublishes(args),
     });
@@ -167,19 +155,8 @@ const publishCommands = matchingCommands((command) => isPublishCommand(command.n
 const actionFindings = (step: StepView): Drafts =>
   pipe(
     ACTIONS,
-    Arr.flatMap(([coordinate, keys]) => {
-      if (Option.isNone(usageOf(coordinate)(step))) {
-        return [];
-      }
-      return [
-        pipe(
-          finding(meta),
-          at(hidden(step.location)),
-          atPath(step.location, primary, withKeys("uses"), annotated("this step")),
-          atPath(step.location, primary, withKeys(...keys), annotated(MANUAL_LOGIN_NOTE)),
-        ),
-      ];
-    }),
+    Arr.filter((coordinate) => Option.isSome(usageOf(coordinate)(step))),
+    Arr.map(() => finding(meta)(pipe(step.location, withKeys("uses"), annotated("this step")))),
   );
 
 const commandFindings = commandDrafts(meta)({

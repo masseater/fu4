@@ -1,4 +1,3 @@
-import type { Source } from "@r_masseater/fu4-rule-kit/engine";
 import type { Option } from "effect";
 
 import type { ActionModel } from "#/action/index.ts";
@@ -16,7 +15,6 @@ import type { Document } from "#/yamlpath/index.ts";
 export interface InputBase {
   readonly filename: string;
   readonly path: string;
-  readonly source: Source;
   readonly document: Document;
 }
 

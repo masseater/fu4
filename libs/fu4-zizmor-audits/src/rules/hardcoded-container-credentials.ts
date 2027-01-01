@@ -5,15 +5,7 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
 import { extracted } from "#/expressions/index.ts";
-import {
-  annotated,
-  atPath,
-  finding,
-  hidden,
-  keyOnly,
-  primary,
-  withKeys,
-} from "#/findings/index.ts";
+import { annotated, finding, withKeys } from "#/findings/index.ts";
 import type { FindingDraft, SymbolicLocation } from "#/findings/index.ts";
 import { jobLocation, normalJobsOf } from "#/views/index.ts";
 
@@ -34,42 +26,26 @@ const hardcoded = (container: Container): boolean =>
 /** @hime5 fu4-zizmor-audits.rules.defined */
 interface Defined {
   readonly container: Container;
-  readonly within: readonly string[];
   readonly keys: readonly string[];
-  readonly annotation: string;
 }
 
 const containersOf = (job: NormalJob): readonly Defined[] => [
   ...pipe(
     Option.toArray(job.model.container),
-    Arr.map((container) => ({
-      container,
-      within: ["container"],
-      keys: ["container"],
-      annotation: "this container definition",
-    })),
+    Arr.map((container) => ({ container, keys: ["container"] })),
   ),
   ...pipe(
     literalItems(job.model.services),
-    Arr.map(([service, container]) => ({
-      container,
-      within: ["services"],
-      keys: ["services", service],
-      annotation: "this service definition",
-    })),
+    Arr.map(([service, container]) => ({ container, keys: ["services", service] })),
   ),
 ];
 
 const draftAt =
   (location: SymbolicLocation) =>
-  ({ within, keys, annotation }: Defined): FindingDraft =>
-    pipe(
-      finding(meta),
-      atPath(location, withKeys(...within), hidden),
-      atPath(location, withKeys(...keys), annotated(annotation), keyOnly),
-      atPath(
+  ({ keys }: Defined): FindingDraft =>
+    finding(meta)(
+      pipe(
         location,
-        primary,
         withKeys(...keys, "credentials", "password"),
         annotated("uses a hard-coded credential here"),
       ),

@@ -28,6 +28,7 @@ export {
   parseDefaults,
   parseEnv,
   parseEnvironment,
+  parseNamedTexts,
   parseOutputs,
   parsePermissions,
 } from "./sections.ts";

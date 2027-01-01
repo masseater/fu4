@@ -8,17 +8,12 @@ import { keepsRunning } from "#/expressions/index.ts";
 import { annotated, rootLocation, withKeys } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 
-import { bodyOf, withGrip } from "./step.ts";
 import type { StepView } from "./step.ts";
 
-export const actionLocation = (_action: ActionInput): SymbolicLocation =>
-  rootLocation("this action");
+export const dockerLocation: SymbolicLocation = withKeys("runs")(rootLocation("this action"));
 
-export const dockerLocation = (action: ActionInput): SymbolicLocation =>
-  withKeys("runs")(annotated("this Docker action")(actionLocation(action)));
-
-const compositeLocation = (action: ActionInput, index: number): SymbolicLocation =>
-  withKeys("runs", "steps", index)(annotated("this step")(actionLocation(action)));
+const compositeLocation = (index: number): SymbolicLocation =>
+  withKeys("runs", "steps", index)(rootLocation("this step"));
 
 const shellOf = (
   location: SymbolicLocation,
@@ -34,16 +29,15 @@ const shellOf = (
 };
 
 const compositeView = (action: ActionInput, model: ActionStepModel, index: number): StepView => {
-  const location = compositeLocation(action, index);
+  const location = compositeLocation(index);
   return {
     input: action,
     document: action.document,
     order: [index],
     if: model.if,
     env: model.env,
-    body: bodyOf(model.body),
+    body: model.body,
     location,
-    locationWithGrip: withGrip(model)(location),
     matrix: Option.none(),
     shell: () => shellOf(location, model),
     job: Option.none(),

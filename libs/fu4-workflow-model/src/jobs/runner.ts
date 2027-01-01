@@ -3,9 +3,6 @@ import type { Position, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { Option } from "effect";
 
 import {
-  caselessSection,
-  emptyableEntryText,
-  entryRecord,
   entryText,
   foldEntries,
   mayParseExpression,
@@ -17,7 +14,7 @@ import {
   setters,
 } from "#/decoding/index.ts";
 import type { Handler, Sink } from "#/decoding/index.ts";
-import type { NamedText, Runner, Snapshot } from "#/model/index.ts";
+import type { Runner, Snapshot } from "#/model/index.ts";
 import type { Text } from "#/places/index.ts";
 
 const labels =
@@ -95,11 +92,3 @@ export const parseSnapshot =
     );
     return Option.none();
   };
-
-export const parseCallValues =
-  (sink: Sink) =>
-  (name: string, node: YamlNode): Readonly<Record<string, NamedText>> =>
-    entryRecord((entry): NamedText => ({
-      name: entry.key,
-      value: emptyableEntryText(sink)(entry),
-    }))(caselessSection(sink)(name, node));

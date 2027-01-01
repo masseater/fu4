@@ -2,16 +2,7 @@ import type { EnvValue } from "@r_masseater/fu4-zizmor-documents/env";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
-import {
-  annotated,
-  at,
-  atPath,
-  finding,
-  primary,
-  tip,
-  withKeys,
-  withinText,
-} from "#/findings/index.ts";
+import { annotated, finding, tip, withKeys, withinText } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 import { usesMatches } from "#/uses/index.ts";
 import { isRepositoryBody } from "#/views/index.ts";
@@ -51,24 +42,17 @@ const isCreateToken = usesMatches("actions/create-github-app-token");
 interface TokenStep {
   readonly view: StepView;
   readonly inputs: ReadonlyMap<string, EnvValue>;
-  readonly requested: (annotation: string) => SymbolicLocation;
+  readonly requested: SymbolicLocation;
   readonly permissions: readonly string[];
 }
 
-const revokedFindings = ({ view, inputs, requested }: TokenStep): Drafts =>
+const revokedFindings = ({ view, inputs }: TokenStep): Drafts =>
   pipe(
     Option.fromNullishOr(inputs.get("skip-token-revoke")),
     Option.flatMap(revocation),
     Option.map((annotation) =>
-      pipe(
-        finding(meta),
-        at(requested("app token requested here")),
-        atPath(
-          view.location,
-          withKeys("with", "skip-token-revoke"),
-          annotated(annotation),
-          primary,
-        ),
+      finding(meta)(
+        pipe(view.location, withKeys("with", "skip-token-revoke"), annotated(annotation)),
       ),
     ),
     Option.toArray,
@@ -81,20 +65,16 @@ const isOrgOnly = (permissions: readonly string[]): boolean =>
     Arr.every((each) => ORG_ONLY.has(each)),
   );
 
-const ownerFindings = ({ view, inputs, requested, permissions }: TokenStep): Drafts => {
+const ownerFindings = ({ view, inputs, permissions }: TokenStep): Drafts => {
   if (!inputs.has("owner") || inputs.has("repositories") || isOrgOnly(permissions)) {
     return [];
   }
   return [
     pipe(
+      view.location,
+      withKeys("with", "owner"),
+      annotated("token granted access to all repositories for this owner's app installation"),
       finding(meta),
-      at(requested("app token requested here")),
-      atPath(
-        view.location,
-        withKeys("with", "owner"),
-        annotated("token granted access to all repositories for this owner's app installation"),
-        primary,
-      ),
       tip("use `repositories: 'repo1,repo2'` to scope the token to specific repositories"),
     ),
   ];
@@ -106,8 +86,7 @@ const blanketFindings = ({ requested, permissions }: TokenStep): Drafts => {
   }
   return [
     pipe(
-      finding(meta),
-      at(requested("app token inherits blanket installation permissions")),
+      finding(meta)(annotated("app token inherits blanket installation permissions")(requested)),
       tip("specify at least one `permission-<name>` input to limit the token's permissions"),
     ),
   ];
@@ -126,7 +105,7 @@ const tokenStepOf = (view: StepView): Option.Option<TokenStep> => {
   return Option.some({
     view,
     inputs,
-    requested: (annotation) => annotated(annotation)(usesAt),
+    requested: usesAt,
     permissions: permissionInputs(inputs),
   });
 };

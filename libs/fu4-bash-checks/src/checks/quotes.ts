@@ -1,6 +1,6 @@
 import { SHELL } from "@r_masseater/fu4-rule-kit/commands";
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { fieldOf, fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
+import { fieldOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
@@ -12,6 +12,7 @@ import {
   contains,
   keywordOf,
   literalOf,
+  wordNodesOf,
 } from "#/nodes/index.ts";
 
 import { PROMPT_VARIABLES } from "./prompt-variables.ts";
@@ -105,10 +106,7 @@ const VALUE = 1;
 const isListed = (names: readonly string[], name: string): boolean => Arr.contains(names, name);
 
 const literalTexts = (node: SyntaxNode): readonly Option.Option<string>[] =>
-  pipe(
-    [...Option.toArray(fieldOf("name")(node)), ...fieldsOf("argument")(node)],
-    Arr.map(literalOf),
-  );
+  pipe(wordNodesOf(node), Arr.map(literalOf));
 
 const findCommand = (node: SyntaxNode): string =>
   pipe(
@@ -230,9 +228,8 @@ const isShellScriptArgument = (node: SyntaxNode, command: SyntaxNode): boolean =
   if (command.type !== BASH_NODE.command) {
     return false;
   }
-  const words = [...Option.toArray(fieldOf("name")(command)), ...fieldsOf("argument")(command)];
   const before = pipe(
-    words,
+    wordNodesOf(command),
     Arr.takeWhile((word) => !contains(node)(word)),
     Arr.map((word) => Option.getOrElse(literalOf(word), () => "")),
   );

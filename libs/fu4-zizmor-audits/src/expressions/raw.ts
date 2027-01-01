@@ -2,7 +2,7 @@ import type { Spanned } from "@r_masseater/fu4-expression-tree/model";
 import type { AuditInput } from "@r_masseater/fu4-zizmor-documents/input";
 import { Array as Arr, Option, pipe } from "effect";
 
-import { annotated, primary, rootLocation, spanFeature } from "#/findings/index.ts";
+import { rootLocation, spanFeature } from "#/findings/index.ts";
 import type { Location } from "#/findings/index.ts";
 
 import { fencedInRoute, parseBare } from "./extract.ts";
@@ -39,6 +39,6 @@ export const spanLocation =
   (input: AuditInput) =>
   (annotation: string) =>
   (span: ParsedFenced): Location => ({
-    symbolic: primary(annotated(annotation)(rootLocation(annotation))),
+    symbolic: rootLocation(annotation),
     concrete: spanFeature(input.document)(span),
   });

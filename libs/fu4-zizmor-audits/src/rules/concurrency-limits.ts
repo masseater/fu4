@@ -2,15 +2,9 @@ import type { WorkflowInput } from "@r_masseater/fu4-zizmor-documents/input";
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
-import { annotated, at, finding, primary, withKeys } from "#/findings/index.ts";
-import type { AuditMeta, FindingDraft, SymbolicLocation } from "#/findings/index.ts";
-import {
-  isReusableOnly,
-  jobLocation,
-  jobLocationWithGrip,
-  normalJobsOf,
-  workflowLocation,
-} from "#/views/index.ts";
+import { annotated, finding, withKeys } from "#/findings/index.ts";
+import type { AuditMeta, FindingDraft } from "#/findings/index.ts";
+import { isReusableOnly, normalJobsOf, workflowLocation } from "#/views/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.concurrency-limits-meta */
 const meta: AuditMeta = {
@@ -18,22 +12,16 @@ const meta: AuditMeta = {
   desc: "insufficient job-level concurrency limits",
 };
 
-const base = (location: SymbolicLocation): FindingDraft => pipe(finding(meta), at(location));
-
-const missing = (
-  workflow: WorkflowInput,
-  related: readonly SymbolicLocation[],
-): readonly FindingDraft[] => {
-  if (Arr.isReadonlyArrayEmpty(related)) {
+const missing = (workflow: WorkflowInput, affected: boolean): readonly FindingDraft[] => {
+  if (!affected) {
     return [];
   }
   const location = pipe(
     workflowLocation(workflow),
-    primary,
     withKeys("on"),
     annotated("workflow is missing concurrency setting"),
   );
-  return [at(...related)(base(location))];
+  return [finding(meta)(location)];
 };
 
 /** @hime5 fu4-zizmor-audits.rules.concurrency-limits-audit */
@@ -49,10 +37,9 @@ export const concurrencyLimits: Audit = {
           return [];
         }
         return [
-          base(
+          finding(meta)(
             pipe(
               workflowLocation(workflow),
-              primary,
               withKeys("concurrency"),
               annotated("workflow concurrency is missing cancel-in-progress"),
             ),
@@ -63,19 +50,11 @@ export const concurrencyLimits: Audit = {
         const jobs = normalJobsOf(workflow);
         const bare = pipe(
           jobs,
-          Arr.filter((job) => Option.exists(job.model.concurrency, (each) => each.type === "bare")),
-          Arr.map((job) =>
-            annotated("job concurrency is missing cancel-in-progress")(
-              withKeys("concurrency")(jobLocation(job)),
-            ),
-          ),
+          Arr.some((job) => Option.exists(job.model.concurrency, (each) => each.type === "bare")),
         );
         const absent = pipe(
           jobs,
-          Arr.filter((job) => Option.isNone(job.model.concurrency)),
-          Arr.map((job) =>
-            annotated("job affected by missing workflow concurrency")(jobLocationWithGrip(job)),
-          ),
+          Arr.some((job) => Option.isNone(job.model.concurrency)),
         );
         return [...missing(workflow, bare), ...missing(workflow, absent)];
       },

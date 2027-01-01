@@ -120,6 +120,11 @@ export const effectiveWordOf = (node: SyntaxNode): Option.Option<SyntaxNode> =>
     ),
   );
 
+export const wordNodesOf = (command: SyntaxNode): readonly SyntaxNode[] => [
+  ...Option.toArray(fieldOf("name")(command)),
+  ...fieldsOf("argument")(command),
+];
+
 export const argumentsOf = (node: SyntaxNode): readonly SyntaxNode[] => {
   const args = fieldsOf("argument")(node);
   return pipe(

@@ -17,7 +17,7 @@ export type ReleaseTrigger = "tag-push" | "release-branch-push" | "release-event
 /** @hime5 fu4-zizmor-audits.cache-poisoning.scenario */
 export type Scenario =
   | { readonly type: "triggers"; readonly triggers: readonly ReleaseTrigger[] }
-  | { readonly type: "action"; readonly publisher: StepView };
+  | { readonly type: "action" };
 
 /** @hime5 fu4-zizmor-audits.cache-poisoning.control */
 type Control =

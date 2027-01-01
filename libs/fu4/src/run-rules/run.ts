@@ -3,7 +3,7 @@ import { Array as Arr, Cause, Effect, Order, String as Str, pipe } from "effect"
 import type {
   ReadFile,
   ActiveRule,
-  Diagnostic,
+  Finding,
   InputKind,
   Project,
   Report,
@@ -53,22 +53,22 @@ const documented = ({ meta: { docs = "" } }: Rule, message: string): string => {
   return `${message} (${docs})`;
 };
 
-const diagnosticOf =
+const findingOf =
   (input: FileInput, { id, rule }: ActiveRule<Rule>) =>
-  ({ message, ...report }: Report): Diagnostic => ({
+  ({ message, ...report }: Report): Finding => ({
     ...report,
     message: documented(rule, message),
-    path: input.path,
     rule: id,
+    file: input.path,
   });
 
 const stopped =
   (input: FileInput, { id }: ActiveRule<Rule>) =>
-  (cause: Cause.Cause<never>): Diagnostic => ({
+  (cause: Cause.Cause<never>): Finding => ({
     ...FILE_START,
     message: `the rule stopped with an error and did not check the whole file: ${String(Cause.squash(cause))}`,
-    path: input.path,
     rule: id,
+    file: input.path,
   });
 
 const projectFor = ({ project }: FileInput, { rule }: ActiveRule<Rule>): Project => {
@@ -89,9 +89,9 @@ const checked = (active: ActiveRule<Rule>, context: RuleContext): Effect.Effect<
 
 const runRule =
   (input: FileInput) =>
-  (active: ActiveRule<Rule>): Effect.Effect<readonly Diagnostic[]> => {
-    const found: Diagnostic[] = [];
-    const diagnosed = diagnosticOf(input, active);
+  (active: ActiveRule<Rule>): Effect.Effect<readonly Finding[]> => {
+    const found: Finding[] = [];
+    const diagnosed = findingOf(input, active);
     const context: RuleContext = {
       filename: input.path,
       kind: input.kind,
@@ -119,7 +119,7 @@ const runRule =
 
 const runPhase =
   (input: FileInput, active: readonly ActiveRule<Rule>[]) =>
-  (phase: number): Effect.Effect<readonly (readonly Diagnostic[])[]> =>
+  (phase: number): Effect.Effect<readonly (readonly Finding[])[]> =>
     Effect.forEach(
       pipe(
         active,
@@ -130,9 +130,11 @@ const runPhase =
     );
 
 /** @stability experimental */
-export const runFile = Effect.fn(function* runFile(input: FileInput) {
-  const active = pipe(input.rules, Arr.filter(appliesTo(input.kind)), Arr.sortBy(byPhase));
-  const phases = pipe(active, Arr.map(phaseOf), Arr.dedupe);
-  const results = yield* Effect.forEach(phases, runPhase(input, active), ONE_BY_ONE);
-  return pipe(Arr.flatten(results), Arr.flatten);
-});
+export const runFile: (input: FileInput) => Effect.Effect<readonly Finding[]> = Effect.fn(
+  function* runFile(input: FileInput) {
+    const active = pipe(input.rules, Arr.filter(appliesTo(input.kind)), Arr.sortBy(byPhase));
+    const phases = pipe(active, Arr.map(phaseOf), Arr.dedupe);
+    const results = yield* Effect.forEach(phases, runPhase(input, active), ONE_BY_ONE);
+    return pipe(Arr.flatten(results), Arr.flatten);
+  },
+);
