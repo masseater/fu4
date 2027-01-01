@@ -1,7 +1,7 @@
 import type { defineLinter } from "@r_masseater/vpa-lintframe";
 import type { Effect, Option } from "effect";
 
-import type { OwnSchema } from "#/own-settings.ts";
+import type { OwnSchema } from "./own-settings.ts";
 
 type RuleMeta = Parameters<ReturnType<typeof defineLinter>["defineRule"]>[0];
 

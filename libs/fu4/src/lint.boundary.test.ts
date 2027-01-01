@@ -614,7 +614,7 @@ test("stops when the settings name a plugin that the config does not have", () =
   }).pipe(services.runPromise));
 
 const refusalOf = Effect.fn(function* refusalOf(config: Fu4Config) {
-  const command = yield* linted({}, config).pipe(Effect.flip);
+  const command = yield* linted({ [WORKFLOW]: SOURCE }, config).pipe(Effect.flip);
   return command.message;
 });
 
@@ -625,7 +625,10 @@ test.each([
 ])("stops at a rule of a JavaScript plugin $without", ({ meta }) =>
   Effect.gen(function* kindless() {
     const written = { plugins: { js: { rules: { quiet: { meta, check: Fn.constVoid } } } } };
-    const config = yield* Schema.decodeEffect(linter.settings)(written);
+    const config = yield* Schema.decodeEffect(linter.settings)({
+      ...written,
+      rules: { "js/quiet": "error" },
+    });
     const message = yield* refusalOf({ extends: [outsideWith("kind"), config] });
 
     expectTypeOf<Omit<Rule["meta"], "kinds">>().not.toExtend<Rule["meta"]>();
@@ -646,7 +649,7 @@ test.each([
     written: "for some files",
     config: {
       plugins: { outside },
-      overrides: [{ files: ["ci.yml"], rules: { "outside/needy": "error" } }],
+      overrides: [{ files: [WORKFLOW], rules: { "outside/needy": "error" } }],
     } satisfies Fu4Config,
   },
 ])("stops before linting at a rule turned on $written without what it needs", ({ config }) =>
@@ -668,6 +671,39 @@ test("runs a rule that has what it needs, and lets a rule that is off need anyth
 
     expect(messagesOf(given)).toStrictEqual(["needy"]);
     expect(messagesOf(off)).toStrictEqual([]);
+  }).pipe(services.runPromise));
+
+/** @hime5 fu4.test.lint.optional-plugin */
+const optional = definePlugin({
+  rules: {
+    says: defineRule({
+      meta: { description: "Says its option", kinds: ["workflow"] },
+      options: Schema.Struct({ word: Schema.String }),
+      check: ({ options, report }) => {
+        const { word }: { readonly word: string } = options;
+        report({ message: word, line: TOP, column: TOP });
+      },
+    }),
+  },
+});
+
+const saying = (word: unknown): Fu4Config => ({
+  plugins: { optional },
+  rules: { "optional/says": ["error", { word }] },
+});
+
+test("gives a rule the options that it declares", () =>
+  Effect.gen(function* options() {
+    const findings = yield* linted({ [WORKFLOW]: SOURCE }, saying("hi"));
+
+    expect(messagesOf(findings)).toStrictEqual(["hi"]);
+  }).pipe(services.runPromise));
+
+test("stops at an option of another type than the rule declares", () =>
+  Effect.gen(function* mistyped() {
+    const message = yield* refusalOf(saying(TOP));
+
+    expect(message).toContain('["rules"]["optional/says"][1]["word"]');
   }).pipe(services.runPromise));
 
 test("reads a file as the kind that its place has for GitHub", () =>

@@ -1,11 +1,11 @@
+import type { installAll } from "@r_masseater/vpa";
 import { exposes, loadAddon } from "@r_masseater/vpa-lintframe/addon";
 import type { Effect } from "effect";
 
-import { failedWith } from "#/errors.ts";
-import type { Fu4Error } from "#/errors.ts";
+export { CONCRETE, FLAG, NONE, SEMANTIC, sourceView } from "./view.ts";
+export type { SourceView } from "./view.ts";
 
-export { CONCRETE, FLAG, NONE, SEMANTIC, sourceView } from "./source.ts";
-export type { SourceView } from "./source.ts";
+type ToolError = Effect.Error<typeof installAll>;
 
 /** @hime5 fu4.native.parsed-file */
 export interface ParsedFile {
@@ -37,11 +37,13 @@ const NATIVE_FUNCTIONS = [
 
 const isNative = exposes<Native>(NATIVE_FUNCTIONS);
 
-/** @hime5 fu4.native.addon */
-export const native: Effect.Effect<Native, Fu4Error> = loadAddon({
+/**
+ * @hime5 fu4.native.addon
+ * @stability experimental
+ */
+export const native: Effect.Effect<Native, ToolError> = loadAddon({
   packageName: "@r_masseater/fu4",
   binary: "fu4",
   from: import.meta.url,
   isAddon: isNative,
-  failWith: failedWith,
 });

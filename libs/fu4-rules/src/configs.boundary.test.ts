@@ -246,15 +246,22 @@ test(
   "leaves one file out of an audit through overrides",
   inServices(
     Effect.gen(function* overridden() {
-      const config: Fu4Config = {
-        extends: [zizmor()],
-        overrides: [{ files: [CI], rules: { "zizmor/unpinned-uses": "off" } }],
-      };
-      const here = yield* reported(config);
-      const elsewhere = yield* reported(config, { path: ".github/workflows/release.yml" });
+      const release = ".github/workflows/release.yml";
+      const found = yield* lintFiles(fu4(), {
+        files: { [CI]: UNPINNED, [release]: UNPINNED },
+        settings: {
+          extends: [zizmor()],
+          overrides: [{ files: [CI], rules: { "zizmor/unpinned-uses": "off" } }],
+        },
+      });
 
-      expect(here).not.toContain("zizmor/unpinned-uses");
-      expect(elsewhere).toContain("zizmor/unpinned-uses");
+      expect(
+        pipe(
+          found,
+          Arr.filter(({ rule }) => rule === "zizmor/unpinned-uses"),
+          Arr.map(({ file }) => file),
+        ),
+      ).toStrictEqual([release]);
     }),
   ),
 );
@@ -384,18 +391,11 @@ test.each(["actionlint/syntax-check", "zizmor/unpinned-uses", "practices/default
   "stops on options for %s, which takes none",
   (rule) =>
     Effect.gen(function* refused() {
-      const found = yield* linted({
+      const failure = yield* linted({
         plugins: PLUGINS,
         rules: { [rule]: ["error", { policies: {} }] },
-      });
+      }).pipe(Effect.flip);
 
-      expect(
-        pipe(
-          found,
-          Arr.map(({ message }) => message),
-        ),
-      ).toStrictEqual([
-        'the rule stopped with an error and did not check the whole file: Error: invalid rule options: Expected no excess property\n  at ["policies"]',
-      ]);
+      expect(failure.message).toContain(`["rules"]["${rule}"][1]["policies"]`);
     }).pipe(services.runPromise),
 );
