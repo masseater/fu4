@@ -84,7 +84,7 @@ const tag = record({
 
 oracleProperty<Plan, readonly Observation[]>({
   id: "fu4-rules.github-refs.best-tag",
-  owns: ["src/audit-workflows/github-refs.ts#bestTag"],
+  owns: ["src/online/github-refs.ts#bestTag"],
   law: {
     statement:
       "Among the tags on a commit, bestTag prefers the tags in the folder that the subpath or its last part names, or the tags in no folder when there is no subpath. Of the tags it prefers equally, it takes the longest, and of equally long ones the last.",

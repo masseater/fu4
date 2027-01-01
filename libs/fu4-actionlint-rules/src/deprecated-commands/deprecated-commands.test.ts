@@ -3,7 +3,7 @@ import type { Observation } from "@tanstack/oracles";
 import { Array as Arr, String as Str, pipe } from "effect";
 import { array, constantFrom, record } from "fast-check";
 
-import { commandsIn } from "./deprecated-commands.ts";
+import { deprecatedCommandsIn } from "./index.ts";
 
 /** @hime5 fu4-actionlint-rules.test.deprecated-commands.runs */
 const RUNS = 400;
@@ -86,9 +86,9 @@ const line = record({
 
 oracleProperty<readonly Line[], readonly Observation[]>({
   id: "fu4-rules.deprecated-commands.commands",
-  owns: ["src/check-workflows/rules/deprecated-commands.ts#commandsIn"],
+  owns: ["src/deprecated-commands/index.ts#deprecatedCommandsIn"],
   law: {
-    statement: String.raw`commandsIn names every deprecated workflow command of a script in order: add-path with a value, and save-state, set-output and set-env with white space, a name of letters, underscores and hyphens that starts with a letter, and a value, and gives the line of each. White space is what \s means in Go, so a vertical tab and a no-break space are none.`,
+    statement: String.raw`deprecatedCommandsIn names every deprecated workflow command of a script in order: add-path with a value, and save-state, set-output and set-env with white space, a name of letters, underscores and hyphens that starts with a letter, and a value, and gives the line of each. White space is what \s means in Go, so a vertical tab and a no-break space are none.`,
     authority: "rule_deprecated_commands.go of actionlint",
     limits: "One command on each line.",
   },
@@ -103,7 +103,7 @@ oracleProperty<readonly Line[], readonly Observation[]>({
     observe(
       COMMANDS,
       pipe(
-        commandsIn(script),
+        deprecatedCommandsIn(script),
         Arr.map(({ command, offset }) => ({ command, line: lineOf(script, offset) })),
       ),
     );

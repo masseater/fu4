@@ -23,7 +23,7 @@ import {
 } from "fast-check";
 import type { Arbitrary } from "fast-check";
 
-import { parse } from "./parser.ts";
+import { parse } from "./index.ts";
 
 /** @hime5 fu4-expression-checker.test.parser.runs */
 const RUNS = 300;

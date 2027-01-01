@@ -3,8 +3,7 @@ import type { Observation } from "@tanstack/oracles";
 import { Array as Arr, Option, Record as Rec, Result, pipe } from "effect";
 import { constantFrom, integer, nat, oneof, record } from "fast-check";
 
-import { intervalSeconds } from "./interval.ts";
-import { parseCron } from "./schedule.ts";
+import { intervalSeconds, parseCron } from "./index.ts";
 
 /** @hime5 fu4-actionlint-rules.test.cron.runs */
 const RUNS = 100;

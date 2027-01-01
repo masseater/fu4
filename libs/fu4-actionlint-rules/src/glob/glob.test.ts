@@ -3,9 +3,8 @@ import type { Observation } from "@tanstack/oracles";
 import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 import { array, constantFrom, integer, record, string } from "fast-check";
 
-import { pathMatch } from "./match.ts";
-import type { InvalidGlob } from "./scanner.ts";
-import { validatePath, validateRef } from "./validate.ts";
+import { pathMatch, validatePath, validateRef } from "./index.ts";
+import type { InvalidGlob } from "./index.ts";
 
 /** @hime5 fu4-actionlint-rules.test.glob.runs */
 const RUNS = 400;
