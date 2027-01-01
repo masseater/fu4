@@ -23,7 +23,7 @@ import {
   matchingCommands,
   reaches,
   reachesWithout,
-  scriptDialectOf,
+  stepCommands,
   startsWith,
   take,
 } from "#/scripts/index.ts";
@@ -164,7 +164,7 @@ const PUBLISHERS: ReadonlyMap<string, Publisher> = new Map(Rec.toEntries(PUBLISH
 
 const pythonPublishes = reaches(is("-m"), is("twine"), is(VERB.upload));
 
-export const isPublishCommand =
+const isPublishCommand =
   (name: string) =>
   (args: readonly string[]): boolean =>
     Option.match(Option.fromNullishOr(PUBLISHERS.get(name)), {
@@ -172,9 +172,7 @@ export const isPublishCommand =
       onNone: () => Str.startsWith(SHELL.python)(name) && pythonPublishes(args),
     });
 
-export const publishCommands = matchingCommands((command) =>
-  isPublishCommand(command.name)(command.args),
-);
+const publishCommands = matchingCommands((command) => isPublishCommand(command.name)(command.args));
 
 const actionFindings = (step: StepView): Drafts =>
   pipe(
@@ -196,10 +194,9 @@ const actionFindings = (step: StepView): Drafts =>
     }),
   );
 
-const commandFindings = (step: StepView, run: string, context: AuditContext): Drafts =>
+const commandFindings = (step: StepView, context: AuditContext): Drafts =>
   pipe(
-    Option.toArray(scriptDialectOf(step)),
-    Arr.flatMap((dialect) => publishCommands(context.parseScript)(dialect, run)),
+    stepCommands(publishCommands)(context.parseScript)(step),
     Arr.map((command) =>
       pipe(
         finding(meta),
@@ -222,11 +219,10 @@ const commandFindings = (step: StepView, run: string, context: AuditContext): Dr
 export const useTrustedPublishing: Audit = {
   ...meta,
   step: (step, context) => {
-    const { body } = step;
-    if (body.type !== "run" || Option.exists(step.job, hasIdToken)) {
+    if (Option.exists(step.job, hasIdToken)) {
       return actionFindings(step);
     }
-    return [...actionFindings(step), ...commandFindings(step, body.run, context)];
+    return [...actionFindings(step), ...commandFindings(step, context)];
   },
   compositeStep: actionFindings,
 };

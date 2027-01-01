@@ -121,14 +121,12 @@ const INSTALLERS: ReadonlyMap<string, Installer> = new Map([
   ["pnpm", addsPackage("pnpm")],
 ]);
 
-export const isAdhocInstall =
+const isAdhocInstall =
   (name: string) =>
   (args: readonly string[]): boolean =>
     Option.exists(Option.fromNullishOr(INSTALLERS.get(name)), (installer) => installer(args));
 
-export const installCommands = matchingCommands((command) =>
-  isAdhocInstall(command.name)(command.args),
-);
+const installCommands = matchingCommands((command) => isAdhocInstall(command.name)(command.args));
 
 const check = (step: StepView, context: AuditContext): Drafts =>
   pipe(
