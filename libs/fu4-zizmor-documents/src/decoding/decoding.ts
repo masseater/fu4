@@ -204,29 +204,32 @@ export const required =
       onSome: decoder,
     });
 
+const decodedIfAny = <Value>(
+  found: Option.Option<YamlNode>,
+  decoder: Decoder<Value>,
+): Result.Result<Option.Option<Value>, Mistake> =>
+  Option.match(found, {
+    onNone: () => Result.succeed(Option.none()),
+    onSome: (node) => Result.map(decoder(node), Option.some),
+  });
+
 export const optional =
   (name: string) =>
   <Value>(decoder: Decoder<Value>) =>
   (fields: Fields): Result.Result<Option.Option<Value>, Mistake> =>
-    Option.match(
+    decodedIfAny(
       pipe(
         nodeAt(fields)(name),
         Option.filter((node) => !isNull(node)),
       ),
-      {
-        onNone: () => Result.succeed(Option.none()),
-        onSome: (node) => Result.map(decoder(node), Option.some),
-      },
+      decoder,
     );
 
 export const checked =
   (name: string) =>
   <Value>(decoder: Decoder<Value>) =>
   (fields: Fields): Result.Result<Option.Option<Value>, Mistake> =>
-    Option.match(nodeAt(fields)(name), {
-      onNone: () => Result.succeed(Option.none()),
-      onSome: (node) => Result.map(decoder(node), Option.some),
-    });
+    decodedIfAny(nodeAt(fields)(name), decoder);
 
 export const defaulted =
   (name: string) =>
