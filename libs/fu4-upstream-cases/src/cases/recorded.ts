@@ -7,7 +7,6 @@ export interface Outcome {
   readonly have: unknown;
 }
 
-/** @hime5 fu4-upstream-cases.cases.verdict */
 export interface Verdict<Case extends Outcome = Outcome> {
   readonly unexpected: readonly Case[];
   readonly fixed: readonly string[];
