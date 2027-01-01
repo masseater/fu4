@@ -59,6 +59,7 @@ const parsePart = (context: Context, at: At): Option.Option<Parsed<Spanned>> => 
   );
 };
 
+/** @hime5 fu4-expression-tree.parser.parts */
 type Parts = Arr.NonEmptyReadonlyArray<Spanned>;
 
 const parseParts =
