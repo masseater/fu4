@@ -1,7 +1,7 @@
 import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { isNull } from "@r_masseater/fu4-rule-kit/yaml";
-import { Array as Arr, Option, Result, String as Str, identity, pipe } from "effect";
+import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
 import { emptyEnv, env, loe, noStrings, parseDocker } from "#/common/index.ts";
 import type { LoE } from "#/common/index.ts";
@@ -10,6 +10,7 @@ import {
   defaulted,
   entriesOf,
   map,
+  numberOf,
   optional,
   record,
   required,
@@ -30,30 +31,32 @@ import type {
   Strategy,
 } from "./model.ts";
 
-const floatText = (raw: string): string => {
-  const value = Number(raw);
+const floatText = (value: number): string => {
   if (Number.isInteger(value)) {
     return `${String(value)}.0`;
   }
   return String(value);
 };
 
-/** @hime5 fu4-zizmor-documents.workflow.text-by-tag */
-const TEXT_BY_TAG: Readonly<Record<string, (raw: string) => string>> = {
-  "!!int": (raw) => String(Number(raw)),
-  "!!float": floatText,
-  "!!bool": Str.toLowerCase,
+const numberText = ({ tag }: YamlNode, value: number): string => {
+  if (tag === "!!float") {
+    return floatText(value);
+  }
+  return String(value);
 };
 
 const scalarText = (node: YamlNode): MatrixValue => {
   if (isNull(node)) {
     return { kind: "null" };
   }
-  const format = Option.getOrElse(
-    Option.fromNullishOr(TEXT_BY_TAG[node.tag]),
-    () => identity<string>,
-  );
-  return { kind: "scalar", text: format(node.value) };
+  if (node.tag === "!!bool") {
+    return { kind: "scalar", text: Str.toLowerCase(node.value) };
+  }
+  const text = Option.match(numberOf(node), {
+    onNone: () => node.value,
+    onSome: (value) => numberText(node, value),
+  });
+  return { kind: "scalar", text };
 };
 
 export const matrixValue = (node: YamlNode): MatrixValue => {

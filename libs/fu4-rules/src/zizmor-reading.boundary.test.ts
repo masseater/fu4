@@ -1,0 +1,41 @@
+import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { fu4 } from "@r_masseater/fu4";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
+import { Array as Arr, Effect, ManagedRuntime, pipe } from "effect";
+import { afterAll, expect, test } from "vite-plus/test";
+
+import { zizmor } from "./configs.ts";
+
+/** @hime5 fu4-rules.test.zizmor-reading.services */
+const services = ManagedRuntime.make(nodeServices);
+
+afterAll(() => services.dispose());
+
+const rulesIn = Effect.fn(function* rulesIn(text: string) {
+  const found = yield* lintFiles(fu4(), {
+    files: { ".github/workflows/ci.yml": text },
+    settings: zizmor(),
+  });
+  return pipe(
+    found,
+    Arr.map(({ rule, line }) => `${String(line)} ${rule}`),
+  );
+});
+
+const workflow = (on: string, rest: string): string =>
+  `name: CI\non: ${on}\npermissions: {}\nconcurrency: { group: ci, cancel-in-progress: true }\njobs:\n  test:\n    name: Test\n    runs-on: ubuntu-latest\n${rest}`;
+
+test.each(["2022-11-28", "0777", "1_000", "<<"])(
+  "the audits read a file whose environment holds %s",
+  (value) =>
+    Effect.gen(function* read() {
+      const found = yield* rulesIn(
+        workflow(
+          "push",
+          `    env: { VERSION: ${value} }\n    steps:\n      - run: echo "\${{ github.head_ref }}"\n`,
+        ),
+      );
+
+      expect(found).toStrictEqual(["11 zizmor/template-injection"]);
+    }).pipe(services.runPromise),
+);
