@@ -17,11 +17,15 @@ export interface NodePlace extends Position {
   readonly kind?: YamlKind;
 }
 
+/** @hime5 fu4-workflow-model.places.line-starts */
+const lineStarts = new WeakMap<Source, readonly number[]>();
+
 export const offsetOf =
   (source: Source) =>
   ({ line, column }: Position): Option.Option<number> =>
     pipe(
-      Arr.get(lineStartsOf(source.text), line - FIRST),
+      lineStarts.getOrInsertComputed(source, ({ text }) => lineStartsOf(text)),
+      Arr.get(line - FIRST),
       Option.map((start) => start + column - FIRST),
     );
 
