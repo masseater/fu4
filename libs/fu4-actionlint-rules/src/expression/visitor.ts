@@ -48,8 +48,11 @@ export const expressionVisitor = (target: Target): StepVisitor => {
       vars = { ...vars, ...JOB_RESET };
     },
     workflowPost: (workflow): void => {
-      vars = { ...vars, jobs: callOutputsJobs(workflow) };
-      checkCallOutputs(env)(workflow);
+      const jobs = callOutputsJobs(workflow);
+      if (Option.isSome(jobs)) {
+        vars = { ...vars, jobs };
+        checkCallOutputs(env)(workflow);
+      }
     },
     compositePre: (composite): void => {
       vars = { ...EMPTY_VARS, ...compositeVars(composite) };
