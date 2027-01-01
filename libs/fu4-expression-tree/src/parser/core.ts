@@ -2,12 +2,7 @@ import { Array as Arr, Function as Fn, Option, Result, String as Str, pipe } fro
 
 import type { BinaryOp, Expr, Literal, Spanned } from "#/model/index.ts";
 
-import type { Tok, Token } from "./lexer.ts";
-
-/** @hime5 fu4-expression-tree.parser.parse-error */
-export interface ParseError {
-  readonly message: string;
-}
+import type { ParseError, Tok, Token } from "./lexer.ts";
 
 /** @hime5 fu4-expression-tree.parser.cursor */
 export interface Cursor {

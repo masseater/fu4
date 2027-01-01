@@ -36,14 +36,13 @@ export interface Token {
   readonly text: string;
 }
 
-/** @hime5 fu4-expression-tree.parser.lex-error */
-export interface LexError {
+/** @hime5 fu4-expression-tree.parser.parse-error */
+export interface ParseError {
   readonly message: string;
-  readonly offset: number;
 }
 
 /** @hime5 fu4-expression-tree.parser.lexed */
-type Lexed = Result.Result<Token, LexError>;
+type Lexed = Result.Result<Token, ParseError>;
 
 /** @hime5 fu4-expression-tree.parser.next */
 const NEXT = 1;
@@ -146,14 +145,14 @@ const stringEnd = (src: string, start: number): Option.Option<number> => {
 const lexString = (src: string, start: number): Lexed =>
   stringEnd(src, start).pipe(
     Option.map((end) => simple("string", start, end)),
-    Result.fromOption(() => ({ message: "unterminated string literal", offset: start })),
+    Result.fromOption(() => ({ message: "unterminated string literal" })),
   );
 
 const lexNumber = (src: string, start: number): Lexed => {
   const end = runEnd(src, start, (char) => !isBoundary(char) || char === ".");
   const value = parseNumber(Str.slice(start, end)(src));
   if (Number.isNaN(value)) {
-    return Result.fail({ message: "invalid numeric literal", offset: start });
+    return Result.fail({ message: "invalid numeric literal" });
   }
   return Result.succeed({ tok: "number", start, end, value, text: "" });
 };
@@ -174,7 +173,7 @@ const lexIdentifier = (src: string, start: number, previous: Option.Option<Tok>)
   const end = runEnd(src, start, (char) => !isBoundary(char));
   const lexeme = Str.slice(start, end)(src);
   if (!IDENTIFIER.test(lexeme)) {
-    return Result.fail({ message: "unexpected symbol", offset: start });
+    return Result.fail({ message: "unexpected symbol" });
   }
   if (Option.contains(previous, ".")) {
     return Result.succeed({ tok: "ident", start, end, value: NO_VALUE, text: lexeme });
@@ -190,7 +189,7 @@ const lexPaired = (src: string, start: number): Option.Option<Lexed> =>
         return Result.succeed(simple(double, start, start + PAIR));
       }
       return Option.match(single, {
-        onNone: () => Result.fail({ message, offset: start }),
+        onNone: () => Result.fail({ message }),
         onSome: (token) => Result.succeed(simple(token, start, start + NEXT)),
       });
     }),
@@ -238,7 +237,7 @@ const lexOne = (src: string, start: number, previous: Option.Option<Tok>): Lexed
     return lexIdentifier(src, start, previous);
   });
 
-export const lex = (src: string): Result.Result<readonly Token[], LexError> => {
+export const lex = (src: string): Result.Result<readonly Token[], ParseError> => {
   const tokens: Token[] = [];
   for (let start = runEnd(src, NO_VALUE, (char) => WHITESPACE.has(char)); start < src.length;) {
     const previous = Option.map(Arr.last(tokens), (token) => token.tok);

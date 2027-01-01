@@ -16,9 +16,9 @@ import {
   nested,
   stepOf,
 } from "./core.ts";
-import type { At, Context, ParseError, Parsed, Step } from "./core.ts";
+import type { At, Context, Parsed, Step } from "./core.ts";
 import { lex } from "./lexer.ts";
-import type { Token } from "./lexer.ts";
+import type { ParseError, Token } from "./lexer.ts";
 import { postfixOf } from "./parts.ts";
 
 /** @hime5 fu4-expression-tree.parser.args */
@@ -229,6 +229,5 @@ const parseAll = (context: Context): Result.Result<Spanned, ParseError> => {
 export const parseExpression = (src: string): Result.Result<Spanned, ParseError> =>
   pipe(
     lex(src),
-    Result.mapError((issue): ParseError => ({ message: issue.message })),
     Result.flatMap((tokens) => parseAll(contextFor(src, tokens))),
   );

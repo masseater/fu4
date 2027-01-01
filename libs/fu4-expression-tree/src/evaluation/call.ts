@@ -1,4 +1,4 @@
-import { Array as Arr, Number as Num, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Number as Num, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import type { Evaluation, FunctionName } from "#/model/index.ts";
 
@@ -13,23 +13,6 @@ import {
   upperSpecial,
 } from "./evaluation.ts";
 import { formatTemplate } from "./format.ts";
-
-/** @hime5 fu4-expression-tree.evaluation.function-names */
-const NAMES = new Set<string>([
-  "contains",
-  "startswith",
-  "endswith",
-  "format",
-  "join",
-  "tojson",
-  "fromjson",
-  "hashfiles",
-  "case",
-  "success",
-  "always",
-  "cancelled",
-  "failure",
-]);
 
 /** @hime5 fu4-expression-tree.evaluation.no-args */
 const NO_ARGS = 0;
@@ -49,9 +32,6 @@ const ODD = 1;
 /** @hime5 fu4-expression-tree.evaluation.case-default-arm */
 const DEFAULT_ARM = 1;
 
-export const functionOf = (name: string): Option.Option<FunctionName> =>
-  Option.liftPredicate(Str.toLowerCase(name), (each): each is FunctionName => NAMES.has(each));
-
 /** @hime5 fu4-expression-tree.evaluation.arity */
 const ARITY: Readonly<Record<FunctionName, (count: number) => boolean>> = {
   contains: (count) => count === PAIR,
@@ -68,6 +48,9 @@ const ARITY: Readonly<Record<FunctionName, (count: number) => boolean>> = {
   failure: (count) => count === NO_ARGS,
   format: () => true,
 };
+
+export const functionOf = (name: string): Option.Option<FunctionName> =>
+  Arr.findFirst(Rec.keys(ARITY), (each) => each === Str.toLowerCase(name));
 
 export const checkArity =
   (func: FunctionName) =>
