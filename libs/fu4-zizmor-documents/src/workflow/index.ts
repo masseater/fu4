@@ -3,7 +3,6 @@ export type {
   BasePermission,
   Container,
   Defaults,
-  DispatchInputType,
   Matrix,
   MatrixRow,
   MatrixValue,
