@@ -19,7 +19,6 @@ const fetched = (name: string): ReturnType<typeof fetchText> => fetchText(`${ZIZ
 export const zizmorData = Effect.all(
   {
     "zizmor/archived-repos.json": Effect.map(fetched("archived-repos.txt"), lines),
-    "zizmor/github-hosted-runners.json": Effect.map(fetched("github-hosted-runners.txt"), lines),
     "zizmor/popular-actions.json": Effect.map(fetched("popular-actions.txt"), lines),
     "zizmor/popular-pre-commit-repos.json": Effect.map(
       fetched("popular-pre-commit-repos.txt"),
