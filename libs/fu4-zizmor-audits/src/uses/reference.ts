@@ -40,16 +40,6 @@ export type RepoRef =
 const PATTERN =
   /^(?<owner>[\p{L}\p{N}_-]+)\/(?<repo>[\p{L}\p{N}_.-]+|\*)(?:\/(?<subpath>(?:(?![@*])[!-~])+|\*))?(?:@(?<ref>(?:(?!\*)[!-~])+))?$/iu;
 
-/** @hime5 fu4-zizmor-audits.uses.pattern-ranks */
-const RANKS: readonly UsesPattern["type"][] = [
-  "exact-with-ref",
-  "exact-path",
-  "exact-repo",
-  "in-repo",
-  "in-owner",
-  "any",
-];
-
 /** @hime5 fu4-zizmor-audits.uses.git-suffix */
 const GIT_SUFFIX = ".git";
 
@@ -118,42 +108,6 @@ export const parsePattern = (text: string): Result.Result<UsesPattern, string> =
     Result.flatMap(patternOf(text)),
   );
 };
-
-export const displayPattern: (pattern: UsesPattern) => string = Match.type<UsesPattern>().pipe(
-  Match.discriminatorsExhaustive("type")({
-    any: () => "*",
-    "in-owner": (pattern) => `${pattern.owner}/*`,
-    "in-repo": (pattern) => `${pattern.owner}/${pattern.repo}/*`,
-    "exact-repo": (pattern) => `${pattern.owner}/${pattern.repo}`,
-    "exact-path": (pattern) => `${pattern.owner}/${pattern.repo}/${pattern.subpath}`,
-    "exact-with-ref": (pattern) =>
-      Option.match(pattern.subpath, {
-        onNone: () => `${pattern.owner}/${pattern.repo}@${pattern.gitRef}`,
-        onSome: (subpath) => `${pattern.owner}/${pattern.repo}/${subpath}@${pattern.gitRef}`,
-      }),
-  }),
-);
-
-const fieldsOf: (pattern: UsesPattern) => readonly string[] = Match.type<UsesPattern>().pipe(
-  Match.discriminatorsExhaustive("type")({
-    any: () => [],
-    "in-owner": (pattern) => [pattern.owner],
-    "in-repo": (pattern) => [pattern.owner, pattern.repo],
-    "exact-repo": (pattern) => [pattern.owner, pattern.repo],
-    "exact-path": (pattern) => [pattern.owner, pattern.repo, pattern.subpath],
-    "exact-with-ref": (pattern) => [
-      pattern.owner,
-      pattern.repo,
-      Option.getOrElse(pattern.subpath, () => ""),
-      pattern.gitRef,
-    ],
-  }),
-);
-
-export const patternKey = (pattern: UsesPattern): readonly [number, readonly string[]] => [
-  RANKS.indexOf(pattern.type),
-  fieldsOf(pattern),
-];
 
 const sameRepo = (
   left: { readonly owner: string; readonly repo: string },

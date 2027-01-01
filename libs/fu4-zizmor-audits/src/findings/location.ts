@@ -143,16 +143,6 @@ export const concretize =
   (location: SymbolicLocation): Result.Result<Location, string> =>
     Result.map(located(document, location), (found) => ({ symbolic: location, concrete: found }));
 
-const stripHash = (raw: string): string => {
-  if (Str.startsWith(HASH)(raw)) {
-    return Str.slice(HASH.length)(raw);
-  }
-  return raw;
-};
-
-export const isMeaningful = (comment: Comment): boolean =>
-  Str.isNonEmpty(Str.trim(stripHash(comment.raw)));
-
 /** @hime5 fu4-zizmor-audits.findings.newline */
 const NEWLINE = "\n";
 

@@ -1465,15 +1465,6 @@
   "config": null,
   "findings": [
    {
-    "ident": "undocumented-permissions",
-    "line": 17,
-    "column": 7,
-    "annotation": "needs an explanatory comment",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   },
-   {
     "ident": "cache-poisoning",
     "line": 28,
     "column": 9,
@@ -2182,11 +2173,6 @@
   ]
  },
  {
-  "input": "dependabot-cooldown/default-days-too-short/dependabot.yml",
-  "config": "dependabot-cooldown/configs/cooldown-one-day.yml",
-  "findings": []
- },
- {
   "input": "dependabot-cooldown/missing/dependabot.yml",
   "config": null,
   "findings": [
@@ -2202,18 +2188,8 @@
   ]
  },
  {
-  "input": "dependabot-cooldown/missing/dependabot.yml",
-  "config": "dependabot-cooldown/configs/cooldown-one-day.yml",
-  "findings": []
- },
- {
   "input": "dependabot-cooldown/multi-ecosystem-group-with-cooldown/dependabot.yml",
   "config": null,
-  "findings": []
- },
- {
-  "input": "dependabot-cooldown/multi-ecosystem-group-with-cooldown/dependabot.yml",
-  "config": "dependabot-cooldown/configs/cooldown-one-day.yml",
   "findings": []
  },
  {
@@ -2232,11 +2208,6 @@
   ]
  },
  {
-  "input": "dependabot-cooldown/no-default-days/dependabot.yml",
-  "config": "dependabot-cooldown/configs/cooldown-one-day.yml",
-  "findings": []
- },
- {
   "input": "dependabot-cooldown/opentofu-no-cooldown/dependabot.yml",
   "config": null,
   "findings": [
@@ -2250,11 +2221,6 @@
     "persona": "Regular"
    }
   ]
- },
- {
-  "input": "dependabot-cooldown/opentofu-no-cooldown/dependabot.yml",
-  "config": "dependabot-cooldown/configs/cooldown-one-day.yml",
-  "findings": []
  },
  {
   "input": "dependabot-execution/basic/dependabot.yml",
@@ -2529,24 +2495,6 @@
     "persona": "Pedantic"
    },
    {
-    "ident": "undocumented-permissions",
-    "line": 14,
-    "column": 7,
-    "annotation": "needs an explanatory comment",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   },
-   {
-    "ident": "undocumented-permissions",
-    "line": 24,
-    "column": 7,
-    "annotation": "needs an explanatory comment",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   },
-   {
     "ident": "concurrency-limits",
     "line": 5,
     "column": 1,
@@ -2676,24 +2624,6 @@
     "persona": "Regular"
    },
    {
-    "ident": "undocumented-permissions",
-    "line": 7,
-    "column": 3,
-    "annotation": "needs an explanatory comment",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   },
-   {
-    "ident": "undocumented-permissions",
-    "line": 17,
-    "column": 7,
-    "annotation": "needs an explanatory comment",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   },
-   {
     "ident": "concurrency-limits",
     "line": 1,
     "column": 1,
@@ -2751,6 +2681,33 @@
   "config": "forbidden-uses/configs/allow-all.yml",
   "findings": [
    {
+    "ident": "unpinned-uses",
+    "line": 13,
+    "column": 15,
+    "annotation": "is not pinned to a hash (required by blanket policy)",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "unpinned-uses",
+    "line": 14,
+    "column": 15,
+    "annotation": "is not pinned to a hash (required by blanket policy)",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "unpinned-uses",
+    "line": 15,
+    "column": 15,
+    "annotation": "is not pinned to a hash (required by blanket policy)",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
     "ident": "concurrency-limits",
     "line": 3,
     "column": 1,
@@ -2765,6 +2722,33 @@
   "input": "forbidden-uses/forbidden-uses-menagerie.yml",
   "config": "forbidden-uses/configs/allow-some-refs.yml",
   "findings": [
+   {
+    "ident": "unpinned-uses",
+    "line": 13,
+    "column": 15,
+    "annotation": "is not pinned to a hash (required by blanket policy)",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "unpinned-uses",
+    "line": 14,
+    "column": 15,
+    "annotation": "is not pinned to a hash (required by blanket policy)",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "unpinned-uses",
+    "line": 15,
+    "column": 15,
+    "annotation": "is not pinned to a hash (required by blanket policy)",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
    {
     "ident": "forbidden-uses",
     "line": 15,
@@ -2790,6 +2774,33 @@
   "config": "forbidden-uses/configs/allow-some.yml",
   "findings": [
    {
+    "ident": "unpinned-uses",
+    "line": 13,
+    "column": 15,
+    "annotation": "is not pinned to a hash (required by blanket policy)",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "unpinned-uses",
+    "line": 14,
+    "column": 15,
+    "annotation": "is not pinned to a hash (required by blanket policy)",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "unpinned-uses",
+    "line": 15,
+    "column": 15,
+    "annotation": "is not pinned to a hash (required by blanket policy)",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
     "ident": "forbidden-uses",
     "line": 13,
     "column": 15,
@@ -2813,6 +2824,33 @@
   "input": "forbidden-uses/forbidden-uses-menagerie.yml",
   "config": "forbidden-uses/configs/deny-all.yml",
   "findings": [
+   {
+    "ident": "unpinned-uses",
+    "line": 13,
+    "column": 15,
+    "annotation": "is not pinned to a hash (required by blanket policy)",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "unpinned-uses",
+    "line": 14,
+    "column": 15,
+    "annotation": "is not pinned to a hash (required by blanket policy)",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "unpinned-uses",
+    "line": 15,
+    "column": 15,
+    "annotation": "is not pinned to a hash (required by blanket policy)",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
    {
     "ident": "forbidden-uses",
     "line": 13,
@@ -2856,6 +2894,33 @@
   "config": "forbidden-uses/configs/deny-some-refs.yml",
   "findings": [
    {
+    "ident": "unpinned-uses",
+    "line": 13,
+    "column": 15,
+    "annotation": "is not pinned to a hash (required by blanket policy)",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "unpinned-uses",
+    "line": 14,
+    "column": 15,
+    "annotation": "is not pinned to a hash (required by blanket policy)",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "unpinned-uses",
+    "line": 15,
+    "column": 15,
+    "annotation": "is not pinned to a hash (required by blanket policy)",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
     "ident": "forbidden-uses",
     "line": 13,
     "column": 15,
@@ -2888,6 +2953,33 @@
   "input": "forbidden-uses/forbidden-uses-menagerie.yml",
   "config": "forbidden-uses/configs/deny-some.yml",
   "findings": [
+   {
+    "ident": "unpinned-uses",
+    "line": 13,
+    "column": 15,
+    "annotation": "is not pinned to a hash (required by blanket policy)",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "unpinned-uses",
+    "line": 14,
+    "column": 15,
+    "annotation": "is not pinned to a hash (required by blanket policy)",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "unpinned-uses",
+    "line": 15,
+    "column": 15,
+    "annotation": "is not pinned to a hash (required by blanket policy)",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
    {
     "ident": "forbidden-uses",
     "line": 14,
@@ -3499,11 +3591,6 @@
  {
   "input": "known-vulnerable-actions/setup-php.yml",
   "config": null,
-  "findings": []
- },
- {
-  "input": "known-vulnerable-actions/setup-php.yml",
-  "config": "known-vulnerable-actions/configs/allow.yml",
   "findings": []
  },
  {
@@ -4405,21 +4492,6 @@
   "findings": []
  },
  {
-  "input": "secrets-outside-env/issue-2157-repro.yml",
-  "config": "secrets-outside-env/configs/allow-none.yml",
-  "findings": []
- },
- {
-  "input": "secrets-outside-env/issue-2157-repro.yml",
-  "config": "secrets-outside-env/configs/allow-one.yml",
-  "findings": []
- },
- {
-  "input": "secrets-outside-env/issue-2157-repro.yml",
-  "config": "secrets-outside-env/configs/allow-some.yml",
-  "findings": []
- },
- {
   "input": "secrets-outside-env/multiple-secrets.yml",
   "config": null,
   "findings": [
@@ -4460,68 +4532,6 @@
     "persona": "Auditor"
    }
   ]
- },
- {
-  "input": "secrets-outside-env/multiple-secrets.yml",
-  "config": "secrets-outside-env/configs/allow-none.yml",
-  "findings": [
-   {
-    "ident": "secrets-outside-env",
-    "line": 20,
-    "column": 30,
-    "annotation": "secret is accessed outside of a dedicated environment",
-    "severity": "Medium",
-    "confidence": "High",
-    "persona": "Auditor"
-   },
-   {
-    "ident": "secrets-outside-env",
-    "line": 25,
-    "column": 30,
-    "annotation": "secret is accessed outside of a dedicated environment",
-    "severity": "Medium",
-    "confidence": "High",
-    "persona": "Auditor"
-   },
-   {
-    "ident": "secrets-outside-env",
-    "line": 30,
-    "column": 30,
-    "annotation": "secret is accessed outside of a dedicated environment",
-    "severity": "Medium",
-    "confidence": "High",
-    "persona": "Auditor"
-   },
-   {
-    "ident": "secrets-outside-env",
-    "line": 35,
-    "column": 35,
-    "annotation": "secret is accessed outside of a dedicated environment",
-    "severity": "Medium",
-    "confidence": "High",
-    "persona": "Auditor"
-   }
-  ]
- },
- {
-  "input": "secrets-outside-env/multiple-secrets.yml",
-  "config": "secrets-outside-env/configs/allow-one.yml",
-  "findings": [
-   {
-    "ident": "secrets-outside-env",
-    "line": 35,
-    "column": 35,
-    "annotation": "secret is accessed outside of a dedicated environment",
-    "severity": "Medium",
-    "confidence": "High",
-    "persona": "Auditor"
-   }
-  ]
- },
- {
-  "input": "secrets-outside-env/multiple-secrets.yml",
-  "config": "secrets-outside-env/configs/allow-some.yml",
-  "findings": []
  },
  {
   "input": "self-hosted.yml",
@@ -5874,44 +5884,7 @@
  {
   "input": "undocumented-permissions.yml",
   "config": null,
-  "findings": [
-   {
-    "ident": "undocumented-permissions",
-    "line": 8,
-    "column": 3,
-    "annotation": "needs an explanatory comment",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   },
-   {
-    "ident": "undocumented-permissions",
-    "line": 33,
-    "column": 7,
-    "annotation": "needs an explanatory comment",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   },
-   {
-    "ident": "undocumented-permissions",
-    "line": 48,
-    "column": 7,
-    "annotation": "needs an explanatory comment",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   },
-   {
-    "ident": "undocumented-permissions",
-    "line": 60,
-    "column": 7,
-    "annotation": "needs an explanatory comment",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   }
-  ]
+  "findings": []
  },
  {
   "input": "undocumented-permissions/contents-read-only.yml",
@@ -5949,15 +5922,6 @@
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
-   },
-   {
-    "ident": "undocumented-permissions",
-    "line": 8,
-    "column": 3,
-    "annotation": "needs an explanatory comment",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
    }
   ]
  },
@@ -6035,33 +5999,6 @@
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
-   },
-   {
-    "ident": "undocumented-permissions",
-    "line": 8,
-    "column": 3,
-    "annotation": "needs an explanatory comment",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   },
-   {
-    "ident": "undocumented-permissions",
-    "line": 22,
-    "column": 7,
-    "annotation": "needs an explanatory comment",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   },
-   {
-    "ident": "undocumented-permissions",
-    "line": 35,
-    "column": 7,
-    "annotation": "needs an explanatory comment",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
    }
   ]
  },
@@ -6521,107 +6458,6 @@
   ]
  },
  {
-  "input": "unpinned-uses/action.yml",
-  "config": "unpinned-uses/configs/composite-2.yml",
-  "findings": [
-   {
-    "ident": "unpinned-uses",
-    "line": 12,
-    "column": 13,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 15,
-    "column": 13,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/action.yml",
-  "config": "unpinned-uses/configs/composite.yml",
-  "findings": [
-   {
-    "ident": "unpinned-uses",
-    "line": 12,
-    "column": 13,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 15,
-    "column": 13,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/action.yml",
-  "config": "unpinned-uses/configs/empty.yml",
-  "findings": [
-   {
-    "ident": "unpinned-uses",
-    "line": 12,
-    "column": 13,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 15,
-    "column": 13,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/action.yml",
-  "config": "unpinned-uses/configs/hash-pin-everything.yml",
-  "findings": [
-   {
-    "ident": "unpinned-uses",
-    "line": 12,
-    "column": 13,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 15,
-    "column": 13,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/action.yml",
-  "config": "unpinned-uses/configs/ref-pin-everything.yml",
-  "findings": []
- },
- {
   "input": "unpinned-uses/issue-1543-repro.yml",
   "config": null,
   "findings": [
@@ -6646,126 +6482,8 @@
   ]
  },
  {
-  "input": "unpinned-uses/issue-1543-repro.yml",
-  "config": "unpinned-uses/configs/composite-2.yml",
-  "findings": [
-   {
-    "ident": "concurrency-limits",
-    "line": 2,
-    "column": 1,
-    "annotation": "workflow is missing concurrency setting",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/issue-1543-repro.yml",
-  "config": "unpinned-uses/configs/composite.yml",
-  "findings": [
-   {
-    "ident": "concurrency-limits",
-    "line": 2,
-    "column": 1,
-    "annotation": "workflow is missing concurrency setting",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/issue-1543-repro.yml",
-  "config": "unpinned-uses/configs/empty.yml",
-  "findings": [
-   {
-    "ident": "unpinned-uses",
-    "line": 18,
-    "column": 11,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "concurrency-limits",
-    "line": 2,
-    "column": 1,
-    "annotation": "workflow is missing concurrency setting",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/issue-1543-repro.yml",
-  "config": "unpinned-uses/configs/hash-pin-everything.yml",
-  "findings": [
-   {
-    "ident": "unpinned-uses",
-    "line": 18,
-    "column": 11,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "concurrency-limits",
-    "line": 2,
-    "column": 1,
-    "annotation": "workflow is missing concurrency setting",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/issue-1543-repro.yml",
-  "config": "unpinned-uses/configs/ref-pin-everything.yml",
-  "findings": [
-   {
-    "ident": "concurrency-limits",
-    "line": 2,
-    "column": 1,
-    "annotation": "workflow is missing concurrency setting",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   }
-  ]
- },
- {
   "input": "unpinned-uses/issue-433-repro.yml",
   "config": null,
-  "findings": []
- },
- {
-  "input": "unpinned-uses/issue-433-repro.yml",
-  "config": "unpinned-uses/configs/composite-2.yml",
-  "findings": []
- },
- {
-  "input": "unpinned-uses/issue-433-repro.yml",
-  "config": "unpinned-uses/configs/composite.yml",
-  "findings": []
- },
- {
-  "input": "unpinned-uses/issue-433-repro.yml",
-  "config": "unpinned-uses/configs/empty.yml",
-  "findings": []
- },
- {
-  "input": "unpinned-uses/issue-433-repro.yml",
-  "config": "unpinned-uses/configs/hash-pin-everything.yml",
-  "findings": []
- },
- {
-  "input": "unpinned-uses/issue-433-repro.yml",
-  "config": "unpinned-uses/configs/ref-pin-everything.yml",
   "findings": []
  },
  {
@@ -6782,51 +6500,6 @@
     "persona": "Regular"
    }
   ]
- },
- {
-  "input": "unpinned-uses/issue-659-repro.yml",
-  "config": "unpinned-uses/configs/composite-2.yml",
-  "findings": []
- },
- {
-  "input": "unpinned-uses/issue-659-repro.yml",
-  "config": "unpinned-uses/configs/composite.yml",
-  "findings": []
- },
- {
-  "input": "unpinned-uses/issue-659-repro.yml",
-  "config": "unpinned-uses/configs/empty.yml",
-  "findings": [
-   {
-    "ident": "unpinned-uses",
-    "line": 24,
-    "column": 15,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/issue-659-repro.yml",
-  "config": "unpinned-uses/configs/hash-pin-everything.yml",
-  "findings": [
-   {
-    "ident": "unpinned-uses",
-    "line": 24,
-    "column": 15,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/issue-659-repro.yml",
-  "config": "unpinned-uses/configs/ref-pin-everything.yml",
-  "findings": []
  },
  {
   "input": "unpinned-uses/menagerie-of-uses.yml",
@@ -6889,216 +6562,6 @@
   ]
  },
  {
-  "input": "unpinned-uses/menagerie-of-uses.yml",
-  "config": "unpinned-uses/configs/composite-2.yml",
-  "findings": [
-   {
-    "ident": "unpinned-uses",
-    "line": 24,
-    "column": 15,
-    "annotation": "is not pinned to a hash (required by github/codeql-action/init policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 26,
-    "column": 15,
-    "annotation": "is not pinned to a hash (required by github/codeql-action/upload-sarif policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "concurrency-limits",
-    "line": 2,
-    "column": 1,
-    "annotation": "workflow is missing concurrency setting",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/menagerie-of-uses.yml",
-  "config": "unpinned-uses/configs/composite.yml",
-  "findings": [
-   {
-    "ident": "unpinned-uses",
-    "line": 12,
-    "column": 15,
-    "annotation": "is not pinned to a hash (required by actions/setup-python policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 24,
-    "column": 15,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 26,
-    "column": 15,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "concurrency-limits",
-    "line": 2,
-    "column": 1,
-    "annotation": "workflow is missing concurrency setting",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/menagerie-of-uses.yml",
-  "config": "unpinned-uses/configs/empty.yml",
-  "findings": [
-   {
-    "ident": "unpinned-uses",
-    "line": 12,
-    "column": 15,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 14,
-    "column": 15,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 22,
-    "column": 15,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 24,
-    "column": 15,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 26,
-    "column": 15,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "concurrency-limits",
-    "line": 2,
-    "column": 1,
-    "annotation": "workflow is missing concurrency setting",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/menagerie-of-uses.yml",
-  "config": "unpinned-uses/configs/hash-pin-everything.yml",
-  "findings": [
-   {
-    "ident": "unpinned-uses",
-    "line": 12,
-    "column": 15,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 14,
-    "column": 15,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 22,
-    "column": 15,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 24,
-    "column": 15,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 26,
-    "column": 15,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "concurrency-limits",
-    "line": 2,
-    "column": 1,
-    "annotation": "workflow is missing concurrency setting",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/menagerie-of-uses.yml",
-  "config": "unpinned-uses/configs/ref-pin-everything.yml",
-  "findings": [
-   {
-    "ident": "concurrency-limits",
-    "line": 2,
-    "column": 1,
-    "annotation": "workflow is missing concurrency setting",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   }
-  ]
- },
- {
   "input": "unpinned-uses/reusable-workflow-unpinned.yml",
   "config": null,
   "findings": [
@@ -7120,153 +6583,6 @@
     "confidence": "High",
     "persona": "Regular"
    },
-   {
-    "ident": "self-repository",
-    "line": 13,
-    "column": 11,
-    "annotation": "use '$/...' instead of './...'",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Regular"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/reusable-workflow-unpinned.yml",
-  "config": "unpinned-uses/configs/composite-2.yml",
-  "findings": [
-   {
-    "ident": "unpinned-uses",
-    "line": 17,
-    "column": 11,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 21,
-    "column": 11,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "self-repository",
-    "line": 13,
-    "column": 11,
-    "annotation": "use '$/...' instead of './...'",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Regular"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/reusable-workflow-unpinned.yml",
-  "config": "unpinned-uses/configs/composite.yml",
-  "findings": [
-   {
-    "ident": "unpinned-uses",
-    "line": 17,
-    "column": 11,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 21,
-    "column": 11,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "self-repository",
-    "line": 13,
-    "column": 11,
-    "annotation": "use '$/...' instead of './...'",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Regular"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/reusable-workflow-unpinned.yml",
-  "config": "unpinned-uses/configs/empty.yml",
-  "findings": [
-   {
-    "ident": "unpinned-uses",
-    "line": 17,
-    "column": 11,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 21,
-    "column": 11,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "self-repository",
-    "line": 13,
-    "column": 11,
-    "annotation": "use '$/...' instead of './...'",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Regular"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/reusable-workflow-unpinned.yml",
-  "config": "unpinned-uses/configs/hash-pin-everything.yml",
-  "findings": [
-   {
-    "ident": "unpinned-uses",
-    "line": 17,
-    "column": 11,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unpinned-uses",
-    "line": 21,
-    "column": 11,
-    "annotation": "is not pinned to a hash (required by blanket policy)",
-    "severity": "High",
-    "confidence": "High",
-    "persona": "Regular"
-   },
-   {
-    "ident": "self-repository",
-    "line": 13,
-    "column": 11,
-    "annotation": "use '$/...' instead of './...'",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Regular"
-   }
-  ]
- },
- {
-  "input": "unpinned-uses/reusable-workflow-unpinned.yml",
-  "config": "unpinned-uses/configs/ref-pin-everything.yml",
-  "findings": [
    {
     "ident": "self-repository",
     "line": 13,
@@ -7664,15 +6980,6 @@
     "persona": "Regular"
    },
    {
-    "ident": "undocumented-permissions",
-    "line": 13,
-    "column": 7,
-    "annotation": "needs an explanatory comment",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
-   },
-   {
     "ident": "concurrency-limits",
     "line": 4,
     "column": 1,
@@ -7731,15 +7038,6 @@
     "severity": "Informational",
     "confidence": "High",
     "persona": "Regular"
-   },
-   {
-    "ident": "undocumented-permissions",
-    "line": 37,
-    "column": 7,
-    "annotation": "needs an explanatory comment",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
    },
    {
     "ident": "concurrency-limits",
@@ -7925,15 +7223,6 @@
     "annotation": "default permissions used due to no permissions: block",
     "severity": "Medium",
     "confidence": "Medium",
-    "persona": "Pedantic"
-   },
-   {
-    "ident": "undocumented-permissions",
-    "line": 15,
-    "column": 7,
-    "annotation": "needs an explanatory comment",
-    "severity": "Low",
-    "confidence": "High",
     "persona": "Pedantic"
    }
   ]
@@ -8190,15 +7479,6 @@
     "severity": "Informational",
     "confidence": "High",
     "persona": "Regular"
-   },
-   {
-    "ident": "undocumented-permissions",
-    "line": 24,
-    "column": 7,
-    "annotation": "needs an explanatory comment",
-    "severity": "Low",
-    "confidence": "High",
-    "persona": "Pedantic"
    },
    {
     "ident": "concurrency-limits",

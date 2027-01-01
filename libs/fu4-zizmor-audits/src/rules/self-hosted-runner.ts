@@ -60,11 +60,5 @@ const reported =
 export const selfHostedRunner: Audit = {
   ...meta,
   normalJob: (job, context) =>
-    Arr.flatMap(
-      runnersOf(job)({
-        denyRunners: context.config.denyRunners,
-        allowGroups: context.config.allowGroups,
-      }),
-      reported(job),
-    ),
+    Arr.flatMap(runnersOf(job)({ denyRunners: context.config.denyRunners }), reported(job)),
 };

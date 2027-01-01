@@ -1,5 +1,5 @@
 import type { Advisory } from "@r_masseater/fu4-github-client/model";
-import { Array as Arr, Effect, Option, pipe } from "effect";
+import { Array as Arr, Effect, Option } from "effect";
 
 import type { Drafts, OutsideAudit } from "#/auditing/index.ts";
 import { annotated, atPath, primary, singleDraft, withKeys, withUrl } from "#/findings/index.ts";
@@ -28,25 +28,17 @@ const draftOf =
       ),
     );
 
-const check = onlineCheck((target) => refSlug(target.ref))(({
-  client,
-  found: slug,
-  target,
-  context,
-}) => {
+const draftsOf = (target: UsesTarget): ((advisories: readonly Advisory[]) => Drafts) =>
+  Arr.flatMap(draftOf(target));
+
+const check = onlineCheck((target) => refSlug(target.ref))(({ client, found: slug, target }) => {
   const advisoriesOf = Option.match({
     onNone: () => Effect.succeed<readonly Advisory[]>([]),
     onSome: client.advisories(slug.full),
   });
   return versionOf(client)(target.ref, slug.full).pipe(
     Effect.flatMap(advisoriesOf),
-    Effect.map((advisories) =>
-      pipe(
-        advisories,
-        Arr.filter((advisory) => !context.config.knownVulnerableAllow.has(advisory.id)),
-        Arr.flatMap(draftOf(target)),
-      ),
-    ),
+    Effect.map(draftsOf(target)),
   );
 });
 

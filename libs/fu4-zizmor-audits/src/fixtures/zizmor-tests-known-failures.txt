@@ -6,37 +6,44 @@ cache_poisoning::test_fix_setup_uv_compound_control#0 # zizmor calls this fix un
 dependabot_cooldown::test_config_not_number#0 # checks the text zizmor prints for an invalid input or config, which fu4 reports as its own error
 dependabot_cooldown::test_invalid_config_zero_days#0 # checks the text zizmor prints for an invalid input or config, which fu4 reports as its own error
 dependabot_cooldown::test_invalid_config_negative_days#0 # checks the text zizmor prints for an invalid input or config, which fu4 reports as its own error
+dependabot_cooldown::test_config_short_cooldown_permitted#0 # sets a cooldown shorter than 7 days, which fu4 refuses
 dependabot_execution::test_fix_allow_to_deny#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
 forbidden_uses::test_config_invalid_pattern#0 # checks the text zizmor prints for an invalid input or config, which fu4 reports as its own error
 forbidden_uses::test_config_invalid_variant#0 # checks the text zizmor prints for an invalid input or config, which fu4 reports as its own error
 forbidden_uses::test_pre_commit#0 # builds a temporary repository with its own zizmor.yml
+forbidden_uses::test_allow_all#0 # sets policies for unpinned-uses, which fu4 does not take; src/fixtures/expected.json checks the same file with the same lists
+forbidden_uses::test_deny_all#0 # sets policies for unpinned-uses, which fu4 does not take; src/fixtures/expected.json checks the same file with the same lists
+forbidden_uses::test_allow_some#0 # sets policies for unpinned-uses, which fu4 does not take; src/fixtures/expected.json checks the same file with the same lists
+forbidden_uses::test_deny_some#0 # sets policies for unpinned-uses, which fu4 does not take; src/fixtures/expected.json checks the same file with the same lists
+forbidden_uses::test_deny_some_refs#0 # sets policies for unpinned-uses, which fu4 does not take; src/fixtures/expected.json checks the same file with the same lists
+forbidden_uses::test_allow_some_refs#0 # sets policies for unpinned-uses, which fu4 does not take; src/fixtures/expected.json checks the same file with the same lists
 github_env::test_issue_1333#0 # checks the text zizmor prints for an invalid input or config, which fu4 reports as its own error
 github_env::test_issue_2200#0 # checks the text zizmor prints for an invalid input or config, which fu4 reports as its own error
-impostor_commit::test_regular_persona#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-impostor_commit::test_peels_tag_sha_to_commit_sha#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-impostor_commit::test_pre_commit#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
+impostor_commit::test_regular_persona#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+impostor_commit::test_peels_tag_sha_to_commit_sha#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+impostor_commit::test_pre_commit#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
 insecure_commands::test_fix_job_level#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
 insecure_commands::test_fix_workflow_level#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
-known_vulnerable_actions::test_default_persona#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-known_vulnerable_actions::test_config_allow#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
+known_vulnerable_actions::test_default_persona#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+known_vulnerable_actions::test_config_allow#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
 known_vulnerable_actions::test_fix_version_pin#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
 known_vulnerable_actions::test_fix_commit_pin#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
 known_vulnerable_actions::test_fix_commit_pin_no_comment#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
-ref_confusion::test_ref_confusion#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-ref_confusion::test_ref_confusion_pre_commit#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-ref_confusion::test_issue_518_repro#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-ref_version_mismatch::test_ref_version_mismatch#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-ref_version_mismatch::test_missing_version_comment_pedantic#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-ref_version_mismatch::test_nested_annotated_tags#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-ref_version_mismatch::test_issue_1853#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-ref_version_mismatch::test_issue_1869#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-ref_version_mismatch::test_issue_1899#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-ref_version_mismatch::test_issue_1938#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-ref_version_mismatch::test_issue_2039#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-ref_version_mismatch::test_issue_2165#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-ref_version_mismatch::test_issue_2321#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-ref_version_mismatch::test_issue_2324#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-ref_version_mismatch::test_issue_2393#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
+ref_confusion::test_ref_confusion#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+ref_confusion::test_ref_confusion_pre_commit#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+ref_confusion::test_issue_518_repro#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+ref_version_mismatch::test_ref_version_mismatch#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+ref_version_mismatch::test_missing_version_comment_pedantic#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+ref_version_mismatch::test_nested_annotated_tags#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+ref_version_mismatch::test_issue_1853#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+ref_version_mismatch::test_issue_1869#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+ref_version_mismatch::test_issue_1899#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+ref_version_mismatch::test_issue_1938#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+ref_version_mismatch::test_issue_2039#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+ref_version_mismatch::test_issue_2165#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+ref_version_mismatch::test_issue_2321#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+ref_version_mismatch::test_issue_2324#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+ref_version_mismatch::test_issue_2393#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
 ref_version_mismatch::test_fix_add_version_comment_composite_action#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
 ref_version_mismatch::test_fix_add_version_comment_workflow#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
 ref_version_mismatch::test_fix_version_comment_mismatch#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
@@ -46,9 +53,13 @@ ref_version_mismatch::test_fix_version_comment_different_formats#0 # zizmor call
 ref_version_mismatch::test_fix_version_comment_nonexistent_ref#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
 ref_version_mismatch::test_fix_reusable_workflow#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
 secrets_outside_env::test_config_invalid_variant#0 # checks the text zizmor prints for an invalid input or config, which fu4 reports as its own error
+secrets_outside_env::test_config_allow_none#0 # sets what would hide a finding, which fu4 does not take
+secrets_outside_env::test_config_allow_one#0 # sets what would hide a finding, which fu4 does not take
+secrets_outside_env::test_config_allow_some#0 # sets what would hide a finding, which fu4 does not take
+self_hosted_runner::test_self_hosted_auditor#0 # sets allow-groups, which fu4 does not take, so one more runner group is reported
 self_repository::test_fix#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
-stale_action_refs::test_pedantic_persona#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-stale_action_refs::test_reusable_workflow#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
+stale_action_refs::test_pedantic_persona#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+stale_action_refs::test_reusable_workflow#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
 template_injection::test_fix_github_ref_name#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
 template_injection::test_fix_github_actor#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
 template_injection::test_fix_with_existing_env_name#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
@@ -70,10 +81,10 @@ unpinned_uses::test_invalid_policy_syntax_3#0 # checks the text zizmor prints fo
 unpinned_uses::test_invalid_policy_syntax_4#0 # checks the text zizmor prints for an invalid input or config, which fu4 reports as its own error
 unpinned_uses::test_invalid_policy_syntax_5#0 # checks the text zizmor prints for an invalid input or config, which fu4 reports as its own error
 unpinned_uses::test_invalid_policy_syntax_6#0 # checks the text zizmor prints for an invalid input or config, which fu4 reports as its own error
-unpinned_uses::test_honors_lockfile#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-unpinned_uses::test_honors_lockfile#1 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-unpinned_uses::test_pre_commit#0 # builds a temporary repository with its own files; src/unpinned-uses.boundary.test.ts checks the same pre-commit config
-unpinned_uses::test_pre_commit_honors_config#0 # builds a temporary repository with its own files; src/unpinned-uses.boundary.test.ts checks the same pre-commit config
+unpinned_uses::test_honors_lockfile#0 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+unpinned_uses::test_honors_lockfile#1 # queries GitHub; fu4 tests the online audits against recorded responses in libs/fu4-rules/src/zizmor-online.boundary.test.ts instead
+unpinned_uses::test_pre_commit#0 # builds a temporary repository with its own files; libs/fu4-rules/src/unpinned-uses.boundary.test.ts checks the same pre-commit config
+unpinned_uses::test_pre_commit_honors_config#0 # builds a temporary repository with its own files; libs/fu4-rules/src/unpinned-uses.boundary.test.ts checks the same pre-commit config
 unpinned_uses::test_uses_fix#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
 unpinned_uses::test_uses_fix_crlf#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
 unpinned_uses::test_uses_fix_overwrites_comment#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
@@ -81,4 +92,9 @@ unpinned_uses::test_uses_fix_bizarre_formatting#0 # zizmor calls this fix unsafe
 unpinned_uses::test_uses_fix_preserves_subpath#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
 unpinned_uses::test_uses_fix_major_version_pins_to_full_version#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
 unpinned_uses::test_pre_commit_fix#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
-unsound_condition::test_fix_issue_2642#0 # builds a temporary repository with its own files; src/zizmor-fixes.boundary.test.ts checks the same fix
+unpinned_uses::test_hash_pin_everything_config#0 # sets what would hide a finding, which fu4 does not take
+unpinned_uses::test_ref_pin_everything_config#0 # sets what would hide a finding, which fu4 does not take
+unpinned_uses::test_composite_config#0 # sets what would hide a finding, which fu4 does not take
+unpinned_uses::test_composite_config_2#0 # sets what would hide a finding, which fu4 does not take
+unpinned_uses::test_empty_config#0 # sets what would hide a finding, which fu4 does not take
+unsound_condition::test_fix_issue_2642#0 # builds a temporary repository with its own files; libs/fu4-rules/src/zizmor-fixes.boundary.test.ts checks the same fix

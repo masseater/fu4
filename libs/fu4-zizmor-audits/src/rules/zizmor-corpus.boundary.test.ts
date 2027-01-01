@@ -189,6 +189,11 @@ const UNSUPPORTED: readonly (readonly [string, string])[] = [
   ["OutputMode::", "output"],
   ["expects_failure(", "failure"],
   [".stdin(", "stdin"],
+  ['"dependabot-cooldown/configs/', "a cooldown that fu4 refuses"],
+  ['"forbidden-uses/configs/', "policies for unpinned-uses, which fu4 does not take"],
+  ['"known-vulnerable-actions/configs/', "a setting that fu4 does not take"],
+  ['"secrets-outside-env/configs/', "a setting that fu4 does not take"],
+  ['"unpinned-uses/configs/', "a setting that fu4 does not take"],
 ];
 
 const unsupportedIn = (chain: string): readonly string[] =>

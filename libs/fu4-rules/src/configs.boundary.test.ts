@@ -106,9 +106,6 @@ const ONLINE = [
 /** @hime5 fu4-rules.test.configs.forbidden */
 const FORBIDDEN = "zizmor/forbidden-uses";
 
-/** @hime5 fu4-rules.test.configs.undocumented */
-const UNDOCUMENTED = "zizmor/undocumented-permissions";
-
 /** @hime5 fu4-rules.test.configs.checkout-denied */
 const CHECKOUT_DENIED = { "forbidden-uses": { config: { deny: ["actions/checkout"] } } };
 
@@ -125,31 +122,31 @@ test.each([
   {
     preset: "zizmor()",
     config: zizmor(),
-    leftOut: [...ONLINE, FORBIDDEN, UNDOCUMENTED],
+    leftOut: [...ONLINE, FORBIDDEN],
     asks: false,
   },
   {
     preset: "recommended()",
     config: recommended(),
-    leftOut: [...ONLINE, FORBIDDEN, UNDOCUMENTED],
+    leftOut: [...ONLINE, FORBIDDEN],
     asks: false,
   },
   {
     preset: "zizmor({ online: true })",
     config: zizmor({ online: true }),
-    leftOut: [FORBIDDEN, UNDOCUMENTED],
+    leftOut: [FORBIDDEN],
     asks: true,
   },
   {
     preset: "recommended({ zizmor: { online: true } })",
     config: recommended({ zizmor: { online: true } }),
-    leftOut: [FORBIDDEN, UNDOCUMENTED],
+    leftOut: [FORBIDDEN],
     asks: true,
   },
   {
     preset: "recommended() with a list of forbidden actions",
     config: recommended({ zizmor: { rules: CHECKOUT_DENIED } }),
-    leftOut: [...ONLINE, UNDOCUMENTED],
+    leftOut: [...ONLINE],
     asks: false,
   },
 ])(
@@ -213,22 +210,6 @@ test(
       const rules = yield* reported(zizmor({ rules: CHECKOUT_DENIED }));
 
       expect(rules).toContain(FORBIDDEN);
-    }),
-  ),
-);
-
-test(
-  "takes how unpinned-uses judges a pin from its config",
-  inServices(
-    Effect.gen(function* zizmorSettings() {
-      const policies = { "actions/*": "ref-pin" };
-      const byDefault = yield* reported(zizmor());
-      const loosened = yield* reported(
-        zizmor({ rules: { "unpinned-uses": { config: { policies } } } }),
-      );
-
-      expect(byDefault).toContain("zizmor/unpinned-uses");
-      expect(loosened).not.toContain("zizmor/unpinned-uses");
     }),
   ),
 );
@@ -344,6 +325,37 @@ test.each([
     wrong: "a config for an audit that takes none",
     settings: { zizmor: { rules: { "template-injection": { config: { policies: {} } } } } },
     message: "invalid zizmor settings: template-injection takes no config",
+  },
+  {
+    wrong: "a policy that would let some actions go unpinned",
+    settings: {
+      zizmor: { rules: { "unpinned-uses": { config: { policies: { "actions/*": "ref-pin" } } } } },
+    },
+    message: "invalid zizmor settings: unpinned-uses takes no config",
+  },
+  {
+    wrong: "secrets that could be read outside of an environment",
+    settings: { zizmor: { rules: { "secrets-outside-env": { config: { allow: ["TOKEN"] } } } } },
+    message: "invalid zizmor settings: secrets-outside-env takes no config",
+  },
+  {
+    wrong: "advisories to overlook",
+    settings: {
+      zizmor: { rules: { "known-vulnerable-actions": { config: { allow: ["GHSA-1"] } } } },
+    },
+    message: "invalid zizmor settings: known-vulnerable-actions takes no config",
+  },
+  {
+    wrong: "runner groups to overlook",
+    settings: {
+      zizmor: { rules: { "self-hosted-runner": { config: { "allow-groups": ["large"] } } } },
+    },
+    message: 'self-hosted-runner: Expected no excess property\n  at ["allow-groups"]',
+  },
+  {
+    wrong: "a cooldown shorter than the one the audit asks for by default",
+    settings: { zizmor: { rules: { "dependabot-cooldown": { config: { days: 6 } } } } },
+    message: 'dependabot-cooldown: Expected a value greater than or equal to 7\n  at ["days"]',
   },
   {
     wrong: "a config for an audit that zizmor does not have",

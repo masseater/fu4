@@ -1,7 +1,6 @@
 import { Option, pipe } from "effect";
 
-import type { AuditContext, Drafts, OutsideAudit, OutsideContext } from "#/auditing/index.ts";
-import { USES_POLICY, policyFor } from "#/config/index.ts";
+import type { Drafts, OutsideAudit } from "#/auditing/index.ts";
 import {
   annotated,
   at,
@@ -16,46 +15,36 @@ import type { FindingDraft } from "#/findings/index.ts";
 import { unlessLocked } from "#/online/index.ts";
 import { repoTargetCheck, reusableTargetCheck, stepTargetCheck } from "#/targets/index.ts";
 import type { UsesTarget } from "#/targets/index.ts";
-import { commitRef, displayPattern } from "#/uses/index.ts";
+import { commitRef } from "#/uses/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.unpinned-uses-meta */
 const meta = { ident: "unpinned-uses", desc: "unpinned repository reference" } as const;
 
-const annotationOf = ({ ref }: UsesTarget, context: AuditContext): Option.Option<string> => {
-  const [pattern, policy] = policyFor(context.config.unpinnedUses)(ref);
-  if (policy !== USES_POLICY.hashPin || Option.isSome(commitRef(ref))) {
-    return Option.none();
+/** @hime5 fu4-zizmor-audits.rules.unpinned */
+const UNPINNED = "is not pinned to a hash (required by blanket policy)";
+
+const isUnpinned = ({ ref }: UsesTarget): boolean => Option.isNone(commitRef(ref));
+
+const placed = (target: UsesTarget, key: string): FindingDraft =>
+  pipe(
+    finding(meta),
+    at(hidden(target.location)),
+    atPath(target.location, primary, withKeys(key), withinText(target.raw), annotated(UNPINNED)),
+  );
+
+const check = (target: UsesTarget): Drafts => {
+  if (isUnpinned(target)) {
+    return [placed(target, "uses")];
   }
-  const described = Option.match(pattern, { onNone: () => "blanket", onSome: displayPattern });
-  return Option.some(`is not pinned to a hash (required by ${described} policy)`);
+  return [];
 };
 
-const placed =
-  (target: UsesTarget, key: string) =>
-  (annotation: string): FindingDraft =>
-    pipe(
-      finding(meta),
-      at(hidden(target.location)),
-      atPath(
-        target.location,
-        primary,
-        withKeys(key),
-        withinText(target.raw),
-        annotated(annotation),
-      ),
-    );
-
-const check = (target: UsesTarget, context: OutsideContext): Drafts =>
-  pipe(annotationOf(target, context), Option.map(placed(target, "uses")), Option.toArray);
-
-const checkRepo = (target: UsesTarget, context: OutsideContext): Drafts => {
-  const hook = target.at("this pre-commit hook");
-  return pipe(
-    annotationOf(target, context),
-    Option.map(placed(target, "rev")),
-    Option.map(at({ ...hook, kind: "related" })),
-    Option.toArray,
-  );
+const checkRepo = (target: UsesTarget): Drafts => {
+  if (isUnpinned(target)) {
+    const hook = target.at("this pre-commit hook");
+    return [pipe(placed(target, "rev"), at({ ...hook, kind: "related" }))];
+  }
+  return [];
 };
 
 const compositeStep = stepTargetCheck(check);

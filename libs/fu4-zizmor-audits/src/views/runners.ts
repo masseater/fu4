@@ -40,7 +40,6 @@ export type Runner =
 /** @hime5 fu4-zizmor-audits.views.runner-policy */
 export interface RunnerPolicy {
   readonly denyRunners: ReadonlySet<string>;
-  readonly allowGroups: ReadonlySet<string>;
 }
 
 /** @hime5 fu4-zizmor-audits.views.scope */
@@ -160,15 +159,6 @@ const expand =
     return [indeterminate(scope)(selfHostedEvidence(scope.policy)(leaf.origin.raw))];
   };
 
-const groupRunners =
-  (scope: Scope) =>
-  (group: string): readonly Runner[] => {
-    if (pipe(Arr.fromIterable(scope.policy.allowGroups), Arr.some(sameText(group)))) {
-      return [{ type: "github-owned" }];
-    }
-    return [selfHosted("runner-group")(scope)];
-  };
-
 const opaqueRunner =
   (scope: Scope) =>
   (bare: string): Runner => {
@@ -194,7 +184,10 @@ export const runnersOf =
     }
     const { value } = runsOn;
     if (value.type !== "target") {
-      return Option.match(value.group, { onNone: () => [], onSome: groupRunners(scope) });
+      return Option.match(value.group, {
+        onNone: () => [],
+        onSome: () => [selfHosted("runner-group")(scope)],
+      });
     }
     if (pipe(value.labels, Arr.some(sameText("self-hosted")))) {
       return [selfHosted("classic-sentinel")(scope)];

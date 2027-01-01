@@ -23,7 +23,6 @@ export { selfHostedRunner } from "./self-hosted-runner.ts";
 export { selfRepository } from "./self-repository.ts";
 export { staleActionRefs } from "./stale-action-refs.ts";
 export { superfluousActions } from "./superfluous-actions.ts";
-export { undocumentedPermissions } from "./undocumented-permissions.ts";
 export { unpinnedTools } from "./unpinned-tools.ts";
 export { unpinnedUses } from "./unpinned-uses.ts";
 export { unredactedSecrets } from "./unredacted-secrets.ts";

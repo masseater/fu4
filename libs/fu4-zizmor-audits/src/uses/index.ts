@@ -1,8 +1,6 @@
 export {
   commitRef,
-  displayPattern,
   parsePattern,
-  patternKey,
   patternMatches,
   refSlug,
   symbolicRef,

@@ -5,7 +5,6 @@ export {
   annotated,
   concretize,
   hidden,
-  isMeaningful,
   keyOnly,
   primary,
   rootLocation,

@@ -12,8 +12,8 @@ const id = Schema.String;
 /** @hime5 fu4-zizmor-audits.test.zizmor-settings.instance */
 const Instance = Schema.Struct({ rules: Schema.Unknown });
 
-/** @hime5 fu4-zizmor-audits.test.zizmor-settings.sets-what-zizmor-hides */
-const SETS_WHAT_ZIZMOR_HIDES = [
+/** @hime5 fu4-zizmor-audits.test.zizmor-settings.refused-by-fu4 */
+const REFUSED_BY_FU4 = [
   "configSchema#1",
   "configSchema#5",
   "configSchema#8",
@@ -21,6 +21,8 @@ const SETS_WHAT_ZIZMOR_HIDES = [
   "configSchema#10",
   "configSchema#11",
   "configSchema#12",
+  "configSchema#13",
+  "configSchema#15",
 ];
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-settings.config-case */
@@ -56,10 +58,10 @@ const services = ManagedRuntime.make(nodeServices);
 
 afterAll(() => services.dispose());
 
-test("reads every config that zizmor's schema accepts, apart from disable, ignore and remap", () =>
+test("reads every config that zizmor's schema accepts, apart from what would hide a finding", () =>
   Effect.gen(function* matchesZizmorConfig() {
     const units = yield* recorded;
     const outcomes = pipe(units.configSchema, Arr.map(configLoaded));
 
-    expect(verdictOf(SETS_WHAT_ZIZMOR_HIDES)(outcomes)).toStrictEqual(AS_RECORDED);
+    expect(verdictOf(REFUSED_BY_FU4)(outcomes)).toStrictEqual(AS_RECORDED);
   }).pipe(services.runPromise));
