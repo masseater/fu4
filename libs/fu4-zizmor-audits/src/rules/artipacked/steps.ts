@@ -10,17 +10,11 @@ const isCheckout = usesMatches("actions/checkout");
 
 const isUpload = usesMatches("actions/upload-artifact");
 
-export const splitPatterns = (patterns: string): readonly string[] =>
-  pipe(
-    Str.split("\n")(patterns),
-    Arr.map(Str.trim),
-    Arr.filter((line) => Str.isNonEmpty(line) && !Str.startsWith("#")(line)),
-  );
-
 /** @hime5 fu4-zizmor-audits.artipacked.dots */
 const DOTS = new Set([".", "./", "..", "../"]);
 
-const isDangerousPath = (path: string): boolean => {
+const isDangerousPath = (line: string): boolean => {
+  const path = Str.trim(line);
   if (DOTS.has(path)) {
     return true;
   }
@@ -45,6 +39,7 @@ export const isVulnerableUpload = (view: StepView): boolean => {
   }
   return Option.exists(
     Option.fromNullishOr(body.with.value.get("path")),
-    (path) => path.type === "string" && pipe(splitPatterns(path.value), Arr.some(isDangerousPath)),
+    (path) =>
+      path.type === "string" && pipe(Str.split("\n")(path.value), Arr.some(isDangerousPath)),
   );
 };

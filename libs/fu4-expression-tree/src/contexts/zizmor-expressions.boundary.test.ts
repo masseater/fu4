@@ -16,7 +16,7 @@ import {
 } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
-import { asBoolean, asNumber, consteval } from "#/evaluation/index.ts";
+import { asBoolean, consteval } from "#/evaluation/index.ts";
 import type {
   BinaryOp,
   ContextExpr,
@@ -91,12 +91,17 @@ const entryOf = (lazy: LazyEvaluation): Schema.Codec<readonly [string, RecordedE
 const entriesMember = (lazy: LazyEvaluation): Schema.Codec<RecordedEvaluation> =>
   Schema.Struct({ type: Schema.Literal("object"), entries: Schema.Array(entryOf(lazy)) });
 
-const EvaluationSchema: Schema.Codec<RecordedEvaluation> = Schema.Union([
+/** @hime5 fu4-expression-tree.test.zizmor-expressions.scalar-schema */
+const ScalarSchema = Schema.Union([
   Schema.Struct({ type: Schema.Literal("string"), value: Schema.String }),
   Schema.Struct({ type: Schema.Literal("number"), value: Schema.Finite }),
   Schema.Struct({ type: Schema.Literal("number"), special: Schema.String }),
   Schema.Struct({ type: Schema.Literal("boolean"), value: Schema.Boolean }),
   Schema.Struct({ type: Schema.Literal("null") }),
+]);
+
+const EvaluationSchema: Schema.Codec<RecordedEvaluation> = Schema.Union([
+  ScalarSchema,
   itemsMember(() => EvaluationSchema),
   entriesMember(() => EvaluationSchema),
 ]);
@@ -180,10 +185,16 @@ const BooleanSchema = Schema.Struct({
   result: Schema.Boolean,
 });
 
+/** @hime5 fu4-expression-tree.test.zizmor-expressions.empty-array-schema */
+const EmptyArraySchema = Schema.Struct({
+  type: Schema.Literal("array"),
+  items: Schema.Tuple([]),
+});
+
 /** @hime5 fu4-expression-tree.test.zizmor-expressions.number-schema */
 const NumberSchema = Schema.Struct({
   id: Schema.String,
-  value: EvaluationSchema,
+  value: Schema.Union([ScalarSchema, EmptyArraySchema]),
   result: Schema.String,
 });
 
@@ -258,13 +269,6 @@ const specialOf = (value: number): string => {
     return "inf";
   }
   return "-inf";
-};
-
-const numberKey = (value: number): string => {
-  if (Number.isFinite(value)) {
-    return String(value);
-  }
-  return specialOf(value);
 };
 
 const evaluationJson = (value: Evaluation): unknown => {
@@ -399,11 +403,43 @@ const booleanOutcome = (found: BooleanCase): Outcome => ({
   have: asBoolean(evaluationOf(found.value)),
 });
 
-const numberOutcome = (found: NumberCase): Outcome => ({
-  id: found.id,
-  want: numberKey(specialNumber(found.result)),
-  have: numberKey(asNumber(evaluationOf(found.value))),
-});
+const written = (value: NumberCase["value"]): string => {
+  if ("special" in value) {
+    return String(specialNumber(value.special));
+  }
+  if (value.type === "string") {
+    return `'${Str.replaceAll("'", "''")(value.value)}'`;
+  }
+  if (value.type === "array") {
+    return "fromJSON('[]')";
+  }
+  if (value.type === "null") {
+    return value.type;
+  }
+  return String(value.value);
+};
+
+const isTrue = (text: string): boolean =>
+  pipe(
+    Result.getSuccess(parseExpression(text)),
+    Option.flatMap(({ expr }) => consteval(expr)),
+    Option.exists((value) => value.type === "boolean" && value.value),
+  );
+
+const shownNumber = (value: string, expected: string): string => {
+  if (!isTrue(`${value} <= Infinity`)) {
+    return "NaN";
+  }
+  if (isTrue(`${value} == ${expected}`)) {
+    return expected;
+  }
+  return "another number";
+};
+
+const numberOutcome = (found: NumberCase): Outcome => {
+  const want = String(specialNumber(found.result));
+  return { id: found.id, want, have: shownNumber(written(found.value), want) };
+};
 
 const commutativeOutcome = (found: CommutativeCase): Outcome => ({
   id: found.id,

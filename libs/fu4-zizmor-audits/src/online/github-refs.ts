@@ -30,7 +30,7 @@ const rank = (subpath: Option.Option<string>): Order.Order<NamedRef> =>
     Order.mapInput(Order.Number, (tag: NamedRef) => tag.name.length),
   );
 
-export const bestTag =
+const bestTag =
   (subpath: Option.Option<string>) =>
   (commit: string) =>
   (tags: readonly NamedRef[]): Option.Option<NamedRef> =>
@@ -49,7 +49,7 @@ const subpathOf = (ref: RepoRef): Option.Option<string> => {
 };
 
 export const longestTag =
-  (client: GitHubClient) =>
+  (client: Pick<GitHubClient, "refs">) =>
   (ref: RepoRef) =>
   (commit: string): GitHubEffect<Option.Option<NamedRef>> =>
     Option.match(refSlug(ref), {

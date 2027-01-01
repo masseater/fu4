@@ -184,7 +184,7 @@ const duplicateIn = (node: YamlNode): Option.Option<Mistake> => {
   );
 };
 
-export const fieldsOf = (node: YamlNode): Result.Result<Fields, Mistake> =>
+const fieldsOf = (node: YamlNode): Result.Result<Fields, Mistake> =>
   Result.flatMap(entriesOf(node), (entries) =>
     Option.match(duplicateIn(node), {
       onNone: () => Result.succeed({ node, entries: new Map(entries) }),

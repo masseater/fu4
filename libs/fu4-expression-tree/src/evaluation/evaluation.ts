@@ -60,7 +60,7 @@ export const asBoolean: (value: Evaluation) => boolean = Match.type<Evaluation>(
   }),
 );
 
-export const asNumber: (value: Evaluation) => number = Match.type<Evaluation>().pipe(
+const asNumber: (value: Evaluation) => number = Match.type<Evaluation>().pipe(
   Match.discriminatorsExhaustive("type")({
     string: (value) => parseNumber(value.value),
     number: (value) => value.value,
