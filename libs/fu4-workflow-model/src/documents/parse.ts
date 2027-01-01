@@ -1,5 +1,5 @@
 import type { Source, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Option } from "effect";
 
 import {
   caselessSection,
@@ -82,12 +82,7 @@ export const parseWorkflow =
     if (Option.isSome(root)) {
       return Option.some(parseRoot(sink)(root.value));
     }
-    if (
-      pipe(
-        source.errors,
-        Arr.some((problem) => Str.startsWith("could not parse")(problem.message)),
-      )
-    ) {
+    if (Arr.isReadonlyArrayNonEmpty(source.errors)) {
       return Option.none();
     }
     sink.error({ line: FIRST, column: FIRST }, "workflow is empty");

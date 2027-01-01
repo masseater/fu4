@@ -244,14 +244,17 @@ test.each([
   }).pipe(services.runPromise),
 );
 
-test("a file that is not YAML gives the reason of the YAML reader", () =>
-  Effect.gen(function* reportsTheYaml() {
-    const findings = yield* found({ kind: "dependabot", text: "a: b: c\n" }, recommended());
+test.each([{ kind: "workflow" }, { kind: "action" }, { kind: "dependabot" }] as const)(
+  "a $kind file that is not YAML gives only the reason of the YAML reader",
+  ({ kind }) =>
+    Effect.gen(function* reportsTheYaml() {
+      const findings = yield* found({ kind, text: "a: b: c\n" }, recommended());
 
-    expect(findings).toStrictEqual([
-      "1:4 actionlint/syntax-check could not parse as YAML: mapping values are not allowed in this context",
-    ]);
-  }).pipe(services.runPromise));
+      expect(findings).toStrictEqual([
+        "1:4 actionlint/syntax-check could not parse as YAML: mapping values are not allowed in this context",
+      ]);
+    }).pipe(services.runPromise),
+);
 
 test("a workflow that the syntax check already explains gets no second reason", () =>
   Effect.gen(function* explainsOnce() {
