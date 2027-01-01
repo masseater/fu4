@@ -1,13 +1,18 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { fu4 } from "@r_masseater/fu4";
 import { actionlintPlugin } from "@r_masseater/fu4-actionlint-rules/plugin";
+import {
+  asActionlintWrites,
+  outputVerdict,
+  withoutLabelHint,
+} from "@r_masseater/fu4-upstream-cases/actionlint-output";
+import type { OutputOutcome } from "@r_masseater/fu4-upstream-cases/actionlint-output";
 import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
   Effect,
   FileSystem,
   ManagedRuntime,
-  Option,
   Path,
   Record as Rec,
   Schema,
@@ -17,104 +22,12 @@ import {
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { actionlint } from "./configs.ts";
-import { DOCS, withoutLabelHint } from "./messages.test.fixture.ts";
+import { DOCS } from "./messages.test.fixture.ts";
 
 type Repository = Effect.Success<ReturnType<typeof testRepository<ReturnType<typeof actionlint>>>>;
 
 /** @hime5 fu4-rules.test.actionlint-lint-calls.diagnostic */
 type Diagnostic = Effect.Success<ReturnType<Repository["lint"]>>[number];
-
-/** @hime5 fu4-rules.test.actionlint-lint-calls.backslash */
-const BACKSLASH = "\\";
-
-/** @hime5 fu4-rules.test.actionlint-lint-calls.slash */
-const SLASH = "/";
-
-/** @hime5 fu4-rules.test.actionlint-lint-calls.next */
-const NEXT = 1;
-
-/** @hime5 fu4-rules.test.actionlint-lint-calls.digit */
-const DIGIT = /\d/u;
-
-/** @hime5 fu4-rules.test.actionlint-lint-calls.repeat-end */
-const REPEAT_END = /[\d,]/u;
-
-/** @hime5 fu4-rules.test.actionlint-lint-calls.flags */
-const FLAGS = ["u", ""];
-
-const isRepetition = (char: string, previous: string, next: string): boolean =>
-  (char === "{" && DIGIT.test(next)) || (char === "}" && REPEAT_END.test(previous));
-
-const escapeAt =
-  (chars: readonly string[]) =>
-  (char: string, index: number): string => {
-    const previous = pipe(
-      Arr.get(chars, index - NEXT),
-      Option.getOrElse(() => ""),
-    );
-    const next = pipe(
-      Arr.get(chars, index + NEXT),
-      Option.getOrElse(() => ""),
-    );
-    const brace = char === "{" || char === "}";
-    if (brace && previous !== BACKSLASH && !isRepetition(char, previous, next)) {
-      return `${BACKSLASH}${char}`;
-    }
-    return char;
-  };
-
-const goLiteralBraces = (source: string): string => {
-  const chars = Str.split("")(source);
-  return pipe(chars, Arr.map(escapeAt(chars)), Arr.join(""));
-};
-
-const attempt =
-  (source: string) =>
-  (flags: string): Option.Option<RegExp> => {
-    try {
-      return Option.some(new RegExp(source, flags));
-    } catch {
-      return Option.none();
-    }
-  };
-
-const compile = (source: string): Option.Option<RegExp> =>
-  pipe(
-    [source, goLiteralBraces(source)],
-    Arr.flatMap((candidate) => pipe(FLAGS, Arr.map(attempt(candidate)))),
-    Arr.getSomes,
-    Arr.head,
-  );
-
-const isPattern = (want: string): boolean =>
-  want.length > NEXT && Str.startsWith(SLASH)(want) && Str.endsWith(SLASH)(want);
-
-const matches =
-  (have: string) =>
-  (want: string): boolean => {
-    if (isPattern(want)) {
-      return pipe(
-        compile(Str.slice(NEXT, -NEXT)(want)),
-        Option.exists((pattern) => pattern.test(have)),
-      );
-    }
-    return want === have;
-  };
-
-const sameLines =
-  (have: readonly string[]) =>
-  (want: readonly string[]): boolean =>
-    want.length === have.length &&
-    pipe(
-      Arr.zip(want, have),
-      Arr.every(([expected, actual]) => matches(actual)(expected)),
-    );
-
-/** @hime5 fu4-rules.test.actionlint-lint-calls.comment */
-const COMMENT = " #";
-
-/** @hime5 fu4-rules.test.actionlint-lint-calls.fields */
-const FIELDS = " ";
 
 /** @hime5 fu4-rules.test.actionlint-lint-calls.fixtures */
 const FIXTURES = "fixtures/actionlint";
@@ -124,93 +37,6 @@ const PREFIX = "actionlint/";
 
 /** @hime5 fu4-rules.test.actionlint-lint-calls.ported */
 const PORTED = Rec.keys(actionlintPlugin.rules);
-
-/** @hime5 fu4-rules.test.actionlint-lint-calls.known-type */
-interface Known {
-  readonly id: string;
-  readonly kind: string;
-}
-
-/** @hime5 fu4-rules.test.actionlint-lint-calls.outcome */
-interface Outcome {
-  readonly id: string;
-  readonly want: readonly string[];
-  readonly have: readonly string[];
-}
-
-const knownOf = (line: string): readonly Known[] => {
-  const [entry] = Str.split(COMMENT)(line);
-  const [id, kind = ""] = Str.split(FIELDS)(Str.trim(entry));
-  if (Str.isEmpty(id)) {
-    return [];
-  }
-  return [{ id, kind }];
-};
-
-const lines = (text: string): readonly string[] => Str.split("\n")(text);
-
-const differs = (outcome: Outcome): boolean => !sameLines(outcome.have)(outcome.want);
-
-const report = (outcome: Outcome): string =>
-  Arr.join([outcome.id, "  want", ...outcome.want, "  have", ...outcome.have], "\n");
-
-const unexpectedOf = (failing: readonly Outcome[], listed: readonly Known[]): readonly string[] => {
-  const ids = pipe(
-    listed,
-    Arr.map((entry) => entry.id),
-  );
-  return pipe(
-    failing,
-    Arr.filter((outcome) => !Arr.contains(ids, outcome.id)),
-    Arr.map(report),
-  );
-};
-
-const fixedOf =
-  (failing: readonly Outcome[], checked: readonly Outcome[]) =>
-  (listed: readonly Known[]): readonly string[] => {
-    const failed = pipe(
-      failing,
-      Arr.map((outcome) => outcome.id),
-    );
-    const ids = pipe(
-      checked,
-      Arr.map((outcome) => outcome.id),
-    );
-    return pipe(
-      listed,
-      Arr.filter(
-        (entry) =>
-          Arr.contains(PORTED, entry.kind) &&
-          Arr.contains(ids, entry.id) &&
-          !Arr.contains(failed, entry.id),
-      ),
-      Arr.map((entry) => entry.id),
-    );
-  };
-
-const verdictOf =
-  (known: string) =>
-  (
-    outcomes: readonly Outcome[],
-  ): { readonly unexpected: readonly string[]; readonly fixed: readonly string[] } => {
-    const listed = pipe(lines(known), Arr.flatMap(knownOf));
-    const failing = pipe(outcomes, Arr.filter(differs));
-    return {
-      unexpected: unexpectedOf(failing, listed),
-      fixed: fixedOf(failing, outcomes)(listed),
-    };
-  };
-
-/** @hime5 fu4-rules.test.actionlint-lint-calls.config-name */
-const CONFIG_NAME = "the fu4 section of vite.config.ts";
-
-const normalize = (message: string): string =>
-  pipe(
-    message,
-    Str.replaceAll(`variables in ${CONFIG_NAME} are`, "variables in actionlint.yaml are"),
-    Str.replaceAll(`is empty in ${CONFIG_NAME}.`, "is empty in actionlint.yaml."),
-  );
 
 /** @hime5 fu4-rules.test.actionlint-lint-calls.calls-fixture */
 const CALLS = `${FIXTURES}/lint-calls.json`;
@@ -251,7 +77,7 @@ const here = Effect.gen(function* here() {
 });
 
 const shown = (diagnostic: Diagnostic): string =>
-  `${String(diagnostic.line)}:${String(diagnostic.column)}: ${normalize(Str.replace(DOCS, "")(diagnostic.message))} [${Str.replace(PREFIX, "")(diagnostic.rule)}]`;
+  `${String(diagnostic.line)}:${String(diagnostic.column)}: ${asActionlintWrites(Str.replace(DOCS, "")(diagnostic.message))} [${Str.replace(PREFIX, "")(diagnostic.rule)}]`;
 
 const wantOf = (call: Call): readonly string[] =>
   pipe(
@@ -271,11 +97,15 @@ const outcomeOf = Effect.fn(function* outcomeOf({ write, lint }: Repository, cal
       id: call.id,
       want: wantOf(call),
       have: [`not run: ${call.unsupported}`],
-    } satisfies Outcome;
+    } satisfies OutputOutcome;
   }
   yield* write({ [WORKFLOW]: call.content });
   const found = yield* lint(actionlint());
-  return { id: call.id, want: wantOf(call), have: pipe(found, Arr.map(shown)) } satisfies Outcome;
+  return {
+    id: call.id,
+    want: wantOf(call),
+    have: pipe(found, Arr.map(shown)),
+  } satisfies OutputOutcome;
 });
 
 /** @hime5 fu4-rules.test.actionlint-lint-calls.services */
@@ -298,5 +128,8 @@ test("matches actionlint on the workflows its Go tests lint outside testdata", (
     );
     const known = yield* fileSystem.readFileString(path.join(dir, KNOWN));
 
-    expect(verdictOf(known)(outcomes)).toStrictEqual({ unexpected: [], fixed: [] });
+    expect(outputVerdict({ rules: PORTED, known })(outcomes)).toStrictEqual({
+      unexpected: [],
+      fixed: [],
+    });
   }).pipe(Effect.scoped, services.runPromise));

@@ -55,6 +55,7 @@
     "@r_masseater/fu4": "workspace:*",
     "@r_masseater/fu4-actionlint-rules": "workspace:*",
     "@r_masseater/fu4-rule-kit": "workspace:*",
+    "@r_masseater/fu4-upstream-cases": "workspace:*",
     "@r_masseater/fu4-workflow-model": "workspace:*",
     "@r_masseater/fu4-zizmor-audits": "workspace:*",
     "@r_masseater/glossary": "catalog:",
@@ -64,11 +65,9 @@
     "@r_masseater/vpa-lintframe": "catalog:",
     "@types/node": "catalog:",
     "effect": "catalog:stack",
-    "minimatch": "catalog:",
     "publint": "catalog:",
     "vite": "catalog:",
-    "vite-plus": "catalog:stack",
-    "yaml": "catalog:"
+    "vite-plus": "catalog:stack"
   },
   "peerDependencies": {
     "@effect/platform-node-shared": "^4.2.0",
