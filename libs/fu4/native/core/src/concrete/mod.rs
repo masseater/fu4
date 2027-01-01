@@ -152,8 +152,11 @@ pub fn write<'t>(tables: &mut Tables<'t>, language: &'t Language, text: &'t str)
 
 #[cfg(test)]
 mod tests {
+    use tree_sitter::Node;
+
     use super::*;
 
+    const KIND: usize = 0;
     const START: usize = 2;
     const END: usize = 3;
     const FIELD: usize = 4;
@@ -166,25 +169,58 @@ mod tests {
         tables.concrete
     }
 
+    fn described(node: &Node<'_>, field: Option<&str>) -> (String, [bool; 5], Option<String>) {
+        let flags = [
+            node.is_named(),
+            node.is_error(),
+            node.is_missing(),
+            node.is_extra(),
+            node.has_error(),
+        ];
+        (node.kind().to_owned(), flags, field.map(str::to_owned))
+    }
+
     #[test]
-    fn marks_the_nodes_that_hold_an_error() {
-        for (text, is_broken) in [("a: [1]\n", false), ("a: [1\n", true), ("a: }\n", true)] {
-            let nodes = nodes(text);
-            let mut holds = vec![false; nodes.len()];
-            for (id, node) in nodes.iter().enumerate() {
-                if node[FLAGS] & (ERROR | MISSING) != 0 {
-                    let mut at = id as u32;
-                    while at != NONE {
-                        holds[at as usize] = true;
-                        at = nodes[at as usize][PARENT];
+    fn gives_each_node_what_tree_sitter_knows_about_it() {
+        let yaml: Language = tree_sitter_yaml::LANGUAGE.into();
+        let bash: Language = tree_sitter_bash::LANGUAGE.into();
+        for (language, text) in [
+            (&yaml, "a: [1] # note\nb: {c: d}\n"),
+            (&yaml, "a: [1\n"),
+            (&yaml, "a: }\n"),
+            (&bash, "if a; then\n  b # note\nfi\n"),
+            (&bash, "echo $(a\n"),
+            (&bash, "for x in a b; do echo \"$x\"\n"),
+        ] {
+            let mut tables = Tables::new(text);
+            write(&mut tables, language, text);
+            let mut parser = Parser::new();
+            parser.set_language(language).unwrap();
+            let tree = parser.parse(text, None).unwrap();
+            let mut expected = Vec::new();
+            let mut cursor = tree.walk();
+            'walk: loop {
+                expected.push(described(&cursor.node(), cursor.field_name()));
+                if cursor.goto_first_child() {
+                    continue;
+                }
+                while !cursor.goto_next_sibling() {
+                    if !cursor.goto_parent() {
+                        break 'walk;
                     }
                 }
             }
-            let marked: Vec<bool> = nodes
+            let written: Vec<_> = tables
+                .concrete
                 .iter()
-                .map(|node| node[FLAGS] & HAS_ERROR != 0)
+                .map(|record| {
+                    let flags = [NAMED, ERROR, MISSING, EXTRA, HAS_ERROR]
+                        .map(|flag| record[FLAGS] & flag != 0);
+                    let field = (record[FIELD] != NONE).then(|| tables.strings.text(record[FIELD]));
+                    (tables.strings.text(record[KIND]), flags, field)
+                })
                 .collect();
-            assert_eq!((holds[0], &marked), (is_broken, &holds), "{text}");
+            assert_eq!(written, expected, "{text}");
         }
     }
 

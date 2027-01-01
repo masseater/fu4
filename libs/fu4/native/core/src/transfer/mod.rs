@@ -177,6 +177,13 @@ mod tests {
     }
 
     #[test]
+    fn tells_a_string_of_the_same_length_from_the_whole_text() {
+        let mut tables = Tables::new("whole");
+        let id = tables.strings.id("other");
+        assert_eq!((id, tables.strings.text(id)), (1, "other".to_owned()));
+    }
+
+    #[test]
     fn maps_byte_offsets_to_utf16_units() {
         let offsets = Offsets::new("aé😀");
         assert_eq!(offsets.0, [0, 1, 1, 2, 2, 2, 2, 4]);

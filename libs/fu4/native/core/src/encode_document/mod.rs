@@ -21,6 +21,17 @@ mod tests {
     use crate::yaml::BYTE_ORDER_MARK;
 
     #[test]
+    fn writes_both_trees_or_only_the_error() {
+        let counts = |text: &str| {
+            let bytes = encode_document(text);
+            let (words, _) = bytes.as_chunks();
+            [1, 3, 6].map(|at| u32::from_le_bytes(words[at]) > 0)
+        };
+        assert_eq!(counts("on: push\n"), [true, true, false]);
+        assert_eq!(counts("on: [\n"), [false, true, true]);
+    }
+
+    #[test]
     fn reads_the_text_after_a_byte_order_mark() {
         let text = "on: push\njobs: [\n";
         assert_eq!(

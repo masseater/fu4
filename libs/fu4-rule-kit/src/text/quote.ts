@@ -42,7 +42,7 @@ const HEX = 16;
 const FIRST = 0;
 
 /** @hime5 fu4-rule-kit.text.unprintable */
-const UNPRINTABLE = /[\p{Cc}\p{Z}\uFEFF\uFFF9-\uFFFB\uE000-\uF8FF\u2028\u2029]/u;
+const UNPRINTABLE = /[\p{C}\p{Z}]/u;
 
 /** @hime5 fu4-rule-kit.text.space */
 const SPACE = " ";
