@@ -10,6 +10,7 @@ export interface TypeEnv {
   readonly contexts: readonly string[];
   readonly functions: readonly string[];
   readonly special: SpecialFunctions;
+  readonly untrusted: boolean;
   readonly configVars: Option.Option<readonly string[]>;
 }
 

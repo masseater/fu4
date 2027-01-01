@@ -1,3 +1,4 @@
+import type { ContextTypes } from "@r_masseater/fu4-expression-checker/checker";
 import {
   ANY,
   BOOL,
@@ -23,7 +24,7 @@ import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
 import { CALL_TYPES } from "./call-input.ts";
-import type { ExprEnv, Vars } from "./env.ts";
+import type { ExprEnv } from "./env.ts";
 import { checkBool, checkString, checkStrings } from "./strings.ts";
 import type { Maybe } from "./strings.ts";
 
@@ -43,7 +44,7 @@ const DISPATCH_TYPES: Readonly<Record<DispatchInputType, ExprType>> = {
 /** @hime5 fu4-actionlint-rules.expression.expected-default-types */
 const EXPECTED: Readonly<Record<string, ExprType["kind"]>> = { boolean: "bool", number: "number" };
 
-export type EventVars = Pick<Vars, "inputs" | "dispatchInputs" | "secrets">;
+export type EventVars = Pick<ContextTypes, "inputs" | "dispatchInputs" | "secrets">;
 
 /** @hime5 fu4-actionlint-rules.expression.no-vars */
 const NO_VARS: EventVars = {
@@ -56,7 +57,7 @@ export const withEventVars =
   (env: ExprEnv) =>
   (vars: EventVars): ExprEnv => ({
     ...env,
-    vars: () => ({ ...env.vars(), ...vars }),
+    types: () => ({ ...env.types(), ...vars }),
   });
 
 const callType = (input: CallEventInput): ExprType => {

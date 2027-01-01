@@ -37,10 +37,17 @@ const specialIn = (keys: Readonly<Record<string, Availability>>): SpecialFunctio
   );
 
 /** @hime5 fu4-expression-checker.availability.workflow-special-functions */
-export const WORKFLOW_SPECIAL: SpecialFunctions = specialIn(inWorkflows);
+const WORKFLOW_SPECIAL: SpecialFunctions = specialIn(inWorkflows);
 
 /** @hime5 fu4-expression-checker.availability.composite-special-functions */
 const COMPOSITE_SPECIAL: SpecialFunctions = specialIn(inComposites);
+
+/** @hime5 fu4-expression-checker.availability.nowhere */
+export const NOWHERE: KeyAvailability = {
+  contexts: [],
+  functions: [],
+  special: WORKFLOW_SPECIAL,
+};
 
 const withSpecial =
   (special: SpecialFunctions) =>

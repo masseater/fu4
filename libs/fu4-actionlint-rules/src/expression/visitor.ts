@@ -1,8 +1,8 @@
+import type { ContextTypes } from "@r_masseater/fu4-expression-checker/checker";
 import type { StepVisitor } from "@r_masseater/fu4-workflow-model/visiting";
 import { Option } from "effect";
 
 import { checkOutputs, compositeVars } from "./composite.ts";
-import type { Vars } from "./env.ts";
 import { jobVars } from "./job-vars.ts";
 import { checkJobPost, checkJobPre } from "./job.ts";
 import { jobInfos } from "./outputs.ts";
@@ -13,7 +13,7 @@ import { checkStep } from "./step.ts";
 import { callOutputsJobs, checkCallOutputs, checkWorkflow } from "./workflow.ts";
 
 /** @hime5 fu4-actionlint-rules.expression.empty-vars */
-const EMPTY_VARS: Vars = {
+const EMPTY_VARS: ContextTypes = {
   matrix: Option.none(),
   steps: Option.none(),
   needs: Option.none(),

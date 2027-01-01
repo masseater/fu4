@@ -1,12 +1,12 @@
 import type { AvailabilityKey } from "@r_masseater/fu4-expression-checker/availability";
-import { checkerOf } from "@r_masseater/fu4-expression-checker/checker";
+import { check } from "@r_masseater/fu4-expression-checker/checker";
 import { parse } from "@r_masseater/fu4-expression-checker/syntax";
 import type { Expr, ExprError } from "@r_masseater/fu4-expression-checker/syntax";
 import type { ExprType } from "@r_masseater/fu4-expression-checker/types";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { Array as Arr, Option, Result, String as Str } from "effect";
 
-import type { ExprEnv, Typed, Vars } from "./env.ts";
+import type { ExprEnv, Typed } from "./env.ts";
 import type { Start } from "./locate.ts";
 
 /** @hime5 fu4-actionlint-rules.expression.expression-open */
@@ -31,38 +31,16 @@ export const report =
     env.fail(env.locate(start)(error), error.message);
   };
 
-const prepare = (checker: ReturnType<typeof checkerOf>, vars: Vars): void => {
-  for (const [name, type] of [
-    ["matrix", vars.matrix],
-    ["steps", vars.steps],
-    ["needs", vars.needs],
-    ["jobs", vars.jobs],
-  ] as const) {
-    for (const found of Option.toArray(type)) {
-      checker.setVar(name, found);
-    }
-  }
-  for (const found of Option.toArray(vars.secrets)) {
-    checker.updateSecrets(found);
-  }
-  for (const found of Option.toArray(vars.inputs)) {
-    checker.updateInputs(found);
-  }
-  for (const found of Option.toArray(vars.dispatchInputs)) {
-    checker.updateDispatchInputs(found);
-  }
-};
-
 export const checkNode =
   (env: ExprEnv) =>
-  (site: Site) =>
+  ({ key, untrusted }: Site) =>
   (expr: Expr, start: Start): Option.Option<ExprType> => {
-    const checker = checkerOf({ untrusted: site.untrusted, configVars: env.configVars });
-    prepare(checker, env.vars());
-    if (site.key !== "") {
-      checker.setKey(site.key);
-    }
-    const checked = checker.check(expr);
+    const checked = check({
+      key: Option.liftPredicate(key, (given) => given !== ""),
+      untrusted,
+      configVars: env.configVars,
+      types: env.types(),
+    })(expr);
     for (const error of checked.errors) {
       report(env)(start)(error);
     }

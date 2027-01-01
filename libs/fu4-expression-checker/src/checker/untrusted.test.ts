@@ -1,11 +1,9 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation } from "@tanstack/oracles";
-import { Array as Arr, Option, Order, Result, String as Str, pipe } from "effect";
+import { Array as Arr, Order, String as Str, pipe } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 
-import { parse } from "#/syntax/index.ts";
-
-import { checkerOf } from "./checker.ts";
+import { checkedAt } from "./checked-at.test.fixture.ts";
 
 /** @hime5 fu4-expression-checker.test.untrusted.runs */
 const RUNS = 500;
@@ -124,7 +122,7 @@ const reportOf = (access: Access): readonly string[] => {
 
 oracleProperty<Access, readonly Observation[]>({
   id: "fu4-rules.expression.untrusted",
-  owns: ["src/expression/untrusted.ts#untrusted"],
+  owns: ["src/checker/untrusted.ts#untrusted"],
   law: {
     statement:
       "An expression in a script that reads a value anyone can write is reported once with the name of that value, however its properties and items are written. A filter at its end is reported with every such value that it extracts. A function that only tests a text makes it safe.",
@@ -145,10 +143,7 @@ oracleProperty<Access, readonly Observation[]>({
   },
   model: (access) => [{ checkpoint: REPORTED, value: reportOf(access) }],
   driver: (access, observe) => {
-    const checker = checkerOf({ untrusted: true, configVars: Option.none() });
-    checker.setKey("jobs.<job_id>.steps.run");
-    const { result } = parse(`${surrounded(access)} }}`);
-    const { errors } = checker.check(Result.getOrThrow(result));
+    const { errors } = checkedAt(surrounded(access), "jobs.<job_id>.steps.run");
     observe(
       REPORTED,
       pipe(

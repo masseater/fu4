@@ -199,7 +199,7 @@ const trees: Arbitrary<Tree> = letrec<{ readonly tree: Tree }>((tie) => {
 
 oracleProperty<Tree, readonly Observation[]>({
   id: "fu4-rules.expression.parser",
-  owns: ["src/expression/parser.ts#parse"],
+  owns: ["src/syntax/parser.ts#parse"],
   law: {
     statement:
       "parse reads an expression up to its end marker into the tree that it was written from: a dereference binds tighter than !, ! tighter than a comparison, a comparison tighter than &&, and && tighter than ||. Operators of one kind group to the right, names of variables and properties are lower case, and the offset is just past the end marker.",
@@ -293,7 +293,7 @@ const faults: Arbitrary<Fault> = oneof(
 
 oracleProperty<Fault, readonly Observation[]>({
   id: "fu4-rules.expression.parser-messages",
-  owns: ["src/expression/parser.ts#parse"],
+  owns: ["src/syntax/parser.ts#parse"],
   law: {
     statement:
       "parse names and marks the tokens that are left after the expression, the end of the input before the end marker rather than the token missing there, an integer past 32 bits, and a token that cannot follow a dot, naming the ones that can.",

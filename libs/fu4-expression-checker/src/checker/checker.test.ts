@@ -1,6 +1,6 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation } from "@tanstack/oracles";
-import { Array as Arr, Match, Option, Record as Rec, Result, String as Str, pipe } from "effect";
+import { Array as Arr, Match, Option, Record as Rec, String as Str, pipe } from "effect";
 import {
   constant,
   constantFrom,
@@ -14,10 +14,9 @@ import {
 import type { Arbitrary } from "fast-check";
 
 import type { AvailabilityKey } from "#/availability/index.ts";
-import { parse } from "#/syntax/index.ts";
 import { describe as describeType } from "#/types/index.ts";
 
-import { checkerOf } from "./checker.ts";
+import { checkedAt } from "./checked-at.test.fixture.ts";
 
 /** @hime5 fu4-expression-checker.test.checker.runs */
 const RUNS = 200;
@@ -38,10 +37,7 @@ interface Checked {
 }
 
 const checked = (source: string, key: AvailabilityKey): Checked => {
-  const checker = checkerOf({ untrusted: true, configVars: Option.none() });
-  checker.setKey(key);
-  const { result } = parse(`${source} }}`);
-  const { type, errors } = checker.check(Result.getOrThrow(result));
+  const { type, errors } = checkedAt(source, key);
   const messages = pipe(
     errors,
     Arr.map(({ message }) => message),
@@ -111,7 +107,7 @@ const jsons: Arbitrary<Json> = letrec<{ readonly json: Json }>((tie) => {
 
 oracleProperty<Json, readonly Observation[]>({
   id: "fu4-rules.expression.json-types",
-  owns: ["src/expression/of-json.ts#ofJson", "src/expression/types.ts#describe"],
+  owns: ["src/types/of-json.ts#ofJson", "src/types/types.ts#describe"],
   law: {
     statement:
       "The type of fromJSON on a literal is the shape of the JSON value: scalars by their kind, a list by the type of its items, and an object by the types of its properties in the order of their names.",
@@ -173,7 +169,7 @@ const firstSentence = (message: string): string => Str.replace(/\. .*$/u, "")(me
 
 oracleProperty<Use, readonly Observation[]>({
   id: "fu4-rules.expression.available-contexts",
-  owns: ["src/expression/checker.ts#checkerOf"],
+  owns: ["src/checker/checker.ts#check"],
   law: {
     statement:
       "A name that is no context is undefined, and a context that GitHub does not offer at the place of the expression is not allowed there.",
@@ -227,7 +223,7 @@ const propertyCheck = (property: string): Checked =>
 
 oracleProperty<string, readonly Observation[]>({
   id: "fu4-rules.expression.context-properties",
-  owns: ["src/expression/check-object-deref.ts#checkObjectDeref"],
+  owns: ["src/checker/check-object-deref.ts#checkObjectDeref"],
   law: {
     statement:
       "A documented property of a context has its documented type, and any other property is not defined in the type of the context.",
@@ -287,7 +283,7 @@ const value = constantFrom("1", "'x'", "github.sha", "true");
 
 oracleProperty<Format, readonly Observation[]>({
   id: "fu4-rules.expression.format-arguments",
-  owns: ["src/expression/check-builtin.ts#checkBuiltin"],
+  owns: ["src/checker/check-builtin.ts#checkBuiltin"],
   law: {
     statement:
       "A format string has a placeholder for each argument of format and an argument for each placeholder; each argument and each placeholder without the other is an error.",
@@ -342,7 +338,7 @@ const arityErrors = ({ name, list }: Call): readonly string[] => {
 
 oracleProperty<Call, readonly Observation[]>({
   id: "fu4-rules.expression.call-arity",
-  owns: ["src/expression/check-call.ts#checkCall"],
+  owns: ["src/checker/check-call.ts#checkCall"],
   law: {
     statement:
       "A call with another number of arguments than its function takes is an error that shows the function, the number it takes and the number given.",
