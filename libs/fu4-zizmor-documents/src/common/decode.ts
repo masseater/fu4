@@ -1,3 +1,4 @@
+import { splitOnce } from "@r_masseater/fu4-rule-kit/text";
 import { Array as Arr, Option, Predicate, Result, String as Str, pipe } from "effect";
 
 import {
@@ -89,19 +90,6 @@ export const DEFAULT_PERMISSIONS: Permissions = { type: "base", base: "default" 
 
 const isRegistry = (registry: string): boolean =>
   registry === "localhost" || Str.includes(".")(registry) || Str.includes(":")(registry);
-
-const splitAt =
-  (text: string, separator: string) =>
-  (index: number): readonly [string, string] => [
-    Str.slice(FALSY, index)(text),
-    Str.slice(index + separator.length)(text),
-  ];
-
-export const splitOnce = (
-  text: string,
-  separator: string,
-): Option.Option<readonly [string, string]> =>
-  pipe(text, Str.indexOf(separator), Option.map(splitAt(text, separator)));
 
 const imageParts = (image: string): Pick<DockerUses, "image" | "tag" | "hash"> => {
   const pinned = splitOnce(image, "@");

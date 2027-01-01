@@ -1,8 +1,8 @@
-import { definePlugin } from "@r_masseater/fu4";
+import { definePlugin } from "@r_masseater/fu4-rule-kit/engine";
 import type { Plugin } from "@r_masseater/fu4-rule-kit/engine";
 import { strictRules } from "@r_masseater/fu4-rule-kit/plugin-settings";
 
-import { expression } from "#/expression-rule/index.ts";
+import { expression } from "#/expression/index.ts";
 import { JOB_RULES } from "#/job-rules/index.ts";
 import { readSettings } from "#/settings/index.ts";
 import { STEP_RULES } from "#/step-rules/index.ts";

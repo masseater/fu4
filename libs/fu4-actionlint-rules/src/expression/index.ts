@@ -1,1 +1,1 @@
-export { expressionVisitor } from "./visitor.ts";
+export { expression } from "./rule.ts";

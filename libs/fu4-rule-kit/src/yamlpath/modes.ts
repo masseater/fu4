@@ -1,10 +1,10 @@
 import { Array as Arr, Option, Predicate, Result, pipe } from "effect";
 
 import type { SyntaxNode } from "#/engine/index.ts";
-import { fieldOf } from "#/syntax/index.ts";
+import { fieldOf, parentOf } from "#/syntax/index.ts";
 
 import type { Document } from "./document.ts";
-import { isPair, namedWhere, parentOf } from "./nodes.ts";
+import { isPair, namedWhere } from "./nodes.ts";
 import { resolveTarget, walk } from "./query.ts";
 import type { Route } from "./query.ts";
 

@@ -1,4 +1,4 @@
-import { definePlugin } from "@r_masseater/fu4";
+import { definePlugin } from "@r_masseater/fu4-rule-kit/engine";
 import type { Plugin } from "@r_masseater/fu4-rule-kit/engine";
 import { strictRules } from "@r_masseater/fu4-rule-kit/plugin-settings";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";

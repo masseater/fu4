@@ -1,1 +1,1 @@
-export { visit } from "./checks.ts";
+export { findingsIn } from "./findings-in.ts";

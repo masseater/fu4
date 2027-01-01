@@ -1,12 +1,12 @@
 import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { containsExpression } from "@r_masseater/fu4-workflow-model/expression-text";
 import type { WorkflowCall } from "@r_masseater/fu4-workflow-model/model";
-import { noop } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
+import { callingRule, noop } from "@r_masseater/fu4-workflow-model/visiting";
 import { Option, String as Str, pipe } from "effect";
 
-import { callingRule, remoteWorkflows } from "#/callees/index.ts";
+import { oncePerSpec, remoteWorkflows } from "#/callees/index.ts";
 
 import { checkUses } from "./reusable-uses.ts";
 
@@ -23,14 +23,17 @@ export const workflowCall: Rule = callingRule({
     "Reports reusable workflow calls with a malformed uses or inputs and secrets that the callee does not declare",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-workflow-call-syntax",
   reads: remoteWorkflows,
-  visitor: (fail, { project }, workflows) => ({
-    ...noop(),
-    jobPre: (job): void => {
-      for (const call of Option.toArray(Option.fromNullishOr(job.workflowCall))) {
-        for (const uses of Option.toArray(usesOf(call))) {
-          checkUses({ fail, project, workflows }, call, uses);
+  visitor: (fail, { project }, remote) => {
+    const once = oncePerSpec();
+    return {
+      ...noop(),
+      jobPre: (job): void => {
+        for (const call of Option.toArray(Option.fromNullishOr(job.workflowCall))) {
+          for (const uses of Option.toArray(usesOf(call))) {
+            checkUses({ fail, project, remote, once }, call, uses);
+          }
         }
-      }
-    },
-  }),
+      },
+    };
+  },
 });

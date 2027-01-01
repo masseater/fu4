@@ -1,12 +1,17 @@
-import { COMMAND } from "@r_masseater/fu4-rule-kit/commands";
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { descendants, fieldOf, isType } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import type { State } from "#/findings/index.ts";
-import { ancestors, argumentsOf, assignmentNameOf, commandNameOf } from "#/nodes/index.ts";
+import {
+  BASH_NODE,
+  ancestors,
+  argumentsOf,
+  assignmentNameOf,
+  commandNameOf,
+} from "#/nodes/index.ts";
 
 import { PROMPT_VARIABLES } from "./prompt-variables.ts";
+import type { State } from "./state.ts";
 
 /** @hime5 fu4-bash-checks.checks.expanded-name */
 const EXPANDED = /\$\{?(?<name>\w+)/gu;
@@ -34,24 +39,23 @@ type Reader = (node: SyntaxNode) => readonly string[];
 
 const isOption = (node: SyntaxNode): boolean => Str.startsWith("-")(node.text);
 
-const inCommand: Reader = (node) => {
-  const args = argumentsOf(node);
-  switch (Option.getOrElse(commandNameOf(node), () => "")) {
-    case "trap": {
-      return pipe(
-        args,
-        Arr.findFirst((arg) => !isOption(arg)),
-        Option.match({ onNone: () => [], onSome: namesIn(EXPANDED) }),
-      );
-    }
-    case COMMAND.alias: {
-      return pipe(args, Arr.flatMap(namesIn(EXPANDED)));
-    }
-    default: {
-      return [];
-    }
-  }
+/** @hime5 fu4-bash-checks.checks.delayed-commands */
+const DELAYED: Readonly<Record<string, Reader>> = {
+  trap: (node) =>
+    pipe(
+      argumentsOf(node),
+      Arr.findFirst((arg) => !isOption(arg)),
+      Option.match({ onNone: () => [], onSome: namesIn(EXPANDED) }),
+    ),
+  alias: (node) => pipe(argumentsOf(node), Arr.flatMap(namesIn(EXPANDED))),
 };
+
+const inCommand: Reader = (node) =>
+  pipe(
+    commandNameOf(node),
+    Option.flatMap((name) => Rec.get(DELAYED, name)),
+    Option.match({ onNone: () => [], onSome: (read) => read(node) }),
+  );
 
 const inPrompt: Reader = (node) =>
   pipe(
@@ -64,14 +68,14 @@ const inPrompt: Reader = (node) =>
 const inSubscript: Reader = (node) =>
   pipe(
     fieldOf("index")(node),
-    Option.filter(isType("word")),
+    Option.filter(isType(BASH_NODE.word)),
     Option.match({ onNone: () => [], onSome: namesIn(BARE) }),
   );
 
 const inTest: Reader = (node) => {
   const extended = pipe(
     ancestors(node),
-    Arr.findFirst(isType("test_command")),
+    Arr.findFirst(isType(BASH_NODE.testCommand)),
     Option.exists(({ text }) => Str.startsWith("[[")(text)),
   );
   const arithmetic = Option.exists(fieldOf("operator")(node), ({ text }) =>
@@ -92,17 +96,17 @@ const inLoopHead: Reader = (node) =>
     node.namedChildren,
     Arr.filter(({ field }) => field !== "body"),
     Arr.flatMap(descendants),
-    Arr.filter(isType("word")),
+    Arr.filter(isType(BASH_NODE.word)),
     Arr.flatMap(namesIn(BARE)),
   );
 
 /** @hime5 fu4-bash-checks.checks.readers */
 const READERS: Readonly<Record<string, Reader>> = {
-  command: inCommand,
-  variable_assignment: inPrompt,
-  subscript: inSubscript,
-  binary_expression: inTest,
-  c_style_for_statement: inLoopHead,
+  [BASH_NODE.command]: inCommand,
+  [BASH_NODE.variableAssignment]: inPrompt,
+  [BASH_NODE.subscript]: inSubscript,
+  [BASH_NODE.binaryExpression]: inTest,
+  [BASH_NODE.cStyleForStatement]: inLoopHead,
 };
 
 export const checkUses =

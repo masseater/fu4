@@ -1,9 +1,10 @@
 import {
   checkCacheMode,
   checking,
+  emptyableEntryText,
+  entryText,
   parseConcurrency,
   parsePermissions,
-  parseString,
   setters,
 } from "#/decoding/index.ts";
 import type { Handlers, Sink } from "#/decoding/index.ts";
@@ -19,7 +20,7 @@ export const generalHandlers = (sink: Sink): Handlers<JobState> => {
   const { set, setSome } = setters<Job>();
   const call = setters<WorkflowCall>();
   return [
-    ["name", forJob(set("name", (entry) => parseString(sink)(entry.value, true)))],
+    ["name", forJob(set("name", emptyableEntryText(sink)))],
     ["needs", forJob(set("needs", needs(sink)))],
     ["permissions", forJob(set("permissions", (entry) => parsePermissions(sink)(entry.value)))],
     [
@@ -27,14 +28,14 @@ export const generalHandlers = (sink: Sink): Handlers<JobState> => {
       forJob(set("concurrency", (entry) => parseConcurrency(sink)(entry.key, entry.value))),
     ],
     ["cache-mode", checking(checkCacheMode(sink))],
-    ["if", forJob(set("condition", (entry) => parseString(sink)(entry.value, false)))],
+    ["if", forJob(set("condition", entryText(sink)))],
     ["strategy", forJob(set("strategy", (entry) => parseStrategy(sink)(entry.value)))],
     ["services", forJob(set("services", (entry) => parseServices(sink)(entry.value)))],
     [
       "snapshot",
       forJob(setSome("snapshot", (entry) => parseSnapshot(sink)(entry.key, entry.value))),
     ],
-    ["uses", callOnly(call.set("uses", (entry) => parseString(sink)(entry.value, false)))],
+    ["uses", callOnly(call.set("uses", entryText(sink)))],
     ["with", callOnly(call.set("inputs", (entry) => parseCallValues(sink)("with", entry.value)))],
     ["secrets", callOnly(callSecrets(sink))],
   ];

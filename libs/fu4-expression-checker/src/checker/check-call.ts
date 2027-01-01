@@ -1,4 +1,4 @@
-import { ordinal, quote, sortedQuotes } from "@r_masseater/fu4-rule-kit/text";
+import { quote, sortedQuotes } from "@r_masseater/fu4-rule-kit/text";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { FUNCTIONS, describeSignature, signaturesOf } from "#/functions/index.ts";
@@ -8,6 +8,7 @@ import { ANY, assignable, describe } from "#/types/index.ts";
 import type { ExprType } from "#/types/index.ts";
 
 import { checkBuiltin } from "./check-builtin.ts";
+import { ordinal } from "./ordinal.ts";
 import type { Call, Scope } from "./scope.ts";
 
 /** @hime5 fu4-expression-checker.checker.failure */

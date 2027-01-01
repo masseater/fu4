@@ -1,6 +1,6 @@
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import type { Event, EventFilter, WebhookEvent } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { eachEvent, noop, workflowRule } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Fail, Visitor } from "@r_masseater/fu4-workflow-model/visiting";
 import { Array as Arr, Option, pipe } from "effect";

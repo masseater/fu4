@@ -11,15 +11,15 @@ import {
   strict,
 } from "@r_masseater/fu4-expression-checker/types";
 import type { ExprType, ObjectType } from "@r_masseater/fu4-expression-checker/types";
-import { parseGoFloat } from "@r_masseater/fu4-rule-kit/text";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { isExpressionAssigned } from "@r_masseater/fu4-workflow-model/expression-text";
+import { parseGoFloat } from "@r_masseater/fu4-workflow-model/go-numbers";
 import type {
   Matrix,
   MatrixCombinations,
   MatrixRow,
   RawValue,
 } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 
 import type { ExprEnv } from "./env.ts";

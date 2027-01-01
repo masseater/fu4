@@ -2,15 +2,14 @@ import type { YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import { SCHEDULE_KEY } from "@r_masseater/fu4-rule-kit/keys";
 import { optional } from "@r_masseater/fu4-rule-kit/record";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { Array as Arr, Option, pipe } from "effect";
 
 import {
   checkSequence,
   emptyableSection,
+  entryText,
   foldEntries,
   parseMapping,
-  parseString,
   parseStringOrSequence,
   rejecting,
   setters,
@@ -23,6 +22,7 @@ import type {
   ScheduleEvent,
   WebhookEvent,
 } from "#/model/index.ts";
+import type { Text } from "#/places/index.ts";
 
 /** @hime5 fu4-workflow-model.triggers.schedule-element */
 const SCHEDULE_ELEMENT = 'element of "schedule" section';
@@ -36,7 +36,7 @@ interface ScheduleState {
 const nonEmpty =
   (sink: Sink) =>
   (entry: Entry): Option.Option<Text> =>
-    Option.liftPredicate(parseString(sink)(entry.value, false), (text) => text.value !== "");
+    Option.liftPredicate(entryText(sink)(entry), (text) => text.value !== "");
 
 const scheduleEntry =
   (sink: Sink) =>
@@ -87,7 +87,6 @@ const strings =
       section: entry.key.value,
       node: entry.value,
       allowEmpty: false,
-      allowElementEmpty: false,
     });
 
 export const parseRepositoryDispatch =

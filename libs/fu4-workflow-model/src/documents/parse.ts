@@ -1,4 +1,3 @@
-import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Source, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
@@ -6,16 +5,17 @@ import {
   caselessSection,
   checkCacheMode,
   checking,
+  emptyableEntryText,
   entryRecord,
+  entryText,
   foldEntries,
   parseConcurrency,
   parseDefaults,
   parseEnv,
   parsePermissions,
-  parseString,
   rejecting,
   reportMissing,
-  section,
+  parseMapping,
   setters,
 } from "#/decoding/index.ts";
 import type { Sink } from "#/decoding/index.ts";
@@ -26,6 +26,9 @@ import { parseEvents } from "#/triggers/index.ts";
 /** @hime5 fu4-workflow-model.documents.first */
 const FIRST = 1;
 
+/** @hime5 fu4-workflow-model.documents.root-place */
+const ROOT_PLACE = '"workflow" section';
+
 /** @hime5 fu4-workflow-model.documents.empty-workflow */
 export const EMPTY_WORKFLOW: Workflow = {};
 
@@ -34,10 +37,15 @@ const parseRoot =
   (root: YamlNode): Workflow => {
     const { set, setSome } = setters<Workflow>();
     const workflow = foldEntries<Workflow>({
-      entries: section(sink)(INPUT_KIND.workflow, root),
+      entries: parseMapping(sink)({
+        place: ROOT_PLACE,
+        node: root,
+        allowEmpty: false,
+        caseSensitive: true,
+      }),
       initial: EMPTY_WORKFLOW,
       handlers: [
-        ["name", set("name", (entry) => parseString(sink)(entry.value, true))],
+        ["name", set("name", emptyableEntryText(sink))],
         ["on", setSome("on", (entry) => parseEvents(sink)(entry.value))],
         ["permissions", set("permissions", (entry) => parsePermissions(sink)(entry.value))],
         ["env", set("env", (entry) => parseEnv(sink)(entry.value))],
@@ -55,9 +63,9 @@ const parseRoot =
             ),
           ),
         ],
-        ["run-name", set("runName", (entry) => parseString(sink)(entry.value, false))],
+        ["run-name", set("runName", entryText(sink))],
       ],
-      unknown: rejecting({ sink, section: INPUT_KIND.workflow, keys: "workflow" }),
+      unknown: rejecting({ sink, section: ROOT_PLACE, keys: "workflow" }),
     });
     reportMissing(sink)(workflow.on, root, '"on" section is missing in workflow');
     reportMissing(sink)(workflow.jobs, root, '"jobs" section is missing in workflow');

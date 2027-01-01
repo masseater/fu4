@@ -19,13 +19,16 @@ import {
 } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
+import { NOWHERE } from "#/availability/index.ts";
 import { parse } from "#/syntax/index.ts";
-import type { ExprError } from "#/syntax/index.ts";
+import type { Expr, ExprError } from "#/syntax/index.ts";
 import { describe, objectOf } from "#/types/index.ts";
 import type { ExprType, ObjectType } from "#/types/index.ts";
 
-import { checkerOf } from "./checker.ts";
-import type { Checker } from "./checker.ts";
+import { checkIn } from "./check-in.ts";
+import type { Checked } from "./check-in.ts";
+import { varsFor } from "./context-types.ts";
+import type { ContextTypes } from "./context-types.ts";
 
 /** @hime5 fu4-expression-checker.test.actionlint-expressions.fixture */
 const FIXTURE = "../fixtures/actionlint/expressions.json.gz";
@@ -170,32 +173,27 @@ const followsDispatch = (updates: readonly Update[], index: number): boolean =>
     Option.exists((before) => before.name === DISPATCH),
   );
 
-/** @hime5 fu4-expression-checker.test.actionlint-expressions.updater */
-type Updater = (checker: Checker) => (type: ObjectType) => void;
-
-/** @hime5 fu4-expression-checker.test.actionlint-expressions.updaters */
-const UPDATERS: Readonly<Record<string, Updater>> = {
-  [DISPATCH]: (checker) => checker.updateDispatchInputs,
-  [INPUTS]: (checker) => checker.updateInputs,
-  secrets: (checker) => checker.updateSecrets,
-};
-
-const apply =
-  (checker: Checker, updates: readonly Update[]) =>
-  (update: Update, index: number): void => {
-    if (update.name === INPUTS && followsDispatch(updates, index)) {
-      return;
-    }
-    const type = objectTypeOf(update.type);
-    Option.match(Rec.get(UPDATERS, update.name), {
-      onNone: () => {
-        checker.setVar(update.name, type);
-      },
-      onSome: (updater) => {
-        updater(checker)(type);
-      },
-    });
+const contextTypesOf = (updates: readonly Update[]): ContextTypes => {
+  const own = pipe(
+    updates,
+    Arr.filter(({ name }, index) => name !== INPUTS || !followsDispatch(updates, index)),
+  );
+  const typeOfUpdate = (wanted: keyof ContextTypes): Option.Option<ObjectType> =>
+    pipe(
+      own,
+      Arr.findFirst(({ name }) => name === wanted),
+      Option.map(({ type }) => objectTypeOf(type)),
+    );
+  return {
+    matrix: typeOfUpdate("matrix"),
+    steps: typeOfUpdate("steps"),
+    needs: typeOfUpdate("needs"),
+    jobs: typeOfUpdate("jobs"),
+    secrets: typeOfUpdate("secrets"),
+    inputs: typeOfUpdate(INPUTS),
+    dispatchInputs: typeOfUpdate(DISPATCH),
   };
+};
 
 const parseOutcome = (found: ParseCase): Outcome => ({
   id: found.id,
@@ -206,23 +204,19 @@ const parseOutcome = (found: ParseCase): Outcome => ({
   }),
 });
 
-const checkerFor = (found: CheckCase): Checker => {
-  const checker = checkerOf({
+const checkedAs = (found: CheckCase): ((expr: Expr) => Checked) => {
+  const vars = pipe(
+    varsFor(contextTypesOf(found.updates)),
+    Rec.filter((_type, name) => !Arr.contains(found.removedVars, name)),
+  );
+  return checkIn({
+    ...NOWHERE,
+    contexts: found.contexts,
+    functions: found.specialFunctions,
+    vars: { ...vars, ...pipe(found.vars, Rec.map(typeOf)) },
     untrusted: found.untrusted,
     configVars: Option.fromNullishOr(found.configVars),
   });
-  checker.setAvailability({ contexts: found.contexts, functions: found.specialFunctions });
-  for (const name of found.removedVars) {
-    checker.removeVar(name);
-  }
-  for (const [name, type] of Rec.toEntries(found.vars)) {
-    checker.setVar(name, typeOf(type));
-  }
-  const applied = apply(checker, found.updates);
-  for (const [index, update] of found.updates.entries()) {
-    applied(update, index);
-  }
-  return checker;
 };
 
 const checkOutcome = (found: CheckCase): Outcome => {
@@ -230,11 +224,10 @@ const checkOutcome = (found: CheckCase): Outcome => {
   if (found.customFunctions) {
     return { id: found.id, want, have: [CUSTOM_FUNCTIONS] };
   }
-  const checker = checkerFor(found);
   return Result.match(parse(found.src).result, {
     onFailure: (error) => ({ id: found.id, want, have: [`parse ${errorKey(error)}`] }),
     onSuccess: (expr) => {
-      const checked = checker.check(expr);
+      const checked = checkedAs(found)(expr);
       return {
         id: found.id,
         want,

@@ -1,5 +1,4 @@
-import { COMMAND, SHELL } from "@r_masseater/fu4-rule-kit/commands";
-import { Array as Arr, Option, String as Str, pipe, Record as Rec } from "effect";
+import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import type { Audit, AuditContext, Drafts } from "#/auditing/index.ts";
 import { all, configurable, field, not, usageOf } from "#/coordinates/index.ts";
@@ -17,6 +16,7 @@ import {
   withKeys,
   withinAt,
 } from "#/findings/index.ts";
+import { NODE_PACKAGE_MANAGER } from "#/package-managers/index.ts";
 import {
   is,
   isNot,
@@ -98,7 +98,14 @@ const ACTIONS: readonly (readonly [Coordinate, readonly string[]])[] = [
 ];
 
 /** @hime5 fu4-zizmor-audits.rules.publish-verb-by-name */
-const VERB = { publish: "publish", push: "push", upload: "upload" } as const;
+const VERB = {
+  publish: "publish",
+  push: "push",
+  upload: "upload",
+} as const;
+
+/** @hime5 fu4-zizmor-audits.rules.program-by-name */
+const PROGRAM = { nuget: "nuget", python: "python", twine: "twine" } as const;
 
 /** @hime5 fu4-zizmor-audits.rules.publisher */
 type Publisher = (args: readonly string[]) => boolean;
@@ -121,18 +128,18 @@ const uv: Publisher = (args) =>
     if (value === VERB.publish) {
       return pipe(rest, Arr.every(DRY_RUN));
     }
-    return reaches(is("twine"), is(VERB.upload))(rest);
+    return reaches(is(PROGRAM.twine), is(VERB.upload))(rest);
   });
 
 const yarn: Publisher = (args) =>
-  Option.exists(firstOf(VERB.publish, COMMAND.npm)(args), ({ value, rest }) => {
+  Option.exists(firstOf(VERB.publish, NODE_PACKAGE_MANAGER.npm)(args), ({ value, rest }) => {
     if (value === VERB.publish) {
       return true;
     }
     return withoutDryRunOrN(is(VERB.publish))(rest);
   });
 
-const isNpm: Predicate = (arg) => arg === COMMAND.npm || Str.startsWith("npm@")(arg);
+const isNpm: Predicate = (arg) => arg === NODE_PACKAGE_MANAGER.npm || Str.startsWith("npm@")(arg);
 
 const bunx: Publisher = (args) =>
   Option.exists(take(isNpm)(args), ({ rest }) => withoutDryRun(is(VERB.publish))(rest));
@@ -141,12 +148,12 @@ const bunx: Publisher = (args) =>
 const PUBLISHER_BY_COMMAND: Readonly<Record<string, Publisher>> = {
   cargo: withoutDryRunOrN(is(VERB.publish)),
   uv,
-  uvx: reaches(startsWith("twine"), is(VERB.upload)),
+  uvx: reaches(startsWith(PROGRAM.twine), is(VERB.upload)),
   hatch: reaches(is(VERB.publish)),
   pdm: reaches(is(VERB.publish)),
   poetry: withoutDryRun(is(VERB.publish)),
   twine: reaches(is(VERB.upload)),
-  pipx: reaches(is("run"), startsWith("twine"), is(VERB.upload)),
+  pipx: reaches(is("run"), startsWith(PROGRAM.twine), is(VERB.upload)),
   gem: reaches(is(VERB.push)),
   bundle: reaches(is("exec"), is("gem"), is(VERB.push)),
   npm: withoutDryRun(is(VERB.publish)),
@@ -156,20 +163,20 @@ const PUBLISHER_BY_COMMAND: Readonly<Record<string, Publisher>> = {
   bun: withoutDryRun(is(VERB.publish)),
   nuget: reaches(is(VERB.push)),
   "nuget.exe": reaches(is(VERB.push)),
-  dotnet: reaches(is(COMMAND.nuget), is(VERB.push)),
+  dotnet: reaches(is(PROGRAM.nuget), is(VERB.push)),
 };
 
 /** @hime5 fu4-zizmor-audits.rules.publishers */
 const PUBLISHERS: ReadonlyMap<string, Publisher> = new Map(Rec.toEntries(PUBLISHER_BY_COMMAND));
 
-const pythonPublishes = reaches(is("-m"), is("twine"), is(VERB.upload));
+const pythonPublishes = reaches(is("-m"), is(PROGRAM.twine), is(VERB.upload));
 
 export const isPublishCommand =
   (name: string) =>
   (args: readonly string[]): boolean =>
     Option.match(Option.fromNullishOr(PUBLISHERS.get(name)), {
       onSome: (publisher) => publisher(args),
-      onNone: () => Str.startsWith(SHELL.python)(name) && pythonPublishes(args),
+      onNone: () => Str.startsWith(PROGRAM.python)(name) && pythonPublishes(args),
     });
 
 export const publishCommands = matchingCommands((command) =>

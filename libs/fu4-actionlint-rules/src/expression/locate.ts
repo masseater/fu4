@@ -1,8 +1,7 @@
 import type { ExprError } from "@r_masseater/fu4-expression-checker/syntax";
 import type { Source } from "@r_masseater/fu4-rule-kit/engine";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
-import { positionIn } from "@r_masseater/fu4-rule-kit/yamlpath";
-import type { Place } from "@r_masseater/fu4-rule-kit/yamlpath";
+import { positionIn } from "@r_masseater/fu4-workflow-model/places";
+import type { Text, Place } from "@r_masseater/fu4-workflow-model/places";
 
 /** @hime5 fu4-actionlint-rules.expression.start */
 export interface Start {

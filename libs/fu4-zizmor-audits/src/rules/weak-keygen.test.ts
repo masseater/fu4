@@ -66,7 +66,7 @@ const isWeak = (given: Given): boolean => {
 
 oracleProperty<Given, readonly Observation[]>({
   id: "fu4-rules.weak-keygen.weak-keys",
-  owns: ["src/audit-workflows/rules/weak-keygen.ts#isWeakKeygen"],
+  owns: ["src/rules/weak-keygen.ts#isWeakKeygen"],
   law: {
     statement:
       "ssh-keygen makes a weak key when the last -t and -b ask for RSA under 3072 bits, ECDSA under 384 bits, DSA, or Ed25519 without a length. A length that is not a number makes no key weak.",

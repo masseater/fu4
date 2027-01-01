@@ -1,6 +1,5 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { defineRule, fu4 } from "@r_masseater/fu4";
-import { SCRIPT_LANGUAGE } from "@r_masseater/fu4-rule-kit/engine";
 import type { Fu4Config } from "@r_masseater/fu4-rule-kit/engine";
 import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import {
@@ -18,9 +17,8 @@ import {
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { CODES } from "#/codes/index.ts";
-import { describeFinding } from "#/findings/index.ts";
 
-import { checkShell, parseableScript } from "./index.ts";
+import { shellcheck } from "./index.ts";
 
 /** @hime5 fu4-bash-checks.test.shell.services */
 const services = ManagedRuntime.make(nodeServices);
@@ -73,13 +71,9 @@ const probe = defineRule({
     kinds: ["workflow"],
   },
   check: (context) => {
-    const parsed = context.parseScript(
-      SCRIPT_LANGUAGE.bash,
-      parseableScript(scriptIn(context.settings)),
-    );
-    const messages = Result.match(checkShell(parsed), {
+    const messages = Result.match(shellcheck(context.parseScript)(scriptIn(context.settings)), {
       onFailure: () => [UNREADABLE],
-      onSuccess: Arr.map(describeFinding),
+      onSuccess: Arr.map(({ message }) => message),
     });
     for (const message of messages) {
       context.report({ line: 1, column: 1, message });

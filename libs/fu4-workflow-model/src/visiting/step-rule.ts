@@ -1,5 +1,4 @@
-import { defineRule } from "@r_masseater/fu4";
-import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
+import { INPUT_KIND, defineRule } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule, RuleContext, Source } from "@r_masseater/fu4-rule-kit/engine";
 import { Function as Fn, Option } from "effect";
 
@@ -42,8 +41,6 @@ export const stepRule = (rule: VisitorRule<StepVisitor>): Rule =>
       description: rule.description,
       docs: rule.docs,
       kinds: ["workflow", "action"],
-      phase: rule.phase,
-      readsOtherFiles: rule.readsOtherFiles ?? false,
     },
     check: (context) => {
       visitSteps(context)(rule.visitor(failIn(context), context));

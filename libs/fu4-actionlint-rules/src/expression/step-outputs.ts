@@ -1,8 +1,8 @@
 import { ANY, STRING, strict } from "@r_masseater/fu4-expression-checker/types";
 import type { ObjectType } from "@r_masseater/fu4-expression-checker/types";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { containsExpression } from "@r_masseater/fu4-workflow-model/expression-text";
 import type { Step } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { Option, Record as Rec, String as Str, pipe } from "effect";
 
 import type { ExprEnv } from "./env.ts";

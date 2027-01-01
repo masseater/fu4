@@ -1,5 +1,6 @@
 import type { Position } from "@r_masseater/fu4-rule-kit/engine";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
+
+import type { Text } from "#/places/index.ts";
 
 /** @hime5 fu4-workflow-model.model.bool */
 export interface Bool extends Position {

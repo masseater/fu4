@@ -2,11 +2,11 @@ import { parse } from "@r_masseater/fu4-expression-checker/syntax";
 import { BOOL, assignable, describe } from "@r_masseater/fu4-expression-checker/types";
 import type { ExprType } from "@r_masseater/fu4-expression-checker/types";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import {
   containsExpression,
   isExpressionAssigned,
 } from "@r_masseater/fu4-workflow-model/expression-text";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { Array as Arr, Option, Result, pipe } from "effect";
 
 import type { ExprEnv } from "./env.ts";

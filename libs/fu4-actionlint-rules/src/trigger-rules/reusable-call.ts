@@ -1,6 +1,6 @@
 import { quote, sortedQuotes } from "@r_masseater/fu4-rule-kit/text";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import type { WorkflowCall } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import type { ReusableMetadata } from "@r_masseater/fu4-workflow-model/reusable";
 import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
 import { Array as Arr, Record as Rec, pipe } from "effect";

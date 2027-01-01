@@ -11,7 +11,6 @@ export {
   parseRepository,
   permissions,
   reusableUses,
-  splitOnce,
   stepHead,
   stepUses,
 } from "./decode.ts";

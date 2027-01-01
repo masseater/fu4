@@ -2,7 +2,7 @@ import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { fieldOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, pipe } from "effect";
 
-import { commandNameOf, commandWrites } from "#/nodes/index.ts";
+import { BASH_NODE, commandNameOf, commandWrites } from "#/nodes/index.ts";
 
 import type { Analysis, Callee, Execute } from "./analysis.ts";
 import { STATUS, functionKey, joinAll, scopeOf, setAll, setStatus, statusOf } from "./scope.ts";
@@ -79,7 +79,7 @@ const command: Execute = (analysis, flow, node) => {
       flow,
       pipe(
         node.namedChildren,
-        Arr.filter((child) => child.type === "variable_assignment"),
+        Arr.filter((child) => child.type === BASH_NODE.variableAssignment),
       ),
     );
   }
@@ -118,6 +118,6 @@ export const callUncalled = (analysis: Analysis, flow: Option.Option<Scope>): vo
 
 /** @hime5 fu4-bash-checks.flow.call-handlers */
 export const CALL_HANDLERS: ReadonlyMap<string, Execute> = new Map<string, Execute>([
-  ["command", command],
-  ["function_definition", defineFunction],
+  [BASH_NODE.command, command],
+  [BASH_NODE.functionDefinition, defineFunction],
 ]);

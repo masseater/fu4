@@ -1,8 +1,10 @@
 import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Source, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
-import { decodeString, isPresent, readYaml, valueAt } from "@r_masseater/fu4-rule-kit/yaml";
-import type { Sink } from "@r_masseater/fu4-rule-kit/yaml";
+import { valueAt } from "@r_masseater/fu4-rule-kit/yaml";
 import { Array as Arr, Option, Result, pipe } from "effect";
+
+import { decodeString, isPresent, readYaml } from "#/go-yaml/index.ts";
+import type { Complain } from "#/go-yaml/index.ts";
 
 import { decodeInputs, decodeOutputs } from "./decode-inputs.ts";
 import { decodeBranding, decodeRuns } from "./decode-runs.ts";
@@ -17,19 +19,19 @@ const section =
   <Value>(key: string, decode: (value: YamlNode) => Value, fallback: Value): Value =>
     Option.match(valueAt(key)(node), { onNone: () => fallback, onSome: decode });
 
-const metadataOf = (sink: Sink, node: YamlNode): ActionMetadata => {
-  if (!isPresent(sink)(node, YAML_KIND.mapping, "actionlint.ActionMetadata")) {
+const metadataOf = (complain: Complain, node: YamlNode): ActionMetadata => {
+  if (!isPresent(complain)(node, YAML_KIND.mapping, "actionlint.ActionMetadata")) {
     return EMPTY_ACTION;
   }
   const at = section(node);
   return {
     ...EMPTY_ACTION,
-    name: at("name", decodeString(sink), ""),
-    description: at("description", decodeString(sink), ""),
-    inputs: at("inputs", decodeInputs(sink), {}),
-    outputs: at("outputs", decodeOutputs(sink), {}),
-    runs: at("runs", decodeRuns(sink), EMPTY_ACTION.runs),
-    branding: at("branding", decodeBranding(sink), EMPTY_ACTION.branding),
+    name: at("name", decodeString(complain), ""),
+    description: at("description", decodeString(complain), ""),
+    inputs: at("inputs", decodeInputs(complain), {}),
+    outputs: at("outputs", decodeOutputs(complain), {}),
+    runs: at("runs", decodeRuns(complain), EMPTY_ACTION.runs),
+    branding: at("branding", decodeBranding(complain), EMPTY_ACTION.branding),
   };
 };
 
