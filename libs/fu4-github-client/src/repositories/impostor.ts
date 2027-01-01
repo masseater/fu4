@@ -5,20 +5,17 @@ import type { GitHubClient, RepoRefs } from "#/model/index.ts";
 
 import type { Reachability } from "./reachability.ts";
 
-/** @hime5 fu4-github-client.repositories.fast-path */
-export type FastPath = "contained" | "absent" | "unknown";
+/** @hime5 fu4-github-client.repositories.determination */
+export type Determination = "impostor" | "genuine" | "unknown";
 
 /** @hime5 fu4-github-client.repositories.commit-lookups */
 export interface CommitLookups extends Pick<GitHubClient, "refs"> {
   readonly defaultBranch: (slug: string) => GitHubEffect<string>;
   readonly peeled: (slug: string) => (sha: string) => GitHubEffect<string>;
-  readonly branchCommits: (slug: string) => (sha: string) => Effect.Effect<FastPath>;
+  readonly branchCommits: (slug: string) => (sha: string) => Effect.Effect<Determination>;
   readonly contains: (slug: string) => (base: string, head: string) => GitHubEffect<boolean>;
   readonly reachability: Reachability;
 }
-
-/** @hime5 fu4-github-client.repositories.determination */
-type Determination = "impostor" | "genuine" | "unknown";
 
 const taggedError = Schema.TaggedError;
 
@@ -35,23 +32,13 @@ const listed =
       Arr.some((ref) => ref.commit === sha),
     );
 
-const fromFastPath = (found: FastPath): Determination => {
-  if (found === "absent") {
-    return "impostor";
-  }
-  if (found === "contained") {
-    return "genuine";
-  }
-  return "unknown";
-};
-
 const fastPaths =
   (lookups: CommitLookups, slug: string, refs: RepoRefs) =>
   (sha: string): GitHubEffect<Determination> => {
     if (listed(refs)(sha)) {
       return Effect.succeed("genuine");
     }
-    return Effect.map(lookups.branchCommits(slug)(sha), fromFastPath);
+    return lookups.branchCommits(slug)(sha);
   };
 
 const stopIf = (found: boolean): Effect.Effect<void, Found> => {
