@@ -1,12 +1,9 @@
-import type { installAll } from "@r_masseater/vpa";
 import { Effect, Option } from "effect";
 
-import type { Project, RuleContext, Source } from "#/config/index.ts";
+import type { Project, RuleContext, Source, ToolError } from "#/config/index.ts";
 import { native } from "#/native/index.ts";
 import type { Native } from "#/native/index.ts";
 import { sourceOf } from "#/source/index.ts";
-
-type ToolError = Effect.Error<typeof installAll>;
 
 /** @hime5 fu4.parsers.parsers */
 type Parsers = () => Pick<RuleContext, "project" | "parseScript" | "parseYaml">;

@@ -5,8 +5,8 @@ import { Effect } from "effect";
 import { OwnSchema } from "#/config/index.ts";
 import type { Rule } from "#/config/index.ts";
 import { lint } from "#/lint.ts";
+import { orderedBy } from "#/order.ts";
 import { refuseUnknownSettings } from "#/refusals.ts";
-import { orderedBy } from "#/run-rules/index.ts";
 import { LINTED_FILES } from "#/source/index.ts";
 
 type Outcome = ReturnType<typeof mergeOutcomes>;

@@ -1,14 +1,17 @@
-import type { installAll, mergeOutcomes } from "@r_masseater/vpa";
 import { Array as Arr, Effect, pipe } from "effect";
 
-import type { ReadFile, ActiveRule, Diagnostic, Rule, RuleContext } from "#/config/index.ts";
+import type {
+  ActiveRule,
+  Diagnostic,
+  Finding,
+  ReadFile,
+  Rule,
+  RuleContext,
+  ToolError,
+} from "#/config/index.ts";
 import { parsersFor } from "#/parse-files/index.ts";
 
 import { runFile } from "./run.ts";
-
-type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
-
-type ToolError = Effect.Error<typeof installAll>;
 
 /**
  * @hime5 fu4.run-findings.input

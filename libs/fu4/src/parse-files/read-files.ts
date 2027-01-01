@@ -1,15 +1,10 @@
-import type { installAll, mergeOutcomes } from "@r_masseater/vpa";
 import { callAddon } from "@r_masseater/vpa-lintframe/addon";
 import { Array as Arr, Effect, Result, pipe } from "effect";
 
-import type { ReadFile } from "#/config/index.ts";
+import type { Finding, ReadFile, ToolError } from "#/config/index.ts";
 import { native } from "#/native/index.ts";
 import type { ParsedFile } from "#/native/index.ts";
 import { kindOf, sourceOf } from "#/source/index.ts";
-
-type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
-
-type ToolError = Effect.Error<typeof installAll>;
 
 /** @hime5 fu4.read-files.read-files */
 interface ReadFiles {

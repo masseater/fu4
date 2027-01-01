@@ -1,8 +1,7 @@
-import type { installAll } from "@r_masseater/vpa";
 import { exposes, loadAddon } from "@r_masseater/vpa-lintframe/addon";
 import type { Effect } from "effect";
 
-type ToolError = Effect.Error<typeof installAll>;
+import type { ToolError } from "#/config/index.ts";
 
 /** @hime5 fu4.native.parsed-file */
 export interface ParsedFile {
