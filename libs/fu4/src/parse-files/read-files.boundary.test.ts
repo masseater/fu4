@@ -13,9 +13,9 @@ import {
 } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { parsedFiles } from "./parsed-files.ts";
+import { readFiles } from "./read-files.ts";
 
-/** @hime5 fu4.test.parsed-files.recording */
+/** @hime5 fu4.test.read-files.recording */
 interface Recording {
   readonly spans: readonly Tracer.NativeSpan[];
   readonly tracer: Tracer.Tracer;
@@ -54,7 +54,7 @@ test("records how long each file took inside the span of the native call", () =>
     yield* fileSystem.writeFileString(path.join(root, "b.yml"), "on: push\n");
     const { spans, tracer } = recording();
 
-    yield* parsedFiles(root, ["a.yml", "missing.yml", "b.yml"]).pipe(Effect.withTracer(tracer));
+    yield* readFiles(root, ["a.yml", "missing.yml", "b.yml"]).pipe(Effect.withTracer(tracer));
     const found = pipe(
       spans,
       Arr.filter(isOurs),

@@ -155,7 +155,27 @@ export const currentRunner = defineRule({
 
 ### Take options and settings
 
-A rule entry `["error", { max: 30 }]` reaches the rule as `context.options` (`{}` when none). `context.settings` is the `settings` record of the key, where the layers of `extends` are merged key by key and a later list replaces an earlier one; read your plugin's own entry, such as `context.settings["ci"]`. An entry whose name is not a key of `plugins` fails the run.
+A rule declares the options it takes beside `meta`, and reads the ones of its entry from `context.options`. `["error", { max: 30 }]` turns this one on:
+
+```ts
+import { defineRule } from "@r_masseater/fu4";
+import { Schema } from "effect";
+
+export const shortWorkflow = defineRule({
+  meta: { description: "A workflow stays under a number of lines", kinds: ["workflow"] },
+  options: Schema.Struct({ max: Schema.Number }),
+  check: ({ options, report, source }) => {
+    const { max }: { readonly max: number } = options;
+    if (source.lines.length > max) {
+      report({ message: `the workflow has more than ${String(max)} lines`, line: 1, column: 1 });
+    }
+  },
+});
+```
+
+A name that the rule does not declare, a missing one or a value of another type fails the run before any file is read, and a rule without `options` takes none. Write `Schema.optionalKey` for an option that can be left out; with such options only, a plain `"error"` turns the rule on.
+
+`context.settings` is the `settings` record of the key, where the layers of `extends` are merged key by key and a later list replaces an earlier one; read your plugin's own entry, such as `context.settings["ci"]`. An entry whose name is not a key of `plugins` fails the run.
 
 A rule that can report nothing until a setting is written says so in `needs`. It gets the merged settings, and when it returns a text, the run fails before any file is read with the id of the rule and that text:
 

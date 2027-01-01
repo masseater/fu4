@@ -1,3 +1,6 @@
+export { isNative, isTypeScript } from "./active-rule.ts";
+export type { ActiveRule, NativeRule } from "./active-rule.ts";
+export { KEY, OwnSchema } from "./own-settings.ts";
 export type {
   Diagnostic,
   Fu4Config,
@@ -8,7 +11,6 @@ export type {
   Report,
   Rule,
   RuleContext,
-  ScriptLanguage,
   Source,
   SyntaxNode,
   YamlNode,

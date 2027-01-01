@@ -15,9 +15,9 @@ catalog:
   publint: 0.3.25
   string-width: 9.0.0
   yaml: 2.9.1
-  "@r_masseater/msch": 0.217.0
-  "@r_masseater/vpa": 0.10.3
-  "@r_masseater/vpa-lintframe": 0.15.3
+  "@r_masseater/msch": 0.218.0
+  "@r_masseater/vpa": 0.11.0
+  "@r_masseater/vpa-lintframe": 0.16.0
   "@tanstack/oracles": 0.0.11
   "@types/hast": 3.0.5
   "@types/mdast": 4.0.4

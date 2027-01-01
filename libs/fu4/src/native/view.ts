@@ -9,28 +9,28 @@ import {
 } from "@r_masseater/vpa-lintframe/addon";
 import { Option } from "effect";
 
-/** @hime5 fu4.source.source-text-index */
+/** @hime5 fu4.view.source-text-index */
 const EMPTY = 0;
 
-/** @hime5 fu4.source.buffer-start */
+/** @hime5 fu4.view.buffer-start */
 const START = 0;
 
-/** @hime5 fu4.source.none */
+/** @hime5 fu4.view.none */
 export const NONE = 4_294_967_295;
 
-/** @hime5 fu4.source.header-words */
+/** @hime5 fu4.view.header-words */
 export const HEADER_WORDS = 8;
 
-/** @hime5 fu4.source.semantic-words */
+/** @hime5 fu4.view.semantic-words */
 export const SEMANTIC_WORDS = 10;
 
-/** @hime5 fu4.source.concrete-words */
+/** @hime5 fu4.view.concrete-words */
 export const CONCRETE_WORDS = 8;
 
-/** @hime5 fu4.source.error-words */
+/** @hime5 fu4.view.error-words */
 export const ERROR_WORDS = 3;
 
-/** @hime5 fu4.source.header */
+/** @hime5 fu4.view.header */
 export const HEADER = {
   version: 0,
   semanticCount: 1,
@@ -42,7 +42,7 @@ export const HEADER = {
   stringCount: 7,
 } as const;
 
-/** @hime5 fu4.source.semantic */
+/** @hime5 fu4.view.semantic */
 export const SEMANTIC = {
   kind: 0,
   tag: 1,
@@ -56,7 +56,7 @@ export const SEMANTIC = {
   end: 9,
 } as const;
 
-/** @hime5 fu4.source.concrete */
+/** @hime5 fu4.view.concrete */
 export const CONCRETE = {
   kind: 0,
   flags: 1,
@@ -68,10 +68,10 @@ export const CONCRETE = {
   childCount: 7,
 } as const;
 
-/** @hime5 fu4.source.flag */
+/** @hime5 fu4.view.flag */
 export const FLAG = { named: 1, error: 2, missing: 4, extra: 8, hasError: 16 } as const;
 
-/** @hime5 fu4.source.source-view */
+/** @hime5 fu4.view.source-view */
 export interface SourceView {
   readonly semanticCount: number;
   readonly semanticRoot: Option.Option<number>;
@@ -86,13 +86,13 @@ export interface SourceView {
   readonly text: string;
 }
 
-/** @hime5 fu4.source.utf16 */
+/** @hime5 fu4.view.utf16 */
 const UTF16 = "utf-16le";
 
 const rootOf = (value: number): Option.Option<number> =>
   Option.liftPredicate(value, (id) => id !== NONE);
 
-/** @hime5 fu4.source.layout */
+/** @hime5 fu4.view.layout */
 interface Layout {
   readonly semanticCount: number;
   readonly concreteCount: number;

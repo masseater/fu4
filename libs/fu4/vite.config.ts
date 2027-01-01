@@ -10,7 +10,6 @@ export default defineConfig({
       ...(await addonTasks({
         directory: import.meta.dirname,
         command: "build-addon",
-        crate: "fu4",
         release: true,
       })),
       test: addonTest(),

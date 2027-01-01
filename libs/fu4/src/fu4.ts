@@ -1,5 +1,6 @@
 import { defineTool } from "@r_masseater/vpa";
 
+import { KEY } from "#/config/index.ts";
 import manifest from "#package.json" with { type: "json" };
 
 import { linter } from "./linter.ts";
@@ -7,14 +8,17 @@ import { linter } from "./linter.ts";
 type Frame = typeof linter;
 
 /** @hime5 fu4.fu4.tool */
-const FU4: ReturnType<typeof defineTool<"fu4", Frame["settings"]["Type"], unknown>> = defineTool({
-  key: "fu4",
-  manifest,
-  module: import.meta.url,
-  settings: linter.settings,
-  check: linter.check,
-  rules: linter.rules,
-});
+const FU4: ReturnType<typeof defineTool<typeof KEY, Frame["settings"]["Type"], unknown>> =
+  defineTool({
+    key: KEY,
+    manifest,
+    module: import.meta.url,
+    settings: linter.settings,
+    check: linter.check,
+    rules: linter.rules,
+    takes: "pathspecs",
+    fixes: true,
+  });
 
 /** @stability experimental */
 export const fu4 = (): typeof FU4 => FU4;

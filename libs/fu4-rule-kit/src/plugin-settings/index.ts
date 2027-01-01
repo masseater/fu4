@@ -49,12 +49,6 @@ export const settingsFrom =
   (context: RuleContext): Value =>
     Result.getOrThrowWith(read(context.settings), (reason) => new Error(reason));
 
-const noKeys = strictly(NoKeys);
-
-const refuseOptions = ({ options }: RuleContext): void => {
-  Result.getOrThrowWith(noKeys(options), (reason) => new Error(`invalid rule options: ${reason}`));
-};
-
 const needsOf =
   (read: (settings: Settings) => Decoded<unknown>, { needs = Option.none }: Rule) =>
   (settings: Settings): Option.Option<string> =>
@@ -69,10 +63,6 @@ export const strictRules =
         defineRule({
           ...rule,
           needs: needsOf(read, rule),
-          check: (context) => {
-            refuseOptions(context);
-            return rule.check(context);
-          },
         }),
       ),
     );

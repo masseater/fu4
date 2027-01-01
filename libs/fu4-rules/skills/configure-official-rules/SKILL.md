@@ -107,7 +107,7 @@ A misspelled option (`onlin`), a value outside the options (`online: "yes"`) and
 
 ### MEDIUM: options on a rule entry
 
-`rules: { "zizmor/unpinned-uses": ["error", { policies: { "*": "ref-pin" } }] }` makes the rule stop with `invalid rule options` on every file, because no official rule takes options of its own. Pass them to the function of the plugin, as in `zizmor({ rules: { "unpinned-uses": { config: { policies: { "*": "ref-pin" } } } } })`. `practices` takes none.
+`rules: { "zizmor/unpinned-uses": ["error", { policies: { "*": "ref-pin" } }] }` fails the run before any file is read with `受け取るオプションは 1 つも無い`, because no official rule takes options of its own. Pass them to the function of the plugin, as in `zizmor({ rules: { "unpinned-uses": { config: { policies: { "*": "ref-pin" } } } } })`. `practices` takes none.
 
 ### MEDIUM: turning `actionlint/shellcheck` off for a script that it cannot read
 

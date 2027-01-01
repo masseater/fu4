@@ -1,37 +1,25 @@
-import type { defineLinter } from "@r_masseater/vpa-lintframe";
 import { Array as Arr, Cause, Effect, Order, String as Str, pipe } from "effect";
 
 import type {
+  ActiveRule,
   Diagnostic,
   InputKind,
   Project,
   Report,
   Rule,
   RuleContext,
-  ScriptLanguage,
-  Source,
 } from "#/config/index.ts";
-import { CLOSED } from "#/project.ts";
+import type { ReadFile } from "#/parse-files/index.ts";
 
-type ActiveRule<Given> = Omit<
-  Effect.Success<ReturnType<ReturnType<typeof defineLinter>["resolve"]>>[number],
-  "rule"
-> &
-  Readonly<{ rule: Given }>;
+import { CLOSED } from "./closed-project.ts";
 
 /**
  * @hime5 fu4.run.file-input
  * @stability experimental
  */
-export interface FileInput {
-  readonly path: string;
-  readonly kind: InputKind;
-  readonly source: Source;
+export interface FileInput
+  extends ReadFile, Pick<RuleContext, "settings" | "project" | "parseScript" | "parseYaml"> {
   readonly rules: readonly ActiveRule<Rule>[];
-  readonly settings: Readonly<Record<string, unknown>>;
-  readonly project: Project;
-  readonly parseScript: (language: ScriptLanguage, text: string) => Source;
-  readonly parseYaml: (text: string) => Source;
 }
 
 /** @hime5 fu4.run.concurrent */

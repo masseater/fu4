@@ -51,7 +51,7 @@ Every rule id is `<plugin>/<rule>`: `actionlint/<rule>`, `zizmor/<audit>` or `pr
 node --input-type=module -e 'import { recommended } from "@r_masseater/fu4-rules"; console.log(Object.keys(recommended().rules ?? {}).join("\n"));'
 ```
 
-The key's own `rules` come after the configs in `extends` and win. `overrides` apply in order to the files that match their `files` globs; `ignores` removes files from the run entirely. A rule is `"error"`, `"off"` or `["error", options]`; there is no warning level, so a check the team is still fixing is `"off"`.
+The key's own `rules` come after the configs in `extends` and win. `overrides` apply in order to the files that match their `files` globs; `ignores` removes files from the run entirely. A glob of either that matches no linted file fails the run with `効いていない設定がある`, so remove it together with the file. A rule is `"error"`, `"off"` or `["error", options]`; there is no warning level, so a check the team is still fixing is `"off"`.
 
 ```ts
 import { fu4 } from "@r_masseater/fu4";
