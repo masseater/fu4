@@ -2,7 +2,7 @@ import { Array as Arr, Option, Result, pipe } from "effect";
 
 import type { Expr, Spanned } from "#/model/index.ts";
 
-import { LOWEST, NEXT, advanced, failure, nested, stepOf } from "./core.ts";
+import { LOWEST, NEXT, advanced, nested, stepOf } from "./core.ts";
 import type { At, Context, Parsed, Step } from "./core.ts";
 import type { Token } from "./lexer.ts";
 
@@ -15,22 +15,22 @@ const identifierOf = (token: Token): Expr => ({ type: "identifier", name: token.
 
 const starOf = (): Expr => ({ type: "star" });
 
-const parseMember = (context: Context, at: At): Parsed<Spanned> => {
-  if (context.isAt(at, "ident")) {
-    return Result.map(tokenSpan(context, identifierOf))(context.bump(at));
-  }
-  if (context.isAt(at, "*")) {
-    return Result.map(tokenSpan(context, starOf))(context.bump(at));
-  }
-  return failure("expected an identifier or `*`");
-};
+const parseStar = (context: Context, at: At): Option.Option<Step<Spanned>> =>
+  Option.map(context.accept(at, "*"), tokenSpan(context, starOf));
 
-const parseInner = (context: Context, at: At): Parsed<Spanned> => {
-  if (context.isAt(at, "*")) {
-    return Result.map(tokenSpan(context, starOf))(context.bump(at));
-  }
-  return nested(at, (inner) => context.expr(inner, LOWEST));
-};
+const parseMember = (context: Context, at: At): Parsed<Spanned> =>
+  pipe(
+    context.accept(at, "ident"),
+    Option.map(tokenSpan(context, identifierOf)),
+    Option.orElse(() => parseStar(context, at)),
+    Result.fromOption(() => ({ message: "expected an identifier or `*`" })),
+  );
+
+const parseInner = (context: Context, at: At): Parsed<Spanned> =>
+  Option.match(parseStar(context, at), {
+    onNone: () => nested(at, (inner) => context.expr(inner, LOWEST)),
+    onSome: Result.succeed,
+  });
 
 const parseIndex = (context: Context, at: At, open: Token): Parsed<Spanned> =>
   pipe(
@@ -59,22 +59,21 @@ const parsePart = (context: Context, at: At): Option.Option<Parsed<Spanned>> => 
   );
 };
 
+type Parts = Arr.NonEmptyReadonlyArray<Spanned>;
+
 const parseParts =
   (context: Context) =>
-  (at: At, parts: readonly Spanned[]): Parsed<readonly Spanned[]> =>
+  (at: At, parts: Parts): Parsed<Parts> =>
     Option.match(parsePart(context, at), {
       onNone: () => Result.succeed(stepOf(parts, at)),
       onSome: Result.flatMap((part) => parseParts(context)(part.at, Arr.append(parts, part.value))),
     });
 
-const contextOf = (context: Context, head: Spanned, parts: readonly Spanned[]): Spanned => {
+const contextOf = (context: Context, head: Spanned, parts: Parts): Spanned => {
   if (parts.length === NEXT && head.expr.type !== "identifier") {
     return head;
   }
-  const end = Arr.last(parts).pipe(
-    Option.map((part) => part.origin.end),
-    Option.getOrElse(() => head.origin.end),
-  );
+  const { end } = Arr.lastNonEmpty(parts).origin;
   return context.spanned(head.origin.start, end, { type: "context", parts });
 };
 

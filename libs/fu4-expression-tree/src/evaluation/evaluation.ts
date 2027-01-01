@@ -109,12 +109,6 @@ const compareNumbers = (left: number, right: number): Option.Option<number> =>
 export const semaCompare =
   (left: Evaluation) =>
   (right: Evaluation): Option.Option<number> => {
-    if (left.type === "null" && right.type === "null") {
-      return Option.some(EQUAL);
-    }
-    if (left.type === "boolean" && right.type === "boolean") {
-      return Option.some(Order.Boolean(left.value, right.value));
-    }
     if (left.type === "string" && right.type === "string") {
       return Option.some(Order.String(upperSpecial(left.value), upperSpecial(right.value)));
     }
