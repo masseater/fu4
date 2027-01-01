@@ -694,9 +694,6 @@ importers:
 
   libs/fu4-zizmor-audits:
     dependencies:
-      '@r_masseater/fu4':
-        specifier: workspace:*
-        version: link:../fu4
       '@r_masseater/fu4-expression-tree':
         specifier: workspace:*
         version: link:../fu4-expression-tree
@@ -725,6 +722,9 @@ importers:
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.2.3(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1))
+      '@r_masseater/fu4':
+        specifier: workspace:*
+        version: link:../fu4
       '@r_masseater/fu4-upstream-cases':
         specifier: workspace:*
         version: link:../fu4-upstream-cases

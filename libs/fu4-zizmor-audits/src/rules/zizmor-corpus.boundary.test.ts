@@ -22,7 +22,7 @@ import { parse } from "yaml";
 import { findingsOf } from "#/auditing/index.ts";
 import { settingsOf } from "#/config/index.ts";
 
-import { AUDITS } from "./audits.ts";
+import { AUDITS } from "./index.ts";
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-corpus.node-runtime */
 const services = ManagedRuntime.make(nodeServices);

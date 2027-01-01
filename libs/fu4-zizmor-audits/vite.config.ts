@@ -12,7 +12,7 @@ export default defineConfig({
     tasks: {
       test: {
         command: "vp test run",
-        dependsOn: [{ task: "native", from: ["dependencies"] }],
+        dependsOn: [{ task: "native", from: ["devDependencies"] }],
         cache: lockedCache(),
       },
     },

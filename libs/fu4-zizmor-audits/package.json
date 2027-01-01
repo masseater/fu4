@@ -13,7 +13,6 @@
     "./plugin": "./src/plugin/index.ts"
   },
   "dependencies": {
-    "@r_masseater/fu4": "workspace:*",
     "@r_masseater/fu4-expression-tree": "workspace:*",
     "@r_masseater/fu4-github-client": "workspace:*",
     "@r_masseater/fu4-github-data": "workspace:*",
@@ -25,6 +24,7 @@
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",
+    "@r_masseater/fu4": "workspace:*",
     "@r_masseater/fu4-upstream-cases": "workspace:*",
     "@r_masseater/vpa-lintframe": "catalog:",
     "@tanstack/oracles": "catalog:",

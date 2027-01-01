@@ -1,4 +1,4 @@
-import { definePlugin } from "@r_masseater/fu4";
+import { definePlugin } from "@r_masseater/fu4-rule-kit/engine";
 import type { Plugin } from "@r_masseater/fu4-rule-kit/engine";
 import { strictRules } from "@r_masseater/fu4-rule-kit/plugin-settings";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
@@ -6,9 +6,8 @@ import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { AnyAudit } from "#/auditing/index.ts";
 import { settingsOf } from "#/config/index.ts";
 import type { ZizmorOptions } from "#/config/index.ts";
-import { undocumentedPermissions } from "#/rules/index.ts";
+import { AUDITS, undocumentedPermissions } from "#/rules/index.ts";
 
-import { AUDITS } from "./audits.ts";
 import { auditRule } from "./rule.ts";
 
 const rulesOf = (audits: readonly AnyAudit[]): Plugin["rules"] => {
