@@ -1,7 +1,7 @@
 import type { Position, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import { Option, Record as Rec } from "effect";
+import { Option, Record as Rec, Struct } from "effect";
 
 import {
   checkString,
@@ -26,13 +26,10 @@ import type {
 } from "#/model/index.ts";
 import type { Text } from "#/places/index.ts";
 
-const DISPATCH_TYPES: Readonly<Record<string, DispatchInputType>> = {
-  [DISPATCH_INPUT_TYPE.string]: DISPATCH_INPUT_TYPE.string,
-  [DISPATCH_INPUT_TYPE.number]: DISPATCH_INPUT_TYPE.number,
-  [DISPATCH_INPUT_TYPE.boolean]: DISPATCH_INPUT_TYPE.boolean,
-  [DISPATCH_INPUT_TYPE.choice]: DISPATCH_INPUT_TYPE.choice,
-  [DISPATCH_INPUT_TYPE.environment]: DISPATCH_INPUT_TYPE.environment,
-};
+const DISPATCH_TYPES: Readonly<Record<string, DispatchInputType>> = Struct.omit(
+  DISPATCH_INPUT_TYPE,
+  ["none"],
+);
 
 const dispatchType =
   (sink: Sink): Handler<DispatchInput> =>
