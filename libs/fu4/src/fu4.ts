@@ -7,6 +7,12 @@ import { linter } from "./linter.ts";
 
 type Frame = typeof linter;
 
+declare module "vite" {
+  interface UserConfig {
+    readonly fu4?: Frame["settings"]["Type"];
+  }
+}
+
 /** @hime5 fu4.fu4.tool */
 const FU4: ReturnType<typeof defineTool<typeof KEY, Frame["settings"]["Type"], unknown>> =
   defineTool({

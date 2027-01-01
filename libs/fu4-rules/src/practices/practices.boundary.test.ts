@@ -4,7 +4,7 @@ import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Array as Arr, Effect, ManagedRuntime, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
-import { practicesPlugin } from "./index.ts";
+import { practicesPlugin } from "./practices.ts";
 
 /** @hime5 fu4-rules.test.practices.services */
 const services = ManagedRuntime.make(nodeServices);

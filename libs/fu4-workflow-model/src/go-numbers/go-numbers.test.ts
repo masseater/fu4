@@ -1,7 +1,7 @@
 import { Option } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { parseGoFloat } from "./index.ts";
+import { parseGoFloat } from "./go-numbers.ts";
 
 test.each([
   ["inf", Number.POSITIVE_INFINITY],
