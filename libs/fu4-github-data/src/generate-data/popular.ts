@@ -15,7 +15,7 @@ import type { ActionInput, PopularAction } from "#/action-metadata/index.ts";
 
 import { failedWith } from "./errors.ts";
 import type { GenerateDataError } from "./errors.ts";
-import { fetchDecoded, fetchText } from "./fetch.ts";
+import { fetchDecoded, fetchIfFound } from "./fetch.ts";
 import { isRetiredRuntime } from "./runtime.ts";
 import { POPULAR_SEED, rawFile } from "./sources.ts";
 
@@ -133,17 +133,20 @@ const toAction =
 
 const fetchAction =
   (entry: Entry) =>
-  (tag: string): Effect.Effect<Option.Option<Fetched>, never, HttpClient.HttpClient> => {
+  (
+    tag: string,
+  ): Effect.Effect<Option.Option<Fetched>, GenerateDataError, HttpClient.HttpClient> => {
     const file = `${entry.path}/action.${entry.file_ext}`;
-    return fetchText(rawFile(`${entry.slug}/${tag}${file}`)).pipe(
-      Effect.flatMap((source) =>
-        Effect.mapBoth(decodeAction(parseYaml(source, { uniqueKeys: false })), {
-          onFailure: failedWith(`could not read the metadata of ${entry.slug}@${tag}`),
-          onSuccess: toAction(entry),
+    const read = (source: string): Effect.Effect<Fetched, GenerateDataError> =>
+      Effect.mapBoth(decodeAction(parseYaml(source, { uniqueKeys: false })), {
+        onFailure: failedWith(`could not read the metadata of ${entry.slug}@${tag}`),
+        onSuccess: (metadata) => ({
+          spec: `${entry.slug}${entry.path}@${tag}`,
+          action: toAction(entry)(metadata),
         }),
-      ),
-      Effect.map((action) => ({ spec: `${entry.slug}${entry.path}@${tag}`, action })),
-      Effect.option,
+      });
+    return fetchIfFound(rawFile(`${entry.slug}/${tag}${file}`)).pipe(
+      Effect.flatMap((source) => pipe(source, Option.map(read), Effect.transposeOption)),
     );
   };
 
