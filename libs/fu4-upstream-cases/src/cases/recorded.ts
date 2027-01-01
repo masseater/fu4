@@ -25,19 +25,16 @@ export const verdictOf =
     passes: (outcome: Case) => boolean = asRecorded,
   ) =>
   (outcomes: readonly Case[]): Verdict<Case> => {
-    const [unchanged, failing] = [
-      pipe(outcomes, Arr.filter(passes)),
-      pipe(
-        outcomes,
-        Arr.filter((outcome) => !passes(outcome)),
-      ),
-    ];
+    const failing = pipe(
+      outcomes,
+      Arr.filter((outcome) => !passes(outcome)),
+    );
     return {
       unexpected: pipe(
         failing,
         Arr.filter(({ id }) => !Arr.contains(known, id)),
       ),
-      fixed: pipe(unchanged, Arr.map(idOf), Arr.intersection(known)),
+      fixed: Arr.difference(known, pipe(failing, Arr.map(idOf))),
     };
   };
 

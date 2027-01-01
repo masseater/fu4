@@ -1,6 +1,7 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import type { NodeServices } from "@effect/platform-node/NodeServices";
 import { fu4 } from "@r_masseater/fu4";
+import { withoutDocs } from "@r_masseater/fu4-upstream-cases/actionlint-output";
+import { throughWaits } from "@r_masseater/fu4-upstream-cases/passing-time";
 import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
@@ -20,7 +21,6 @@ import { TestClock } from "effect/testing";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 
 import { actionlint } from "./configs.ts";
-import { DOCS } from "./messages.test.fixture.ts";
 
 /** @hime5 fu4-rules.test.pinned-commits.services */
 const services = ManagedRuntime.make(nodeServices);
@@ -29,18 +29,6 @@ const services = ManagedRuntime.make(nodeServices);
 const outageServices = nodeServices.pipe(Layer.merge(TestClock.layer()), ManagedRuntime.make);
 
 afterAll(() => Promise.all([services.dispose(), outageServices.dispose()]));
-
-/** @hime5 fu4-rules.test.pinned-commits.real-moment */
-const realMoment = TestClock.withLive(Effect.sleep("20 millis"));
-
-/** @hime5 fu4-rules.test.pinned-commits.seconds-passing */
-const secondsPassing = realMoment.pipe(
-  Effect.andThen(TestClock.adjust("1 second")),
-  Effect.forever,
-);
-
-const throughWaits = <Failure>(body: Effect.Effect<void, Failure, NodeServices>): Promise<void> =>
-  outageServices.runPromise(Effect.raceFirst(body, secondsPassing));
 
 /** @hime5 fu4-rules.test.pinned-commits.commit */
 const COMMIT = "1111111111111111111111111111111111111111";
@@ -188,8 +176,7 @@ const said = (findings: Effect.Success<ReturnType<typeof linted>>): readonly str
   pipe(
     findings,
     Arr.map(
-      ({ line, column, rule, message }) =>
-        `${line}:${column} ${rule} ${Str.replace(DOCS, "")(message)}`,
+      ({ line, column, rule, message }) => `${line}:${column} ${rule} ${withoutDocs(message)}`,
     ),
   );
 
@@ -431,7 +418,7 @@ test.each([
 
     expect(message).toContain(`cannot read what ${CHECKOUT} declares: `);
     expect(message).toContain(reason);
-  }).pipe(throughWaits),
+  }).pipe(throughWaits, outageServices.runPromise),
 );
 
 test.each([
@@ -453,7 +440,7 @@ test.each([
 
     expect(said(findings)).toStrictEqual([notDefined('"ref"')]);
     expect(github.asked().length).toBeLessThanOrEqual(asks);
-  }).pipe(throughWaits),
+  }).pipe(throughWaits, outageServices.runPromise),
 );
 
 test("asks nothing about what is not pinned to a commit of a repository", () =>

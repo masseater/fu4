@@ -1,11 +1,11 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { fu4 } from "@r_masseater/fu4";
+import { withoutDocs } from "@r_masseater/fu4-upstream-cases/actionlint-output";
 import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
-import { Array as Arr, Effect, ManagedRuntime, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, ManagedRuntime, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { actionlint } from "./configs.ts";
-import { DOCS } from "./messages.test.fixture.ts";
 
 /** @hime5 fu4-rules.test.step-keys.services */
 const services = ManagedRuntime.make(nodeServices);
@@ -22,7 +22,7 @@ const reportsOf = Effect.fn(function* reportsOf(text: string) {
     Arr.map(({ line, column, message }) => ({
       line,
       column,
-      message: Str.replace(DOCS, "")(message),
+      message: withoutDocs(message),
     })),
   );
 });

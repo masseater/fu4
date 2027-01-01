@@ -1,4 +1,4 @@
-/** @hime5 fu4.test.skill-lint.expected-config */
+/** @hime5 fu4-rules.test.skill-lint.expected-config */
 export const EXPECTED_CONFIG = `import { defineConfig } from "@r_masseater/vpa";
 import { fu4 } from "@r_masseater/fu4";
 import { recommended } from "@r_masseater/fu4-rules";
@@ -19,7 +19,7 @@ export default defineConfig({
 });
 `;
 
-/** @hime5 fu4.test.skill-lint.mistake-config */
+/** @hime5 fu4-rules.test.skill-lint.mistake-config */
 export const MISTAKE_CONFIG = `import { defineConfig } from "@r_masseater/vpa";
 import { fu4 } from "@r_masseater/fu4";
 import { recommended } from "@r_masseater/fu4-rules";

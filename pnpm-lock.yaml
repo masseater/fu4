@@ -656,6 +656,12 @@ importers:
       '@r_masseater/fu4':
         specifier: workspace:*
         version: link:../fu4
+      '@r_masseater/quinvaro':
+        specifier: 'catalog:'
+        version: 0.5.6(@r_masseater/glossary@0.3.1)(effect@4.2.3)(minimatch@11.0.31)
+      '@r_masseater/vpa':
+        specifier: 'catalog:'
+        version: 0.11.3(c7bd444d5440eaec7e8ce407e711126e)
       '@r_masseater/vpa-lintframe':
         specifier: 'catalog:'
         version: 0.17.1(d2d39c763568ae1b75435c18a0df92fd)

@@ -1,5 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { fu4 } from "@r_masseater/fu4";
+import { throughWaits } from "@r_masseater/fu4-upstream-cases/passing-time";
 import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
@@ -226,18 +227,6 @@ const services = ManagedRuntime.make(nodeServices);
 const outageServices = nodeServices.pipe(Layer.merge(TestClock.layer()), ManagedRuntime.make);
 
 afterAll(() => Promise.all([services.dispose(), outageServices.dispose()]));
-
-/** @hime5 fu4-rules.test.zizmor-online.real-moment */
-const realMoment = TestClock.withLive(Effect.sleep("20 millis"));
-
-/** @hime5 fu4-rules.test.zizmor-online.seconds-passing */
-const secondsPassing = realMoment.pipe(
-  Effect.andThen(TestClock.adjust("1 second")),
-  Effect.forever,
-);
-
-const throughWaits = (body: Effect.Effect<void, Failure, ToolServices>): Promise<void> =>
-  outageServices.runPromise(Effect.raceFirst(body, secondsPassing));
 
 const lintedFresh = (run: Run): ReturnType<Repository["lint"]> =>
   testRepository(fu4(), {}).pipe(
@@ -511,7 +500,7 @@ test.each([
     const found = yield* lintedFresh({ uses: "actions/checkout@v4", server, env });
 
     expect(Arr.join(messagesAbout("v4")(found), "\n")).toContain(reason);
-  }).pipe(throughWaits),
+  }).pipe(throughWaits, outageServices.runPromise),
 );
 
 const tagObject = (from: string, type: string, to: string): Routes => ({

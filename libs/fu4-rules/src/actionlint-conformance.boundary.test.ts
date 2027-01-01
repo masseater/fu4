@@ -8,6 +8,7 @@ import {
   withoutLabelHint,
 } from "@r_masseater/fu4-upstream-cases/actionlint-output";
 import type { OutputOutcome } from "@r_masseater/fu4-upstream-cases/actionlint-output";
+import { fixtureText } from "@r_masseater/fu4-upstream-cases/cases";
 import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
@@ -22,21 +23,18 @@ import {
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { actionlint } from "./configs.ts";
-import { DOCS, UNREAD_BY_ZIZMOR } from "./messages.test.fixture.ts";
+import { UNREAD_BY_ZIZMOR } from "./messages.test.fixture.ts";
 
 type Repository = Effect.Success<ReturnType<typeof testRepository<ReturnType<typeof actionlint>>>>;
-
-/** @hime5 fu4-rules.test.actionlint-conformance.diagnostic */
-type Diagnostic = Effect.Success<ReturnType<Repository["lint"]>>[number];
 
 /** @hime5 fu4-rules.test.actionlint-conformance.fixtures */
 const FIXTURES = "fixtures/actionlint";
 
-/** @hime5 fu4-rules.test.actionlint-conformance.prefix */
-const PREFIX = "actionlint/";
-
 /** @hime5 fu4-rules.test.actionlint-conformance.ported */
 const PORTED = Rec.keys(actionlintPlugin.rules);
+
+/** @hime5 fu4-rules.test.actionlint-conformance.diagnostic */
+type Diagnostic = Effect.Success<ReturnType<Repository["lint"]>>[number];
 
 /** @hime5 fu4-rules.test.actionlint-conformance.outcome */
 interface Outcome extends OutputOutcome {
@@ -103,32 +101,19 @@ const SHELLCHECK = "shellcheck";
 /** @hime5 fu4-rules.test.actionlint-conformance.sequential */
 const SEQUENTIAL = { concurrency: 1 } as const;
 
-/** @hime5 fu4-rules.test.actionlint-conformance.here */
-const here = Effect.gen(function* here() {
-  const path = yield* Path.Path;
-  const file = yield* path.fromFileUrl(new URL(import.meta.url));
-  return path.dirname(file);
-});
-
-const readIn = Effect.fn(function* readIn(dir: string, name: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  return yield* fileSystem.readFileString(path.join(dir, name));
-});
-
 const shown = (diagnostic: Diagnostic): string =>
-  `test.yaml:${diagnostic.line}:${diagnostic.column}: ${withoutNewerKeys(asActionlintWrites(Str.replace(DOCS, "")(diagnostic.message)))} [${Str.replace(PREFIX, "")(diagnostic.rule)}]`;
+  `test.yaml:${diagnostic.line}:${diagnostic.column}: ${withoutNewerKeys(asActionlintWrites(diagnostic))}`;
 
 const isUnread = ({ message }: Diagnostic): boolean => Str.startsWith(UNREAD_BY_ZIZMOR)(message);
 
 const isWorkflow = (name: string): boolean =>
   (Str.endsWith(".yml")(name) || Str.endsWith(".yaml")(name)) && !Str.includes(SKIPPED)(name);
 
-const expectedIn = Effect.fn(function* expectedIn(dir: string, group: string, stem: string) {
+const expectedIn = Effect.fn(function* expectedIn(group: string, stem: string) {
   if (group === PASSING) {
     return [];
   }
-  const text = yield* readIn(dir, `${stem}.out`);
+  const text = yield* fixtureText(import.meta.url, `${FIXTURES}/${group}/${stem}.out`);
   return expectedOf(text);
 });
 
@@ -137,55 +122,43 @@ const WORKFLOW = ".github/workflows/test.yaml";
 
 /** @hime5 fu4-rules.test.actionlint-conformance.sample */
 interface Sample {
-  readonly dir: string;
   readonly group: string;
   readonly name: string;
 }
 
-const compare = Effect.fn(function* compare(
-  { write, lint }: Repository,
-  { dir, group, name }: Sample,
-) {
+const compare = Effect.fn(function* compare({ write, lint }: Repository, { group, name }: Sample) {
   const path = yield* Path.Path;
   const stem = path.basename(name, path.extname(name));
-  const text = yield* readIn(dir, name);
+  const text = yield* fixtureText(import.meta.url, `${FIXTURES}/${group}/${name}`);
   yield* write({ [WORKFLOW]: text });
   const found = yield* lint(actionlint(), [WORKFLOW]);
-  const want = yield* expectedIn(dir, group, stem);
+  const want = yield* expectedIn(group, stem);
   const shellchecked = group === PASSING || Str.includes(SHELLCHECK)(stem);
   const unread = pipe(found, Arr.filter(isUnread));
   const have = pipe(
     found,
     Arr.filter((diagnostic) => !isUnread(diagnostic)),
-    Arr.filter((diagnostic) => shellchecked || diagnostic.rule !== `${PREFIX}${SHELLCHECK}`),
+    Arr.filter((diagnostic) => shellchecked || diagnostic.rule !== `actionlint/${SHELLCHECK}`),
     Arr.map(shown),
     Arr.map(withoutScriptPosition),
   );
   return { id: `${group}/${stem}`, want, have, unread } satisfies Outcome;
 });
 
-const groupOutcomes = Effect.fn(function* groupOutcomes(root: string, group: string) {
+const groupOutcomes = Effect.fn(function* groupOutcomes(group: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const dir = path.join(root, group);
+  const dir = new URL(`${FIXTURES}/${group}`, import.meta.url).pathname;
   const entries = yield* fileSystem.readDirectory(dir);
   const names = Arr.sort(pipe(entries, Arr.filter(isWorkflow)), Str.Order);
   const repository = yield* testRepository(fu4(), {});
   yield* fileSystem.copy(dir, repository.root);
-  return yield* Effect.forEach(
-    names,
-    (name) => compare(repository, { dir, group, name }),
-    SEQUENTIAL,
-  );
+  return yield* Effect.forEach(names, (name) => compare(repository, { group, name }), SEQUENTIAL);
 }, Effect.scoped);
 
 test("matches actionlint on its workflow fixtures", () =>
   Effect.gen(function* conformance() {
-    const path = yield* Path.Path;
-    const dir = yield* here;
-    const root = path.join(dir, FIXTURES);
-    const groups = yield* Effect.forEach(GROUPS, (group) => groupOutcomes(root, group), SEQUENTIAL);
-    const known = yield* readIn(dir, KNOWN);
+    const groups = yield* Effect.forEach(GROUPS, groupOutcomes, SEQUENTIAL);
+    const known = yield* fixtureText(import.meta.url, KNOWN);
     const verdict = outputVerdict({ rules: PORTED, known })(Arr.flatten(groups));
 
     expect(verdict).toStrictEqual({ unexpected: [], fixed: [] });
@@ -193,9 +166,7 @@ test("matches actionlint on its workflow fixtures", () =>
 
 test("reports the samples that actionlint passes but that no audit checks, because zizmor cannot read them", () =>
   Effect.gen(function* unreadByZizmor() {
-    const path = yield* Path.Path;
-    const dir = yield* here;
-    const outcomes = yield* groupOutcomes(path.join(dir, FIXTURES), PASSING);
+    const outcomes = yield* groupOutcomes(PASSING);
 
     expect(
       pipe(

@@ -53,7 +53,15 @@ const report = (outcome: OutputOutcome): string =>
 export const outputVerdict =
   ({ rules, known }: Recorded) =>
   (outcomes: readonly OutputOutcome[]): OutputVerdict => {
-    const listed = pipe(Str.split("\n")(known), Arr.flatMap(knownOf));
+    const ids = pipe(
+      outcomes,
+      Arr.map(({ id }) => id),
+    );
+    const listed = pipe(
+      Str.split("\n")(known),
+      Arr.flatMap(knownOf),
+      Arr.filter(({ id }) => Arr.contains(ids, id)),
+    );
     const { unexpected, fixed } = verdictOf(
       pipe(
         listed,

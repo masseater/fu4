@@ -14,6 +14,8 @@
   },
   "dependencies": {
     "@r_masseater/fu4": "workspace:*",
+    "@r_masseater/quinvaro": "catalog:",
+    "@r_masseater/vpa": "catalog:",
     "@r_masseater/vpa-lintframe": "catalog:",
     "effect": "catalog:stack",
     "minimatch": "catalog:",
