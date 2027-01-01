@@ -1,9 +1,9 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { isComment } from "@r_masseater/fu4-rule-kit/yamlpath";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { wholeLines } from "./document.ts";
 import type { Document } from "./document.ts";
+import { isComment } from "./nodes.ts";
 
 /** @hime5 fu4-zizmor-documents.yamlpath.none */
 const NONE = 0;

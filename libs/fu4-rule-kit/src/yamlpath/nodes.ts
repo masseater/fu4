@@ -32,15 +32,13 @@ export const isContainer = (node: SyntaxNode): boolean => CONTAINERS.has(node.ty
 
 export const isQuoted = (node: SyntaxNode): boolean => QUOTED.has(node.type);
 
-export const isComment = (node: SyntaxNode): boolean => node.type === "comment";
-
 export const endOf = (node: SyntaxNode): number => {
   if (!BLOCKS.has(node.type)) {
     return node.end;
   }
   return pipe(
     node.children,
-    Arr.findLast((child) => !isComment(child)),
+    Arr.findLast((child) => !child.isExtra),
     Option.match({ onNone: () => node.end, onSome: endOf }),
   );
 };

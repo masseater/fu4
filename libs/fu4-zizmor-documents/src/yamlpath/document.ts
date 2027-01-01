@@ -1,10 +1,10 @@
 import type { Position, Source, SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { descendants, parentOf } from "@r_masseater/fu4-rule-kit/syntax";
-import { isComment, isContainer, namedWhere, nodesAt } from "@r_masseater/fu4-rule-kit/yamlpath";
+import { isContainer, namedWhere, nodesAt } from "@r_masseater/fu4-rule-kit/yamlpath";
 import { once } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
-import { isAnchor, isContent } from "./nodes.ts";
+import { isAnchor, isComment, isContent } from "./nodes.ts";
 
 /** @hime5 fu4-zizmor-documents.yamlpath.first */
 const FIRST = 1;

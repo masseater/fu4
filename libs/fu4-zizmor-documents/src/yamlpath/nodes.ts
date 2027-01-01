@@ -1,9 +1,9 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { isComment, isContainer, namedWhere } from "@r_masseater/fu4-rule-kit/yamlpath";
+import { isContainer, namedWhere } from "@r_masseater/fu4-rule-kit/yamlpath";
 import { Array as Arr, Option } from "effect";
 
 /** @hime5 fu4-zizmor-documents.yamlpath.node-property-by-name */
-const PROPERTY_NODE = { alias: "alias", anchor: "anchor", tag: "tag" } as const;
+const PROPERTY_NODE = { alias: "alias", anchor: "anchor", comment: "comment", tag: "tag" } as const;
 
 /** @hime5 fu4-zizmor-documents.yamlpath.pairs */
 const PAIRS = new Set(["block_mapping_pair", "flow_pair"]);
@@ -16,6 +16,8 @@ export const isProperty = (node: SyntaxNode): boolean =>
   isAnchor(node) || node.type === PROPERTY_NODE.tag;
 
 export const isAlias = (node: SyntaxNode): boolean => node.type === PROPERTY_NODE.alias;
+
+export const isComment = (node: SyntaxNode): boolean => node.type === PROPERTY_NODE.comment;
 
 export const isContent = (node: SyntaxNode): boolean => !isProperty(node) && !isComment(node);
 

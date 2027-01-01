@@ -1,6 +1,5 @@
 export {
   endOf,
-  isComment,
   isContainer,
   isMapping,
   isQuoted,
