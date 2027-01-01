@@ -31,6 +31,7 @@ export { unsoundCondition } from "./unsound-condition.ts";
 export { unsoundContains } from "./unsound-contains.ts";
 export { unsoundTernary } from "./unsound-ternary.ts";
 export { useTrustedPublishing } from "./use-trusted-publishing.ts";
+export { weakKeygen } from "./weak-keygen.ts";
 export { artipacked } from "./artipacked/index.ts";
 export { botConditions } from "./bot-conditions/index.ts";
 export { cachePoisoning } from "./cache-poisoning/index.ts";

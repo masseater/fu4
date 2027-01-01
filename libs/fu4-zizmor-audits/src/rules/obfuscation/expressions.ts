@@ -14,10 +14,16 @@ export type Annotation = readonly [string, Origin, Persona];
 /** @hime5 fu4-zizmor-audits.obfuscation.template-open */
 const TEMPLATE_OPEN = "${{";
 
+/** @hime5 fu4-zizmor-audits.obfuscation.control-character */
+const CONTROL_CHARACTER = /\p{Cc}/u;
+
+const isWritable = (text: string): boolean =>
+  !Str.includes(TEMPLATE_OPEN)(text) && !CONTROL_CHARACTER.test(text);
+
 const replaceable = (evaluation: Evaluation): boolean =>
   evaluation.type !== "array" &&
   evaluation.type !== "object" &&
-  !(evaluation.type === "string" && pipe(evaluation.value, Str.includes(TEMPLATE_OPEN)));
+  (evaluation.type !== "string" || isWritable(evaluation.value));
 
 const reducible = (spanned: Spanned): readonly Annotation[] =>
   pipe(

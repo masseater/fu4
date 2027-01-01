@@ -41,7 +41,7 @@ const KNOWN: ReadonlyMap<string, Severity> = new Map<string, Severity>([
   ["statuses", SEVERITY.low],
 ]);
 
-/** @hime5 fu4-zizmor-audits.rules.verdict */
+/** @hime5 fu4-zizmor-audits.rules.excessive-permissions-verdict */
 type Verdict = readonly [Severity, Confidence, SymbolicLocation];
 
 /** @hime5 fu4-zizmor-audits.rules.default-annotation */

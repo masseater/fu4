@@ -158,3 +158,17 @@ export const matchingCommands =
       Arr.flatMap(commandsOf(dialect, run)),
       Arr.filter(matches),
     );
+
+export const stepCommands =
+  (find: ReturnType<typeof matchingCommands>) =>
+  (parse: ScriptParser) =>
+  (step: StepView): readonly Command[] => {
+    const { body } = step;
+    if (body.type !== "run") {
+      return [];
+    }
+    return pipe(
+      Option.toArray(scriptDialectOf(step)),
+      Arr.flatMap((dialect) => find(parse)(dialect, body.run)),
+    );
+  };

@@ -373,7 +373,7 @@
     "ident": "unpinned-uses",
     "line": 8,
     "column": 28,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -382,7 +382,7 @@
     "ident": "unpinned-uses",
     "line": 8,
     "column": 28,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -1913,7 +1913,7 @@
   "config": null,
   "findings": [
    {
-    "ident": "unsafe-checkout",
+    "ident": "dangerous-checkout",
     "line": 20,
     "column": 11,
     "annotation": "enables unsafe checkouts here",
@@ -1922,18 +1922,9 @@
     "persona": "Regular"
    },
    {
-    "ident": "unsafe-checkout",
+    "ident": "dangerous-checkout",
     "line": 26,
     "column": 11,
-    "annotation": "may enable unsafe checkouts here",
-    "severity": "High",
-    "confidence": "Low",
-    "persona": "Regular"
-   },
-   {
-    "ident": "unsafe-checkout",
-    "line": 30,
-    "column": 9,
     "annotation": "may enable unsafe checkouts here",
     "severity": "High",
     "confidence": "Low",
@@ -2721,7 +2712,7 @@
     "ident": "unpinned-uses",
     "line": 13,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -2730,7 +2721,7 @@
     "ident": "unpinned-uses",
     "line": 14,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -2739,7 +2730,7 @@
     "ident": "unpinned-uses",
     "line": 15,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -3112,18 +3103,18 @@
   "findings": [
    {
     "ident": "hardcoded-container-credentials",
-    "line": 20,
-    "column": 7,
-    "annotation": "container registry password is hard-coded",
+    "line": 22,
+    "column": 9,
+    "annotation": "uses a hard-coded credential here",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
    },
    {
-    "ident": "unpinned-images",
-    "line": 19,
-    "column": 7,
-    "annotation": "container image is unpinned",
+    "ident": "hardcoded-container-credentials",
+    "line": 34,
+    "column": 11,
+    "annotation": "uses a hard-coded credential here",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -3379,7 +3370,7 @@
     "ident": "unpinned-uses",
     "line": 17,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -3412,7 +3403,7 @@
     "ident": "unpinned-uses",
     "line": 19,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -3460,7 +3451,7 @@
     "ident": "unpinned-uses",
     "line": 10,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -4071,15 +4062,6 @@
     "severity": "Informational",
     "confidence": "High",
     "persona": "Regular"
-   },
-   {
-    "ident": "unsafe-checkout",
-    "line": 19,
-    "column": 9,
-    "annotation": "may enable unsafe checkouts here",
-    "severity": "High",
-    "confidence": "Low",
-    "persona": "Regular"
    }
   ]
  },
@@ -4106,6 +4088,11 @@
     "persona": "Pedantic"
    }
   ]
+ },
+ {
+  "input": "obfuscation/issue-2647-repro.yml",
+  "config": null,
+  "findings": []
  },
  {
   "input": "overprovisioned-secrets.yml",
@@ -4230,7 +4217,7 @@
     "ident": "unpinned-uses",
     "line": 22,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -4337,7 +4324,7 @@
   "findings": [
    {
     "ident": "concurrency-limits",
-    "line": 10,
+    "line": 12,
     "column": 1,
     "annotation": "workflow is missing concurrency setting",
     "severity": "Low",
@@ -4354,7 +4341,7 @@
     "ident": "unpinned-uses",
     "line": 10,
     "column": 11,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -4363,7 +4350,7 @@
     "ident": "unpinned-uses",
     "line": 16,
     "column": 11,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -4372,7 +4359,7 @@
     "ident": "unpinned-uses",
     "line": 23,
     "column": 11,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -4381,7 +4368,7 @@
     "ident": "unpinned-uses",
     "line": 28,
     "column": 11,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -5661,7 +5648,7 @@
     "ident": "unpinned-uses",
     "line": 29,
     "column": 13,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -5934,7 +5921,7 @@
     "ident": "unpinned-uses",
     "line": 21,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -5958,7 +5945,7 @@
     "ident": "unpinned-uses",
     "line": 19,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -5982,7 +5969,7 @@
     "ident": "unpinned-uses",
     "line": 23,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -5991,7 +5978,7 @@
     "ident": "unpinned-uses",
     "line": 37,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6000,7 +5987,7 @@
     "ident": "unpinned-uses",
     "line": 50,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6015,7 +6002,7 @@
     "ident": "unpinned-uses",
     "line": 19,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6035,7 +6022,7 @@
     "ident": "unpinned-uses",
     "line": 25,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6044,7 +6031,7 @@
     "ident": "unpinned-uses",
     "line": 38,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6270,6 +6257,39 @@
   "findings": []
  },
  {
+  "input": "unpinned-images/issue-2508-repro.yml",
+  "config": null,
+  "findings": [
+   {
+    "ident": "unpinned-images",
+    "line": 11,
+    "column": 56,
+    "annotation": "container image uses the floating 'latest' tag",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "unpinned-images",
+    "line": 11,
+    "column": 73,
+    "annotation": "container image is not pinned to a SHA256 hash",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Pedantic"
+   },
+   {
+    "ident": "concurrency-limits",
+    "line": 4,
+    "column": 1,
+    "annotation": "workflow is missing concurrency setting",
+    "severity": "Low",
+    "confidence": "High",
+    "persona": "Pedantic"
+   }
+  ]
+ },
+ {
   "input": "unpinned-images/matrix-in-image.yml",
   "config": null,
   "findings": [
@@ -6350,7 +6370,7 @@
    },
    {
     "ident": "unpinned-tools",
-    "line": 19,
+    "line": 20,
     "column": 11,
     "annotation": "selects an unpinned tool version",
     "severity": "Medium",
@@ -6359,7 +6379,7 @@
    },
    {
     "ident": "unpinned-tools",
-    "line": 20,
+    "line": 22,
     "column": 15,
     "annotation": "omitting `version` implicitly selects an unpinned tool version",
     "severity": "Medium",
@@ -6368,7 +6388,7 @@
    },
    {
     "ident": "unpinned-tools",
-    "line": 23,
+    "line": 26,
     "column": 11,
     "annotation": "selects an unpinned tool version",
     "severity": "Medium",
@@ -6377,11 +6397,38 @@
    },
    {
     "ident": "unpinned-tools",
-    "line": 26,
+    "line": 30,
     "column": 11,
     "annotation": "tool version may be unpinned",
     "severity": "Medium",
     "confidence": "Low",
+    "persona": "Regular"
+   },
+   {
+    "ident": "unpinned-tools",
+    "line": 32,
+    "column": 15,
+    "annotation": "omitting `terraform_version` implicitly selects an unpinned tool version",
+    "severity": "Medium",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "unpinned-tools",
+    "line": 36,
+    "column": 11,
+    "annotation": "selects an unpinned tool version",
+    "severity": "Medium",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "unpinned-tools",
+    "line": 40,
+    "column": 11,
+    "annotation": "selects an unpinned tool version",
+    "severity": "Medium",
+    "confidence": "High",
     "persona": "Regular"
    }
   ]
@@ -6442,7 +6489,7 @@
     "ident": "unpinned-uses",
     "line": 16,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6457,7 +6504,7 @@
     "ident": "unpinned-uses",
     "line": 12,
     "column": 13,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6466,7 +6513,7 @@
     "ident": "unpinned-uses",
     "line": 15,
     "column": 13,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6481,7 +6528,7 @@
     "ident": "unpinned-uses",
     "line": 12,
     "column": 13,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6490,7 +6537,7 @@
     "ident": "unpinned-uses",
     "line": 15,
     "column": 13,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6505,7 +6552,7 @@
     "ident": "unpinned-uses",
     "line": 12,
     "column": 13,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6514,7 +6561,7 @@
     "ident": "unpinned-uses",
     "line": 15,
     "column": 13,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6529,7 +6576,7 @@
     "ident": "unpinned-uses",
     "line": 12,
     "column": 13,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6538,7 +6585,7 @@
     "ident": "unpinned-uses",
     "line": 15,
     "column": 13,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6553,7 +6600,7 @@
     "ident": "unpinned-uses",
     "line": 12,
     "column": 13,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6562,7 +6609,7 @@
     "ident": "unpinned-uses",
     "line": 15,
     "column": 13,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6582,7 +6629,7 @@
     "ident": "unpinned-uses",
     "line": 18,
     "column": 11,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6636,7 +6683,7 @@
     "ident": "unpinned-uses",
     "line": 18,
     "column": 11,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6660,7 +6707,7 @@
     "ident": "unpinned-uses",
     "line": 18,
     "column": 11,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6729,7 +6776,7 @@
     "ident": "unpinned-uses",
     "line": 24,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6754,7 +6801,7 @@
     "ident": "unpinned-uses",
     "line": 24,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6769,7 +6816,7 @@
     "ident": "unpinned-uses",
     "line": 24,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6789,7 +6836,7 @@
     "ident": "unpinned-uses",
     "line": 12,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6798,7 +6845,7 @@
     "ident": "unpinned-uses",
     "line": 14,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6807,7 +6854,7 @@
     "ident": "unpinned-uses",
     "line": 22,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6816,7 +6863,7 @@
     "ident": "unpinned-uses",
     "line": 24,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6825,7 +6872,7 @@
     "ident": "unpinned-uses",
     "line": 26,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6849,7 +6896,7 @@
     "ident": "unpinned-uses",
     "line": 24,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by github/codeql-action/init policy)",
+    "annotation": "is not pinned to a hash (required by github/codeql-action/init policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6858,7 +6905,7 @@
     "ident": "unpinned-uses",
     "line": 26,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by github/codeql-action/upload-sarif policy)",
+    "annotation": "is not pinned to a hash (required by github/codeql-action/upload-sarif policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6882,7 +6929,7 @@
     "ident": "unpinned-uses",
     "line": 12,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by actions/setup-python policy)",
+    "annotation": "is not pinned to a hash (required by actions/setup-python policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6891,7 +6938,7 @@
     "ident": "unpinned-uses",
     "line": 24,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6900,7 +6947,7 @@
     "ident": "unpinned-uses",
     "line": 26,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6924,7 +6971,7 @@
     "ident": "unpinned-uses",
     "line": 12,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6933,7 +6980,7 @@
     "ident": "unpinned-uses",
     "line": 14,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6942,7 +6989,7 @@
     "ident": "unpinned-uses",
     "line": 22,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6951,7 +6998,7 @@
     "ident": "unpinned-uses",
     "line": 24,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6960,7 +7007,7 @@
     "ident": "unpinned-uses",
     "line": 26,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6984,7 +7031,7 @@
     "ident": "unpinned-uses",
     "line": 12,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -6993,7 +7040,7 @@
     "ident": "unpinned-uses",
     "line": 14,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -7002,7 +7049,7 @@
     "ident": "unpinned-uses",
     "line": 22,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -7011,7 +7058,7 @@
     "ident": "unpinned-uses",
     "line": 24,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -7020,7 +7067,7 @@
     "ident": "unpinned-uses",
     "line": 26,
     "column": 15,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -7059,7 +7106,7 @@
     "ident": "unpinned-uses",
     "line": 17,
     "column": 11,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -7068,7 +7115,7 @@
     "ident": "unpinned-uses",
     "line": 21,
     "column": 11,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -7092,7 +7139,7 @@
     "ident": "unpinned-uses",
     "line": 17,
     "column": 11,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -7101,7 +7148,7 @@
     "ident": "unpinned-uses",
     "line": 21,
     "column": 11,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -7125,7 +7172,7 @@
     "ident": "unpinned-uses",
     "line": 17,
     "column": 11,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -7134,7 +7181,7 @@
     "ident": "unpinned-uses",
     "line": 21,
     "column": 11,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -7158,7 +7205,7 @@
     "ident": "unpinned-uses",
     "line": 17,
     "column": 11,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -7167,7 +7214,7 @@
     "ident": "unpinned-uses",
     "line": 21,
     "column": 11,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -7191,7 +7238,7 @@
     "ident": "unpinned-uses",
     "line": 17,
     "column": 11,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -7200,7 +7247,7 @@
     "ident": "unpinned-uses",
     "line": 21,
     "column": 11,
-    "annotation": "action is not pinned to a hash (required by blanket policy)",
+    "annotation": "is not pinned to a hash (required by blanket policy)",
     "severity": "High",
     "confidence": "High",
     "persona": "Regular"
@@ -7352,6 +7399,75 @@
    {
     "ident": "concurrency-limits",
     "line": 2,
+    "column": 1,
+    "annotation": "workflow is missing concurrency setting",
+    "severity": "Low",
+    "confidence": "High",
+    "persona": "Pedantic"
+   }
+  ]
+ },
+ {
+  "input": "unsound-condition/issue-2642-repro.yml",
+  "config": null,
+  "findings": [
+   {
+    "ident": "excessive-permissions",
+    "line": 1,
+    "column": 1,
+    "annotation": "default permissions used due to no permissions: block",
+    "severity": "Medium",
+    "confidence": "Medium",
+    "persona": "Pedantic"
+   },
+   {
+    "ident": "excessive-permissions",
+    "line": 3,
+    "column": 3,
+    "annotation": "default permissions used due to no permissions: block",
+    "severity": "Medium",
+    "confidence": "Medium",
+    "persona": "Regular"
+   },
+   {
+    "ident": "obfuscation",
+    "line": 7,
+    "column": 9,
+    "annotation": "can be replaced by its static evaluation",
+    "severity": "Low",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "anonymous-definition",
+    "line": 1,
+    "column": 1,
+    "annotation": "this workflow",
+    "severity": "Low",
+    "confidence": "High",
+    "persona": "Pedantic"
+   },
+   {
+    "ident": "anonymous-definition",
+    "line": 3,
+    "column": 3,
+    "annotation": "this job",
+    "severity": "Informational",
+    "confidence": "High",
+    "persona": "Pedantic"
+   },
+   {
+    "ident": "unsound-condition",
+    "line": 5,
+    "column": 5,
+    "annotation": "condition always evaluates to true",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "concurrency-limits",
+    "line": 1,
     "column": 1,
     "annotation": "workflow is missing concurrency setting",
     "severity": "Low",
@@ -8152,6 +8268,66 @@
     "severity": "Low",
     "confidence": "High",
     "persona": "Pedantic"
+   }
+  ]
+ },
+ {
+  "input": "weak-keygen.yml",
+  "config": null,
+  "findings": [
+   {
+    "ident": "weak-keygen",
+    "line": 18,
+    "column": 14,
+    "annotation": "performs weak key generation here",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "weak-keygen",
+    "line": 22,
+    "column": 14,
+    "annotation": "performs weak key generation here",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "weak-keygen",
+    "line": 26,
+    "column": 14,
+    "annotation": "performs weak key generation here",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "weak-keygen",
+    "line": 30,
+    "column": 14,
+    "annotation": "performs weak key generation here",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "weak-keygen",
+    "line": 34,
+    "column": 14,
+    "annotation": "performs weak key generation here",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
+   },
+   {
+    "ident": "weak-keygen",
+    "line": 38,
+    "column": 14,
+    "annotation": "performs weak key generation here",
+    "severity": "High",
+    "confidence": "High",
+    "persona": "Regular"
    }
   ]
  }

@@ -9,7 +9,6 @@ import {
   confidence,
   finding,
   hidden,
-  keyOnly,
   primary,
   severity,
   withKeys,
@@ -21,7 +20,7 @@ import {
   matchingCommands,
   next,
   reaches,
-  scriptDialectOf,
+  stepCommands,
   take,
 } from "#/scripts/index.ts";
 import type { Taken } from "#/scripts/index.ts";
@@ -130,21 +129,16 @@ export const installCommands = matchingCommands((command) =>
   isAdhocInstall(command.name)(command.args),
 );
 
-const check = (step: StepView, context: AuditContext): Drafts => {
-  const { body } = step;
-  if (body.type !== "run") {
-    return [];
-  }
-  return pipe(
-    Option.toArray(scriptDialectOf(step)),
-    Arr.flatMap((dialect) => installCommands(context.parseScript)(dialect, body.run)),
+const check = (step: StepView, context: AuditContext): Drafts =>
+  pipe(
+    stepCommands(installCommands)(context.parseScript)(step),
     Arr.map((command) =>
       pipe(
         finding(meta),
         severity(SEVERITY.low),
         confidence(SEVERITY.high),
         at(hidden(step.location)),
-        atPath(step.location, withKeys("run"), keyOnly, annotated("this step")),
+        at(step.locationWithGrip),
         atPath(
           step.location,
           primary,
@@ -155,7 +149,6 @@ const check = (step: StepView, context: AuditContext): Drafts => {
       ),
     ),
   );
-};
 
 /** @hime5 fu4-zizmor-audits.rules.audit */
 export const adhocPackages: Audit = { ...meta, step: check, compositeStep: check };

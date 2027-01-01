@@ -6,6 +6,7 @@ export {
   matchingCommands,
   originalOf,
   scriptDialectOf,
+  stepCommands,
   treeOf,
 } from "./script.ts";
 export type { Dialect, ScriptParser } from "./script.ts";

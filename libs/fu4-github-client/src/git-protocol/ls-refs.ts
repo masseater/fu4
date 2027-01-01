@@ -10,7 +10,8 @@ export interface RemoteRef {
 }
 
 /** @hime5 fu4-github-client.git-protocol.ref-line */
-const LINE = /^(?<oid>[0-9a-f]{40}) (?<name>\S+)(?: peeled:(?<peeled>[0-9a-f]{40}))?$/u;
+const LINE =
+  /^(?<oid>[0-9a-f]{40}|[0-9a-f]{64}) (?<name>\S+)(?: peeled:(?<peeled>[0-9a-f]{40}|[0-9a-f]{64}))?$/u;
 
 /** @hime5 fu4-github-client.git-protocol.newline */
 const NEWLINE = "\n";
@@ -20,9 +21,20 @@ const START = 0;
 
 const data = (text: string): Packet => ({ type: "data", data: text });
 
-export const lsRefsRequest = (agent: string): Uint8Array =>
+/** @hime5 fu4-github-client.git-protocol.object-format */
+type ObjectFormat = "sha1" | "sha256";
+
+const objectFormat = (format: ObjectFormat): readonly Packet[] => {
+  if (format === "sha1") {
+    return [];
+  }
+  return [data(`object-format=${format}\n`)];
+};
+
+export const lsRefsRequest = (agent: string, format: ObjectFormat): Uint8Array =>
   encodePackets([
     data("command=ls-refs\n"),
+    ...objectFormat(format),
     data(`agent=${agent}\n`),
     { type: "delim" },
     data("peel\n"),

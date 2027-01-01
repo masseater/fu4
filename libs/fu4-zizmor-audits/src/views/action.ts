@@ -8,7 +8,7 @@ import { envIsStatic, keepsRunning } from "#/expressions/index.ts";
 import { annotated, rootLocation, withKeys } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 
-import { bodyOf, gripOf } from "./step.ts";
+import { bodyOf, withGrip } from "./step.ts";
 import type { StepView } from "./step.ts";
 
 export const actionLocation = (_action: ActionInput): SymbolicLocation =>
@@ -46,7 +46,7 @@ const compositeView = (action: ActionInput, model: ActionStepModel, index: numbe
     env: model.env,
     body: bodyOf(model.body),
     location,
-    locationWithGrip: gripOf(model)(location),
+    locationWithGrip: withGrip(model)(location),
     matrix: Option.none(),
     envIsStatic: (context: ContextExpr) => envIsStatic(context)([model.env]),
     shell: () => shellOf(location, model),

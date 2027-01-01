@@ -117,7 +117,7 @@ export const jobLocation = (job: NormalJob | ReusableJob): SymbolicLocation =>
 
 export const jobLocationWithGrip = (job: NormalJob | ReusableJob): SymbolicLocation => {
   if (Option.isSome(job.model.name)) {
-    return withKeys("name")(jobLocation(job));
+    return keyOnly(withKeys("name")(jobLocation(job)));
   }
   return keyOnly(jobLocation(job));
 };

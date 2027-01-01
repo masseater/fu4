@@ -1,5 +1,5 @@
 import { COMMIT } from "@r_masseater/fu4-rule-kit/uses";
-import type { RepositoryUses, Uses } from "@r_masseater/fu4-zizmor-documents/common";
+import type { RepositoryUses } from "@r_masseater/fu4-zizmor-documents/common";
 import type { RemoteTarget, RemoteUrl } from "@r_masseater/fu4-zizmor-documents/pre-commit";
 import { groupsOf } from "@r_masseater/quinvaro";
 import { Match, Option, Predicate, Result, String as Str, pipe } from "effect";
@@ -288,20 +288,3 @@ export const usesMatches =
   (template: string) =>
   (uses: RepositoryUses): boolean =>
     repoMatches(template)(usesRef(uses));
-
-export const isUnpinned = (uses: Uses): boolean => {
-  if (uses.type === "docker") {
-    return Option.isNone(uses.hash) && Option.isNone(uses.tag);
-  }
-  return uses.type === "local";
-};
-
-export const isUnhashed = (uses: Uses): boolean => {
-  if (uses.type === "local") {
-    return false;
-  }
-  if (uses.type === "repository") {
-    return !COMMIT.test(uses.gitRef);
-  }
-  return Option.isNone(uses.hash);
-};

@@ -42,6 +42,7 @@ import {
   unsoundContains,
   unsoundTernary,
   useTrustedPublishing,
+  weakKeygen,
 } from "#/rules/index.ts";
 
 /** @hime5 fu4-zizmor-audits.plugin.audits */
@@ -76,6 +77,7 @@ export const AUDITS: readonly AnyAudit[] = [
   hardcodedContainerCredentials,
   githubApp,
   useTrustedPublishing,
+  weakKeygen,
   dangerousCheckout,
   dangerousTriggers,
   cachePoisoning,

@@ -22,7 +22,13 @@ const PEELED = "^{}";
 const START = 0;
 
 /** @hime5 fu4-github-client.repositories.ls-refs-request */
-const REQUEST = lsRefsRequest(AGENT);
+const REQUEST = lsRefsRequest(AGENT, "sha1");
+
+/** @hime5 fu4-github-client.repositories.sha-256-request */
+const SHA_256_REQUEST = lsRefsRequest(AGENT, "sha256");
+
+/** @hime5 fu4-github-client.repositories.empty */
+const EMPTY = 0;
 
 const basic = (token: Redacted.Redacted): string =>
   `Basic ${Buffer.from(`x-access-token:${Redacted.value(token)}`).toString("base64")}`;
@@ -91,24 +97,35 @@ const parsed =
 const PROTOCOL = { "Git-Protocol": "version=2" } as const;
 
 const upload =
-  (session: Session, url: string) =>
+  (session: Session, url: string, bytes: Uint8Array) =>
   (headers: Readonly<Record<string, string>>): GitHubEffect<Reply> =>
     session.transport({
       method: "POST",
       url,
       headers: { ...PROTOCOL, ...headers },
-      body: Option.some({ bytes: REQUEST, type: "application/x-git-upload-pack-request" }),
+      body: Option.some({ bytes, type: "application/x-git-upload-pack-request" }),
     });
+
+const authorized = (session: Session, url: string, bytes: Uint8Array): GitHubEffect<Reply> => {
+  const send = upload(session, url, bytes);
+  return send({ Authorization: basic(session.token) }).pipe(
+    Effect.filterOrElse(
+      (reply) => reply.status !== UNAUTHORIZED,
+      () => send({}),
+    ),
+  );
+};
+
+const refusesFormat = (reply: Reply): boolean => isOk(reply) && reply.bytes.length === EMPTY;
 
 export const listRefs =
   (session: Session) =>
   (slug: string): GitHubEffect<Option.Option<RepoRefs>> => {
     const url = `${WEB}/${slug}.git/git-upload-pack`;
-    const send = upload(session, url);
-    return send({ Authorization: basic(session.token) }).pipe(
+    return authorized(session, url, REQUEST).pipe(
       Effect.filterOrElse(
-        (reply) => reply.status !== UNAUTHORIZED,
-        () => send({}),
+        (reply) => !refusesFormat(reply),
+        () => authorized(session, url, SHA_256_REQUEST),
       ),
       Effect.flatMap(parsed(slug, url)),
     );

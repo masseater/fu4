@@ -91,9 +91,9 @@
       "reason": "The fixtures and the rule tests follow actionlint 1.7.12."
     },
     "github:zizmorcore/zizmor": {
-      "reviewed": "1.33.1",
+      "reviewed": "1.34.0",
       "verdict": "adopted",
-      "reason": "The audits, the fixtures and the unit tests follow zizmor 1.33.1."
+      "reason": "The audits, the fixtures and the unit tests follow zizmor 1.34.0."
     },
     "github:koalaman/shellcheck": {
       "reviewed": "0.12.0",

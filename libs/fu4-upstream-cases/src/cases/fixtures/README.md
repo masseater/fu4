@@ -1,18 +1,18 @@
 # zizmor unit test recordings
 
-`units.json` holds what zizmor 1.33.1's own unit tests in `crates/zizmor/src` ([zizmorcore/zizmor](https://github.com/zizmorcore/zizmor/tree/v1.33.1/crates/zizmor/src), MIT license in `LICENSE`) pass to zizmor and what it returned. The tests beside it compare fu4 with each entry:
+`units.json` holds what zizmor 1.34.0's own unit tests in `crates/zizmor/src` ([zizmorcore/zizmor](https://github.com/zizmorcore/zizmor/tree/v1.34.0/crates/zizmor/src), MIT license in `LICENSE`) pass to zizmor and what it returned. The tests beside it compare fu4 with each entry:
 
 - `../../zizmor-units-text.boundary.test.ts`: `split_patterns`, `extract_fenced_expression(s)`, `normalize_shell`, `env_is_static`, the version comment patterns, `Version::parse` and version ordering.
 - `../../zizmor-units-uses.boundary.test.ts`: `RepositoryUsesPattern` parsing, ordering and matching, `ControlExpr::eval`, and the configuration JSON Schema checks (compared with fu4's configuration loader).
 - `../../zizmor-units-matrix.boundary.test.ts`: `parse_fenced_expressions_from_routable` over whole workflows and actions, and matrix expansions.
 - `../../zizmor-units-usage.boundary.test.ts`: `ActionCoordinate::usage`.
-- `../../zizmor-units-remote.boundary.test.ts`: `best_tag_for_commit`, and pkt-line encoding and decoding.
+- `../../zizmor-units-remote.boundary.test.ts`: `best_tag_for_oid`, and pkt-line encoding and decoding.
 
 The GitHub API hosts are recorded but not compared, because fu4 asks only github.com. The `yamlpatch` crate (fu4 writes its fixes itself) and the `github-actions-models` crate (fu4 decodes workflows itself) are not recorded, and neither are the tests that need a GitHub token.
 
 ## Recording
 
-Clone zizmor at `v1.33.1`, save this as `crates/zizmor/src/record.rs`:
+Clone zizmor at `v1.34.0`, save this as `crates/zizmor/src/record.rs`:
 
 ```rust
 use std::io::Write as _;
@@ -43,10 +43,10 @@ Apply this patch, which adds `mod record;` and makes the tests record each call:
 
 ```diff
 diff --git a/crates/yamlpath/src/lib.rs b/crates/yamlpath/src/lib.rs
-index f2ae9b6..dd7aa61 100644
+index 38252f4..239d307 100644
 --- a/crates/yamlpath/src/lib.rs
 +++ b/crates/yamlpath/src/lib.rs
-@@ -258,6 +258,11 @@ impl<'a> Route<'a> {
+@@ -273,6 +273,11 @@ impl<'a> Route<'a> {
          self.route.is_empty()
      }
  
@@ -59,10 +59,10 @@ index f2ae9b6..dd7aa61 100644
      /// added to the end.
      pub fn with_key(&self, component: impl Into<Component<'a>>) -> Self {
 diff --git a/crates/zizmor/src/config/schema.rs b/crates/zizmor/src/config/schema.rs
-index 1dfa2dc..1a39b29 100644
+index 42a0aef..f2bd030 100644
 --- a/crates/zizmor/src/config/schema.rs
 +++ b/crates/zizmor/src/config/schema.rs
-@@ -193,8 +193,7 @@ mod tests {
+@@ -195,8 +195,7 @@ mod tests {
          let empty = "rules: {}";
          let instance = yaml_serde::from_str::<serde_json::Value>(empty).unwrap();
  
@@ -72,7 +72,7 @@ index 1dfa2dc..1a39b29 100644
              .expect("empty rules should be valid");
      }
  
-@@ -210,8 +209,7 @@ mod tests {
+@@ -212,8 +211,7 @@ mod tests {
          "#;
          let instance = yaml_serde::from_str::<serde_json::Value>(disabled).unwrap();
  
@@ -82,7 +82,7 @@ index 1dfa2dc..1a39b29 100644
              .expect("disabled rule should be valid");
      }
  
-@@ -227,8 +225,7 @@ mod tests {
+@@ -229,8 +227,7 @@ mod tests {
          "#;
          let instance = yaml_serde::from_str::<serde_json::Value>(ignore).unwrap();
  
@@ -92,7 +92,7 @@ index 1dfa2dc..1a39b29 100644
              .expect("ignore rule should be valid");
  
          // Invalid workflow rules should be rejected.
-@@ -239,8 +236,7 @@ mod tests {
+@@ -241,8 +238,7 @@ mod tests {
                - foo.yml:invalid
          "#;
          let instance = yaml_serde::from_str::<serde_json::Value>(invalid_ignore).unwrap();
@@ -102,7 +102,7 @@ index 1dfa2dc..1a39b29 100644
              .expect_err("invalid workflow rule should be rejected");
          insta::assert_snapshot!(error, @r#""foo.yml:invalid" does not match "^[^:]+\.ya?ml(:[1-9][0-9]*)?(:[1-9][0-9]*)?$""#);
      }
-@@ -254,7 +250,7 @@ mod tests {
+@@ -256,7 +252,7 @@ mod tests {
          "#;
          let instance = yaml_serde::from_str::<serde_json::Value>(unknown_audit).unwrap();
  
@@ -111,7 +111,7 @@ index 1dfa2dc..1a39b29 100644
          assert!(result.is_err(), "unknown audit should be invalid");
      }
  
-@@ -271,8 +267,7 @@ mod tests {
+@@ -273,8 +269,7 @@ mod tests {
          "#;
          let instance = yaml_serde::from_str::<serde_json::Value>(forbidden_uses_allow).unwrap();
  
@@ -121,7 +121,7 @@ index 1dfa2dc..1a39b29 100644
              .expect("forbidden uses allow config should be valid");
  
          let forbidden_uses_deny = r#"
-@@ -286,8 +281,7 @@ mod tests {
+@@ -288,8 +283,7 @@ mod tests {
          "#;
          let instance = yaml_serde::from_str::<serde_json::Value>(forbidden_uses_deny).unwrap();
  
@@ -131,7 +131,7 @@ index 1dfa2dc..1a39b29 100644
              .expect("forbidden uses deny config should be valid");
      }
  
-@@ -303,8 +297,7 @@ mod tests {
+@@ -305,8 +299,7 @@ mod tests {
          "#;
  
          let instance = yaml_serde::from_str::<serde_json::Value>(secrets_allow).unwrap();
@@ -141,7 +141,7 @@ index 1dfa2dc..1a39b29 100644
              .expect("secrets-outside-env allow config should be valid");
      }
  
-@@ -321,8 +314,7 @@ mod tests {
+@@ -323,8 +316,7 @@ mod tests {
          "#;
  
          let instance = yaml_serde::from_str::<serde_json::Value>(secrets_allow).unwrap();
@@ -151,7 +151,7 @@ index 1dfa2dc..1a39b29 100644
              .expect("secrets-outside-env allow config with base config should be valid");
      }
  
-@@ -336,8 +328,7 @@ mod tests {
+@@ -338,8 +330,7 @@ mod tests {
                  actions/checkout: hash-pin
          "#;
          let instance = yaml_serde::from_str::<serde_json::Value>(valid).unwrap();
@@ -161,7 +161,7 @@ index 1dfa2dc..1a39b29 100644
              .expect("unpinned uses config should be valid");
  
          let unknown_policy = r#"
-@@ -348,8 +339,7 @@ mod tests {
+@@ -350,8 +341,7 @@ mod tests {
                  actions/checkout: unknown-policy
          "#;
          let instance = yaml_serde::from_str::<serde_json::Value>(unknown_policy).unwrap();
@@ -171,7 +171,7 @@ index 1dfa2dc..1a39b29 100644
              .expect_err("unknown pinning policy should be rejected");
          insta::assert_snapshot!(error, @r#""unknown-policy" is not valid under any of the schemas listed in the 'oneOf' keyword"#);
      }
-@@ -359,8 +349,7 @@ mod tests {
+@@ -361,8 +351,7 @@ mod tests {
          for sev in ["informational", "low", "medium", "high"] {
              let yaml = format!("rules:\n  artipacked:\n    remap:\n      severity: {sev}");
              let instance = yaml_serde::from_str::<serde_json::Value>(&yaml).unwrap();
@@ -181,7 +181,7 @@ index 1dfa2dc..1a39b29 100644
                  .unwrap_or_else(|_| panic!("severity '{sev}' should be valid in remap"));
          }
      }
-@@ -370,8 +359,15 @@ mod tests {
+@@ -372,8 +361,15 @@ mod tests {
          let invalid = "rules:\n  artipacked:\n    remap:\n      severity: Ultra";
          let instance = yaml_serde::from_str::<serde_json::Value>(invalid).unwrap();
          assert!(
@@ -198,36 +198,33 @@ index 1dfa2dc..1a39b29 100644
 +        result
 +    }
  }
-diff --git a/crates/zizmor/src/github.rs b/crates/zizmor/src/github.rs
-index fe337b4..bdc80f5 100644
---- a/crates/zizmor/src/github.rs
-+++ b/crates/zizmor/src/github.rs
-@@ -999,6 +999,13 @@ pub(crate) struct Tag {
- /// Put together, we prefer the longest tag that has a matching prefix,
- /// followed by a tag that has a matching prefix, followed by any longest tag.
- fn best_tag_for_commit(tags: Vec<Tag>, subpath: Option<&str>, commit: &str) -> Option<Tag> {
-+    let input = tags.iter().map(|t| serde_json::json!([t.name, t.commit.sha])).collect::<Vec<_>>();
-+    let result = best_tag_for_commit_recorded(tags, subpath, commit);
-+    crate::record::emit("bestTag", serde_json::json!({"tags": input, "subpath": subpath, "commit": commit, "result": result.as_ref().map(|t| t.name.clone())}));
+diff --git a/crates/zizmor/src/git.rs b/crates/zizmor/src/git.rs
+index 18a887c..67103c9 100644
+--- a/crates/zizmor/src/git.rs
++++ b/crates/zizmor/src/git.rs
+@@ -482,6 +482,18 @@ fn best_tag_for_oid<'a>(
+     tags: impl Iterator<Item = &'a RemoteRef>,
+     subpath: Option<&str>,
+     oid: OidRef<'_>,
++) -> Option<&'a RemoteRef> {
++    let tags = tags.collect::<Vec<_>>();
++    let input = tags.iter().map(|t| serde_json::json!([t.name, t.oid.as_ref().as_str()])).collect::<Vec<_>>();
++    let result = best_tag_for_oid_recorded(tags.into_iter(), subpath, oid);
++    crate::record::emit("bestTag", serde_json::json!({"tags": input, "subpath": subpath, "commit": oid.as_str(), "result": result.map(|t| t.name.clone())}));
 +    result
 +}
 +
-+fn best_tag_for_commit_recorded(tags: Vec<Tag>, subpath: Option<&str>, commit: &str) -> Option<Tag> {
++fn best_tag_for_oid_recorded<'a>(
++    tags: impl Iterator<Item = &'a RemoteRef>,
++    subpath: Option<&str>,
++    oid: OidRef<'_>,
+ ) -> Option<&'a RemoteRef> {
      // Heuristic: `owner/repo/stash/save` might be released as either `save/vX.Y.Z`
      // or `stash/save/vX.Y.Z`.
-     let preferred_prefixes = subpath.map(|subpath| {
-@@ -1186,6 +1193,7 @@ mod tests {
-                 "https://selfhosted.example.com/api/v3",
-             ),
-         ] {
-+            crate::record::emit("githubHost", serde_json::json!({"host": host, "api": GitHubHost::new(host).unwrap().to_api_url()}));
-             assert_eq!(GitHubHost::new(host).unwrap().to_api_url(), expected);
-         }
-     }
-diff --git a/crates/zizmor/src/github/pktline.rs b/crates/zizmor/src/github/pktline.rs
-index 1533a98..3e6a97c 100644
---- a/crates/zizmor/src/github/pktline.rs
-+++ b/crates/zizmor/src/github/pktline.rs
+diff --git a/crates/zizmor/src/git/pktline.rs b/crates/zizmor/src/git/pktline.rs
+index f24dc73..6980594 100644
+--- a/crates/zizmor/src/git/pktline.rs
++++ b/crates/zizmor/src/git/pktline.rs
 @@ -106,6 +106,13 @@ impl<'a> Packet<'a> {
      }
  
@@ -274,11 +271,23 @@ index 1533a98..3e6a97c 100644
  #[cfg(test)]
  mod tests {
      use core::panic;
+diff --git a/crates/zizmor/src/github.rs b/crates/zizmor/src/github.rs
+index 2672b3b..343c189 100644
+--- a/crates/zizmor/src/github.rs
++++ b/crates/zizmor/src/github.rs
+@@ -849,6 +849,7 @@ mod tests {
+             ),
+         ] {
+             let host = GitHubHost::new(host).unwrap();
++            crate::record::emit("githubHost", serde_json::json!({"host": host.to_string(), "api": host.to_api_url()}));
+             assert_eq!(host.to_api_url(), rest_url);
+             assert_eq!(host.to_graphql_url(), graphql_url);
+         }
 diff --git a/crates/zizmor/src/main.rs b/crates/zizmor/src/main.rs
-index 15044b1..2c700ec 100644
+index b718c15..18e7847 100644
 --- a/crates/zizmor/src/main.rs
 +++ b/crates/zizmor/src/main.rs
-@@ -47,6 +47,7 @@ mod output;
+@@ -49,6 +49,7 @@ mod output;
  mod registry;
  mod state;
  mod utils;
@@ -287,7 +296,7 @@ index 15044b1..2c700ec 100644
  #[cfg(all(
      not(target_family = "windows"),
 diff --git a/crates/zizmor/src/models/coordinate.rs b/crates/zizmor/src/models/coordinate.rs
-index b729875..329a1cb 100644
+index 54d8cf9..a7d783c 100644
 --- a/crates/zizmor/src/models/coordinate.rs
 +++ b/crates/zizmor/src/models/coordinate.rs
 @@ -447,25 +447,25 @@ mod tests {
@@ -514,7 +523,7 @@ index b729875..329a1cb 100644
 +    }
 +
 +    fn version_json(version: &Version) -> serde_json::Value {
-+        serde_json::json!({"raw": version.raw, "major": version.major, "minor": version.minor, "patch": version.patch})
++        serde_json::json!({"raw": version.raw, "major": version.number.0, "minor": version.number.1, "patch": version.number.2})
 +    }
 +
 +    fn control_json(control: &ControlExpr) -> serde_json::Value {
@@ -574,10 +583,10 @@ index b729875..329a1cb 100644
 +    }
  }
 diff --git a/crates/zizmor/src/models/uses.rs b/crates/zizmor/src/models/uses.rs
-index 272c1bc..c3dd035 100644
+index 96edf0f..36a9e25 100644
 --- a/crates/zizmor/src/models/uses.rs
 +++ b/crates/zizmor/src/models/uses.rs
-@@ -432,6 +432,7 @@ mod tests {
+@@ -370,6 +370,7 @@ mod tests {
              ("owner/*@*", None),
              ("*@*", None),
          ] {
@@ -585,7 +594,7 @@ index 272c1bc..c3dd035 100644
              let pattern = RepositoryUsesPattern::from_str(pattern).ok();
              assert_eq!(pattern, expected);
          }
-@@ -448,7 +449,9 @@ mod tests {
+@@ -386,7 +387,9 @@ mod tests {
              RepositoryUsesPattern::InOwner("owner".into()),
          ];
  
@@ -595,7 +604,7 @@ index 272c1bc..c3dd035 100644
  
          assert_eq!(
              patterns,
-@@ -491,6 +494,7 @@ mod tests {
+@@ -429,6 +432,7 @@ mod tests {
              let repo_ref = RepoRef::from_url(&url, git_ref);
              let pattern = RepositoryUsesPattern::from_str(pattern)?;
  
@@ -603,7 +612,7 @@ index 272c1bc..c3dd035 100644
              assert_eq!(pattern.matches(&repo_ref), matches);
          }
  
-@@ -557,6 +561,7 @@ mod tests {
+@@ -495,6 +499,7 @@ mod tests {
  
              let pattern = RepositoryUsesPattern::from_str(pattern)?;
  
@@ -611,7 +620,7 @@ index 272c1bc..c3dd035 100644
              assert_eq!(
                  pattern.matches_uses(&uses),
                  matches,
-@@ -566,4 +571,16 @@ mod tests {
+@@ -504,4 +509,16 @@ mod tests {
  
          Ok(())
      }
@@ -629,10 +638,10 @@ index 272c1bc..c3dd035 100644
 +    }
  }
 diff --git a/crates/zizmor/src/models/version.rs b/crates/zizmor/src/models/version.rs
-index 60320d7..d659f2b 100644
+index edc28ac..58ac460 100644
 --- a/crates/zizmor/src/models/version.rs
 +++ b/crates/zizmor/src/models/version.rs
-@@ -48,7 +48,7 @@ static_regex!(
+@@ -50,7 +50,7 @@ static_regex!(
  /// like a version), but that we haven't validated at all as actually being
  /// semver-shaped.
  pub(crate) struct RawVersion<'a> {
@@ -640,23 +649,28 @@ index 60320d7..d659f2b 100644
 +    pub(crate) raw: &'a str,
  }
  
- impl<'a> From<&'a str> for RawVersion<'a> {
-@@ -106,10 +106,10 @@ static_regex!(
+ impl<'a> RawVersion<'a> {
+@@ -106,7 +106,7 @@ static_regex!(
+ 
+ /// An owned, comparable version number with major, minor, and patch components.
+ #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+-pub(crate) struct VersionNumber(u64, u64, u64);
++pub(crate) struct VersionNumber(pub(crate) u64, pub(crate) u64, pub(crate) u64);
+ 
+ /// The lower and upper bounds of an interval over an ordered version type.
+ #[derive(Debug)]
+@@ -186,8 +186,8 @@ impl<V> RangeBounds<V> for VersionRange<V> {
  pub(crate) struct Version<'a> {
      /// The raw version, exactly as it appears in its source.
      #[allow(dead_code)]
 -    raw: &'a str,
--    major: u64,
--    minor: u64,
--    patch: u64,
+-    number: VersionNumber,
 +    pub(crate) raw: &'a str,
-+    pub(crate) major: u64,
-+    pub(crate) minor: u64,
-+    pub(crate) patch: u64,
++    pub(crate) number: VersionNumber,
  }
  
  impl<'a> Version<'a> {
-@@ -217,6 +217,7 @@ mod tests {
+@@ -300,6 +300,7 @@ mod tests {
  
          for (comment, expected) in test_cases {
              // Test the pattern matching directly
@@ -664,7 +678,7 @@ index 60320d7..d659f2b 100644
              match (VERSION_COMMENT_PATTERN.captures(comment), expected) {
                  (None, None) => (),
                  (None, Some(expected)) => {
-@@ -248,6 +249,7 @@ mod tests {
+@@ -331,6 +332,7 @@ mod tests {
          ];
  
          for (comment, expected) in test_cases {
@@ -672,15 +686,15 @@ index 60320d7..d659f2b 100644
              match (RATCHET_COMMENT_PATTERN.captures(comment), expected) {
                  (None, None) => (),
                  (None, Some(expected)) => {
-@@ -285,6 +287,7 @@ mod tests {
+@@ -368,6 +370,7 @@ mod tests {
          ];
  
          for (input, exp_major, exp_minor, exp_patch) in cases {
 +            rec_parse(input);
              let version = Version::parse(input).unwrap();
-             assert_eq!(version.major, exp_major);
-             assert_eq!(version.minor, exp_minor);
-@@ -300,6 +303,7 @@ mod tests {
+             assert_eq!(
+                 version.number(),
+@@ -384,6 +387,7 @@ mod tests {
          ];
  
          for input in cases {
@@ -688,7 +702,7 @@ index 60320d7..d659f2b 100644
              assert!(Version::parse(input).is_err(),);
          }
      }
-@@ -333,7 +337,16 @@ mod tests {
+@@ -456,7 +460,16 @@ mod tests {
          for (v1_str, v2_str, expected_ordering) in cases {
              let v1 = Version::parse(v1_str).unwrap();
              let v2 = Version::parse(v2_str).unwrap();
@@ -701,12 +715,12 @@ index 60320d7..d659f2b 100644
 +    fn rec_parse(input: &str) {
 +        let result = Version::parse(input)
 +            .ok()
-+            .map(|v| serde_json::json!({"major": v.major, "minor": v.minor, "patch": v.patch}));
++            .map(|v| serde_json::json!({"major": v.number.0, "minor": v.number.1, "patch": v.number.2}));
 +        crate::record::emit("versionParse", serde_json::json!({"input": input, "result": result}));
 +    }
  }
 diff --git a/crates/zizmor/src/models/workflow/matrix.rs b/crates/zizmor/src/models/workflow/matrix.rs
-index de13140..09691bb 100644
+index b95f554..9b513d0 100644
 --- a/crates/zizmor/src/models/workflow/matrix.rs
 +++ b/crates/zizmor/src/models/workflow/matrix.rs
 @@ -396,6 +396,7 @@ jobs:
@@ -775,10 +789,10 @@ index de13140..09691bb 100644
 +    }
  }
 diff --git a/crates/zizmor/src/utils.rs b/crates/zizmor/src/utils.rs
-index b42b097..a63f85b 100644
+index 5f0fe3c..fb0ecd8 100644
 --- a/crates/zizmor/src/utils.rs
 +++ b/crates/zizmor/src/utils.rs
-@@ -632,6 +632,7 @@ mod tests {
+@@ -668,6 +668,7 @@ mod tests {
          ";
  
          let pats = super::split_patterns(patterns).collect::<Vec<_>>();
@@ -786,7 +800,7 @@ index b42b097..a63f85b 100644
          assert_eq!(
              pats,
              &[
-@@ -662,6 +663,7 @@ mod tests {
+@@ -698,6 +699,7 @@ mod tests {
  
          for (text, expected_expr, expected_span) in exprs {
              let (actual_expr, actual_span) = extract_fenced_expression(text, 0).unwrap();
@@ -794,7 +808,7 @@ index b42b097..a63f85b 100644
              assert_eq!(*expected_expr, actual_expr.as_bare());
              assert_eq!(*expected_span, actual_span);
          }
-@@ -681,6 +683,7 @@ mod tests {
+@@ -717,6 +719,7 @@ mod tests {
                  ]
                  .as_slice(),
              );
@@ -802,7 +816,7 @@ index b42b097..a63f85b 100644
              let exprs = extract_fenced_expressions(raw)
                  .into_iter()
                  .map(|(e, _)| e.as_raw().to_string())
-@@ -714,6 +717,7 @@ runs:
+@@ -750,6 +753,7 @@ runs:
              action.into(),
              InputKey::local("fakegroup".into(), "fake", None, None),
          )?);
@@ -810,7 +824,7 @@ index b42b097..a63f85b 100644
  
          let exprs = parse_fenced_expressions_from_routable(&action);
          assert_eq!(exprs.len(), 1);
-@@ -745,6 +749,7 @@ jobs:
+@@ -781,6 +785,7 @@ jobs:
              workflow.into(),
              InputKey::local("fakegroup".into(), "fake", None, None),
          )?);
@@ -818,7 +832,7 @@ index b42b097..a63f85b 100644
  
          let exprs = parse_fenced_expressions_from_routable(&workflow)
              .into_iter()
-@@ -788,6 +793,7 @@ jobs:
+@@ -824,6 +829,7 @@ jobs:
              workflow_content.into(),
              InputKey::local("fakegroup".into(), "fake", None, None),
          )?);
@@ -826,7 +840,7 @@ index b42b097..a63f85b 100644
          let exprs = parse_fenced_expressions_from_routable(&workflow)
              .into_iter()
              .map(|(e, span)| (e.as_raw().to_string(), span))
-@@ -824,6 +830,7 @@ jobs:
+@@ -860,6 +866,7 @@ jobs:
              ("/./../bash", "bash"),
              ("/bin/bash -e {0}", "bash"),
          ] {
@@ -834,7 +848,7 @@ index b42b097..a63f85b 100644
              assert_eq!(normalize_shell(actual), *expected)
          }
      }
-@@ -848,7 +855,26 @@ jobs:
+@@ -884,7 +891,26 @@ jobs:
                  panic!("expected a context expression for {env_ctx}");
              };
  

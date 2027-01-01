@@ -95,6 +95,9 @@ export const leafExpressions = (spanned: Spanned): readonly Spanned[] => {
   if (expr.type === "binary" && expr.op === "or") {
     return [...leafExpressions(expr.lhs), ...leafExpressions(expr.rhs)];
   }
+  if (expr.type === "call" && expr.func === "case") {
+    return pipe(caseValues(expr.args), Arr.flatMap(leafExpressions));
+  }
   return [spanned];
 };
 

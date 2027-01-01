@@ -11,7 +11,6 @@ import {
   confidence,
   finding,
   hidden,
-  keyOnly,
   primary,
   severity,
   withKeys,
@@ -200,7 +199,7 @@ const commandFindings = (step: StepView, run: string, context: AuditContext): Dr
         severity(SEVERITY.informational),
         confidence(SEVERITY.high),
         at(hidden(step.location)),
-        atPath(step.location, withKeys("run"), keyOnly, annotated("this step")),
+        at(step.locationWithGrip),
         atPath(
           step.location,
           primary,

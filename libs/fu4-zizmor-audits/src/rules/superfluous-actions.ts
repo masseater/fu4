@@ -1,4 +1,4 @@
-import { Array as Arr, Result, pipe } from "effect";
+import { Array as Arr, Option, Result, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
 import {
@@ -81,6 +81,12 @@ const SUPERFLUOUS: readonly (readonly [string, string, Persona, Confidence])[] =
     SEVERITY.high,
   ],
   [
+    "benc-uk/workflow-dispatch",
+    "use `gh workflow run` in a script step",
+    PERSONA.regular,
+    SEVERITY.high,
+  ],
+  [
     "addnab/docker-run-action",
     "use `docker run` in a script step, or use a container step",
     PERSONA.regular,
@@ -103,6 +109,18 @@ const PATTERNS = pipe(
   Arr.map(([pattern, ...rest]) => [Result.getOrThrow(parsePattern(pattern)), ...rest] as const),
 );
 
+const inContainer = (view: StepView): boolean =>
+  Option.exists(view.job, (job) => Option.isSome(job.model.container));
+
+const personaIn =
+  (view: StepView) =>
+  (level: Persona): Persona => {
+    if (inContainer(view)) {
+      return PERSONA.auditor;
+    }
+    return level;
+  };
+
 const step = (view: StepView): Drafts => {
   const { body } = view;
   if (!isRepositoryBody(body)) {
@@ -117,7 +135,7 @@ const step = (view: StepView): Drafts => {
         finding(meta),
         confidence(certainty),
         severity(SEVERITY.informational),
-        persona(level),
+        persona(personaIn(view)(level)),
         at(view.locationWithGrip),
         atPath(
           view.location,
