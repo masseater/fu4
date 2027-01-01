@@ -5,6 +5,7 @@ import { Array as Arr, Result, pipe } from "effect";
 
 import {
   boolean,
+  checked,
   defaulted,
   entriesOf,
   map,
@@ -30,7 +31,6 @@ import type {
   NormalJobModel,
   Strategy,
 } from "./model.ts";
-import { noStrings } from "./strings.ts";
 
 const scalarValue = (node: YamlNode): MatrixValue => {
   if (isNull(node)) {
@@ -135,7 +135,7 @@ export const container: Decoder<Container> = untagged<Container>(
       const image = yield* required("image")(dockerImage)(fields);
       const creds = yield* optional("credentials")(credentials)(fields);
       const containerEnv = yield* defaulted("env")(loe(env))(emptyEnv)(fields);
-      yield* defaulted("volumes")(sequence(string))(noStrings)(fields);
+      yield* checked("volumes")(sequence(string))(fields);
       yield* optional("options")(string)(fields);
       return {
         type: "container",

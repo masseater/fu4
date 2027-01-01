@@ -157,6 +157,13 @@ const UNREADABLE = [
     reason: '"-1" is not a whole number of 0 or more',
   },
   {
+    wrong: "a setting that no audit uses, written without a value",
+    kind: "dependabot",
+    text: updating(`package-ecosystem: npm\n    directory: /\n    ${WEEKLY}\n    vendor:`),
+    at: "6:12",
+    reason: "expected a boolean, but found null",
+  },
+  {
     wrong: "a version that is not a number",
     kind: "dependabot",
     text: "version: two\nupdates: []\n",

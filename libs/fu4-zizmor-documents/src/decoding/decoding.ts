@@ -219,15 +219,21 @@ export const optional =
       },
     );
 
+export const checked =
+  (name: string) =>
+  <Value>(decoder: Decoder<Value>) =>
+  (fields: Fields): Result.Result<Option.Option<Value>, Mistake> =>
+    Option.match(nodeAt(fields)(name), {
+      onNone: () => Result.succeed(Option.none()),
+      onSome: (node) => Result.map(decoder(node), Option.some),
+    });
+
 export const defaulted =
   (name: string) =>
   <Value>(decoder: Decoder<Value>) =>
   (fallback: () => NoInfer<Value>) =>
   (fields: Fields): Result.Result<Value, Mistake> =>
-    Option.match(nodeAt(fields)(name), {
-      onNone: () => Result.succeed(fallback()),
-      onSome: decoder,
-    });
+    Result.map(checked(name)(decoder)(fields), Option.getOrElse(fallback));
 
 const reasonAt =
   (node: YamlNode) =>

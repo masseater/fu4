@@ -6,7 +6,7 @@ import { Array as Arr, Option, Record as Rec, Result, Struct, pipe } from "effec
 
 import {
   boolean,
-  defaulted,
+  checked,
   literal,
   map,
   missing,
@@ -24,7 +24,7 @@ import type { Decoder, Fields, Mistake } from "#/decoding/index.ts";
 import { envValue } from "#/field-decoding/index.ts";
 
 import type { EventBody, Trigger } from "./model.ts";
-import { noStrings, strings } from "./strings.ts";
+import { strings } from "./strings.ts";
 
 export const BARE_EVENT = Struct.omit(EVENT, ["schedule"]);
 
@@ -33,7 +33,7 @@ const BARE_EVENTS = Rec.values(BARE_EVENT);
 /** @hime5 fu4-zizmor-documents.workflow.events */
 const EVENTS = new Set<string>([...BARE_EVENTS, EVENT.schedule]);
 
-const typesOf = struct((fields) => defaulted("types")(strings)(noStrings)(fields));
+const typesOf = struct((fields) => checked("types")(strings)(fields));
 
 const sequenceString = sequence(string);
 
@@ -57,13 +57,8 @@ const cron = sequence(
   ),
 );
 
-const described = (
-  fields: Fields,
-): Result.Result<readonly [Option.Option<string>, boolean], Mistake> =>
-  Result.all([
-    optional("description")(string)(fields),
-    defaulted("required")(boolean)(() => false)(fields),
-  ]);
+const described = (fields: Fields): Result.Result<unknown, Mistake> =>
+  Result.all([optional("description")(string)(fields), checked("required")(boolean)(fields)]);
 
 const callInput = struct((fields) =>
   Result.gen(function* decode() {
@@ -91,13 +86,11 @@ const callInputs = record(callInput);
 
 const callOutputs = record(callOutput);
 
-const emptyMap = <Key, Value>(): ReadonlyMap<Key, Value> => new Map();
-
 const workflowCall = struct((fields) =>
   Result.all([
-    defaulted("inputs")(callInputs)(emptyMap)(fields),
-    defaulted("outputs")(callOutputs)(emptyMap)(fields),
-    defaulted("secrets")(callSecrets)(emptyMap)(fields),
+    checked("inputs")(callInputs)(fields),
+    checked("outputs")(callOutputs)(fields),
+    checked("secrets")(callSecrets)(fields),
   ]),
 );
 
@@ -106,10 +99,8 @@ const DISPATCH_INPUT_TYPES = Rec.values(Struct.omit(DISPATCH_INPUT_TYPE, ["none"
 const dispatchInput = struct((fields) =>
   Result.gen(function* decode() {
     yield* described(fields);
-    yield* defaulted("type")(literal(DISPATCH_INPUT_TYPES))(() => DISPATCH_INPUT_TYPE.string)(
-      fields,
-    );
-    yield* defaulted("options")(sequence(envValue))(() => [])(fields);
+    yield* checked("type")(literal(DISPATCH_INPUT_TYPES))(fields);
+    yield* checked("options")(sequence(envValue))(fields);
     return true;
   }),
 );
