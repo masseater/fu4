@@ -1,6 +1,7 @@
 import { COMMIT } from "@r_masseater/fu4-rule-kit/uses";
-import { displayEnv } from "@r_masseater/fu4-zizmor-documents/common";
-import type { EnvValue, RepositoryUses } from "@r_masseater/fu4-zizmor-documents/common";
+import { displayEnv } from "@r_masseater/fu4-zizmor-documents/env";
+import type { EnvValue } from "@r_masseater/fu4-zizmor-documents/env";
+import type { RepositoryUses } from "@r_masseater/fu4-zizmor-documents/uses";
 import { Array as Arr, Boolean as Bool, Match, Option, String as Str, pipe } from "effect";
 
 import { extracted } from "#/expressions/index.ts";

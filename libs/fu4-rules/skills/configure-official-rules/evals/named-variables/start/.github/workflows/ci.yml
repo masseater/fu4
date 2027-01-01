@@ -1,0 +1,16 @@
+name: ci
+on: pull_request
+permissions: {}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    environment: ${{ vars.DEPLOY_ENV }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ci-tools/setup@v1
+      - run: echo "${{ github.event.pull_request.title }}"
+      - run: echo "$REGION"
+        env:
+          REGION: ${{ vars.REGON }}

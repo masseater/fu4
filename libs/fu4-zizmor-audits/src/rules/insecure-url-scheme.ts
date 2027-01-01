@@ -1,17 +1,7 @@
 import { String as Str, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  atPath,
-  confidence,
-  finding,
-  primary,
-  severity,
-  withKeys,
-  withinText,
-} from "#/findings/index.ts";
+import { annotated, atPath, finding, primary, withKeys, withinText } from "#/findings/index.ts";
 import { repoLocation } from "#/views/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.insecure-url-scheme-meta */
@@ -53,8 +43,6 @@ export const insecureUrlScheme: Audit = {
     return [
       pipe(
         finding(meta),
-        confidence(SEVERITY.high),
-        severity(SEVERITY.high),
         atPath(repoLocation(repo), primary, withKeys("repo"), annotated(annotation), url),
       ),
     ];

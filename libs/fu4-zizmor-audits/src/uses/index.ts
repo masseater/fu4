@@ -1,8 +1,6 @@
 export {
   commitRef,
-  displayPattern,
   parsePattern,
-  patternKey,
   patternMatches,
   refSlug,
   symbolicRef,
@@ -12,5 +10,5 @@ export {
   usesRef,
 } from "./reference.ts";
 export type { RepoRef, UsesPattern } from "./reference.ts";
-export { isAtLeast, isBefore, parseVersion, rawVersionOf, versionOfComment } from "./version.ts";
+export { isBefore, parseVersion, rawVersionOf, versionOfComment } from "./version.ts";
 export type { Version } from "./version.ts";

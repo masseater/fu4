@@ -4,7 +4,7 @@ import type { Outcome } from "@r_masseater/fu4-upstream-cases/cases";
 import { Array as Arr, Effect, ManagedRuntime, Schema, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
-import { normalizeShell } from "./shell.ts";
+import { normalizeShell } from "./index.ts";
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-shells.id */
 const id = Schema.String;

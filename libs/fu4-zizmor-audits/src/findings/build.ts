@@ -1,18 +1,14 @@
 import type { RuleContext, Source } from "@r_masseater/fu4-rule-kit/engine";
 import { optional } from "@r_masseater/fu4-rule-kit/record";
-import type { Document } from "@r_masseater/fu4-rule-kit/yamlpath";
+import type { Document } from "@r_masseater/fu4-zizmor-documents/yamlpath";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
 import { concretize } from "./location.ts";
-import { PERSONA, SEVERITY } from "./model.ts";
 import type {
   ConcreteFeature,
-  Confidence,
   Finding,
   FindingDraft,
   Location,
-  Persona,
-  Severity,
   SymbolicLocation,
 } from "./model.ts";
 
@@ -26,9 +22,6 @@ export const finding = (meta: AuditMeta): FindingDraft => ({
   ident: meta.ident,
   desc: meta.desc,
   url: `https://docs.zizmor.sh/audits/#${meta.ident}`,
-  severity: SEVERITY.low,
-  confidence: SEVERITY.low,
-  persona: PERSONA.regular,
   locations: [],
   rawLocations: [],
   tip: Option.none(),
@@ -39,18 +32,6 @@ export const singleDraft = (
   meta: AuditMeta,
   ...steps: readonly ((draft: FindingDraft) => FindingDraft)[]
 ): readonly FindingDraft[] => [Arr.reduce(steps, finding(meta), (draft, step) => step(draft))];
-
-export const severity =
-  (value: Severity) =>
-  (draft: FindingDraft): FindingDraft => ({ ...draft, severity: value });
-
-export const confidence =
-  (value: Confidence) =>
-  (draft: FindingDraft): FindingDraft => ({ ...draft, confidence: value });
-
-export const persona =
-  (value: Persona) =>
-  (draft: FindingDraft): FindingDraft => ({ ...draft, persona: value });
 
 export const tip =
   (value: string) =>
@@ -121,7 +102,7 @@ const withPrimary = (
 
 export const build =
   (document: Document) =>
-  (draft: FindingDraft): Result.Result<Finding, string> =>
+  (draft: FindingDraft): Finding =>
     pipe(
       draft.locations,
       Arr.map(concretize(document)),
@@ -129,6 +110,7 @@ export const build =
       Result.map((locations) => [...locations, ...draft.rawLocations]),
       Result.flatMap(withPrimary),
       Result.map(finished(document, draft)),
+      Result.getOrThrowWith((reason) => new Error(reason)),
     );
 
 const primaryLocation = (found: Finding): Location =>

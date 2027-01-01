@@ -4,7 +4,10 @@ import { eachEvent, noop, workflowRule } from "@r_masseater/fu4-workflow-model/v
 import type { Fail, Visitor } from "@r_masseater/fu4-workflow-model/visiting";
 import { Function as Fn, Match } from "effect";
 
-import { checkCallDefaults, checkDispatch, checkSchedule, checkWebhook } from "#/events/index.ts";
+import { checkCallDefaults } from "./call-defaults.ts";
+import { checkDispatch } from "./dispatch.ts";
+import { checkSchedule } from "./schedule.ts";
+import { checkWebhook } from "./webhook.ts";
 
 const checkEvent = (fail: Fail): ((event: Event) => void) =>
   Match.type<Event>().pipe(

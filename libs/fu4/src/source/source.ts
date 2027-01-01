@@ -3,8 +3,9 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { YAML_KIND, YAML_KINDS, YAML_STYLE, YAML_STYLES } from "#/config/index.ts";
 import type { ParseError, Position, Source, SyntaxNode, YamlNode } from "#/config/index.ts";
-import { CONCRETE, FLAG, NONE, SEMANTIC } from "#/native/index.ts";
-import type { SourceView } from "#/native/index.ts";
+
+import { CONCRETE, ERROR, FLAG, NONE, SEMANTIC, sourceView } from "./view.ts";
+import type { SourceView } from "./view.ts";
 
 /** @hime5 fu4.source.first */
 const FIRST = 1;
@@ -20,9 +21,6 @@ const BIT = 2;
 
 /** @hime5 fu4.source.set */
 const SET = 1;
-
-/** @hime5 fu4.source.error-field */
-const ERROR_FIELD = { line: 0, column: 1, message: 2 } as const;
 
 /** @hime5 fu4.source.line-break */
 const LINE_BREAK = /\r\n|\r|\n/u;
@@ -156,12 +154,13 @@ const positionIn = (text: string): ((offset: number) => Position) => {
 
 const errorsOf = (view: SourceView): readonly ParseError[] =>
   times(view.errorCount, (index) => ({
-    line: view.error(index, ERROR_FIELD.line),
-    column: view.error(index, ERROR_FIELD.column),
-    message: view.stringAt(view.error(index, ERROR_FIELD.message)),
+    line: view.error(index, ERROR.line),
+    column: view.error(index, ERROR.column),
+    message: view.stringAt(view.error(index, ERROR.message)),
   }));
 
-export const sourceOf = (view: SourceView): Source => {
+export const sourceOf = (bytes: Uint8Array): Source => {
+  const view = sourceView(bytes);
   const yaml = yamlTree(view);
   const syntax = syntaxTree(view);
   const lines = once(() => Str.split(LINE_BREAK)(view.text));

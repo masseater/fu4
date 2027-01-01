@@ -1,7 +1,21 @@
 import { Array as Arr, Effect, Schema, pipe } from "effect";
 
 import type { GitHubEffect } from "#/github/index.ts";
-import type { FastPath, GitHubClient, RepoRefs } from "#/model/index.ts";
+import type { GitHubClient, RepoRefs } from "#/model/index.ts";
+
+import type { Reachability } from "./reachability.ts";
+
+/** @hime5 fu4-github-client.repositories.fast-path */
+export type FastPath = "contained" | "absent" | "unknown";
+
+/** @hime5 fu4-github-client.repositories.commit-lookups */
+export interface CommitLookups extends Pick<GitHubClient, "refs"> {
+  readonly defaultBranch: (slug: string) => GitHubEffect<string>;
+  readonly peeled: (slug: string) => (sha: string) => GitHubEffect<string>;
+  readonly branchCommits: (slug: string) => (sha: string) => Effect.Effect<FastPath>;
+  readonly contains: (slug: string) => (base: string, head: string) => GitHubEffect<boolean>;
+  readonly reachability: Reachability;
+}
 
 /** @hime5 fu4-github-client.repositories.determination */
 type Determination = "impostor" | "genuine" | "unknown";
@@ -32,12 +46,12 @@ const fromFastPath = (found: FastPath): Determination => {
 };
 
 const fastPaths =
-  (client: GitHubClient, slug: string, refs: RepoRefs) =>
+  (lookups: CommitLookups, slug: string, refs: RepoRefs) =>
   (sha: string): GitHubEffect<Determination> => {
     if (listed(refs)(sha)) {
       return Effect.succeed("genuine");
     }
-    return Effect.map(client.branchCommits(slug)(sha), fromFastPath);
+    return Effect.map(lookups.branchCommits(slug)(sha), fromFastPath);
   };
 
 const stopIf = (found: boolean): Effect.Effect<void, Found> => {
@@ -54,11 +68,11 @@ const anyContains = (checks: readonly (() => GitHubEffect<boolean>)[]): GitHubEf
   );
 
 const slowPath =
-  (client: GitHubClient, slug: string, refs: RepoRefs) =>
+  (lookups: CommitLookups, slug: string, refs: RepoRefs) =>
   (sha: string): GitHubEffect<boolean> => {
     const contains = (base: string) => (): GitHubEffect<boolean> =>
-      client.contains(slug)(base, sha);
-    return Effect.flatMap(client.defaultBranch(slug), (main) =>
+      lookups.contains(slug)(base, sha);
+    return Effect.flatMap(lookups.defaultBranch(slug), (main) =>
       Effect.flatMap(contains(`refs/heads/${main}`)(), (found) => {
         if (found) {
           return Effect.succeed(true);
@@ -87,41 +101,47 @@ const peeledFastPath =
     return quick(commit);
   };
 
-const determined = Effect.fn(function* determined(client: GitHubClient, slug: string, sha: string) {
-  const refs = yield* client.refs(slug);
-  const quick = fastPaths(client, slug, refs);
+const determined = Effect.fn(function* determined(
+  lookups: CommitLookups,
+  slug: string,
+  sha: string,
+) {
+  const refs = yield* lookups.refs(slug);
+  const quick = fastPaths(lookups, slug, refs);
   const first = yield* quick(sha);
   if (first !== "unknown") {
     return first === "impostor";
   }
-  const commit = yield* client.peeled(slug)(sha);
+  const commit = yield* lookups.peeled(slug)(sha);
   const second = yield* peeledFastPath(quick, sha)(commit);
   if (second !== "unknown") {
     return second === "impostor";
   }
-  return !(yield* slowPath(client, slug, refs)(commit));
+  return !(yield* slowPath(lookups, slug, refs)(commit));
 });
 
 const rememberUnless =
-  (client: GitHubClient, slug: string, sha: string) =>
+  (lookups: CommitLookups, slug: string, sha: string) =>
   (impostor: boolean): Effect.Effect<void> => {
     if (impostor) {
       return Effect.void;
     }
-    return client.reachability.remember(slug)(sha);
+    return lookups.reachability.remember(slug)(sha);
   };
 
-export const isImpostor =
-  (client: GitHubClient) =>
-  (slug: string) =>
-  (sha: string): GitHubEffect<boolean> =>
-    client.reachability
+export const impostorCheck =
+  (lookups: CommitLookups): GitHubClient["isImpostor"] =>
+  (slug) =>
+  (sha) =>
+    lookups.reachability
       .known(slug)(sha)
       .pipe(
         Effect.flatMap((reachable) => {
           if (reachable) {
             return Effect.succeed(false);
           }
-          return determined(client, slug, sha).pipe(Effect.tap(rememberUnless(client, slug, sha)));
+          return determined(lookups, slug, sha).pipe(
+            Effect.tap(rememberUnless(lookups, slug, sha)),
+          );
         }),
       );

@@ -1,8 +1,8 @@
-import { COMMAND } from "@r_masseater/fu4-rule-kit/commands";
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
+import { BASH_NODE } from "./bash-node.ts";
 import { argumentsOf, commandNameOf } from "./command-name.ts";
 
 /** @hime5 fu4-bash-checks.nodes.write */
@@ -31,7 +31,7 @@ const READ_OPTIONS_WITH_VALUE = new Set(["-a", "-d", "-i", "-n", "-N", "-p", "-t
 const MAPFILE_OPTIONS_WITH_VALUE = new Set(["-d", "-n", "-O", "-s", "-u", "-C", "-c"]);
 
 const isIdentifier = (node: SyntaxNode): boolean =>
-  node.type === "word" && IDENTIFIER.test(node.text);
+  node.type === BASH_NODE.word && IDENTIFIER.test(node.text);
 
 const takesNext =
   (withValue: ReadonlySet<string>) =>
@@ -53,6 +53,9 @@ const operands = (args: readonly SyntaxNode[], withValue: ReadonlySet<string>): 
   return found;
 };
 
+const lastOperand = (args: readonly SyntaxNode[]): readonly SyntaxNode[] =>
+  pipe(Arr.last(operands(args, MAPFILE_OPTIONS_WITH_VALUE)), Option.toArray);
+
 const after = (args: readonly SyntaxNode[], flag: string): readonly SyntaxNode[] =>
   pipe(
     Arr.findFirstIndex(args, (arg) => arg.text === flag),
@@ -60,30 +63,24 @@ const after = (args: readonly SyntaxNode[], flag: string): readonly SyntaxNode[]
     Option.toArray,
   );
 
-const targetsOf = (name: string, args: readonly SyntaxNode[]): readonly SyntaxNode[] => {
-  switch (name) {
-    case COMMAND.read: {
-      return operands(args, READ_OPTIONS_WITH_VALUE);
-    }
-    case "mapfile":
-    case "readarray": {
-      return pipe(Arr.last(operands(args, MAPFILE_OPTIONS_WITH_VALUE)), Option.toArray);
-    }
-    case "printf": {
-      return after(args, "-v");
-    }
-    case "wait": {
-      return after(args, "-p");
-    }
-    case "getopts": {
-      const found = operands(args, new Set());
-      return pipe(Arr.get(found, NEXT), Option.toArray);
-    }
-    default: {
-      return [];
-    }
-  }
+/** @hime5 fu4-bash-checks.nodes.writers */
+const WRITERS: Readonly<Record<string, (args: readonly SyntaxNode[]) => readonly SyntaxNode[]>> = {
+  read: (args) => operands(args, READ_OPTIONS_WITH_VALUE),
+  mapfile: lastOperand,
+  readarray: lastOperand,
+  printf: (args) => after(args, "-v"),
+  wait: (args) => after(args, "-p"),
+  getopts: (args) => {
+    const found = operands(args, new Set());
+    return pipe(Arr.get(found, NEXT), Option.toArray);
+  },
 };
+
+const targetsOf = (name: string, args: readonly SyntaxNode[]): readonly SyntaxNode[] =>
+  pipe(
+    Rec.get(WRITERS, name),
+    Option.match({ onNone: () => [], onSome: (targets) => targets(args) }),
+  );
 
 export const descriptorOf = (node: SyntaxNode): Option.Option<string> =>
   pipe(

@@ -10,13 +10,19 @@
     "#/*": "./src/*"
   },
   "exports": {
-    "./*": "./src/*/index.ts"
+    "./*": "./src/*/index.ts",
+    "./decoding": null,
+    "./go-yaml": null,
+    "./jobs": null,
+    "./project-lookup": null,
+    "./steps": null,
+    "./triggers": null
   },
   "dependencies": {
-    "@r_masseater/fu4": "workspace:*",
     "@r_masseater/fu4-github-client": "workspace:*",
     "@r_masseater/fu4-github-data": "workspace:*",
     "@r_masseater/fu4-rule-kit": "workspace:*",
+    "@r_masseater/quinvaro": "catalog:",
     "effect": "catalog:stack"
   },
   "devDependencies": {

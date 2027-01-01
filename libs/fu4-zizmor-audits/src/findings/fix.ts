@@ -1,6 +1,6 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { contentOf, queryExact } from "@r_masseater/fu4-rule-kit/yamlpath";
-import type { Document, Route } from "@r_masseater/fu4-rule-kit/yamlpath";
+import { contentOf, queryExact } from "@r_masseater/fu4-zizmor-documents/yamlpath";
+import type { Document, Route } from "@r_masseater/fu4-zizmor-documents/yamlpath";
 import { lineStartAt } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 

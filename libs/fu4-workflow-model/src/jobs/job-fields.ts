@@ -1,10 +1,10 @@
 import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 
-import { parseString, parseStringSequence } from "#/decoding/index.ts";
+import { entryText, parseStringSequence } from "#/decoding/index.ts";
 import type { Entry, Handler, Sink } from "#/decoding/index.ts";
 import type { Job, WorkflowCall } from "#/model/index.ts";
+import type { Text } from "#/places/index.ts";
 
 import { parseCallValues } from "./runner.ts";
 
@@ -32,13 +32,12 @@ export const needs =
   (sink: Sink) =>
   (entry: Entry): readonly Text[] => {
     if (entry.value.kind === YAML_KIND.scalar) {
-      return [parseString(sink)(entry.value, false)];
+      return [entryText(sink)(entry)];
     }
     return parseStringSequence(sink)({
       section: "needs",
       node: entry.value,
       allowEmpty: false,
-      allowElementEmpty: false,
     });
   };
 

@@ -2,6 +2,7 @@ import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { descendants, fieldOf, fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
+import { BASH_NODE } from "./bash-node.ts";
 import { literalOf } from "./command-name.ts";
 
 /** @hime5 fu4-bash-checks.nodes.end-of-flags */
@@ -55,6 +56,6 @@ const setsOption =
 export const hasAllexport = (root: SyntaxNode): boolean =>
   pipe(
     descendants(root),
-    Arr.filter((node) => node.type === "command"),
+    Arr.filter((node) => node.type === BASH_NODE.command),
     Arr.some((command) => setsOption("allexport", "a")(wordsOf(command))),
   );

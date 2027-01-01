@@ -1,12 +1,4 @@
-import {
-  Array as Arr,
-  Number as Num,
-  Option,
-  Order,
-  Record as Rec,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Option, Order, Record as Rec, String as Str, pipe } from "effect";
 
 /** @hime5 fu4-rule-kit.text.escapes */
 const ESCAPES: Readonly<Record<string, string>> = {
@@ -98,26 +90,3 @@ export const quotes = (items: readonly string[]): string =>
 
 export const sortedQuotes = (items: readonly string[]): string =>
   quotes(Arr.sort(items, Order.String));
-
-/** @hime5 fu4-rule-kit.text.teen-start */
-const TEEN_START = 11;
-
-/** @hime5 fu4-rule-kit.text.teen-end */
-const TEEN_END = 13;
-
-/** @hime5 fu4-rule-kit.text.ten */
-const TEN = 10;
-
-/** @hime5 fu4-rule-kit.text.hundred */
-const HUNDRED = 100;
-
-/** @hime5 fu4-rule-kit.text.ordinal-suffixes */
-const SUFFIXES: Readonly<Record<string, string>> = { 1: "st", 2: "nd", 3: "rd" };
-
-export const ordinal = (value: number): string => {
-  const teen = Num.between(value % HUNDRED, { minimum: TEEN_START, maximum: TEEN_END });
-  if (teen) {
-    return `${String(value)}th`;
-  }
-  return `${String(value)}${Option.getOrElse(Rec.get(SUFFIXES, String(value % TEN)), () => "th")}`;
-};

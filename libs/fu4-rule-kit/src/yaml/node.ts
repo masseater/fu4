@@ -1,7 +1,7 @@
-import { Array as Arr, Option, Result, pipe } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
 
-import { YAML_KIND, YAML_STYLE } from "#/engine/index.ts";
-import type { Position, Source, YamlNode } from "#/engine/index.ts";
+import { YAML_KIND } from "#/engine/index.ts";
+import type { Position, YamlNode } from "#/engine/index.ts";
 
 /** @hime5 fu4-rule-kit.yaml.entry-width */
 const PAIR = 2;
@@ -17,15 +17,6 @@ export interface Pair {
   readonly key: YamlNode;
   readonly value: YamlNode;
 }
-
-/** @hime5 fu4-rule-kit.yaml.text */
-export interface Text extends Position {
-  readonly value: string;
-  readonly quoted: boolean;
-}
-
-export const isQuoted = (node: YamlNode): boolean =>
-  node.style === YAML_STYLE.singleQuoted || node.style === YAML_STYLE.doubleQuoted;
 
 export const isNull = (node: YamlNode): boolean =>
   node.kind === YAML_KIND.scalar && node.tag === "!!null";
@@ -61,23 +52,5 @@ export const valueAt =
       Option.map((pair) => pair.value),
     );
 
-export const textOf = (node: YamlNode): Text => ({
-  value: node.value,
-  quoted: isQuoted(node),
-  line: node.line,
-  column: node.column,
-});
-
 export const describePosition = (position: Position): string =>
   `line:${String(position.line)},col:${String(position.column)}`;
-
-export const readYaml =
-  <Value>(read: (source: Source) => Result.Result<Value, string>) =>
-  (source: Source): Result.Result<Value, string> =>
-    pipe(
-      Arr.head(source.errors),
-      Option.match({
-        onNone: () => read(source),
-        onSome: (error) => Result.fail(`yaml: line ${String(error.line)}: ${error.message}`),
-      }),
-    );

@@ -1,9 +1,11 @@
 import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Source, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { EVENT } from "@r_masseater/fu4-rule-kit/events";
-import { isPresent, pairsOf, readYaml, valueAt } from "@r_masseater/fu4-rule-kit/yaml";
-import type { Sink } from "@r_masseater/fu4-rule-kit/yaml";
+import { pairsOf, valueAt } from "@r_masseater/fu4-rule-kit/yaml";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
+
+import { isPresent, readYaml } from "#/go-yaml/index.ts";
+import type { Complain } from "#/go-yaml/index.ts";
 
 import { EMPTY_METADATA } from "./reusable-model.ts";
 import type { ReusableMetadata } from "./reusable-model.ts";
@@ -11,25 +13,25 @@ import { inputsOf, outputsOf, secretsOf } from "./reusable-sections.ts";
 
 const isCall = (node: YamlNode): boolean => Str.toLowerCase(node.value) === EVENT.workflow_call;
 
-const metadataOf = (sink: Sink, node: YamlNode): ReusableMetadata => {
-  if (!isPresent(sink)(node, YAML_KIND.mapping, "actionlint.ReusableWorkflowMetadata")) {
+const metadataOf = (complain: Complain, node: YamlNode): ReusableMetadata => {
+  if (!isPresent(complain)(node, YAML_KIND.mapping, "actionlint.ReusableWorkflowMetadata")) {
     return EMPTY_METADATA;
   }
   const section = (key: string): Option.Option<YamlNode> => valueAt(key)(node);
   return {
     inputs: pipe(
       section("inputs"),
-      Option.map(inputsOf(sink)),
+      Option.map(inputsOf(complain)),
       Option.getOrElse(() => ({})),
     ),
     outputs: pipe(
       section("outputs"),
-      Option.map(outputsOf(sink)),
+      Option.map(outputsOf(complain)),
       Option.getOrElse(() => ({})),
     ),
     secrets: pipe(
       section("secrets"),
-      Option.map(secretsOf(sink)),
+      Option.map(secretsOf(complain)),
       Option.getOrElse(() => ({})),
     ),
   };

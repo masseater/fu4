@@ -4,15 +4,12 @@ import type { Audit, Drafts } from "#/auditing/index.ts";
 import { configurable, field, usageOf } from "#/coordinates/index.ts";
 import type { ControlOrigin, Usage } from "#/coordinates/index.ts";
 import {
-  SEVERITY,
   annotated,
   at,
   atPath,
-  confidence,
   finding,
   hidden,
   primary,
-  severity,
   withKeys,
   withinText,
 } from "#/findings/index.ts";
@@ -33,9 +30,6 @@ const UNSAFE_CHECKOUT = configurable("actions/checkout")(
   field("opt-in")("allow-unsafe-pr-checkout")({ type: "boolean" })(false),
 );
 
-/** @hime5 fu4-zizmor-audits.rules.verdict */
-type Verdict = readonly [Drafts[number]["confidence"], string];
-
 /** @hime5 fu4-zizmor-audits.rules.single-origin */
 const SINGLE = 1;
 
@@ -45,15 +39,15 @@ const soleOrigin = (origins: readonly ControlOrigin[]): Option.Option<ControlOri
     Option.filter(() => origins.length === SINGLE),
   );
 
-const verdictOf = (usage: Usage): Option.Option<Verdict> => {
+const annotationOf = (usage: Usage): Option.Option<string> => {
   if (usage.type === "enabled") {
-    return Option.some([SEVERITY.high, ENABLES]);
+    return Option.some(ENABLES);
   }
   if (usage.type === "conditional") {
     return pipe(
       soleOrigin(usage.origins),
       Option.filter((origin) => origin.type === "input"),
-      Option.map((): Verdict => [SEVERITY.low, MAY_ENABLE]),
+      Option.map(() => MAY_ENABLE),
     );
   }
   return Option.none();
@@ -66,12 +60,10 @@ const checkoutFindings = (step: StepView): Drafts => {
   }
   return pipe(
     usageOf(UNSAFE_CHECKOUT)(step),
-    Option.flatMap(verdictOf),
-    Option.map(([level, annotation]) =>
+    Option.flatMap(annotationOf),
+    Option.map((annotation) =>
       pipe(
         finding(meta),
-        severity(SEVERITY.high),
-        confidence(level),
         at(hidden(step.location)),
         atPath(
           step.location,

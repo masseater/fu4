@@ -1,15 +1,14 @@
 import type { Position, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { Option, Record as Rec } from "effect";
 
 import {
   checkString,
   emptyableCaselessSection,
+  emptyableEntryText,
   emptyableSection,
   entryRecord,
-  entryText,
   foldEntries,
   parseBool,
   parseMapping,
@@ -25,6 +24,7 @@ import type {
   ImageVersionEvent,
   WorkflowDispatchEvent,
 } from "#/model/index.ts";
+import type { Text } from "#/places/index.ts";
 
 const DISPATCH_TYPES: Readonly<Record<string, DispatchInputType>> = {
   [DISPATCH_INPUT_TYPE.string]: DISPATCH_INPUT_TYPE.string,
@@ -38,7 +38,7 @@ const dispatchType =
   (sink: Sink): Handler<DispatchInput> =>
   (state, entry) => {
     const node = entry.value;
-    if (!checkString(sink)(node, false)) {
+    if (!checkString(sink)(node)) {
       return state;
     }
     return Option.match(Rec.get(DISPATCH_TYPES, node.value), {
@@ -60,7 +60,6 @@ const strings =
       section,
       node: entry.value,
       allowEmpty: false,
-      allowElementEmpty: false,
     });
 
 const dispatchInput =
@@ -76,9 +75,9 @@ const dispatchInput =
       }),
       initial: { name: input.key, kind: DISPATCH_INPUT_TYPE.none, options: [] },
       handlers: [
-        ["description", set("description", entryText(sink)(true))],
+        ["description", set("description", emptyableEntryText(sink))],
         ["required", setSome("required", (entry) => parseBool(sink)(entry.value))],
-        ["default", set("default", entryText(sink)(true))],
+        ["default", set("default", emptyableEntryText(sink))],
         ["type", dispatchType(sink)],
         ["options", set("options", strings(sink, "options"))],
       ],

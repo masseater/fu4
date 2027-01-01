@@ -3,5 +3,3 @@ rules:
     config:
       deny-runners:
         - ubuntu-xxx
-      allow-groups:
-        - ubuntu-large-runners

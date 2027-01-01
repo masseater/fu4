@@ -1,13 +1,14 @@
 import { String as Str } from "effect";
 
 import {
+  emptyableEntryText,
+  entryText,
   parseBool,
   parseEnv,
-  parseString,
   parseTimeoutMinutes,
   setters,
 } from "#/decoding/index.ts";
-import type { Entry, Handler, Handlers, Sink } from "#/decoding/index.ts";
+import type { Handler, Handlers, Sink } from "#/decoding/index.ts";
 import type { Step } from "#/model/index.ts";
 
 /** @hime5 fu4-workflow-model.steps.shape */
@@ -34,14 +35,10 @@ const runShape: Handler<StepState> = (state) => ({ ...state, shape: "run" });
 
 export const stepHandlers = (sink: Sink): Handlers<StepState> => {
   const { set, setSome } = setters<Step>();
-  const text =
-    (allowEmpty: boolean) =>
-    (entry: Entry): NonNullable<Step["name"]> =>
-      parseString(sink)(entry.value, allowEmpty);
   return [
-    ["id", lift(set("id", text(false)))],
-    ["if", lift(set("condition", text(false)))],
-    ["name", lift(set("name", text(true)))],
+    ["id", lift(set("id", entryText(sink)))],
+    ["if", lift(set("condition", entryText(sink)))],
+    ["name", lift(set("name", emptyableEntryText(sink)))],
     ["env", lift(set("env", (entry) => parseEnv(sink)(entry.value)))],
     [
       "continue-on-error",

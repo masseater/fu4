@@ -1,4 +1,5 @@
-import { atoi, quote } from "@r_masseater/fu4-rule-kit/text";
+import { quote } from "@r_masseater/fu4-rule-kit/text";
+import { atoi } from "@r_masseater/fu4-workflow-model/go-numbers";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
 import type { Bounds } from "./bounds.ts";

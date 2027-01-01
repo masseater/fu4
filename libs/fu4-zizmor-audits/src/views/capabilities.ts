@@ -1,7 +1,8 @@
 import rows from "@r_masseater/fu4-github-data/zizmor/context-capabilities.json" with { type: "json" };
 import { Option, Result, Schema } from "effect";
 
-import type { Capability } from "./step.ts";
+/** @hime5 fu4-zizmor-audits.views.capability */
+type Capability = "arbitrary" | "structured" | "fixed";
 
 /** @hime5 fu4-zizmor-audits.views.rows */
 const Rows = Schema.Array(

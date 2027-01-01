@@ -3,18 +3,7 @@ import type { NamedRef, ResolvedRef } from "@r_masseater/fu4-github-client/model
 import { Effect, Option, pipe } from "effect";
 
 import type { Drafts } from "#/auditing/index.ts";
-import {
-  PERSONA,
-  SEVERITY,
-  at,
-  atRaw,
-  confidence,
-  finding,
-  hidden,
-  persona,
-  severity,
-  tip,
-} from "#/findings/index.ts";
+import { at, atRaw, finding, hidden, tip } from "#/findings/index.ts";
 import type { Comment, FindingDraft } from "#/findings/index.ts";
 import { longestTag, lookupRef } from "#/online/index.ts";
 import type { UsesTarget } from "#/targets/index.ts";
@@ -51,9 +40,6 @@ const missingVersion =
     return [
       pipe(
         finding(meta),
-        severity(SEVERITY.low),
-        confidence(SEVERITY.high),
-        persona(PERSONA.pedantic),
         at(hidden(pin.target.location)),
         at(flagged(annotation)(pin)),
         tip(advice),
@@ -83,8 +69,6 @@ const mismatch =
   (found: Option.Option<ResolvedRef>): GitHubEffect<Drafts> => {
     const draft = pipe(
       finding(meta),
-      severity(SEVERITY.medium),
-      confidence(SEVERITY.high),
       at(hidden(pin.target.location)),
       atRaw(commentLocation({ target: pin.target, version, comment })(found)),
     );

@@ -10,7 +10,8 @@
     "#/*": "./src/*"
   },
   "exports": {
-    "./*": "./src/*/index.ts"
+    "./*": "./src/*/index.ts",
+    "./git-protocol": null
   },
   "dependencies": {
     "@effect/platform-node-shared": "catalog:",

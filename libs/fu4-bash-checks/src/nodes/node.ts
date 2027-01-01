@@ -1,11 +1,9 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { anyWithin, fieldTextOf } from "@r_masseater/fu4-rule-kit/syntax";
+import { fieldTextOf, parentOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { ancestorsBy } from "./ancestors.ts";
-
-export const parentOf = (node: SyntaxNode): Option.Option<SyntaxNode> =>
-  Option.fromNullishOr(node.parent);
+import { BASH_NODE } from "./bash-node.ts";
 
 export const firstNamed = (node: SyntaxNode): Option.Option<SyntaxNode> =>
   Arr.head(node.namedChildren);
@@ -21,18 +19,18 @@ export const contains =
     word.start <= node.start && node.end <= word.end;
 
 export const isArithmeticCommand = (node: SyntaxNode): boolean =>
-  node.type === "compound_statement" && Str.startsWith("((")(node.text);
+  node.type === BASH_NODE.compoundStatement && Str.startsWith("((")(node.text);
 
 const isMissingName = (node: SyntaxNode): boolean =>
   node.isMissing &&
   Option.exists(
     parentOf(node),
     (parent) =>
-      parent.type === "command_name" &&
+      parent.type === BASH_NODE.commandName &&
       Option.exists(parentOf(parent), (command) =>
         pipe(
           command.namedChildren,
-          Arr.some((child) => child.type === "variable_assignment"),
+          Arr.some((child) => child.type === BASH_NODE.variableAssignment),
         ),
       ),
   );
@@ -40,7 +38,8 @@ const isMissingName = (node: SyntaxNode): boolean =>
 export const isBroken = (node: SyntaxNode): boolean =>
   node.isError || (node.isMissing && !isMissingName(node));
 
-const holdsBroken = anyWithin(isBroken);
+const holdsBroken = (node: SyntaxNode): boolean =>
+  isBroken(node) || pipe(node.children, Arr.some(holdsBroken));
 
 export const hasError = (root: SyntaxNode): boolean => root.hasError && holdsBroken(root);
 
@@ -54,4 +53,4 @@ export const keywordOf = (node: SyntaxNode): string =>
   );
 
 export const assignmentNameOf = (node: SyntaxNode): Option.Option<string> =>
-  Option.filter(fieldTextOf("name")(node), () => node.type === "variable_assignment");
+  Option.filter(fieldTextOf("name")(node), () => node.type === BASH_NODE.variableAssignment);

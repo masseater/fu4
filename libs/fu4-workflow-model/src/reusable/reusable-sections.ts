@@ -1,5 +1,8 @@
 import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { YamlNode } from "@r_masseater/fu4-rule-kit/engine";
+import { isNull, pairsOf, valueAt } from "@r_masseater/fu4-rule-kit/yaml";
+import { Array as Arr, Option, Record as Rec, pipe } from "effect";
+
 import {
   allOrNone,
   decodeBoolean,
@@ -7,16 +10,11 @@ import {
   decodeString,
   flagAt,
   isMappingOrError,
-  isNull,
   isPresent,
   lowerKey,
-  pairsOf,
   typeError,
-  valueAt,
-} from "@r_masseater/fu4-rule-kit/yaml";
-import type { Sink } from "@r_masseater/fu4-rule-kit/yaml";
-import { Array as Arr, Option, Record as Rec, pipe } from "effect";
-
+} from "#/go-yaml/index.ts";
+import type { Complain } from "#/go-yaml/index.ts";
 import { DISPATCH_INPUT_TYPE } from "#/model/index.ts";
 
 import { CALL_INPUT_KIND } from "./reusable-model.ts";
@@ -41,26 +39,26 @@ interface Fields {
   readonly type: string;
 }
 
-const fieldsOf = (sink: Sink, node: YamlNode): Fields => ({
-  required: flagAt(sink)("required")(node),
+const fieldsOf = (complain: Complain, node: YamlNode): Fields => ({
+  required: flagAt(complain)("required")(node),
   defaulted: Option.exists(valueAt("default")(node), (value) =>
-    Option.isSome(decodeOptionalString(sink)(value)),
+    Option.isSome(decodeOptionalString(complain)(value)),
   ),
-  type: Option.match(valueAt("type")(node), { onNone: () => "", onSome: decodeString(sink) }),
+  type: Option.match(valueAt("type")(node), { onNone: () => "", onSome: decodeString(complain) }),
 });
 
 const inputOf =
-  (sink: Sink) =>
+  (complain: Complain) =>
   (name: string, node: YamlNode): Option.Option<CallInput> => {
     if (isNull(node)) {
       return Option.some({ name, required: false, kind: CALL_INPUT_KIND.any });
     }
     if (node.kind !== YAML_KIND.mapping) {
-      typeError(sink)(node, "actionlint.metadata");
+      typeError(complain)(node, "actionlint.metadata");
       return Option.none();
     }
     return pipe(
-      allOrNone(sink)((local) => fieldsOf(local, node)),
+      allOrNone(complain)((local) => fieldsOf(local, node)),
       Option.map((found) => ({
         name,
         required: found.required && !found.defaulted,
@@ -73,14 +71,14 @@ const inputOf =
   };
 
 export const inputsOf =
-  (sink: Sink) =>
+  (complain: Complain) =>
   (node: YamlNode): Inputs => {
     let out: Inputs = {};
-    if (isNull(node) || !isMappingOrError(sink)(node, "on.workflow_call.inputs")) {
+    if (isNull(node) || !isMappingOrError(complain)(node, "on.workflow_call.inputs")) {
       return out;
     }
     for (const { key, value } of pairsOf(node)) {
-      const input = inputOf(sink)(key.value, value);
+      const input = inputOf(complain)(key.value, value);
       if (Option.isNone(input)) {
         return out;
       }
@@ -89,11 +87,11 @@ export const inputsOf =
     return out;
   };
 
-const secretRequired = (sink: Sink, node: YamlNode): Option.Option<boolean> => {
-  if (!isPresent(sink)(node, YAML_KIND.mapping, "actionlint.ReusableWorkflowMetadataSecret")) {
+const secretRequired = (complain: Complain, node: YamlNode): Option.Option<boolean> => {
+  if (!isPresent(complain)(node, YAML_KIND.mapping, "actionlint.ReusableWorkflowMetadataSecret")) {
     return Option.liftPredicate(false, () => isNull(node));
   }
-  return allOrNone(sink)((local) => {
+  return allOrNone(complain)((local) => {
     let required = false;
     for (const { key, value } of pairsOf(node)) {
       if (key.value === "required") {
@@ -105,14 +103,14 @@ const secretRequired = (sink: Sink, node: YamlNode): Option.Option<boolean> => {
 };
 
 export const secretsOf =
-  (sink: Sink) =>
+  (complain: Complain) =>
   (node: YamlNode): Secrets => {
     let out: Secrets = {};
-    if (isNull(node) || !isMappingOrError(sink)(node, "on.workflow_call.secrets")) {
+    if (isNull(node) || !isMappingOrError(complain)(node, "on.workflow_call.secrets")) {
       return out;
     }
     for (const { key, value } of pairsOf(node)) {
-      const required = secretRequired(sink, value);
+      const required = secretRequired(complain, value);
       if (Option.isNone(required)) {
         return out;
       }
@@ -122,9 +120,9 @@ export const secretsOf =
   };
 
 export const outputsOf =
-  (sink: Sink) =>
+  (complain: Complain) =>
   (node: YamlNode): Readonly<Record<string, string>> => {
-    if (isNull(node) || !isMappingOrError(sink)(node, "on.workflow_call.outputs")) {
+    if (isNull(node) || !isMappingOrError(complain)(node, "on.workflow_call.outputs")) {
       return {};
     }
     return Rec.fromEntries(

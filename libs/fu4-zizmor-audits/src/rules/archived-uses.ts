@@ -2,15 +2,7 @@ import archived from "@r_masseater/fu4-github-data/zizmor/archived-repos.json" w
 import { Option, String as Str } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
-import {
-  PERSONA,
-  SEVERITY,
-  at,
-  confidence,
-  persona,
-  severity,
-  singleDraft,
-} from "#/findings/index.ts";
+import { at, singleDraft } from "#/findings/index.ts";
 import { repoTargetCheck, reusableTargetCheck, stepTargetCheck } from "#/targets/index.ts";
 import type { UsesTarget } from "#/targets/index.ts";
 import { refSlug } from "#/uses/index.ts";
@@ -34,14 +26,7 @@ const check = (target: UsesTarget): Drafts => {
   if (!isArchived(target.ref)) {
     return [];
   }
-  return singleDraft(
-    meta,
-    confidence(SEVERITY.high),
-    severity(SEVERITY.medium),
-    persona(PERSONA.regular),
-    at(target.grip),
-    at(target.at("repository is archived")),
-  );
+  return singleDraft(meta, at(target.grip), at(target.at("repository is archived")));
 };
 
 const step = stepTargetCheck(check);

@@ -2,7 +2,7 @@ import { isConstant } from "@r_masseater/fu4-expression-checker/functions";
 import { parse } from "@r_masseater/fu4-expression-checker/syntax";
 import type { Position, Rule } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { noop, stepRule } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Fail, Visitor } from "@r_masseater/fu4-workflow-model/visiting";
 import { Option, Result, String as Str, pipe } from "effect";

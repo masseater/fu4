@@ -1,14 +1,8 @@
 # zizmor unit test recordings
 
-`units.json` holds what zizmor 1.34.0's own unit tests in `crates/zizmor/src` ([zizmorcore/zizmor](https://github.com/zizmorcore/zizmor/tree/v1.34.0/crates/zizmor/src), MIT license in `LICENSE`) pass to zizmor and what it returned. The tests beside it compare fu4 with each entry:
+`units.json` holds what zizmor 1.34.0's own unit tests in `crates/zizmor/src` ([zizmorcore/zizmor](https://github.com/zizmorcore/zizmor/tree/v1.34.0/crates/zizmor/src), MIT license in `LICENSE`) pass to zizmor and what it returned. The `zizmor-*.boundary.test.ts` files of `fu4-zizmor-audits` and `fu4-github-client` read it through `zizmorUnits` and compare fu4 with each entry.
 
-- `../../zizmor-units-text.boundary.test.ts`: `split_patterns`, `extract_fenced_expression(s)`, `normalize_shell`, `env_is_static`, the version comment patterns, `Version::parse` and version ordering.
-- `../../zizmor-units-uses.boundary.test.ts`: `RepositoryUsesPattern` parsing, ordering and matching, `ControlExpr::eval`, and the configuration JSON Schema checks (compared with fu4's configuration loader).
-- `../../zizmor-units-matrix.boundary.test.ts`: `parse_fenced_expressions_from_routable` over whole workflows and actions, and matrix expansions.
-- `../../zizmor-units-usage.boundary.test.ts`: `ActionCoordinate::usage`.
-- `../../zizmor-units-remote.boundary.test.ts`: `best_tag_for_oid`, and pkt-line encoding and decoding.
-
-The GitHub API hosts are recorded but not compared, because fu4 asks only github.com. The `yamlpatch` crate (fu4 writes its fixes itself) and the `github-actions-models` crate (fu4 decodes workflows itself) are not recorded, and neither are the tests that need a GitHub token.
+The GitHub API hosts are recorded but not compared, because fu4 asks only github.com. The order of uses patterns is not compared either, because fu4 takes no policies for `unpinned-uses`, the only place where zizmor orders them. `env_is_static` is recorded but not compared either: in zizmor it only chooses the persona of a finding, which fu4 does not have. The `yamlpatch` crate (fu4 writes its fixes itself) and the `github-actions-models` crate (fu4 decodes workflows itself) are not recorded, and neither are the tests that need a GitHub token.
 
 ## Recording
 

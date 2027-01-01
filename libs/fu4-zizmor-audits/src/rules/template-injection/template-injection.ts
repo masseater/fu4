@@ -4,26 +4,20 @@ import { Array as Arr, Option, pipe } from "effect";
 import type { Audit, Drafts } from "#/auditing/index.ts";
 import { extractAllFenced, parseBare } from "#/expressions/index.ts";
 import {
-  PERSONA,
-  SEVERITY,
   annotated,
   at,
   atPath,
-  confidence,
   finding,
   hidden,
-  persona,
   primary,
-  severity,
   withSubfeature,
 } from "#/findings/index.ts";
 import { subfeatureOf } from "#/subfeature/index.ts";
 import type { Subfeature } from "#/subfeature/index.ts";
 import type { StepView } from "#/views/index.ts";
 
+import { isInjectable } from "./injectable.ts";
 import { scriptsOf } from "./sinks.ts";
-import { classify } from "./verdict.ts";
-import type { Verdict } from "./verdict.ts";
 
 /** @hime5 fu4-zizmor-audits.template-injection.meta */
 const meta = {
@@ -31,44 +25,29 @@ const meta = {
   desc: "code injection via template expansion",
 } as const;
 
-const injectable = (text: string, view: StepView): readonly (readonly [Subfeature, Verdict])[] =>
-  Arr.flatMap(extractAllFenced(text), (fenced) =>
-    parseBare(fenced.expr.raw).pipe(
+const injectable = (text: string, view: StepView): readonly Subfeature[] =>
+  Arr.flatMap(extractAllFenced(text), ({ expr, start }) =>
+    parseBare(expr.raw).pipe(
       Option.toArray,
       Arr.flatMap((parsed) => {
-        const bad = Arr.flatMap(dataflowContexts(parsed), ({ context, spanned }) =>
-          classify(view)(context).pipe(
-            Option.toArray,
-            Arr.map(
-              (verdict) =>
-                [
-                  subfeatureOf(fenced.start + spanned.origin.start)(spanned.origin.raw),
-                  verdict,
-                ] as const,
-            ),
-          ),
+        const bad = pipe(
+          dataflowContexts(parsed),
+          Arr.filter(({ context }) => isInjectable(view)(context)),
+          Arr.map(({ spanned }) => spanned.origin),
         );
-        if (Arr.isReadonlyArrayEmpty(bad)) {
-          return [
-            [
-              subfeatureOf(fenced.start)(parsed.origin.raw),
-              [SEVERITY.low, SEVERITY.high, PERSONA.pedantic] as Verdict,
-            ] as const,
-          ];
-        }
-        return bad;
+        return pipe(
+          Arr.match(bad, { onEmpty: () => [parsed.origin], onNonEmpty: (origins) => origins }),
+          Arr.map((origin) => subfeatureOf(start + origin.start)(origin.raw)),
+        );
       }),
     ),
   );
 
 const step = (view: StepView): Drafts =>
   Arr.flatMap(scriptsOf(view), (script) =>
-    Arr.map(injectable(script.text, view), ([subfeature, [level, certainty, who]]) =>
+    Arr.map(injectable(script.text, view), (subfeature) =>
       pipe(
         finding(meta),
-        severity(level),
-        confidence(certainty),
-        persona(who),
         at(hidden(view.location)),
         atPath(
           script.location,

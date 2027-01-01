@@ -2,11 +2,11 @@ import type { GitHubEffect } from "@r_masseater/fu4-github-client/github";
 import type { Lookup } from "@r_masseater/fu4-github-client/model";
 import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { RuleContext } from "@r_masseater/fu4-rule-kit/engine";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { findAction, pinnedActions, popular } from "@r_masseater/fu4-workflow-model/action";
 import type { ActionMetadata } from "@r_masseater/fu4-workflow-model/action";
 import { compositeOf, workflowOf } from "@r_masseater/fu4-workflow-model/documents";
 import type { Job, Step } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { findReusable, pinnedWorkflows } from "@r_masseater/fu4-workflow-model/reusable";
 import type { ReusableMetadata } from "@r_masseater/fu4-workflow-model/reusable";
 import { actionOf } from "@r_masseater/fu4-workflow-model/visiting";
@@ -64,8 +64,8 @@ export const remoteWorkflows = (context: RuleContext): GitHubEffect<Lookup<Reusa
 
 /** @hime5 fu4-actionlint-rules.callees.callees */
 export interface Callees {
-  readonly action: Lookup<Result.Result<ActionMetadata, string>>;
-  readonly workflow: Lookup<Result.Result<ReusableMetadata, string>>;
+  readonly action: Lookup<ActionMetadata>;
+  readonly workflow: Lookup<ReusableMetadata>;
 }
 
 export const calleesOf = (context: RuleContext): GitHubEffect<Callees> =>
@@ -73,15 +73,17 @@ export const calleesOf = (context: RuleContext): GitHubEffect<Callees> =>
     Effect.all([remoteActions(context), remoteWorkflows(context)], CONCURRENT),
     ([actions, workflows]): Callees => ({
       action: (spec) =>
-        pipe(
-          findAction(context.project)(spec),
-          Option.map(Result.map(({ metadata }) => metadata)),
-          Option.orElse(() => Option.map(actions(spec), Result.succeed)),
-        ),
+        Option.match(findAction(context.project)(spec), {
+          onNone: () => actions(spec),
+          onSome: Result.match({
+            onFailure: Option.none,
+            onSuccess: ({ metadata }) => Option.some(metadata),
+          }),
+        }),
       workflow: (spec) =>
-        pipe(
-          findReusable(context.project)(spec),
-          Option.orElse(() => Option.map(workflows(spec), Result.succeed)),
-        ),
+        Option.match(findReusable(context.project)(spec), {
+          onNone: () => workflows(spec),
+          onSome: Result.getSuccess,
+        }),
     }),
   );

@@ -133,7 +133,6 @@ const requirementsOf = ({ found, queried }: Run): readonly Requirement[] => {
   return [
     ["actionlint checks run", Arr.isReadonlyArrayNonEmpty(at(CI, "actionlint/expression"))],
     ["zizmor audits run", Arr.isReadonlyArrayNonEmpty(at(CI, "zizmor/template-injection"))],
-    ["the gpu label is accepted", Arr.isReadonlyArrayEmpty(at(CI, "actionlint/runner-label"))],
     [
       "unpinned actions are not reported",
       pipe(

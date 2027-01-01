@@ -4,8 +4,8 @@ import type { Outcome } from "@r_masseater/fu4-upstream-cases/cases";
 import { Array as Arr, Effect, ManagedRuntime, Schema, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
-import type { InvalidGlob } from "./scanner.ts";
-import { validatePath, validateRef } from "./validate.ts";
+import { validatePath, validateRef } from "./index.ts";
+import type { InvalidGlob } from "./index.ts";
 
 /** @hime5 fu4-actionlint-rules.test.actionlint-globs.fixture */
 const FIXTURE = "./fixtures/actionlint/globs.json";

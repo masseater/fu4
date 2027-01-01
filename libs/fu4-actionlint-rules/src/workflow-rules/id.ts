@@ -1,8 +1,8 @@
 import type { Position, Rule } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import { describePosition } from "@r_masseater/fu4-rule-kit/yaml";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import { containsExpression } from "@r_masseater/fu4-workflow-model/expression-text";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { noop, stepRule } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Fail, StepVisitor } from "@r_masseater/fu4-workflow-model/visiting";
 import { Option, String as Str } from "effect";

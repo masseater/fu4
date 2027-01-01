@@ -10,7 +10,8 @@
     "#/*": "./src/*"
   },
   "exports": {
-    "./*": "./src/*/index.ts"
+    "./*": "./src/*/index.ts",
+    "./numbers": null
   },
   "dependencies": {
     "effect": "catalog:stack"

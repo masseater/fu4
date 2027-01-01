@@ -1,8 +1,8 @@
 import { describe } from "@r_masseater/fu4-expression-checker/types";
 import type { ExprType } from "@r_masseater/fu4-expression-checker/types";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
 import type { Bool, Float, Int } from "@r_masseater/fu4-workflow-model/model";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { ExprEnv, Typed } from "./env.ts";
@@ -13,7 +13,7 @@ import type { Key } from "./scan.ts";
 const SINGLE = 1;
 
 /** @hime5 fu4-actionlint-rules.expression.evaluated-badly */
-const EVALUATED_BADLY: readonly string[] = ["object", "array", "null"];
+const EVALUATED_BADLY: readonly ExprType["kind"][] = ["object", "array", "null"];
 
 export type Maybe<Value> = Value | undefined;
 

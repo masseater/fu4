@@ -1,6 +1,6 @@
-import { defineRule } from "@r_masseater/fu4";
 import { Option, Record as Rec, Result, Schema, pipe } from "effect";
 
+import { defineRule } from "#/engine/index.ts";
 import type { Plugin, Rule, RuleContext } from "#/engine/index.ts";
 
 type Settings = RuleContext["settings"];
@@ -9,12 +9,6 @@ type Decoded<Value> = Result.Result<Value, string>;
 
 /** @hime5 fu4-rule-kit.plugin-settings.strict */
 const STRICT = { onExcessProperty: "error" } as const;
-
-/** @hime5 fu4-rule-kit.plugin-settings.no-keys */
-export const NoKeys = Schema.Record(
-  Schema.String,
-  Schema.Never.annotate({ message: "Expected no excess property" }),
-);
 
 export const strictly = <Value>(
   schema: Schema.Decoder<Value>,

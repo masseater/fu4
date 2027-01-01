@@ -5,7 +5,7 @@ import { boolean, constantFrom, record } from "fast-check";
 
 import { parse } from "#/syntax/index.ts";
 
-import { checkerOf } from "./checker.ts";
+import { check } from "./index.ts";
 
 /** @hime5 fu4-expression-checker.test.untrusted.runs */
 const RUNS = 500;
@@ -122,9 +122,29 @@ const reportOf = (access: Access): readonly string[] => {
   return [`object filter extracts potentially untrusted properties ${Arr.join(quoted, ", ")}`];
 };
 
+const checkedScript = (source: string): ReturnType<ReturnType<typeof check>> =>
+  pipe(
+    parse(`${source} }}`).result,
+    Result.getOrThrow,
+    check({
+      key: Option.some("jobs.<job_id>.steps.run"),
+      untrusted: true,
+      configVars: Option.none(),
+      types: {
+        matrix: Option.none(),
+        steps: Option.none(),
+        needs: Option.none(),
+        jobs: Option.none(),
+        secrets: Option.none(),
+        inputs: Option.none(),
+        dispatchInputs: Option.none(),
+      },
+    }),
+  );
+
 oracleProperty<Access, readonly Observation[]>({
   id: "fu4-rules.expression.untrusted",
-  owns: ["src/expression/untrusted.ts#untrusted"],
+  owns: ["src/checker/untrusted.ts#untrusted"],
   law: {
     statement:
       "An expression in a script that reads a value anyone can write is reported once with the name of that value, however its properties and items are written. A filter at its end is reported with every such value that it extracts. A function that only tests a text makes it safe.",
@@ -145,10 +165,7 @@ oracleProperty<Access, readonly Observation[]>({
   },
   model: (access) => [{ checkpoint: REPORTED, value: reportOf(access) }],
   driver: (access, observe) => {
-    const checker = checkerOf({ untrusted: true, configVars: Option.none() });
-    checker.setKey("jobs.<job_id>.steps.run");
-    const { result } = parse(`${surrounded(access)} }}`);
-    const { errors } = checker.check(Result.getOrThrow(result));
+    const { errors } = checkedScript(surrounded(access));
     observe(
       REPORTED,
       pipe(

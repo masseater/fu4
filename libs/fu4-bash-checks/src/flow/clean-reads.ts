@@ -1,6 +1,7 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { BASH_NODE } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, pipe } from "effect";
+
+import { BASH_NODE } from "#/nodes/index.ts";
 
 import { makeAnalysis } from "./analysis.ts";
 import type { Execute } from "./analysis.ts";
@@ -17,7 +18,7 @@ const unset: Execute = (analysis, flow, node) => {
   return setAll(
     pipe(
       node.namedChildren,
-      Arr.filter((child) => child.type === "variable_name"),
+      Arr.filter((child) => child.type === BASH_NODE.variableName),
       Arr.map((child) => ({ name: child.text, status: "dirty" as const })),
     ),
   )(flow);
@@ -43,14 +44,14 @@ const scanOnly: Execute = (analysis, flow, node) => {
 /** @hime5 fu4-bash-checks.flow.clean-reads-handlers */
 const HANDLERS: ReadonlyMap<string, Execute> = new Map<string, Execute>([
   [BASH_NODE.comment, (_analysis, flow): Option.Option<Scope> => flow],
-  ["program", sequence],
-  ["compound_statement", sequence],
-  ["do_group", sequence],
-  ["variable_assignments", sequence],
-  ["negated_command", sequence],
-  ["unset_command", unset],
-  ["pipeline", isolated],
-  ["subshell", subshell],
+  [BASH_NODE.program, sequence],
+  [BASH_NODE.compoundStatement, sequence],
+  [BASH_NODE.doGroup, sequence],
+  [BASH_NODE.variableAssignments, sequence],
+  [BASH_NODE.negatedCommand, sequence],
+  [BASH_NODE.unsetCommand, unset],
+  [BASH_NODE.pipeline, isolated],
+  [BASH_NODE.subshell, subshell],
   ...ASSIGN_HANDLERS,
   ...CALL_HANDLERS,
   ...STATEMENT_HANDLERS,

@@ -1,31 +1,11 @@
-import { COMMAND } from "@r_masseater/fu4-rule-kit/commands";
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import type { Audit, AuditContext, Drafts } from "#/auditing/index.ts";
-import {
-  SEVERITY,
-  annotated,
-  at,
-  atPath,
-  confidence,
-  finding,
-  hidden,
-  primary,
-  severity,
-  withKeys,
-  withinAt,
-} from "#/findings/index.ts";
-import {
-  is,
-  isOperand,
-  matchingCommands,
-  next,
-  reaches,
-  stepCommands,
-  take,
-} from "#/scripts/index.ts";
+import type { Audit } from "#/auditing/index.ts";
+import { NODE_PACKAGE_MANAGER } from "#/package-managers/index.ts";
+import { is, isOperand, matchingCommands, next, reaches, take } from "#/scripts/index.ts";
 import type { Taken } from "#/scripts/index.ts";
-import type { StepView } from "#/views/index.ts";
+
+import { commandDrafts } from "./command-drafts.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.meta */
 const meta = { ident: "adhoc-packages", desc: "ad-hoc installation of packages" } as const;
@@ -34,15 +14,18 @@ const meta = { ident: "adhoc-packages", desc: "ad-hoc installation of packages" 
 type Installer = (args: readonly string[]) => boolean;
 
 /** @hime5 fu4-zizmor-audits.rules.value-options */
-const VALUE_OPTIONS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
-  ["pnpm", new Set(["-C", "--dir", "-F", "--filter", "--filter-prod"])],
-  ["yarn", new Set(["--cwd", "--mutex", "--cache-folder"])],
+const VALUE_OPTIONS: ReadonlyMap<string, ReadonlySet<string>> = new Map<
+  string,
+  ReadonlySet<string>
+>([
+  [NODE_PACKAGE_MANAGER.pnpm, new Set(["-C", "--dir", "-F", "--filter", "--filter-prod"])],
+  [NODE_PACKAGE_MANAGER.yarn, new Set(["--cwd", "--mutex", "--cache-folder"])],
 ]);
 
 /** @hime5 fu4-zizmor-audits.rules.wrappers */
-const WRAPPERS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
-  ["yarn", new Set(["global"])],
-  ["pnpm", new Set(["recursive", "multi", "m"])],
+const WRAPPERS: ReadonlyMap<string, ReadonlySet<string>> = new Map<string, ReadonlySet<string>>([
+  [NODE_PACKAGE_MANAGER.yarn, new Set(["global"])],
+  [NODE_PACKAGE_MANAGER.pnpm, new Set(["recursive", "multi", "m"])],
 ]);
 
 /** @hime5 fu4-zizmor-audits.rules.npm-installs */
@@ -89,7 +72,7 @@ const scopedSubcommand =
   (name: string) =>
   (args: readonly string[]): Option.Option<Taken> =>
     Option.flatMap(subcommand(name)(args), (first) => {
-      if (name === "yarn" && first.value === "workspace") {
+      if (name === NODE_PACKAGE_MANAGER.yarn && first.value === "workspace") {
         return Option.flatMap(next(first.rest), (scope) => subcommand(name)(scope.rest));
       }
       if (listed(WRAPPERS, name)(first.value)) {
@@ -113,43 +96,25 @@ const npm: Installer = (args) =>
   );
 
 /** @hime5 fu4-zizmor-audits.rules.installers */
-const INSTALLERS: ReadonlyMap<string, Installer> = new Map([
-  ["gem", reaches(is("install", "i"), isOperand)],
-  ["bundle", reaches(is("add"), isOperand)],
-  [COMMAND.npm, npm],
-  ["yarn", addsPackage("yarn")],
-  ["pnpm", addsPackage("pnpm")],
-]);
+const INSTALLERS: Readonly<Record<string, Installer>> = {
+  gem: reaches(is("install", "i"), isOperand),
+  bundle: reaches(is("add"), isOperand),
+  npm,
+  yarn: addsPackage(NODE_PACKAGE_MANAGER.yarn),
+  pnpm: addsPackage(NODE_PACKAGE_MANAGER.pnpm),
+};
 
-export const isAdhocInstall =
+const isAdhocInstall =
   (name: string) =>
   (args: readonly string[]): boolean =>
-    Option.exists(Option.fromNullishOr(INSTALLERS.get(name)), (installer) => installer(args));
+    Option.exists(Rec.get(INSTALLERS, name), (installer) => installer(args));
 
-export const installCommands = matchingCommands((command) =>
-  isAdhocInstall(command.name)(command.args),
-);
+const installCommands = matchingCommands((command) => isAdhocInstall(command.name)(command.args));
 
-const check = (step: StepView, context: AuditContext): Drafts =>
-  pipe(
-    stepCommands(installCommands)(context.parseScript)(step),
-    Arr.map((command) =>
-      pipe(
-        finding(meta),
-        severity(SEVERITY.low),
-        confidence(SEVERITY.high),
-        at(hidden(step.location)),
-        at(step.locationWithGrip),
-        atPath(
-          step.location,
-          primary,
-          withKeys("run"),
-          withinAt(command.start)(command.text),
-          annotated("installs a package outside of a lockfile"),
-        ),
-      ),
-    ),
-  );
+const check = commandDrafts(meta)({
+  commands: installCommands,
+  annotation: "installs a package outside of a lockfile",
+});
 
 /** @hime5 fu4-zizmor-audits.rules.audit */
 export const adhocPackages: Audit = { ...meta, step: check, compositeStep: check };

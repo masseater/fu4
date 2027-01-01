@@ -1,6 +1,8 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { BASH_NODE, fieldOf } from "@r_masseater/fu4-rule-kit/syntax";
+import { fieldOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
+
+import { BASH_NODE } from "#/nodes/index.ts";
 
 import { STATUS, appendAll, valueOf } from "./scope.ts";
 import type { Scope, Status } from "./scope.ts";
@@ -15,7 +17,7 @@ const WORD_ESCAPE = /\\(?<char>.)/gsu;
 const STRING_ESCAPE = /\\(?<char>[$`"\\\n])/gu;
 
 /** @hime5 fu4-bash-checks.flow.variable-name-types */
-const NAMES = new Set(["variable_name", "special_variable_name"]);
+const NAMES = new Set<string>([BASH_NODE.variableName, BASH_NODE.specialVariableName]);
 
 /** @hime5 fu4-bash-checks.flow.raw-quote-length */
 const QUOTE = 1;
@@ -34,7 +36,7 @@ const nameOfChild = (child: SyntaxNode): Option.Option<string> => {
   if (NAMES.has(child.type)) {
     return Option.some(child.text);
   }
-  if (child.type === "subscript") {
+  if (child.type === BASH_NODE.subscript) {
     return pipe(
       fieldOf("name")(child),
       Option.map((name) => name.text),
@@ -47,7 +49,7 @@ export const variableOf = (node: SyntaxNode): Option.Option<string> =>
   pipe(node.namedChildren, Arr.findFirst(nameOfChild));
 
 const isUnmodified = (node: SyntaxNode, name: string): boolean =>
-  node.type === "simple_expansion" || node.text === `\${${name}}`;
+  node.type === BASH_NODE.simpleExpansion || node.text === `\${${name}}`;
 
 const variableStatus = (scope: Scope, node: SyntaxNode): Status =>
   pipe(
@@ -67,20 +69,23 @@ const wordStatus: Rate = (_scope, node) =>
 
 /** @hime5 fu4-bash-checks.flow.raters */
 const RATES: ReadonlyMap<string, Rate> = new Map<string, Rate>([
-  ["word", wordStatus],
+  [BASH_NODE.word, wordStatus],
   [BASH_NODE.number, wordStatus],
-  ["raw_string", (_scope, node): Status => literalStatus(Str.slice(QUOTE, -QUOTE)(node.text))],
   [
-    "string_content",
+    BASH_NODE.rawString,
+    (_scope, node): Status => literalStatus(Str.slice(QUOTE, -QUOTE)(node.text)),
+  ],
+  [
+    BASH_NODE.stringContent,
     (_scope, node): Status => literalStatus(Str.replaceAll(STRING_ESCAPE, "$<char>")(node.text)),
   ],
-  ["simple_expansion", variableStatus],
-  ["expansion", variableStatus],
-  ["arithmetic_expansion", (): Status => STATUS.clean],
+  [BASH_NODE.simpleExpansion, variableStatus],
+  [BASH_NODE.expansion, variableStatus],
+  [BASH_NODE.arithmeticExpansion, (): Status => STATUS.clean],
 ]);
 
 /** @hime5 fu4-bash-checks.flow.compound-types */
-const PARTS = new Set([BASH_NODE.string, "concatenation"]);
+const PARTS = new Set<string>([BASH_NODE.string, BASH_NODE.concatenation]);
 
 const rated = (scope: Scope, node: SyntaxNode): Status =>
   pipe(

@@ -1,12 +1,11 @@
-import { defineRule } from "@r_masseater/fu4";
+import { defineRule } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule, RuleContext, Source } from "@r_masseater/fu4-rule-kit/engine";
-import { optional } from "@r_masseater/fu4-rule-kit/record";
-import { lengthAt } from "@r_masseater/fu4-rule-kit/yamlpath";
-import type { Place } from "@r_masseater/fu4-rule-kit/yamlpath";
 import { Function as Fn, Option, Record as Rec } from "effect";
 
 import { workflowOf } from "#/documents/index.ts";
 import type { Event, Job, Step, Workflow } from "#/model/index.ts";
+import { problemAt } from "#/places/index.ts";
+import type { Place } from "#/places/index.ts";
 
 /** @hime5 fu4-workflow-model.visiting.visitor */
 export interface Visitor {
@@ -42,20 +41,13 @@ export const eachEvent =
 export interface VisitorRule<Visits extends Visitor> {
   readonly description: string;
   readonly docs?: string | undefined;
-  readonly phase?: number | undefined;
-  readonly readsOtherFiles?: boolean | undefined;
   readonly visitor: (fail: Fail, context: RuleContext) => Visits;
 }
 
 export const failIn =
   ({ report, source }: RuleContext): Fail =>
   (at, message) => {
-    report({
-      line: at.line,
-      column: at.column,
-      message,
-      ...optional("length")(lengthAt(source)(at)),
-    });
+    report(problemAt(source)(at, message));
   };
 
 const visitJob = (visitor: Visitor, job: Job): void => {
@@ -89,8 +81,6 @@ export const workflowRule = (rule: VisitorRule<Visitor>): Rule =>
       description: rule.description,
       docs: rule.docs,
       kinds: ["workflow"],
-      phase: rule.phase,
-      readsOtherFiles: rule.readsOtherFiles ?? false,
     },
     check: (context) => {
       visitWorkflow(rule.visitor(failIn(context), context), context.source);

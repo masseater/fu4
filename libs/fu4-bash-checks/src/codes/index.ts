@@ -1,5 +1,5 @@
 /** @hime5 fu4-bash-checks.codes.code */
-export interface Code {
+interface Code {
   readonly number: number;
   readonly level: "error" | "info" | "style" | "warning";
   readonly message: string;

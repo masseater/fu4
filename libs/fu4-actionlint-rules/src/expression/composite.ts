@@ -1,13 +1,14 @@
+import type { ContextTypes } from "@r_masseater/fu4-expression-checker/checker";
 import { STRING, loose, strict } from "@r_masseater/fu4-expression-checker/types";
 import type { Composite } from "@r_masseater/fu4-workflow-model/documents";
 import { Option, Record as Rec } from "effect";
 
-import type { ExprEnv, Vars } from "./env.ts";
+import type { ExprEnv } from "./env.ts";
 import { checkStrings } from "./strings.ts";
 
 export const compositeVars = ({
   inputs,
-}: Composite): Pick<Vars, "inputs" | "matrix" | "needs" | "steps"> => ({
+}: Composite): Pick<ContextTypes, "inputs" | "matrix" | "needs" | "steps"> => ({
   inputs: Option.some(strict(Rec.fromIterableWith(inputs, (name) => [name, STRING]))),
   matrix: Option.some(loose()),
   needs: Option.some(loose()),

@@ -1,14 +1,15 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
+import { endOf } from "@r_masseater/fu4-rule-kit/yamlpath";
 import {
-  endOf,
   featureComments,
   pointOf,
   queryExact,
   queryKeyOnly,
   queryPretty,
+  wholeLines,
   withLeadingWhitespace,
-} from "@r_masseater/fu4-rule-kit/yamlpath";
-import type { Component, Document } from "@r_masseater/fu4-rule-kit/yamlpath";
+} from "@r_masseater/fu4-zizmor-documents/yamlpath";
+import type { Component, Document } from "@r_masseater/fu4-zizmor-documents/yamlpath";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
 import { locateWithin, subfeature, subfeatureOf } from "#/subfeature/index.ts";
@@ -142,62 +143,47 @@ export const concretize =
   (location: SymbolicLocation): Result.Result<Location, string> =>
     Result.map(located(document, location), (found) => ({ symbolic: location, concrete: found }));
 
-const stripHash = (raw: string): string => {
-  if (Str.startsWith(HASH)(raw)) {
-    return Str.slice(HASH.length)(raw);
-  }
-  return raw;
-};
-
-export const isMeaningful = (comment: Comment): boolean =>
-  Str.isNonEmpty(Str.trim(stripHash(comment.raw)));
-
-/** @hime5 fu4-zizmor-audits.findings.next-row */
-const NEXT_ROW = 1;
-
 /** @hime5 fu4-zizmor-audits.findings.newline */
-const NEWLINE = 1;
-
-/** @hime5 fu4-zizmor-audits.findings.inclusive */
-const INCLUSIVE = 1;
+const NEWLINE = "\n";
 
 const lineComment =
   (document: Document) =>
-  (row: number): readonly Comment[] => {
-    const start = Option.getOrElse(Arr.get(document.lineStarts, row), () => document.text.length);
-    const next = Option.getOrElse(
-      Arr.get(document.lineStarts, row + NEXT_ROW),
-      () => document.text.length + NEWLINE,
-    );
-    const line = Str.trimEnd(Str.slice(start, next - NEWLINE)(document.text));
-    return pipe(
+  (line: string, lineStart: number): readonly Comment[] =>
+    pipe(
       Str.indexOf(HASH)(line),
       Option.map((index) => ({
-        raw: Str.slice(index)(line),
-        start: pointOf(document)(start + index),
-        offset: start + index,
+        raw: Str.trimEnd(Str.slice(index)(line)),
+        start: pointOf(document)(lineStart + index),
+        offset: lineStart + index,
       })),
       Option.toArray,
     );
+
+const lineComments =
+  (document: Document) =>
+  (span: { readonly start: number; readonly end: number }): readonly Comment[] => {
+    const { start, end } = wholeLines(document)(span);
+    const [, comments] = pipe(
+      Str.slice(start, end)(document.text),
+      Str.split(NEWLINE),
+      Arr.mapAccum(start, (lineStart, line) => [
+        lineStart + line.length + NEWLINE.length,
+        lineComment(document)(line, lineStart),
+      ]),
+    );
+    return Arr.flatten(comments);
   };
 
 export const spanFeature =
   (document: Document) =>
-  (span: { readonly start: number; readonly end: number }): ConcreteFeature => {
-    const start = pointOf(document)(span.start);
-    const end = pointOf(document)(span.end);
-    return {
-      start,
-      end,
-      startOffset: span.start,
-      endOffset: span.end,
-      text: Str.slice(span.start, span.end)(document.text),
-      comments: Arr.flatMap(
-        Arr.makeBy(end.row - start.row + INCLUSIVE, (index) => start.row + index),
-        lineComment(document),
-      ),
-    };
-  };
+  (span: { readonly start: number; readonly end: number }): ConcreteFeature => ({
+    start: pointOf(document)(span.start),
+    end: pointOf(document)(span.end),
+    startOffset: span.start,
+    endOffset: span.end,
+    text: Str.slice(span.start, span.end)(document.text),
+    comments: lineComments(document)(span),
+  });
 
 export const subfeatureLocation =
   (document: Document) =>

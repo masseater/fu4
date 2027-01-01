@@ -3,7 +3,10 @@ import { DISPATCH_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/model";
 import type { CacheMode, CallValueType } from "@r_masseater/fu4-workflow-model/model";
 import type { Option } from "effect";
 
-import type { StepHead, DockerUses, EnvValue, If, LoE, Permissions, Uses } from "#/common/index.ts";
+import type { EnvValue } from "#/env/index.ts";
+import type { StepHead } from "#/field-decoding/index.ts";
+import type { If, LoE } from "#/literal-or-expression/index.ts";
+import type { DockerUses, Uses } from "#/uses/index.ts";
 
 export const DISPATCH_INPUT_TYPES = [
   DISPATCH_INPUT_TYPE.boolean,
@@ -143,6 +146,16 @@ export type Container =
       readonly credentials: Option.Option<DockerCredentials>;
       readonly env: LoE<ReadonlyMap<string, EnvValue>>;
     };
+
+/** @hime5 fu4-zizmor-documents.workflow.base-permission */
+export type BasePermission = "default" | "read-all" | "write-all";
+
+export type Permission = Exclude<CacheMode, "write-only">;
+
+/** @hime5 fu4-zizmor-documents.workflow.permissions */
+export type Permissions =
+  | { readonly type: "base"; readonly base: BasePermission }
+  | { readonly type: "explicit"; readonly permissions: ReadonlyMap<string, Permission> };
 
 /** @hime5 fu4-zizmor-documents.workflow.normal-job-model */
 export interface NormalJobModel {

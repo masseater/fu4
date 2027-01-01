@@ -2,10 +2,11 @@ import { Effect, FileSystem, Path } from "effect";
 import type { Redacted } from "effect";
 
 import { transport, withServices } from "#/github/index.ts";
-import type { GitHubClient, Reachability } from "#/model/index.ts";
+import type { GitHubClient } from "#/model/index.ts";
 
 import { makeClient } from "./client.ts";
 import { REACHABLE_FILE, reachabilityOf } from "./reachability.ts";
+import type { Reachability } from "./reachability.ts";
 
 const savedReachability = Effect.fn(function* savedReachability(root: string) {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -3,7 +3,7 @@ import inWorkflows from "@r_masseater/fu4-github-data/github/availability.json" 
 import { Array as Arr, Order, Record as Rec, pipe } from "effect";
 
 /** @hime5 fu4-expression-checker.availability.availability */
-export interface Availability {
+interface Availability {
   readonly contexts: readonly string[];
   readonly functions: readonly string[];
 }
@@ -12,7 +12,7 @@ export interface Availability {
 export type SpecialFunctions = Readonly<Record<string, readonly string[]>>;
 
 /** @hime5 fu4-expression-checker.availability.key-availability */
-export interface KeyAvailability extends Availability {
+interface KeyAvailability extends Availability {
   readonly special: SpecialFunctions;
 }
 
@@ -37,10 +37,17 @@ const specialIn = (keys: Readonly<Record<string, Availability>>): SpecialFunctio
   );
 
 /** @hime5 fu4-expression-checker.availability.workflow-special-functions */
-export const WORKFLOW_SPECIAL: SpecialFunctions = specialIn(inWorkflows);
+const WORKFLOW_SPECIAL: SpecialFunctions = specialIn(inWorkflows);
 
 /** @hime5 fu4-expression-checker.availability.composite-special-functions */
 const COMPOSITE_SPECIAL: SpecialFunctions = specialIn(inComposites);
+
+/** @hime5 fu4-expression-checker.availability.nowhere */
+export const NOWHERE: KeyAvailability = {
+  contexts: [],
+  functions: [],
+  special: WORKFLOW_SPECIAL,
+};
 
 const withSpecial =
   (special: SpecialFunctions) =>
