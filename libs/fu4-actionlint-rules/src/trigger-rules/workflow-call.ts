@@ -23,14 +23,14 @@ export const workflowCall: Rule = callingRule({
     "Reports reusable workflow calls with a malformed uses or inputs and secrets that the callee does not declare",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-workflow-call-syntax",
   reads: remoteWorkflows,
-  visitor: (fail, { project }, workflows) => {
+  visitor: (fail, { project }, remote) => {
     const once = oncePerSpec();
     return {
       ...noop(),
       jobPre: (job): void => {
         for (const call of Option.toArray(Option.fromNullishOr(job.workflowCall))) {
           for (const uses of Option.toArray(usesOf(call))) {
-            checkUses({ fail, project, workflows, once }, call, uses);
+            checkUses({ fail, project, remote, once }, call, uses);
           }
         }
       },

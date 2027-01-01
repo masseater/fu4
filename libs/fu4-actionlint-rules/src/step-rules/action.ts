@@ -11,8 +11,8 @@ export const action: Rule = callingRule({
   description: "Reports malformed uses, unknown action inputs and invalid local action metadata",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-popular-action-inputs",
   reads: remoteActions,
-  visitor: (fail, { project }, actions) => ({
+  visitor: (fail, { project }, remote) => ({
     ...noop(),
-    step: checkAction({ fail, project, actions, once: oncePerSpec() }),
+    step: checkAction({ fail, project, remote, once: oncePerSpec() }),
   }),
 });
