@@ -1009,16 +1009,15 @@ impl<'t> Scanner<'t> {
         let mut text = ArenaString::new_in(self.arena);
         if self.peek() == 0 {
             if chomping == Chomping::Keep {
-                let ends_in_blanks = self.at.line > start.line && self.at.column > 0;
-                push_breaks(&mut text, breaks.max(usize::from(ends_in_blanks)));
+                push_breaks(&mut text, breaks);
             }
             return Ok(text.into_bump_str());
         }
         if self.at.column < indent && self.column() > self.indent() {
             return error(self.at, "wrongly indented line in block scalar");
         }
-        let (is_empty, breaks) = self.push_block_lines(&mut text, style, indent, breaks);
-        if !is_empty && chomping != Chomping::Strip {
+        let (ends_in_break, breaks) = self.push_block_lines(&mut text, style, indent, breaks);
+        if ends_in_break && chomping != Chomping::Strip {
             text.push('\n');
         }
         if chomping == Chomping::Keep {
@@ -1063,6 +1062,7 @@ impl<'t> Scanner<'t> {
     ) -> (bool, usize) {
         let mut is_first = true;
         let mut after_blank = false;
+        let mut ends_in_break = false;
         while self.at_block_line(indent) {
             let is_blank = self.next_is(BLANK);
             let folds = style == Style::Folded && !is_first && !after_blank && !is_blank;
@@ -1077,16 +1077,14 @@ impl<'t> Scanner<'t> {
             is_first = false;
             after_blank = is_blank;
             breaks = 0;
-            if !self.next_is(BREAK) {
+            ends_in_break = self.next_is(BREAK);
+            if !ends_in_break {
                 break;
             }
             self.skip_break();
             breaks = self.skip_block_indent(indent);
-            if self.peek() == 0 && self.at.column >= indent.max(1) {
-                breaks += 1;
-            }
         }
-        (is_first, breaks)
+        (ends_in_break, breaks)
     }
 
     fn skip_block_indent(&mut self, indent: usize) -> usize {
