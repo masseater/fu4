@@ -8,8 +8,8 @@ export interface Outcome {
 }
 
 /** @hime5 fu4-upstream-cases.cases.verdict */
-export interface Verdict {
-  readonly unexpected: readonly Outcome[];
+export interface Verdict<Case extends Outcome = Outcome> {
+  readonly unexpected: readonly Case[];
   readonly fixed: readonly string[];
 }
 
@@ -18,17 +18,20 @@ export const AS_RECORDED: Verdict = { unexpected: [], fixed: [] };
 
 const idOf = ({ id }: Outcome): string => id;
 
-const differs = ({ want, have }: Outcome): boolean => !Equal.equals(want, have);
+const asRecorded = ({ want, have }: Outcome): boolean => Equal.equals(want, have);
 
 export const verdictOf =
-  (known: readonly string[]) =>
-  (outcomes: readonly Outcome[]): Verdict => {
+  <Case extends Outcome>(
+    known: readonly string[],
+    passes: (outcome: Case) => boolean = asRecorded,
+  ) =>
+  (outcomes: readonly Case[]): Verdict<Case> => {
     const [unchanged, failing] = [
+      pipe(outcomes, Arr.filter(passes)),
       pipe(
         outcomes,
-        Arr.filter((outcome) => !differs(outcome)),
+        Arr.filter((outcome) => !passes(outcome)),
       ),
-      pipe(outcomes, Arr.filter(differs)),
     ];
     return {
       unexpected: pipe(
