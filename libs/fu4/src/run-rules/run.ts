@@ -58,8 +58,8 @@ const findingOf =
   ({ message, ...report }: Report): Finding => ({
     ...report,
     message: documented(rule, message),
-    file: input.path,
     rule: id,
+    file: input.path,
   });
 
 const stopped =
@@ -67,8 +67,8 @@ const stopped =
   (cause: Cause.Cause<never>): Finding => ({
     ...FILE_START,
     message: `the rule stopped with an error and did not check the whole file: ${String(Cause.squash(cause))}`,
-    file: input.path,
     rule: id,
+    file: input.path,
   });
 
 const projectFor = ({ project }: FileInput, { rule }: ActiveRule<Rule>): Project => {
