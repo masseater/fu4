@@ -175,6 +175,7 @@ interface Answer {
   readonly ignored: readonly Ref[];
   readonly ending: string;
   readonly agent: string;
+  readonly format: Parameters<typeof lsRefsRequest>[1];
 }
 
 const refLine =
@@ -194,10 +195,14 @@ const answerOf = ({ refs, ignored, ending }: Answer): string => {
   return `${linesOf(refs)}${written({ type: "flush" })}${linesOf(ignored)}`;
 };
 
-const requestOf = (agent: string): string =>
+/** @hime5 fu4-github-client.test.git-protocol.format-lines */
+const FORMAT_LINES = { sha1: "", sha256: lineOf("object-format=sha256\n") } as const;
+
+const requestOf = ({ agent, format }: Answer): string =>
   Arr.join(
     [
       lineOf("command=ls-refs\n"),
+      FORMAT_LINES[format],
       lineOf(`agent=${agent}\n`),
       written({ type: "delim" }),
       lineOf("peel\n"),
@@ -212,7 +217,10 @@ const requestOf = (agent: string): string =>
 const digit = constantFrom("0", "1", "7", "9", "a", "c", "f");
 
 /** @hime5 fu4-github-client.test.git-protocol.oid-arbitrary */
-const oid = string({ minLength: 40, maxLength: 40, unit: digit });
+const oid = oneof(
+  string({ minLength: 40, maxLength: 40, unit: digit }),
+  string({ minLength: 64, maxLength: 64, unit: digit }),
+);
 
 /** @hime5 fu4-github-client.test.git-protocol.ref-arbitrary */
 const ref = record({
@@ -229,9 +237,9 @@ oracleProperty<Answer, readonly Observation[]>({
   owns: ["src/git-protocol/ls-refs.ts#lsRefsRequest", "src/git-protocol/ls-refs.ts#parseLsRefs"],
   law: {
     statement:
-      "The request asks for the heads and the tags with their peeled objects. The answer gives every ref up to the flush, with the object that a tag peels to when there is one.",
+      "The request asks for the heads and the tags with their peeled objects, and names the object format when it is not SHA-1, which a server assumes. The answer gives every ref up to the flush, with the object that a tag peels to when there is one.",
     authority: "https://git-scm.com/docs/protocol-v2#_ls_refs",
-    limits: "Objects named by SHA-1.",
+    limits: "Objects named by SHA-1 or SHA-256, without a check that one answer uses one of them.",
   },
   histories: {
     arbitrary: record({
@@ -239,6 +247,7 @@ oracleProperty<Answer, readonly Observation[]>({
       ignored: refs,
       ending: constantFrom("", "\n"),
       agent: constantFrom("agent", "fu4/1.0"),
+      format: constantFrom("sha1" as const, "sha256" as const),
     }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
@@ -252,13 +261,13 @@ oracleProperty<Answer, readonly Observation[]>({
       })),
     );
     return [
-      { checkpoint: "request", value: requestOf(answer.agent) },
+      { checkpoint: "request", value: requestOf(answer) },
       { checkpoint: "answer", value: { read } },
     ];
   },
   driver: (answer, observe) => {
     const bytes = encoder.encode(answerOf(answer));
-    observe("request", decoder.decode(lsRefsRequest(answer.agent)));
+    observe("request", decoder.decode(lsRefsRequest(answer.agent, answer.format)));
     observe("answer", outcomeOf(parseLsRefs(bytes)));
   },
   check: (_answer, observations, expected) =>
@@ -278,7 +287,7 @@ oracleProperty<Malformed, readonly Observation[]>({
     statement:
       "A line that is not an object name, a space and a ref name is an error that shows it without its line ending.",
     authority: "https://git-scm.com/docs/protocol-v2#_ls_refs",
-    limits: "Lines without an object name of forty digits.",
+    limits: "Lines without an object name of forty or sixty-four digits.",
   },
   histories: {
     arbitrary: record({

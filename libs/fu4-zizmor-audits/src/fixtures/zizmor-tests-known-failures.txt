@@ -72,9 +72,13 @@ unpinned_uses::test_invalid_policy_syntax_5#0 # checks the text zizmor prints fo
 unpinned_uses::test_invalid_policy_syntax_6#0 # checks the text zizmor prints for an invalid input or config, which fu4 reports as its own error
 unpinned_uses::test_honors_lockfile#0 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
 unpinned_uses::test_honors_lockfile#1 # queries GitHub; fu4 tests the online audits against recorded responses in src/zizmor-online.boundary.test.ts instead
-unpinned_uses::test_fix#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
-unpinned_uses::test_fix_crlf#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
-unpinned_uses::test_fix_overwrites_comment#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
-unpinned_uses::test_fix_bizarre_formatting#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
-unpinned_uses::test_fix_preserves_subpath#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
-unpinned_uses::test_fix_major_version_pins_to_full_version#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
+unpinned_uses::test_pre_commit#0 # builds a temporary repository with its own files; src/unpinned-uses.boundary.test.ts checks the same pre-commit config
+unpinned_uses::test_pre_commit_honors_config#0 # builds a temporary repository with its own files; src/unpinned-uses.boundary.test.ts checks the same pre-commit config
+unpinned_uses::test_uses_fix#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
+unpinned_uses::test_uses_fix_crlf#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
+unpinned_uses::test_uses_fix_overwrites_comment#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
+unpinned_uses::test_uses_fix_bizarre_formatting#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
+unpinned_uses::test_uses_fix_preserves_subpath#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
+unpinned_uses::test_uses_fix_major_version_pins_to_full_version#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
+unpinned_uses::test_pre_commit_fix#0 # zizmor calls this fix unsafe, and fu4 writes only the fixes that zizmor calls safe
+unsound_condition::test_fix_issue_2642#0 # builds a temporary repository with its own files; src/zizmor-fixes.boundary.test.ts checks the same fix

@@ -108,6 +108,32 @@ jobs:
 `,
   },
   {
+    rule: "unsound-condition",
+    path: WORKFLOW,
+    before: `on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    if: !!str |
+      \${{
+        true
+      }}
+    steps:
+      - run: echo hi
+`,
+    after: `on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    if: !!str |-
+      \${{
+        true
+      }}
+    steps:
+      - run: echo hi
+`,
+  },
+  {
     rule: "cache-poisoning",
     path: WORKFLOW,
     before:

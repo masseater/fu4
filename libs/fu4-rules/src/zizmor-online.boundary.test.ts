@@ -78,7 +78,7 @@ const HEADER = 4;
 const HEX = 16;
 
 /** @hime5 fu4-rules.test.zizmor-online.respond */
-type Respond = () => Response;
+type Respond = (request: Request) => Response | Promise<Response>;
 
 /** @hime5 fu4-rules.test.zizmor-online.routes */
 type Routes = Readonly<Record<string, Respond>>;
@@ -155,7 +155,9 @@ const fetchFor = (server: Server): typeof globalThis.fetch => {
     const url = new URL(request.url);
     const key = `${request.method} ${url.host}${url.pathname}`;
     server.record(key);
-    return Promise.resolve(Option.getOrElse(Rec.get(server.routes, key), () => missingRoute)());
+    return Promise.resolve(
+      Option.getOrElse(Rec.get(server.routes, key), () => missingRoute)(request),
+    );
   };
   return fake;
 };
@@ -304,6 +306,45 @@ test(
       expect(messageOf("zizmor/ref-version-mismatch")(found)).toContain(
         "tag points to commit 444444444444",
       );
+    }),
+  ),
+);
+
+/** @hime5 fu4-rules.test.zizmor-online.sha-256-commit */
+const SHA_256 = "5555555555555555555555555555555555555555555555555555555555555555";
+
+const sha256Refs =
+  (refs: readonly RefLine[]): Respond =>
+  (request) =>
+    Effect.promise(() => request.text()).pipe(
+      Effect.map((asked) => {
+        if (Str.includes("object-format=sha256")(asked)) {
+          return new Response(packetsOf(refs));
+        }
+        return new Response("");
+      }),
+      services.runPromise,
+    );
+
+test(
+  "reads the tags of a repository whose objects are named by SHA-256",
+  inServices(
+    Effect.gen(function* sha256() {
+      const server = serverOf({
+        [UPLOAD_PACK]: sha256Refs([
+          [SHA_256, "refs/tags/v4.2.0"],
+          [SHA_256, "refs/heads/main"],
+        ]),
+      });
+      const found = yield* lintedFresh({
+        uses: `actions/checkout@${SHA_256} # v5.0.0`,
+        server,
+      });
+
+      expect(rules(found)).toContain("zizmor/ref-version-mismatch");
+      expect(rules(found)).not.toContain("zizmor/unpinned-uses");
+      expect(rules(found)).not.toContain("zizmor/impostor-commit");
+      expect(rules(found)).not.toContain("zizmor/stale-action-refs");
     }),
   ),
 );

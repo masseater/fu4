@@ -12,14 +12,13 @@ import {
   confidence,
   finding,
   hidden,
-  keyOnly,
   persona,
   primary,
   severity,
   subfeatureLocation,
 } from "#/findings/index.ts";
 import { subfeatureOf } from "#/subfeature/index.ts";
-import { jobLocation } from "#/views/index.ts";
+import { jobLocation, jobLocationWithGrip } from "#/views/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.secrets-outside-env-meta */
 const meta = {
@@ -64,7 +63,7 @@ export const secretsOutsideEnv: Audit = {
               severity(SEVERITY.medium),
               confidence(SEVERITY.high),
               at(hidden(location)),
-              at(keyOnly(location)),
+              at(jobLocationWithGrip(job)),
               atRaw(subfeatureLocation(document)(symbolic, within)),
             );
           }),

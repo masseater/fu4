@@ -38,11 +38,13 @@ export const isQuoted = (node: SyntaxNode): boolean => QUOTED.has(node.type);
 
 export const isAnchor = (node: SyntaxNode): boolean => node.type === "anchor";
 
+export const isProperty = (node: SyntaxNode): boolean => isAnchor(node) || node.type === "tag";
+
 export const isAlias = (node: SyntaxNode): boolean => node.type === "alias";
 
 export const isComment = (node: SyntaxNode): boolean => node.type === "comment";
 
-export const isContent = (node: SyntaxNode): boolean => !isAnchor(node) && !isComment(node);
+export const isContent = (node: SyntaxNode): boolean => !isProperty(node) && !isComment(node);
 
 export const endOf = (node: SyntaxNode): number => {
   if (!BLOCKS.has(node.type)) {
@@ -64,6 +66,13 @@ export const namedWhere =
   (predicate: (node: SyntaxNode) => boolean) =>
   (node: SyntaxNode): Option.Option<SyntaxNode> =>
     pipe(node.namedChildren, Arr.findFirst(predicate));
+
+export const contentOf = (node: SyntaxNode): Option.Option<SyntaxNode> => {
+  if (isContainer(node)) {
+    return namedWhere(isContent)(node);
+  }
+  return Option.some(node);
+};
 
 export const parentOf = (node: SyntaxNode): Option.Option<SyntaxNode> =>
   Option.fromNullishOr(node.parent);

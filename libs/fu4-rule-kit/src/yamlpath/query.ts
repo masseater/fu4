@@ -8,11 +8,11 @@ import type { Document } from "./document.ts";
 import {
   childAt,
   isAlias,
-  isAnchor,
   isContainer,
   isContent,
   isMapping,
   isPair,
+  isProperty,
   isQuoted,
   isSequence,
   namedWhere,
@@ -111,7 +111,7 @@ const descendSequence = (node: SyntaxNode, index: number): Result.Result<SyntaxN
 const firstContent = (document: Document, node: SyntaxNode): Result.Result<SyntaxNode, string> => {
   const child = namedWhere(isContent)(node);
   if (Option.isNone(child)) {
-    return Result.fail(`node of kind ${node.type} has no non-anchor, non-comment child`);
+    return Result.fail(`node of kind ${node.type} has no content`);
   }
   if (isAlias(child.value)) {
     return resolved(document, node, node.start);
@@ -154,7 +154,7 @@ export const resolveTarget =
     if (Option.exists(first, isAlias)) {
       return resolved(document, Option.getOrThrow(first), Option.getOrThrow(first).start);
     }
-    if (Option.exists(first, isAnchor)) {
+    if (Option.exists(first, isProperty)) {
       return namedWhere(isContent)(node).pipe(
         Option.getOrElse(() => node),
         Result.succeed,

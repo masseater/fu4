@@ -53,4 +53,4 @@ export const RUNNER_GITHUB_CONTEXT =
 
 /** @hime5 fu4-github-data.generate-data.zizmor-data */
 export const ZIZMOR_DATA =
-  "https://raw.githubusercontent.com/zizmorcore/zizmor/v1.33.1/crates/zizmor/data";
+  "https://raw.githubusercontent.com/zizmorcore/zizmor/v1.34.0/crates/zizmor/data";

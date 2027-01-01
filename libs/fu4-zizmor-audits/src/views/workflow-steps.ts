@@ -7,7 +7,7 @@ import { envIsStatic, keepsRunning } from "#/expressions/index.ts";
 import { annotated, withKeys } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 
-import { bodyOf, gripOf } from "./step.ts";
+import { bodyOf, withGrip } from "./step.ts";
 import type { StepView } from "./step.ts";
 import { jobLocation, matrixOf, workflowInput, workflowLocation } from "./workflow.ts";
 
@@ -150,7 +150,7 @@ export const stepView = (step: Step): StepView => {
     env: step.model.env,
     body: bodyOf(step.model.body),
     location,
-    locationWithGrip: gripOf(step.model)(location),
+    locationWithGrip: withGrip(step.model)(location),
     matrix: matrixOf(step.job),
     envIsStatic: (context) =>
       envIsStatic(context)([step.model.env, step.job.model.env, step.job.workflow.model.env]),

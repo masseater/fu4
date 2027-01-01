@@ -1,6 +1,6 @@
 # zizmor expression unit test recordings
 
-`expressions.json.gz` holds what zizmor 1.33.1's own unit tests for its expression engine (`cargo test -p github-actions-expressions` in [zizmorcore/zizmor](https://github.com/zizmorcore/zizmor/tree/v1.33.1/crates/github-actions-expressions), MIT license in `LICENSE`) pass to the engine and what it returns. `../../zizmor-expressions.boundary.test.ts` runs fu4's expression tree on each case.
+`expressions.json.gz` holds what zizmor 1.34.0's own unit tests for its expression engine (`cargo test -p github-actions-expressions` in [zizmorcore/zizmor](https://github.com/zizmorcore/zizmor/tree/v1.34.0/crates/github-actions-expressions), MIT license in `LICENSE`) pass to the engine and what it returns. `../../zizmor-expressions.boundary.test.ts` runs fu4's expression tree on each case.
 
 - `parse`: every expression the tests parse (`Expr::parse`), with the AST and what zizmor derives from it: `consteval`, `contexts` (with `as_pattern` and `single_tail`), `dataflow_contexts`, `leaf_expressions`, `computed_indices` and `consteval_subexprs`. Spans are converted from UTF-8 byte offsets to UTF-16 offsets.
 - `parentOf` and `patternMatches`: every context pattern check (`ContextPattern::parent_of`, `ContextPattern::matches`).
@@ -11,7 +11,7 @@ The fixture is JSON, so `-0` is recorded as `0`, and the test compares numbers t
 
 ## Recording
 
-Clone zizmor at `v1.33.1` and apply this patch:
+Clone zizmor at `v1.34.0` and apply this patch:
 
 ```diff
 diff --git a/crates/github-actions-expressions/src/context.rs b/crates/github-actions-expressions/src/context.rs
@@ -45,7 +45,7 @@ index 9290d95..5f92ffc 100644
      }
  }
 diff --git a/crates/github-actions-expressions/src/lib.rs b/crates/github-actions-expressions/src/lib.rs
-index 916d47e..aa7905d 100644
+index 6c1fb14..5ca689f 100644
 --- a/crates/github-actions-expressions/src/lib.rs
 +++ b/crates/github-actions-expressions/src/lib.rs
 @@ -19,6 +19,7 @@ mod lexer;
@@ -56,7 +56,7 @@ index 916d47e..aa7905d 100644
  
  /// Errors that can occur during expression parsing.
  #[derive(Debug, thiserror::Error)]
-@@ -361,7 +362,9 @@ impl<'src> Expr<'src> {
+@@ -371,7 +372,9 @@ impl<'src> Expr<'src> {
  
      /// Parses the given string into an expression.
      pub fn parse(expr: &'src str) -> Result<SpannedExpr<'src>, Error> {
@@ -67,7 +67,7 @@ index 916d47e..aa7905d 100644
      }
  
      /// Returns whether this expression 'commutatively matches' the given expression.
-@@ -372,6 +375,12 @@ impl<'src> Expr<'src> {
+@@ -382,6 +385,12 @@ impl<'src> Expr<'src> {
      /// considered to match `b > a`. This check is recusive, i.e. two nested binary expressions
      /// will be fully checked for commutative equivalence.
      pub fn commutative_matches(&self, other: &Self) -> bool {
@@ -80,7 +80,7 @@ index 916d47e..aa7905d 100644
          match (self, other) {
              (Self::BinExpr(sb), Self::BinExpr(ob)) => {
                  if sb.op != ob.op {
-@@ -523,6 +532,12 @@ impl Evaluation {
+@@ -533,6 +542,12 @@ impl Evaluation {
      /// - Strings: empty string is falsy, everything else is truthy
      /// - Arrays and dictionaries are always truthy (non-empty objects)
      pub fn as_boolean(&self) -> bool {
@@ -93,7 +93,7 @@ index 916d47e..aa7905d 100644
          match self {
              Self::Boolean(b) => *b,
              Self::Null => false,
-@@ -537,6 +552,12 @@ impl Evaluation {
+@@ -547,6 +562,12 @@ impl Evaluation {
      ///
      /// See: <https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#operators>
      pub fn as_number(&self) -> f64 {

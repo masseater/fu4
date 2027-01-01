@@ -16,12 +16,11 @@ import {
   withKeys,
   withinText,
 } from "#/findings/index.ts";
-import type { SymbolicLocation } from "#/findings/index.ts";
 import { isRepositoryBody } from "#/views/index.ts";
 import type { StepView } from "#/views/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.dangerous-checkout-meta */
-const meta = { ident: "unsafe-checkout", desc: "unsafe Git checkout" } as const;
+const meta = { ident: "dangerous-checkout", desc: "unsafe Git checkout" } as const;
 
 /** @hime5 fu4-zizmor-audits.rules.enables-annotation */
 const ENABLES = "enables unsafe checkouts here";
@@ -34,21 +33,11 @@ const UNSAFE_CHECKOUT = configurable("actions/checkout")(
   field("opt-in")("allow-unsafe-pr-checkout")({ type: "boolean" })(false),
 );
 
-/** @hime5 fu4-zizmor-audits.rules.placed */
-type Placed = readonly [
-  Drafts[number]["confidence"],
-  (location: SymbolicLocation) => SymbolicLocation,
-];
+/** @hime5 fu4-zizmor-audits.rules.verdict */
+type Verdict = readonly [Drafts[number]["confidence"], string];
 
 /** @hime5 fu4-zizmor-audits.rules.single-origin */
 const SINGLE = 1;
-
-const conditionalKeys = (origin: ControlOrigin): readonly string[] => {
-  if (origin.type === "with-expression") {
-    return ["with"];
-  }
-  return ["with", "allow-unsafe-pr-checkout"];
-};
 
 const soleOrigin = (origins: readonly ControlOrigin[]): Option.Option<ControlOrigin> =>
   pipe(
@@ -56,22 +45,15 @@ const soleOrigin = (origins: readonly ControlOrigin[]): Option.Option<ControlOri
     Option.filter(() => origins.length === SINGLE),
   );
 
-const placedOf = (usage: Usage): Option.Option<Placed> => {
+const verdictOf = (usage: Usage): Option.Option<Verdict> => {
   if (usage.type === "enabled") {
-    return Option.some([
-      "high",
-      (location): SymbolicLocation =>
-        pipe(location, primary, withKeys("with", "allow-unsafe-pr-checkout"), annotated(ENABLES)),
-    ]);
+    return Option.some([SEVERITY.high, ENABLES]);
   }
   if (usage.type === "conditional") {
     return pipe(
       soleOrigin(usage.origins),
-      Option.map((origin): Placed => [
-        SEVERITY.low,
-        (location): SymbolicLocation =>
-          pipe(location, primary, withKeys(...conditionalKeys(origin)), annotated(MAY_ENABLE)),
-      ]),
+      Option.filter((origin) => origin.type === "input"),
+      Option.map((): Verdict => [SEVERITY.low, MAY_ENABLE]),
     );
   }
   return Option.none();
@@ -84,8 +66,8 @@ const checkoutFindings = (step: StepView): Drafts => {
   }
   return pipe(
     usageOf(UNSAFE_CHECKOUT)(step),
-    Option.flatMap(placedOf),
-    Option.map(([level, place]) =>
+    Option.flatMap(verdictOf),
+    Option.map(([level, annotation]) =>
       pipe(
         finding(meta),
         severity(SEVERITY.high),
@@ -97,7 +79,12 @@ const checkoutFindings = (step: StepView): Drafts => {
           withinText(body.uses.raw),
           annotated("this checkout"),
         ),
-        at(place(step.location)),
+        atPath(
+          step.location,
+          primary,
+          withKeys("with", "allow-unsafe-pr-checkout"),
+          annotated(annotation),
+        ),
       ),
     ),
     Option.toArray,

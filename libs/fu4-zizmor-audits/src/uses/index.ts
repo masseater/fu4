@@ -1,8 +1,6 @@
 export {
   commitRef,
   displayPattern,
-  isUnhashed,
-  isUnpinned,
   parsePattern,
   patternKey,
   patternMatches,

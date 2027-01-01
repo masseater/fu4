@@ -10,7 +10,7 @@ import type {
 import type { ActionInput, AuditInput, NormalJob } from "@r_masseater/fu4-zizmor-documents/input";
 import { Option } from "effect";
 
-import { withKeys } from "#/findings/index.ts";
+import { keyOnly, withKeys } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 
 /** @hime5 fu4-zizmor-audits.views.capability */
@@ -80,14 +80,24 @@ export const bodyOf = (body: StepBodyCommon): StepBodyCommon => {
   return { type: "run", run: body.run };
 };
 
-export const gripOf =
-  ({ id, name }: Pick<StepView, "id" | "name">) =>
-  (location: SymbolicLocation): SymbolicLocation => {
-    if (Option.isSome(name)) {
-      return withKeys("name")(location);
-    }
-    if (Option.isSome(id)) {
-      return withKeys("id")(location);
-    }
-    return location;
-  };
+/** @hime5 fu4-zizmor-audits.views.grippable */
+interface Grippable {
+  readonly name: Option.Option<string>;
+  readonly id: Option.Option<string>;
+  readonly body: { readonly type: StepBodyCommon["type"] };
+}
+
+const gripKey = ({ name, id, body }: Grippable): string => {
+  if (Option.isSome(name)) {
+    return "name";
+  }
+  if (Option.isSome(id)) {
+    return "id";
+  }
+  return body.type;
+};
+
+export const withGrip =
+  (step: Grippable) =>
+  (location: SymbolicLocation): SymbolicLocation =>
+    keyOnly(withKeys(gripKey(step))(location));

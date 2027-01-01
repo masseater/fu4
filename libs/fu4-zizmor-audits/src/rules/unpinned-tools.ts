@@ -38,6 +38,12 @@ const COORDINATES = [
   configurable("extractions/setup-crate")(
     field("opt-in")("version")({ type: "exact", items: ["*"] })(true),
   ),
+  configurable("hashicorp/setup-terraform")(
+    field("opt-in")("terraform_version")({ type: "exact", items: ["latest"] })(true),
+  ),
+  configurable("tailscale/github-action")(
+    field("opt-in")("version")({ type: "exact", items: ["latest"] })(false),
+  ),
 ];
 
 const fieldOf = (

@@ -1,7 +1,6 @@
-import type { Uses } from "@r_masseater/fu4-zizmor-documents/common";
 import { Option, pipe } from "effect";
 
-import type { AuditContext, Drafts, OutsideAudit } from "#/auditing/index.ts";
+import type { AuditContext, Drafts, OutsideAudit, OutsideContext } from "#/auditing/index.ts";
 import { policyFor } from "#/config/index.ts";
 import {
   SEVERITY,
@@ -16,60 +15,55 @@ import {
   withKeys,
   withinText,
 } from "#/findings/index.ts";
-import type { SymbolicLocation } from "#/findings/index.ts";
+import type { FindingDraft } from "#/findings/index.ts";
 import { unlessLocked } from "#/online/index.ts";
-import { displayPattern, isUnhashed, isUnpinned } from "#/uses/index.ts";
-import { jobLocation } from "#/views/index.ts";
+import { repoTargetCheck, reusableTargetCheck, stepTargetCheck } from "#/targets/index.ts";
+import type { UsesTarget } from "#/targets/index.ts";
+import { commitRef, displayPattern } from "#/uses/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.unpinned-uses-meta */
-const meta = { ident: "unpinned-uses", desc: "unpinned action reference" } as const;
+const meta = { ident: "unpinned-uses", desc: "unpinned repository reference" } as const;
 
-const annotationOf = (uses: Uses, context: AuditContext): Option.Option<string> => {
-  if (uses.type !== "repository") {
+const annotationOf = ({ ref }: UsesTarget, context: AuditContext): Option.Option<string> => {
+  const [pattern, policy] = policyFor(context.config.unpinnedUses)(ref);
+  if (policy !== "hash-pin" || Option.isSome(commitRef(ref))) {
     return Option.none();
   }
-  const [pattern, policy] = policyFor(context.config.unpinnedUses)(uses);
-  const described = pipe(
-    pattern,
-    Option.filter((each) => each.type !== "any"),
-    Option.match({ onNone: () => "blanket", onSome: displayPattern }),
-  );
-  if (policy === "ref-pin") {
-    return Option.liftPredicate(
-      `action is not pinned to a ref or hash (required by ${described} policy)`,
-      () => isUnpinned(uses),
-    );
-  }
-  if (policy === "hash-pin") {
-    return Option.liftPredicate(
-      `action is not pinned to a hash (required by ${described} policy)`,
-      () => isUnhashed(uses),
-    );
-  }
-  return Option.none();
+  const described = Option.match(pattern, { onNone: () => "blanket", onSome: displayPattern });
+  return Option.some(`is not pinned to a hash (required by ${described} policy)`);
 };
 
-const check = (uses: Uses, location: SymbolicLocation, context: AuditContext): Drafts =>
-  pipe(
-    annotationOf(uses, context),
-    Option.map((annotation) =>
-      pipe(
-        finding(meta),
-        confidence(SEVERITY.high),
-        severity(SEVERITY.high),
-        at(hidden(location)),
-        atPath(location, primary, withKeys("uses"), withinText(uses.raw), annotated(annotation)),
+const placed =
+  (target: UsesTarget, key: string) =>
+  (annotation: string): FindingDraft =>
+    pipe(
+      finding(meta),
+      confidence(SEVERITY.high),
+      severity(SEVERITY.high),
+      at(hidden(target.location)),
+      atPath(
+        target.location,
+        primary,
+        withKeys(key),
+        withinText(target.raw),
+        annotated(annotation),
       ),
-    ),
+    );
+
+const check = (target: UsesTarget, context: OutsideContext): Drafts =>
+  pipe(annotationOf(target, context), Option.map(placed(target, "uses")), Option.toArray);
+
+const checkRepo = (target: UsesTarget, context: OutsideContext): Drafts => {
+  const hook = target.at("this pre-commit hook");
+  return pipe(
+    annotationOf(target, context),
+    Option.map(placed(target, "rev")),
+    Option.map(at({ ...hook, kind: "related" })),
     Option.toArray,
   );
-
-const compositeStep: NonNullable<OutsideAudit["compositeStep"]> = (view, context) => {
-  if (view.body.type === "uses") {
-    return check(view.body.uses, view.location, context);
-  }
-  return [];
 };
+
+const compositeStep = stepTargetCheck(check);
 
 /** @hime5 fu4-zizmor-audits.rules.unpinned-uses-audit */
 export const unpinnedUses: OutsideAudit = {
@@ -77,5 +71,6 @@ export const unpinnedUses: OutsideAudit = {
   readsOtherFiles: true,
   step: unlessLocked(compositeStep),
   compositeStep,
-  reusableJob: (job, context) => check(job.model.uses, jobLocation(job), context),
+  reusableJob: reusableTargetCheck(check),
+  preCommitRepo: repoTargetCheck(checkRepo),
 };

@@ -1,5 +1,5 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { queryExact } from "@r_masseater/fu4-rule-kit/yamlpath";
+import { contentOf, queryExact } from "@r_masseater/fu4-rule-kit/yamlpath";
 import type { Document, Route } from "@r_masseater/fu4-rule-kit/yamlpath";
 import { lineStartAt } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
@@ -14,9 +14,6 @@ const QUOTES: ReadonlyMap<string, string> = new Map([
   ["single_quote_scalar", "'"],
   ["double_quote_scalar", '"'],
 ]);
-
-/** @hime5 fu4-zizmor-audits.findings.not-content */
-const NOT_CONTENT: ReadonlySet<string> = new Set(["anchor", "comment", "tag"]);
 
 /** @hime5 fu4-zizmor-audits.findings.line-end */
 const LINE_END = /\r?\n|$/u;
@@ -45,12 +42,7 @@ const valueAt =
 const contentAt =
   (route: Route): ((document: Document) => Option.Option<SyntaxNode>) =>
   (document) =>
-    pipe(
-      valueAt(route)(document),
-      Option.flatMap((node) =>
-        Arr.findFirst(node.namedChildren, (child) => !NOT_CONTENT.has(child.type)),
-      ),
-    );
+    Option.flatMap(valueAt(route)(document), contentOf);
 
 export const fixedBy =
   (fix: Fixer) =>
