@@ -38,6 +38,12 @@ const CLOSE_BRACE = "}";
 /** @hime5 fu4-github-data.generate-data.quote */
 const QUOTE = '"';
 
+/** @hime5 fu4-github-data.generate-data.parity */
+const PARITY = 2;
+
+/** @hime5 fu4-github-data.generate-data.quoted-remainder */
+const QUOTED = 1;
+
 /** @hime5 fu4-github-data.generate-data.contexts-start */
 const START = 0;
 
@@ -105,36 +111,12 @@ const allowlistBody = (source: string): Option.Option<string> =>
     }),
   );
 
-const nextQuoted = (body: string, offset: number): Option.Option<readonly [string, number]> =>
+const quotedStrings = (body: string): readonly string[] =>
   pipe(
-    Str.indexOf(QUOTE)(Str.slice(offset)(body)),
-    Option.map((relOpen) => offset + relOpen + QUOTE.length),
-    Option.flatMap((contentStart) =>
-      pipe(
-        Str.indexOf(QUOTE)(Str.slice(contentStart)(body)),
-        Option.map((relClose): readonly [string, number] => [
-          Str.slice(contentStart, contentStart + relClose)(body),
-          contentStart + relClose + QUOTE.length,
-        ]),
-      ),
-    ),
+    Str.split(body, QUOTE),
+    Arr.dropRight(NEXT),
+    Arr.filter((part, index) => index % PARITY === QUOTED && Str.isNonEmpty(part)),
   );
-
-const quotedStrings = (body: string): readonly string[] => {
-  const names: string[] = [];
-  let offset = START;
-  for (;;) {
-    const found = nextQuoted(body, offset);
-    if (Option.isNone(found)) {
-      return names;
-    }
-    const [name, nextOffset] = found.value;
-    if (Str.isNonEmpty(name)) {
-      names.push(name);
-    }
-    offset = nextOffset;
-  }
-};
 
 const runnerRows = (source: string): readonly Row[] =>
   pipe(
