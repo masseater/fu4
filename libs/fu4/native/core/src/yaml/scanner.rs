@@ -344,7 +344,7 @@ impl<'t> Scanner<'t> {
         {
             end += skipped;
             let stops = match self.source[end] {
-                b':' if classes & COLON != 0 => self.ends_word(self.byte_at(end + 1)),
+                b':' => self.ends_word(self.byte_at(end + 1)),
                 0xef => self.is_mark(end),
                 _ => true,
             };
@@ -560,7 +560,7 @@ impl<'t> Scanner<'t> {
             }
             self.skip_comment();
         }
-        if self.at.column > 0 && self.at_mark() {
+        if self.at_mark() {
             return error(self.at, MISPLACED_MARK);
         }
         Ok(blanks)
@@ -913,17 +913,6 @@ impl<'t> Scanner<'t> {
                 "block sequence entries are not allowed in this context",
             );
         }
-        if let Some(Token {
-            kind: TokenKind::Anchor(_) | TokenKind::Tag { .. },
-            at,
-            ..
-        }) = self.queue.back()
-            && at.column == 0
-            && self.at.column == 0
-            && self.indent() > -1
-        {
-            return error(*at, "invalid indentation for anchor");
-        }
         let start = self.at;
         self.roll_indent(None, TokenKind::BlockSequenceStart, start);
         self.take_ascii(1);
@@ -931,7 +920,7 @@ impl<'t> Scanner<'t> {
         if blanks.tab && self.peek() == b'-' && is_in(self.peek_at(1), BLANKZ) {
             return error(self.at, "'-' must be followed by a valid YAML whitespace");
         }
-        if self.next_is(BREAK | FLOW) {
+        if self.next_is(BREAK) {
             self.roll_one_column();
         }
         self.drop_key()?;
@@ -1164,10 +1153,8 @@ impl<'t> Scanner<'t> {
             .iter()
             .position(|byte| is_in(*byte, BLANKZ) || stops(*byte))
             .unwrap_or(rest.len());
-        if run > 0 {
-            self.move_to(self.at.byte + run);
-            self.leading = false;
-        }
+        self.move_to(self.at.byte + run);
+        self.leading = false;
     }
 
     fn scan_single_quoted(&mut self, text: &mut Spelling<'t>) -> bool {
