@@ -3,7 +3,7 @@ import { callAddon } from "@r_masseater/vpa-lintframe/addon";
 import { Array as Arr, Effect, Option, Result, pipe } from "effect";
 
 import type { ReadFile } from "#/config/index.ts";
-import { native, sourceView } from "#/native/index.ts";
+import { native } from "#/native/index.ts";
 import type { ParsedFile } from "#/native/index.ts";
 import { kindOf, sourceOf } from "#/source/index.ts";
 
@@ -39,7 +39,7 @@ const readFile = ({ path, source }: ParsedFile): readonly Result.Result<ReadFile
       onSome: (bytes) =>
         pipe(
           kindOf(path),
-          Option.map((kind) => Result.succeed({ path, kind, source: sourceOf(sourceView(bytes)) })),
+          Option.map((kind) => Result.succeed({ path, kind, source: sourceOf(bytes) })),
           Option.toArray,
         ),
     }),

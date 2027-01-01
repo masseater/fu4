@@ -2,7 +2,7 @@ import type { installAll } from "@r_masseater/vpa";
 import { Effect, Option } from "effect";
 
 import type { Project, RuleContext, Source } from "#/config/index.ts";
-import { native, sourceView } from "#/native/index.ts";
+import { native } from "#/native/index.ts";
 import type { Native } from "#/native/index.ts";
 import { sourceOf } from "#/source/index.ts";
 
@@ -14,7 +14,7 @@ type Parsers = () => Pick<RuleContext, "project" | "parseScript" | "parseYaml">;
 const yamlOf =
   (addon: Native) =>
   (text: string): Source =>
-    sourceOf(sourceView(addon.parseText(text)));
+    sourceOf(addon.parseText(text));
 
 const projectsOf = (root: string, addon: Native): (() => Project) => {
   const parsed = new Map<string, Option.Option<Source>>();
@@ -39,7 +39,7 @@ const scriptParser = (addon: Native): RuleContext["parseScript"] => {
   const parsed = new Map<string, Source>();
   return (language, text) =>
     parsed.getOrInsertComputed(`${language}\n${text}`, () =>
-      sourceOf(sourceView(addon.parseScript(language, text))),
+      sourceOf(addon.parseScript(language, text)),
     );
 };
 
