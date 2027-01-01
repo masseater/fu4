@@ -1,5 +1,5 @@
 import { ACCESS } from "@r_masseater/fu4-zizmor-documents/dependabot";
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
 import { annotated, at, atPath, finding, primary, withKeys } from "#/findings/index.ts";
@@ -17,12 +17,7 @@ export const dependabotExecution: Audit = {
   dependabot: (dependabot) =>
     pipe(
       updatesOf(dependabot),
-      Arr.filter((update) =>
-        Option.exists(
-          Arr.get(dependabot.model.updates, update.index),
-          (model) => model.insecureExternalCodeExecution === ACCESS.allow,
-        ),
-      ),
+      Arr.filter((update) => update.model.insecureExternalCodeExecution === ACCESS.allow),
       Arr.map((update) =>
         pipe(
           finding(meta),

@@ -1,8 +1,7 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import { fieldTextOf, parentOf } from "@r_masseater/fu4-rule-kit/syntax";
+import { fieldOf, fieldTextOf, parentOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { ancestorsBy } from "./ancestors.ts";
 import { BASH_NODE } from "./bash-node.ts";
 
 export const firstNamed = (node: SyntaxNode): Option.Option<SyntaxNode> =>
@@ -43,7 +42,13 @@ const holdsBroken = (node: SyntaxNode): boolean =>
 
 export const hasError = (root: SyntaxNode): boolean => root.hasError && holdsBroken(root);
 
-export const ancestors: (node: SyntaxNode) => readonly SyntaxNode[] = ancestorsBy(parentOf);
+export const ancestors = (node: SyntaxNode): readonly SyntaxNode[] =>
+  Arr.unfold(parentOf(node), (current) =>
+    pipe(
+      current,
+      Option.map((found) => [found, parentOf(found)] as const),
+    ),
+  );
 
 export const keywordOf = (node: SyntaxNode): string =>
   pipe(
@@ -54,3 +59,27 @@ export const keywordOf = (node: SyntaxNode): string =>
 
 export const assignmentNameOf = (node: SyntaxNode): Option.Option<string> =>
   Option.filter(fieldTextOf("name")(node), () => node.type === BASH_NODE.variableAssignment);
+
+export const isAssignmentOnly = (command: SyntaxNode): boolean =>
+  Option.exists(fieldOf("name")(command), (name) =>
+    pipe(
+      name.children,
+      Arr.some((child) => child.isMissing),
+    ),
+  );
+
+/** @hime5 fu4-bash-checks.nodes.flag-prefix-length */
+const FLAG_PREFIX = 1;
+
+export const flagsOf =
+  (prefix: string) =>
+  (node: SyntaxNode): string =>
+    pipe(
+      node.namedChildren,
+      Arr.filter((child) => child.type === BASH_NODE.word && Str.startsWith(prefix)(child.text)),
+      Arr.map((child) => Str.slice(FLAG_PREFIX)(child.text)),
+      Arr.join(""),
+    );
+
+/** @hime5 fu4-bash-checks.nodes.scoped-builtins */
+export const SCOPED_BUILTINS: ReadonlySet<string> = new Set(["local", "declare", "typeset"]);

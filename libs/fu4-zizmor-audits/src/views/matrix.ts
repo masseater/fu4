@@ -55,15 +55,17 @@ const dimensionRow = (
     }),
   );
 
+const expressionMatrix = (location: SymbolicLocation): MatrixView => ({
+  location,
+  expansions: [],
+  indirectlyExpanded: Option.some(location),
+  indirectInclusions: Option.none(),
+  indirectExclusions: Option.none(),
+});
+
 const literalMatrix = (inner: Matrix, location: SymbolicLocation): MatrixView => {
   if (inner.dimensions.type === "expr") {
-    return {
-      location,
-      expansions: [],
-      indirectlyExpanded: Option.some(location),
-      indirectInclusions: Option.none(),
-      indirectExclusions: Option.none(),
-    };
+    return expressionMatrix(location);
   }
   const expanded = expand(dimensionRow(inner.dimensions.value), location);
   const excluded = pipe(
@@ -103,13 +105,7 @@ export const matrixView =
   (matrix: LoE<Matrix>) =>
   (location: SymbolicLocation): MatrixView => {
     if (matrix.type === "expr") {
-      return {
-        location,
-        expansions: [],
-        indirectlyExpanded: Option.some(location),
-        indirectInclusions: Option.none(),
-        indirectExclusions: Option.none(),
-      };
+      return expressionMatrix(location);
     }
     return literalMatrix(matrix.value, location);
   };

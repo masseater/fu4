@@ -1,18 +1,9 @@
+import type { PopularAction } from "@r_masseater/fu4-github-data/action-metadata";
 import data from "@r_masseater/fu4-github-data/github/popular-actions.json" with { type: "json" };
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { EMPTY_ACTION, EMPTY_RUNS } from "./types.ts";
-import type { ActionInput, ActionMetadata } from "./types.ts";
-
-/** @hime5 fu4-workflow-model.action.popular-action */
-interface PopularAction {
-  readonly name: string;
-  readonly inputs: Readonly<Record<string, ActionInput>>;
-  readonly outputs: Readonly<Record<string, unknown>>;
-  readonly skipInputs: boolean;
-  readonly skipOutputs: boolean;
-  readonly using: string;
-}
+import type { ActionMetadata } from "./types.ts";
 
 /** @hime5 fu4-workflow-model.action.actions */
 const ACTIONS: Readonly<Record<string, PopularAction>> = data.actions;
@@ -20,17 +11,10 @@ const ACTIONS: Readonly<Record<string, PopularAction>> = data.actions;
 const metadataOf = (action: PopularAction): ActionMetadata => ({
   ...EMPTY_ACTION,
   name: action.name,
-  inputs: Rec.fromEntries(
-    pipe(
-      Rec.values(action.inputs),
-      Arr.map((input) => [Str.toLowerCase(input.name), input] as const),
-    ),
-  ),
-  outputs: Rec.fromEntries(
-    pipe(
-      Rec.keys(action.outputs),
-      Arr.map((name) => [Str.toLowerCase(name), name] as const),
-    ),
+  inputs: action.inputs,
+  outputs: pipe(
+    action.outputs,
+    Rec.map((_output, key) => key),
   ),
   skipInputs: action.skipInputs,
   skipOutputs: action.skipOutputs,

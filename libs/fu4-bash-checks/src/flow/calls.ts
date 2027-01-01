@@ -1,8 +1,7 @@
-import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { fieldOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, pipe } from "effect";
 
-import { BASH_NODE, commandNameOf, commandWrites } from "#/nodes/index.ts";
+import { BASH_NODE, commandNameOf, commandWrites, isAssignmentOnly } from "#/nodes/index.ts";
 
 import type { Analysis, Callee, Execute } from "./analysis.ts";
 import { STATUS, functionKey, joinAll, scopeOf, setAll, setStatus, statusOf } from "./scope.ts";
@@ -50,17 +49,6 @@ const call = (analysis: Analysis, flow: Option.Option<Scope>, name: string): Opt
         return joinAll([flow, called]);
       },
     }),
-  );
-
-const isAssignmentOnly = (node: SyntaxNode): boolean =>
-  pipe(
-    fieldOf("name")(node),
-    Option.exists((name) =>
-      pipe(
-        name.children,
-        Arr.some((child) => child.isMissing),
-      ),
-    ),
   );
 
 const writeStatus = (integer: boolean): Status => {

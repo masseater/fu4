@@ -1,5 +1,6 @@
+import { childrenOf } from "@r_masseater/fu4-expression-tree/contexts";
 import type { Spanned } from "@r_masseater/fu4-expression-tree/model";
-import { Array as Arr, Match, Option, pipe } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
 import { conditionBare, parseBare } from "#/expressions/index.ts";
@@ -15,62 +16,35 @@ type Found = readonly string[];
 const isStringLiteral = (spanned: Spanned): boolean =>
   spanned.expr.type === "literal" && spanned.expr.literal.kind === "string";
 
-/** @hime5 fu4-zizmor-audits.rules.pair */
-type Pair = readonly [Spanned, Spanned];
+/** @hime5 fu4-zizmor-audits.rules.contains-arguments */
+const PAIR = 2;
 
-const pairWith =
-  (first: Spanned) =>
-  (rest: readonly Spanned[]): Option.Option<Pair> =>
-    Arr.match(rest, {
-      onEmpty: () => Option.none(),
-      onNonEmpty: ([second, ...more]) => {
-        const pair: Pair = [first, second];
-        return Option.liftPredicate(pair, () => Arr.isReadonlyArrayEmpty(more));
-      },
-    });
-
-const pairOf = (args: readonly Spanned[]): Option.Option<Pair> =>
-  Arr.match(args, {
-    onEmpty: () => Option.none(),
-    onNonEmpty: ([first, ...rest]) => pairWith(first)(rest),
-  });
-
-const contextAt = (second: Spanned): Found => {
-  if (second.expr.type !== "context") {
-    return [];
-  }
-  return [second.origin.raw];
-};
+/** @hime5 fu4-zizmor-audits.rules.contains-searched */
+const SEARCHED = 1;
 
 const containsCheck = (args: readonly Spanned[]): Found =>
   pipe(
-    pairOf(args),
-    Option.filter(([first]) => isStringLiteral(first)),
-    Option.map(([, second]) => contextAt(second)),
-    Option.getOrElse((): Found => []),
+    Arr.get(args, SEARCHED),
+    Option.filter(
+      (second) =>
+        args.length === PAIR &&
+        second.expr.type === "context" &&
+        Option.exists(Arr.head(args), isStringLiteral),
+    ),
+    Option.map((second) => second.origin.raw),
+    Option.toArray,
   );
 
-const none = (): Found => [];
-
-const walk = (spanned: Spanned): Found =>
-  Match.value(spanned.expr).pipe(
-    Match.discriminatorsExhaustive("type")({
-      literal: none,
-      star: none,
-      identifier: none,
-      call: (expr) => {
-        const found = containsCheck(expr.args);
-        if (expr.func === "contains" && Arr.isReadonlyArrayNonEmpty(found)) {
-          return found;
-        }
-        return pipe(expr.args, Arr.flatMap(walk));
-      },
-      context: (expr) => pipe(expr.parts, Arr.flatMap(walk)),
-      index: (expr) => walk(expr.inner),
-      not: (expr) => walk(expr.inner),
-      binary: (expr) => [...walk(expr.lhs), ...walk(expr.rhs)],
-    }),
-  );
+const walk = (spanned: Spanned): Found => {
+  const { expr } = spanned;
+  if (expr.type === "call" && expr.func === "contains") {
+    const found = containsCheck(expr.args);
+    if (Arr.isReadonlyArrayNonEmpty(found)) {
+      return found;
+    }
+  }
+  return pipe(childrenOf(expr), Arr.flatMap(walk));
+};
 
 const unsound = (raw: string): readonly string[] =>
   pipe(parseBare(conditionBare(raw)), Option.toArray, Arr.flatMap(walk));

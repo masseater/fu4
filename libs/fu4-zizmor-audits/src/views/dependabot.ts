@@ -1,3 +1,4 @@
+import type { UpdateModel } from "@r_masseater/fu4-zizmor-documents/dependabot";
 import type { DependabotInput } from "@r_masseater/fu4-zizmor-documents/input";
 import { Array as Arr, pipe } from "effect";
 
@@ -7,13 +8,14 @@ import type { SymbolicLocation } from "#/findings/index.ts";
 /** @hime5 fu4-zizmor-audits.views.update-view */
 export interface UpdateView {
   readonly index: number;
+  readonly model: UpdateModel;
   readonly input: DependabotInput;
 }
 
 export const updatesOf = (input: DependabotInput): readonly UpdateView[] =>
   pipe(
     input.model.updates,
-    Arr.map((_update, index) => ({ index, input })),
+    Arr.map((model, index) => ({ index, model, input })),
   );
 
 export const updateLocation = (update: UpdateView): SymbolicLocation =>

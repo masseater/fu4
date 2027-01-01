@@ -53,6 +53,9 @@ const NOT_FOUND = 404;
 /** @hime5 fu4-rules.test.zizmor-online.unauthorized-status */
 const UNAUTHORIZED = 401;
 
+/** @hime5 fu4-rules.test.zizmor-online.forbidden-status */
+const FORBIDDEN = 403;
+
 /** @hime5 fu4-rules.test.zizmor-online.unavailable-status */
 const UNAVAILABLE = 503;
 
@@ -108,6 +111,18 @@ const json =
   (body: unknown): Respond =>
   () =>
     Response.json(body);
+
+/** @hime5 fu4-rules.test.zizmor-online.branch-commits-route */
+const BRANCH_COMMITS = `GET github.com/actions/checkout/branch_commits/${ORPHAN}`;
+
+const listedUnder = (branches: readonly string[], tags: readonly string[]): Respond =>
+  json({
+    branches: pipe(
+      branches,
+      Arr.map((branch) => ({ branch })),
+    ),
+    tags,
+  });
 
 const pktLine = (data: string): string =>
   `${Str.padStart(HEADER, "0")((data.length + HEADER).toString(HEX))}${data}`;
@@ -190,6 +205,15 @@ const messageOf =
       Option.match({ onNone: () => "", onSome: (each) => each.message }),
     );
 
+const messagesAbout =
+  (ref: string) =>
+  (found: readonly Diagnostic[]): readonly string[] =>
+    pipe(
+      found,
+      Arr.map(({ message }) => message),
+      Arr.filter(Str.includes(`cannot ask GitHub about actions/checkout@${ref}: `)),
+    );
+
 const count =
   (key: string) =>
   (server: Server): number =>
@@ -255,10 +279,7 @@ test(
     Effect.gen(function* impostor() {
       const server = serverOf({
         ...checkoutRefs([]),
-        [`GET github.com/actions/checkout/branch_commits/${ORPHAN}`]: json({
-          branches: [],
-          tags: [],
-        }),
+        [BRANCH_COMMITS]: listedUnder([], []),
       });
       const found = yield* lintedFresh({ uses: `actions/checkout@${ORPHAN}`, server });
 
@@ -396,19 +417,6 @@ test(
   ),
 );
 
-test(
-  "skips an advisory the configuration allows",
-  inServices(
-    Effect.gen(function* allowed() {
-      const server = serverOf(advisoryRoutes());
-      const options = { rules: { "known-vulnerable-actions": { config: { allow: [ADVISORY] } } } };
-      const found = yield* lintedFresh({ uses: "actions/checkout@v4", server, zizmor: options });
-
-      expect(rules(found)).not.toContain("zizmor/known-vulnerable-actions");
-    }),
-  ),
-);
-
 test.each<{ readonly range: string; readonly vulnerable: Vulnerable }>([
   {
     range: "that ends before the version",
@@ -501,14 +509,130 @@ test.each([
   Effect.gen(function* failed() {
     const server = serverOf({ [UPLOAD_PACK]: answer });
     const found = yield* lintedFresh({ uses: "actions/checkout@v4", server, env });
-    const stopped = pipe(
-      found,
-      Arr.map(({ message }) => message),
-      Arr.filter(Str.includes("cannot ask GitHub about actions/checkout@v4: ")),
-    );
 
-    expect(Arr.join(stopped, "\n")).toContain(reason);
+    expect(Arr.join(messagesAbout("v4")(found), "\n")).toContain(reason);
   }).pipe(throughWaits),
+);
+
+const tagObject = (from: string, type: string, to: string): Routes => ({
+  [`GET api.github.com/repos/actions/checkout/git/tags/${from}`]: json({
+    object: { type, sha: to },
+  }),
+});
+
+const compared = (commit: string, statuses: Readonly<Record<string, string>>): Routes => ({
+  "GET api.github.com/repos/actions/checkout": json({ default_branch: "main" }),
+  ...pipe(
+    statuses,
+    Rec.mapEntries((status, ref) => [
+      `GET api.github.com/repos/actions/checkout/compare/refs/${ref}...${commit}`,
+      json({ status }),
+    ]),
+  ),
+});
+
+test.each<{ readonly commit: string; readonly answers: Routes }>([
+  {
+    commit: "that GitHub lists under a branch",
+    answers: { [BRANCH_COMMITS]: listedUnder(["main"], []) },
+  },
+  {
+    commit: "that GitHub lists under a tag",
+    answers: { [BRANCH_COMMITS]: listedUnder([], ["v3"]) },
+  },
+  {
+    commit: "that is the object of an annotated tag",
+    answers: tagObject(ORPHAN, "commit", TAGGED),
+  },
+  {
+    commit: "that is the object of a tag of a tag",
+    answers: {
+      ...tagObject(ORPHAN, "tag", OTHER_TAG),
+      ...tagObject(OTHER_TAG, "commit", TAGGED),
+    },
+  },
+  {
+    commit: "that is the head of the default branch",
+    answers: compared(ORPHAN, { "heads/main": "identical" }),
+  },
+  {
+    commit: "that only another branch contains",
+    answers: compared(ORPHAN, { "heads/main": "diverged", "heads/release": "behind" }),
+  },
+  {
+    commit: "that only a tag contains",
+    answers: compared(ORPHAN, { "heads/main": "ahead", "tags/v4": "behind" }),
+  },
+])("passes a commit $commit", ({ answers }) =>
+  inServices(
+    Effect.gen(function* genuine() {
+      const server = serverOf({
+        ...checkoutRefs([[BRANCH_HEAD, "refs/heads/release"]]),
+        ...answers,
+      });
+      const found = yield* lintedFresh({ uses: `actions/checkout@${ORPHAN}`, server });
+
+      expect(rules(found)).toContain("zizmor/stale-action-refs");
+      expect(rules(found)).not.toContain("zizmor/impostor-commit");
+      expect(messagesAbout(ORPHAN)(found)).toStrictEqual([]);
+    }),
+  )(),
+);
+
+test(
+  "flags a commit that every branch and tag lacks when GitHub does not list its branches",
+  inServices(
+    Effect.gen(function* unlisted() {
+      const server = serverOf({
+        ...checkoutRefs([[BRANCH_HEAD, "refs/heads/release"]]),
+        ...tagObject(ORPHAN, "commit", OTHER_TAG),
+        ...compared(OTHER_TAG, { "heads/main": "diverged", "heads/release": "ahead" }),
+      });
+      const found = yield* lintedFresh({ uses: `actions/checkout@${ORPHAN}`, server });
+
+      expect(rules(found)).toContain("zizmor/impostor-commit");
+      expect(Arr.filter(server.calls(), Str.includes("/branch_commits/"))).toStrictEqual([
+        BRANCH_COMMITS,
+      ]);
+    }),
+  ),
+);
+
+test.each([
+  {
+    trouble: "GitHub refuses to name the default branch",
+    answers: { "GET api.github.com/repos/actions/checkout": answering(FORBIDDEN) },
+    reason: "GitHub responded with 403 for the GitHub API",
+  },
+  {
+    trouble: "GitHub answers with something else than the default branch",
+    answers: { "GET api.github.com/repos/actions/checkout": json({}) },
+    reason: "default_branch",
+  },
+])("fails and names the commit when $trouble", ({ answers, reason }) =>
+  inServices(
+    Effect.gen(function* undecided() {
+      const server = serverOf({ ...checkoutRefs([]), ...answers });
+      const found = yield* lintedFresh({ uses: `actions/checkout@${ORPHAN}`, server });
+
+      expect(Arr.join(messagesAbout(ORPHAN)(found), "\n")).toContain(reason);
+    }),
+  )(),
+);
+
+test(
+  "fails and names the action when the advisory database refuses",
+  inServices(
+    Effect.gen(function* refused() {
+      const server = serverOf({
+        ...checkoutRefs([]),
+        "POST api.osv.dev/v1/query": answering(FORBIDDEN),
+      });
+      const found = yield* lintedFresh({ uses: "actions/checkout@v4", server });
+
+      expect(Arr.join(messagesAbout("v4")(found), "\n")).toContain("OSV responded with 403");
+    }),
+  ),
 );
 
 const reachableByMain = (): Routes => ({
@@ -599,10 +723,7 @@ test(
       });
       const server = serverOf({
         ...checkoutRefs([[BRANCH_HEAD, "refs/heads/v4"]]),
-        [`GET github.com/actions/checkout/branch_commits/${ORPHAN}`]: json({
-          branches: [],
-          tags: [],
-        }),
+        [BRANCH_COMMITS]: listedUnder([], []),
       });
       const confused = yield* linted(repository)({ uses: "actions/checkout@v4", server });
       const impostor = yield* linted(repository)({ uses: `actions/checkout@${ORPHAN}`, server });

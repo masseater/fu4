@@ -1,8 +1,8 @@
-import { matchesPattern } from "@r_masseater/fu4-expression-tree/contexts";
+import { childrenOf, matchesPattern } from "@r_masseater/fu4-expression-tree/contexts";
 import type { ContextExpr, Expr, Literal, Spanned } from "@r_masseater/fu4-expression-tree/model";
-import { Array as Arr, Match, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { conditionBare, parseBare } from "#/expressions/index.ts";
+import { conditionBare, literalText, parseBare } from "#/expressions/index.ts";
 
 type LiteralExpr = Extract<Expr, { readonly type: "literal" }>;
 
@@ -22,16 +22,6 @@ const BOT_IDS = new Set(["29110", "49699333", "27856297", "29139614"]);
 
 /** @hime5 fu4-zizmor-audits.bot-conditions.bot-suffix */
 const BOT_SUFFIX = "[bot]";
-
-const literalText = (literal: Literal): string => {
-  if (literal.kind === "string") {
-    return literal.value;
-  }
-  if (literal.kind === "null") {
-    return "null";
-  }
-  return String(literal.value);
-};
 
 const anyMatches =
   (tests: readonly ((context: ContextExpr) => boolean)[]) =>
@@ -61,11 +51,6 @@ const literalOf = (spanned: Spanned): Option.Option<Literal> =>
 const spoofPair = (context: Spanned, literal: Spanned): Option.Option<boolean> =>
   pipe(contextOf(context), Option.zipWith(literalOf(literal), isSpoofable));
 
-const sides =
-  (walk: Walker) =>
-  ({ lhs, rhs }: BinaryExpr): Option.Option<Spanned> =>
-    Option.orElse(walk(lhs), () => walk(rhs));
-
 const equality =
   (walk: Walker) =>
   (spanned: Spanned) =>
@@ -78,30 +63,19 @@ const equality =
       spoofPair(lhs, rhs),
       Option.orElse(() => spoofPair(rhs, lhs)),
       Option.match({
-        onNone: () => sides(walk)(expr),
+        onNone: () => Arr.findFirst(childrenOf(spanned.expr), walk),
         onSome: (spoofable) => Option.liftPredicate(spanned, () => spoofable),
       }),
     );
   };
 
-const walk: Walker = (spanned) =>
-  Match.value(spanned.expr).pipe(
-    Match.discriminatorsExhaustive("type")({
-      literal: Option.none<Spanned>,
-      star: Option.none<Spanned>,
-      identifier: Option.none<Spanned>,
-      call: (expr) => Arr.findFirst(expr.args, walk),
-      context: (expr) => Arr.findFirst(expr.parts, walk),
-      index: (expr) => walk(expr.inner),
-      not: (expr) => walk(expr.inner),
-      binary: (expr) => {
-        if (expr.op === "eq") {
-          return equality(walk)(spanned)(expr);
-        }
-        return sides(walk)(expr);
-      },
-    }),
-  );
+const walk: Walker = (spanned) => {
+  const { expr } = spanned;
+  if (expr.type === "binary" && expr.op === "eq") {
+    return equality(walk)(spanned)(expr);
+  }
+  return Arr.findFirst(childrenOf(expr), walk);
+};
 
 /** @hime5 fu4-zizmor-audits.bot-conditions.actor */
 export interface Actor {

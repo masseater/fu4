@@ -1,7 +1,6 @@
 use rustc_hash::FxHashMap;
 
-const VERSION: u32 = 1;
-const HEADER_WORDS: usize = 8;
+const HEADER_WORDS: usize = 7;
 const SPAN_WORDS: usize = 2;
 const ERROR_WORDS: usize = 3;
 const RECORD_WORDS: usize = 8;
@@ -126,7 +125,6 @@ impl<'t> Tables<'t> {
     #[must_use]
     pub fn encode(&self) -> Vec<u8> {
         let header: [u32; HEADER_WORDS] = [
-            VERSION,
             self.semantic.len() as u32,
             self.semantic_root,
             self.concrete.len() as u32,
@@ -170,7 +168,7 @@ mod tests {
         assert_eq!(ids, [1, 1, 2, 0]);
         let bytes = tables.encode();
         let (header, rest) = bytes.split_at(HEADER_WORDS * 4);
-        assert_eq!(words(header), [VERSION, 0, NONE, 0, NONE, 0, 0, 3]);
+        assert_eq!(words(header), [0, NONE, 0, NONE, 0, 0, 3]);
         let (spans, blob) = rest.split_at(3 * SPAN_WORDS * 4);
         assert_eq!(words(spans), [0, 5, 5, 1, 6, 2]);
         assert_eq!(blob, b"w\0h\0o\0l\0e\0\xe9\0a\0b\0");
@@ -200,7 +198,7 @@ mod tests {
         tables.semantic_root = 0;
         tables.error(3, 4, "bad");
         let words = words(&tables.encode());
-        assert_eq!(words[..HEADER_WORDS], [VERSION, 1, 0, 0, NONE, 1, 1, 2]);
+        assert_eq!(words[..HEADER_WORDS], [1, 0, 0, NONE, 1, 1, 2]);
         assert_eq!(
             words[HEADER_WORDS..][..SEMANTIC_WORDS],
             [2, 0, 0, 0, 1, 1, 0, 1, 0, 1]

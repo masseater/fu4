@@ -1,9 +1,8 @@
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import type { HttpClient } from "effect/http";
 
-import { failedWith } from "./errors.ts";
 import type { GenerateDataError } from "./errors.ts";
-import { fetchText } from "./fetch.ts";
+import { fetchDecoded } from "./fetch.ts";
 import { ACTION_PARSER_SCHEMA, WORKFLOW_PARSER_SCHEMA, WORKFLOW_SCHEMA } from "./sources.ts";
 
 /** @hime5 fu4-github-data.generate-data.with-properties */
@@ -72,18 +71,11 @@ const keysIn = ({ properties }: typeof WithProperties.Type): readonly string[] =
 const sorted = (keys: readonly string[]): readonly string[] =>
   pipe(keys, Arr.dedupe, Arr.sortBy(Str.Order));
 
-const decodeParserSchema = Schema.decodeEffect(Schema.fromJsonString(ParserSchema));
-
-const decodePublishedSchema = Schema.decodeEffect(Schema.fromJsonString(PublishedSchema));
-
 const parserKeys = Effect.fnUntraced(function* parserKeys(
   url: string,
   sections: Readonly<Record<string, readonly string[]>>,
 ) {
-  const source = yield* fetchText(url);
-  const { definitions } = yield* decodeParserSchema(source).pipe(
-    Effect.mapError(failedWith(`could not read the parser schema at ${url}`)),
-  );
+  const { definitions } = yield* fetchDecoded(ParserSchema, `the parser schema at ${url}`, url);
   const keysOf = (name: string): readonly string[] =>
     pipe(
       Rec.get(definitions, name),
@@ -99,10 +91,7 @@ const parserKeys = Effect.fnUntraced(function* parserKeys(
 
 /** @hime5 fu4-github-data.generate-data.published-keys */
 const publishedKeys = Effect.gen(function* publishedKeys() {
-  const source = yield* fetchText(WORKFLOW_SCHEMA);
-  const schema = yield* decodePublishedSchema(source).pipe(
-    Effect.mapError(failedWith("could not read the workflow schema")),
-  );
+  const schema = yield* fetchDecoded(PublishedSchema, "the workflow schema", WORKFLOW_SCHEMA);
   return {
     workflow: keysIn(schema),
     job: pipe(

@@ -2,11 +2,11 @@ import { Array as Arr, Effect, ManagedRuntime, Option, Record as Rec, pipe } fro
 import { FetchHttpClient } from "effect/http";
 import { afterAll, expect, test } from "vite-plus/test";
 
+import type { Availability } from "#/availability/index.ts";
 import committedAction from "#/github/action-availability.json" with { type: "json" };
 import committed from "#/github/availability.json" with { type: "json" };
 
 import { actionAvailability, availability } from "./availability.ts";
-import type { Availability } from "./availability.ts";
 import { ACTION_PARSER_SCHEMA, CONTEXTS, WORKFLOW_PARSER_SCHEMA } from "./sources.ts";
 
 /** @hime5 fu4-github-data.test.availability.services */

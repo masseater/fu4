@@ -1,23 +1,20 @@
-import { parse } from "@r_masseater/fu4-expression-checker/syntax";
 import { BOOL, assignable, describe } from "@r_masseater/fu4-expression-checker/types";
 import type { ExprType } from "@r_masseater/fu4-expression-checker/types";
+import { EXPRESSION_CLOSE } from "@r_masseater/fu4-rule-kit/expression-fence";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import {
   containsExpression,
   isExpressionAssigned,
 } from "@r_masseater/fu4-workflow-model/expression-text";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
-import { Array as Arr, Option, Result, pipe } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
 
 import type { ExprEnv } from "./env.ts";
 import type { Start } from "./locate.ts";
-import { checkNode, report } from "./scan.ts";
+import { checkSource } from "./scan.ts";
 import type { Key } from "./scan.ts";
 import { checkString } from "./strings.ts";
 import type { Maybe } from "./strings.ts";
-
-/** @hime5 fu4-actionlint-rules.expression.close-braces */
-const CLOSE = "}}";
 
 /** @hime5 fu4-actionlint-rules.expression.condition-single-expression */
 const SINGLE = 1;
@@ -36,12 +33,8 @@ const embedded = (env: ExprEnv, text: Text, key: Key): Option.Option<ExprType> =
 
 const bare = (env: ExprEnv, text: Text, key: Key): Option.Option<ExprType> => {
   const start: Start = { text, offset: START };
-  const parsed = parse(`${text.value}${CLOSE}`).result;
-  if (Result.isFailure(parsed)) {
-    report(env)(start)(parsed.failure);
-    return Option.none();
-  }
-  return checkNode(env)({ untrusted: false, key })(parsed.success, start);
+  const source = `${text.value}${EXPRESSION_CLOSE}`;
+  return checkSource(env)({ untrusted: false, key })(source, start).type;
 };
 
 const conditionOf = (env: ExprEnv, text: Text, key: Key): Option.Option<ExprType> => {

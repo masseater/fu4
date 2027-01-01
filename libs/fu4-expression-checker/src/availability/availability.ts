@@ -1,12 +1,7 @@
+import type { Availability } from "@r_masseater/fu4-github-data/availability";
 import inComposites from "@r_masseater/fu4-github-data/github/action-availability.json" with { type: "json" };
 import inWorkflows from "@r_masseater/fu4-github-data/github/availability.json" with { type: "json" };
 import { Array as Arr, Order, Record as Rec, pipe } from "effect";
-
-/** @hime5 fu4-expression-checker.availability.availability */
-interface Availability {
-  readonly contexts: readonly string[];
-  readonly functions: readonly string[];
-}
 
 /** @hime5 fu4-expression-checker.availability.special-functions */
 export type SpecialFunctions = Readonly<Record<string, readonly string[]>>;

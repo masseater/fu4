@@ -1,1 +1,1 @@
-export type { ActionInput } from "./action-metadata.ts";
+export type { ActionInput, PopularAction } from "./action-metadata.ts";

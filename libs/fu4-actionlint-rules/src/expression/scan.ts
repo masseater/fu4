@@ -3,14 +3,12 @@ import { check } from "@r_masseater/fu4-expression-checker/checker";
 import { parse } from "@r_masseater/fu4-expression-checker/syntax";
 import type { Expr, ExprError } from "@r_masseater/fu4-expression-checker/syntax";
 import type { ExprType } from "@r_masseater/fu4-expression-checker/types";
+import { EXPRESSION_OPEN } from "@r_masseater/fu4-rule-kit/expression-fence";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { Array as Arr, Option, Result, String as Str } from "effect";
 
 import type { ExprEnv, Typed } from "./env.ts";
 import type { Start } from "./locate.ts";
-
-/** @hime5 fu4-actionlint-rules.expression.expression-open */
-const OPEN = "${{";
 
 /** @hime5 fu4-actionlint-rules.expression.zero-offset */
 const NONE = 0;
@@ -93,7 +91,7 @@ const startAt =
   (offset: number): Start => ({ text, offset });
 
 const scanAt = ({ env, site, text }: Scan, cursor: Cursor, open: number): Scanned => {
-  const inner = open + OPEN.length;
+  const inner = open + EXPRESSION_OPEN.length;
   const rest = Str.slice(inner)(cursor.rest);
   const offset = cursor.offset + inner;
   const checked = checkSource(env)(site)(rest, startAt(text)(offset));
@@ -108,7 +106,7 @@ const scanAt = ({ env, site, text }: Scan, cursor: Cursor, open: number): Scanne
     typed: {
       ...env.locate(startAt(text)(cursor.offset + open))({
         offset: NONE,
-        length: OPEN.length + checked.offset,
+        length: EXPRESSION_OPEN.length + checked.offset,
       }),
       type: checked.type.value,
     },
@@ -119,7 +117,7 @@ const scanAt = ({ env, site, text }: Scan, cursor: Cursor, open: number): Scanne
 const scanNext =
   (scan: Scan) =>
   (cursor: Cursor): Scanned =>
-    Option.match(Str.indexOf(OPEN)(cursor.rest), {
+    Option.match(Str.indexOf(EXPRESSION_OPEN)(cursor.rest), {
       onNone: (): Scanned => ({ kind: "end" }),
       onSome: (open) => scanAt(scan, cursor, open),
     });

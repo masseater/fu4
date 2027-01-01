@@ -23,14 +23,7 @@ import {
 import type { Decoder, Fields, Mistake } from "#/decoding/index.ts";
 import { envValue } from "#/field-decoding/index.ts";
 
-import { DISPATCH_INPUT_TYPES } from "./model.ts";
-import type {
-  DispatchInputType,
-  EventBody,
-  Trigger,
-  WorkflowCallEvent,
-  WorkflowDispatchEvent,
-} from "./model.ts";
+import type { EventBody, Trigger } from "./model.ts";
 import { noStrings, strings } from "./strings.ts";
 
 export const BARE_EVENT = Struct.omit(EVENT, ["schedule"]);
@@ -40,38 +33,29 @@ const BARE_EVENTS = Rec.values(BARE_EVENT);
 /** @hime5 fu4-zizmor-documents.workflow.events */
 const EVENTS = new Set<string>([...BARE_EVENTS, EVENT.schedule]);
 
-const typesOf: Decoder<readonly string[]> = struct((fields) =>
-  defaulted("types")(strings)(noStrings)(fields),
-);
-
-const genericBody: Decoder<readonly string[]> = typesOf;
+const typesOf = struct((fields) => defaulted("types")(strings)(noStrings)(fields));
 
 const sequenceString = sequence(string);
 
-const imageVersion: Decoder<readonly string[]> = struct((fields) =>
-  Result.map(
-    Result.all([
-      required("names")(sequenceString)(fields),
-      required("versions")(sequenceString)(fields),
-    ]),
-    noStrings,
-  ),
+const imageVersion = struct((fields) =>
+  Result.all([
+    required("names")(sequenceString)(fields),
+    required("versions")(sequenceString)(fields),
+  ]),
 );
 
-const workflowRun: Decoder<readonly string[]> = struct((fields) =>
+const workflowRun = struct((fields) =>
   Result.flatMap(required("workflows")(sequence(string))(fields), () => typesOf(fields.node)),
 );
 
-const cron: Decoder<readonly string[]> = map(
-  sequence(
-    struct((fields) =>
-      Result.all([
-        required(SCHEDULE_KEY.cron)(string)(fields),
-        optional(SCHEDULE_KEY.timezone)(string)(fields),
-      ]),
-    ),
+const cron = sequence(
+  struct((fields) =>
+    Result.all([
+      required(SCHEDULE_KEY.cron)(string)(fields),
+      optional(SCHEDULE_KEY.timezone)(string)(fields),
+    ]),
   ),
-)(noStrings);
+);
 
 const described = (
   fields: Fields,
@@ -101,9 +85,7 @@ const callSecret = struct(described);
 
 export const nullAsTrue = map(unit)(() => true);
 
-const secretAsTrue = map(callSecret)(() => true);
-
-const callSecrets = record(untagged<boolean>(nullAsTrue, secretAsTrue));
+const callSecrets = record(untagged<unknown>(unit, callSecret));
 
 const callInputs = record(callInput);
 
@@ -111,39 +93,36 @@ const callOutputs = record(callOutput);
 
 const emptyMap = <Key, Value>(): ReadonlyMap<Key, Value> => new Map();
 
-const workflowCall: Decoder<WorkflowCallEvent> = struct((fields) =>
-  Result.gen(function* decode() {
-    const inputs = yield* defaulted("inputs")(callInputs)(emptyMap)(fields);
-    const outputs = yield* defaulted("outputs")(callOutputs)(emptyMap)(fields);
-    const secrets = yield* defaulted("secrets")(callSecrets)(emptyMap)(fields);
-    return { inputs, outputs, secrets: [...secrets.keys()] };
-  }),
+const workflowCall = struct((fields) =>
+  Result.all([
+    defaulted("inputs")(callInputs)(emptyMap)(fields),
+    defaulted("outputs")(callOutputs)(emptyMap)(fields),
+    defaulted("secrets")(callSecrets)(emptyMap)(fields),
+  ]),
 );
+
+const DISPATCH_INPUT_TYPES = Rec.values(Struct.omit(DISPATCH_INPUT_TYPE, ["none"]));
 
 const dispatchInput = struct((fields) =>
   Result.gen(function* decode() {
     yield* described(fields);
-    const type = yield* defaulted("type")(literal(DISPATCH_INPUT_TYPES))(
-      (): DispatchInputType => DISPATCH_INPUT_TYPE.string,
-    )(fields);
+    yield* defaulted("type")(literal(DISPATCH_INPUT_TYPES))(() => DISPATCH_INPUT_TYPE.string)(
+      fields,
+    );
     yield* defaulted("options")(sequence(envValue))(() => [])(fields);
-    return type;
+    return true;
   }),
 );
 
-const workflowDispatch: Decoder<WorkflowDispatchEvent> = struct((fields) =>
-  Result.map(optional("inputs")(record(dispatchInput))(fields), (inputs) => ({
-    inputs: Option.getOrElse(inputs, () => new Map()),
-  })),
-);
+const workflowDispatch = struct((fields) => optional("inputs")(record(dispatchInput))(fields));
 
 /** @hime5 fu4-zizmor-documents.workflow.event-bodies */
-const BODIES: Readonly<Record<string, Decoder<readonly string[]>>> = {
+const BODIES: Readonly<Record<string, Decoder<unknown>>> = {
   image_version: imageVersion,
   workflow_run: workflowRun,
   schedule: cron,
-  workflow_call: map(workflowCall)(noStrings),
-  workflow_dispatch: map(workflowDispatch)(noStrings),
+  workflow_call: workflowCall,
+  workflow_dispatch: workflowDispatch,
 };
 
 const eventBody =
@@ -152,8 +131,8 @@ const eventBody =
     if (isNull(node)) {
       return Result.succeed({ type: "default" });
     }
-    const decoder = Option.getOrElse(Option.fromNullishOr(BODIES[name]), () => genericBody);
-    return Result.map(decoder(node), (types) => ({ type: "body", node, types }));
+    const decoder = Option.getOrElse(Option.fromNullishOr(BODIES[name]), () => typesOf);
+    return Result.map(decoder(node), () => ({ type: "body", node }));
   };
 
 const namedBody =
@@ -175,34 +154,11 @@ const eventsOf = (
     Result.all,
   );
 
-const defaultCall = (
-  names: readonly string[],
-): Pick<Trigger, "workflowCall" | "workflowDispatch"> => ({
-  workflowCall: Option.liftPredicate({ inputs: new Map(), outputs: new Map(), secrets: [] }, () =>
-    names.includes(EVENT.workflow_call),
-  ),
-  workflowDispatch: Option.liftPredicate({ inputs: new Map() }, () =>
-    names.includes(EVENT.workflow_dispatch),
-  ),
-});
-
 const mappingTrigger: Decoder<Trigger> = struct((fields) =>
-  pipe(
-    eventsOf(fields),
-    Result.flatMap((events) =>
-      Result.gen(function* decode() {
-        const call = yield* optional(EVENT.workflow_call)(workflowCall)(fields);
-        const dispatch = yield* optional(EVENT.workflow_dispatch)(workflowDispatch)(fields);
-        const empty = defaultCall([...fields.entries.keys()]);
-        return {
-          events: new Map(events),
-          syntax: { type: "mapping" },
-          workflowCall: Option.orElse(call, () => empty.workflowCall),
-          workflowDispatch: Option.orElse(dispatch, () => empty.workflowDispatch),
-        };
-      }),
-    ),
-  ),
+  Result.map(eventsOf(fields), (events) => ({
+    events: new Map(events),
+    syntax: { type: "mapping" },
+  })),
 );
 
 const bareEvent = literal(BARE_EVENTS);
@@ -215,18 +171,10 @@ const bareTrigger = (names: readonly string[], syntax: Trigger["syntax"]): Trigg
     ),
   ),
   syntax,
-  workflowCall: Option.none(),
-  workflowDispatch: Option.none(),
 });
 
 export const trigger: Decoder<Trigger> = untagged<Trigger>(
   mappingTrigger,
-  map(bareEvent)((name) => ({
-    ...bareTrigger([name], { type: "scalar" }),
-    ...defaultCall([name]),
-  })),
-  map(sequence(bareEvent))((names) => ({
-    ...bareTrigger(names, { type: "sequence", events: names }),
-    ...defaultCall(names),
-  })),
+  map(bareEvent)((name) => bareTrigger([name], { type: "scalar" })),
+  map(sequence(bareEvent))((names) => bareTrigger(names, { type: "sequence", events: names })),
 );

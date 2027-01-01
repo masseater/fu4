@@ -29,8 +29,6 @@ import { checkArrayExpr, checkObjectExpr, checkObjectType, checkOne } from "./st
 /** @hime5 fu4-actionlint-rules.expression.strategy-key */
 const KEY = "jobs.<job_id>.strategy";
 
-const isSet = (value: unknown): boolean => !Predicate.isUndefined(value);
-
 /** @hime5 fu4-actionlint-rules.expression.matrix-type-single-expression */
 const SINGLE = 1;
 
@@ -186,7 +184,7 @@ const withInclude = (env: ExprEnv, base: ObjectType, include: MatrixCombinations
   }
   const assigns = pipe(
     include.combinations,
-    Arr.filter((combination) => !isSet(combination.expression)),
+    Arr.filter((combination) => Predicate.isUndefined(combination.expression)),
     Arr.flatMap((combination) => Rec.toEntries(combination.assigns)),
   );
   let out = base;

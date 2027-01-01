@@ -35,7 +35,6 @@ import { container, services, strategy } from "./job-decode.ts";
 import type {
   Concurrency,
   Defaults,
-  DeploymentEnvironment,
   JobModel,
   NormalJobModel,
   RawStep,
@@ -53,8 +52,8 @@ import { nullAsTrue, trigger } from "./trigger-decode.ts";
 const runDefaults = struct((fields) =>
   Result.gen(function* decode() {
     const shell = yield* optional("shell")(loe(string))(fields);
-    const workingDirectory = yield* optional("working-directory")(anyScalar)(fields);
-    return { shell, workingDirectory };
+    yield* optional("working-directory")(anyScalar)(fields);
+    return { shell };
   }),
 );
 
@@ -63,14 +62,14 @@ const defaults: Decoder<Defaults> = struct((fields) =>
 );
 
 const concurrency: Decoder<Concurrency> = untagged<Concurrency>(
-  map(string)((group) => ({ type: "bare", group })),
+  map(string)(() => ({ type: "bare" })),
   struct((fields) =>
     Result.gen(function* decode() {
-      const group = yield* required("group")(string)(fields);
-      const cancelInProgress = yield* defaulted("cancel-in-progress")(loe(boolean))(
+      yield* required("group")(string)(fields);
+      yield* defaulted("cancel-in-progress")(loe(boolean))(
         () => ({ type: "literal", value: false }) as const,
       )(fields);
-      return { type: "rich", group, cancelInProgress };
+      return { type: "rich" };
     }),
   ),
 );
@@ -92,13 +91,13 @@ const runsOn: Decoder<RunsOn> = untagged<RunsOn>(
   runsOnGroup,
 );
 
-const environment: Decoder<DeploymentEnvironment> = untagged<DeploymentEnvironment>(
-  map(string)((name) => ({ type: "name", name })),
+const environment: Decoder<true> = untagged<true>(
+  map(string)(() => true as const),
   struct((fields) =>
     Result.gen(function* decode() {
-      const name = yield* required("name")(string)(fields);
-      const url = yield* optional("url")(string)(fields);
-      return { type: "name-url", name, url };
+      yield* required("name")(string)(fields);
+      yield* optional("url")(string)(fields);
+      return true as const;
     }),
   ),
 );
@@ -132,12 +131,12 @@ const boolOrString: Decoder<string> = untagged<string>(map(boolean)(String), str
 const runStep: Decoder<StepModel> = struct((fields) =>
   Result.gen(function* decode() {
     const run = yield* required("run")(boolOrString)(fields);
-    const workingDirectory = yield* optional("working-directory")(string)(fields);
+    yield* optional("working-directory")(string)(fields);
     const shell = yield* optional("shell")(loe(string))(fields);
     const common = yield* shared(fields);
     return {
       ...common,
-      body: { type: "run", run, workingDirectory, shell },
+      body: { type: "run", run, shell },
     };
   }),
 );
@@ -170,16 +169,21 @@ const step: Decoder<RawStep> = keyed<RawStep>({
   ),
 });
 
-type JobCommon = Pick<NormalJobModel, "name" | "cacheMode" | "permissions" | "needs" | "if">;
+const cacheMode = literal(CACHE_MODES);
+
+type JobCommon = Pick<NormalJobModel, "name" | "cacheMode" | "permissions" | "if">;
 
 const jobCommon = (fields: Fields): Result.Result<JobCommon, Mistake> =>
-  Result.all({
-    name: optional("name")(string)(fields),
-    cacheMode: optional("cache-mode")(literal(CACHE_MODES))(fields),
-    permissions: defaulted("permissions")(permissions)(() => DEFAULT_PERMISSIONS)(fields),
-    needs: defaulted("needs")(strings)(noStrings)(fields),
-    if: optional("if")(ifCondition)(fields),
-  });
+  Result.map(
+    Result.all({
+      name: optional("name")(string)(fields),
+      cacheMode: optional("cache-mode")(cacheMode)(fields),
+      permissions: defaulted("permissions")(permissions)(() => DEFAULT_PERMISSIONS)(fields),
+      needs: defaulted("needs")(strings)(noStrings)(fields),
+      if: optional("if")(ifCondition)(fields),
+    }),
+    ({ needs: _needs, ...common }) => common,
+  );
 
 const loeBoolean = loe(boolean);
 
@@ -232,7 +236,7 @@ const inherit = literal(["inherit"]);
 
 const secrets: Decoder<Secrets> = untagged<Secrets>(
   map(inherit)((): Secrets => ({ type: "inherit" })),
-  map(secretsEnv)((each): Secrets => ({ type: "env", env: each })),
+  map(secretsEnv)((): Secrets => ({ type: "env" })),
 );
 
 const reusableJob: Decoder<JobModel> = struct((fields) =>
@@ -243,7 +247,11 @@ const reusableJob: Decoder<JobModel> = struct((fields) =>
       with: defaulted("with")(loeEnv)(emptyEnv)(fields),
       secrets: optional("secrets")(secrets)(fields),
     }),
-    ({ common, ...rest }): ReusableJobModel => ({ type: "reusable", ...common, ...rest }),
+    ({ common, with: _with, ...rest }): ReusableJobModel => ({
+      type: "reusable",
+      ...common,
+      ...rest,
+    }),
   ),
 );
 
@@ -252,15 +260,18 @@ const job = keyed<JobModel>({ "runs-on": normalJob, uses: reusableJob });
 const jobs: Decoder<WorkflowModel["jobs"]> = map(record(job))((each) => [...each.entries()]);
 
 export const decodeWorkflow: Decoder<WorkflowModel> = struct((fields) =>
-  Result.all({
-    name: optional("name")(anyScalar)(fields),
-    runName: optional("run-name")(anyScalar)(fields),
-    on: required("on")(trigger)(fields),
-    cacheMode: optional("cache-mode")(literal(CACHE_MODES))(fields),
-    permissions: defaulted("permissions")(permissions)(() => DEFAULT_PERMISSIONS)(fields),
-    env: defaulted("env")(loe(env))(emptyEnv)(fields),
-    defaults: optional("defaults")(defaults)(fields),
-    concurrency: optional("concurrency")(concurrency)(fields),
-    jobs: required("jobs")(jobs)(fields),
-  }),
+  Result.map(
+    Result.all({
+      name: optional("name")(anyScalar)(fields),
+      runName: optional("run-name")(anyScalar)(fields),
+      on: required("on")(trigger)(fields),
+      cacheMode: optional("cache-mode")(cacheMode)(fields),
+      permissions: defaulted("permissions")(permissions)(() => DEFAULT_PERMISSIONS)(fields),
+      env: defaulted("env")(loeEnv)(emptyEnv)(fields),
+      defaults: optional("defaults")(defaults)(fields),
+      concurrency: optional("concurrency")(concurrency)(fields),
+      jobs: required("jobs")(jobs)(fields),
+    }),
+    ({ runName: _runName, ...model }) => model,
+  ),
 );

@@ -3,31 +3,22 @@ import {
   leafExpressions,
   matchesPattern,
 } from "@r_masseater/fu4-expression-tree/contexts";
-import type { ContextExpr, Literal, Spanned } from "@r_masseater/fu4-expression-tree/model";
-import hosted from "@r_masseater/fu4-github-data/zizmor/github-hosted-runners.json" with { type: "json" };
+import type { ContextExpr, Spanned } from "@r_masseater/fu4-expression-tree/model";
 import type { NormalJob } from "@r_masseater/fu4-zizmor-documents/input";
-import { Array as Arr, Match, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { asBare, extracted, parseBare } from "#/expressions/index.ts";
+import { asBare, extracted, literalText, parseBare } from "#/expressions/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
 
 import { isStaticExpansion } from "./matrix.ts";
 import { jobLocation, matrixOf } from "./workflow.ts";
 
-/** @hime5 fu4-zizmor-audits.views.github-hosted-labels */
-const HOSTED: ReadonlySet<string> = new Set(hosted);
-
-/** @hime5 fu4-zizmor-audits.views.runner-evidence */
-export type RunnerEvidence = "classic-sentinel" | "runner-group" | "explicitly-flagged";
-
 /** @hime5 fu4-zizmor-audits.views.runner */
 export type Runner =
-  | { readonly type: "github-owned" }
-  | { readonly type: "third-party" }
   | {
       readonly type: "self-hosted";
       readonly location: SymbolicLocation;
-      readonly evidence: RunnerEvidence;
+      readonly runnerGroup: boolean;
       readonly fromMatrix: boolean;
     }
   | {
@@ -58,24 +49,21 @@ const sameText =
     Str.toLowerCase(left) === Str.toLowerCase(right);
 
 const selfHosted =
-  (evidence: RunnerEvidence) =>
+  (runnerGroup: boolean) =>
   ({ job, fromMatrix }: Scope): Runner => ({
     type: "self-hosted",
     location: jobLocation(job),
-    evidence,
+    runnerGroup,
     fromMatrix,
   });
 
-const evaluateRunner =
+const deniedRunners =
   (scope: Scope) =>
-  (label: string): Runner => {
+  (label: string): readonly Runner[] => {
     if (pipe(Arr.fromIterable(scope.policy.denyRunners), Arr.some(sameText(label)))) {
-      return selfHosted("explicitly-flagged")(scope);
+      return [selfHosted(false)(scope)];
     }
-    if (HOSTED.has(label)) {
-      return { type: "github-owned" };
-    }
-    return { type: "third-party" };
+    return [];
   };
 
 const selfHostedEvidence =
@@ -96,15 +84,6 @@ const indeterminate =
     fromMatrix,
   });
 
-const literalText: (literal: Literal) => string = Match.type<Literal>().pipe(
-  Match.discriminatorsExhaustive("kind")({
-    string: (literal) => literal.value,
-    null: () => "null",
-    number: (literal) => String(literal.value),
-    boolean: (literal) => String(literal.value),
-  }),
-);
-
 const isMatrix = childOf("matrix");
 
 const matrixRunners =
@@ -116,18 +95,18 @@ const matrixRunners =
       Arr.map(([, value]) => value),
     );
     if (pipe(statics, Arr.some(sameText("self-hosted")))) {
-      return [selfHosted("classic-sentinel")(scope)];
+      return [selfHosted(false)(scope)];
     }
     if (pipe(statics, Arr.some(selfHostedEvidence(scope.policy)))) {
       return [indeterminate(scope)(true)];
     }
     return pipe(
       expanded,
-      Arr.map(([isStatic, value]) => {
+      Arr.flatMap(([isStatic, value]) => {
         if (isStatic) {
-          return evaluateRunner(scope)(value);
+          return deniedRunners(scope)(value);
         }
-        return indeterminate(scope)(false);
+        return [indeterminate(scope)(false)];
       }),
     );
   };
@@ -151,7 +130,7 @@ const expand =
   (leaf: Spanned): readonly Runner[] => {
     const { expr } = leaf;
     if (expr.type === "literal") {
-      return [evaluateRunner(scope)(literalText(expr.literal))];
+      return deniedRunners(scope)(literalText(expr.literal));
     }
     if (expr.type === "context" && isMatrix(expr)) {
       return fromMatrix(scope)(expr);
@@ -186,11 +165,11 @@ export const runnersOf =
     if (value.type !== "target") {
       return Option.match(value.group, {
         onNone: () => [],
-        onSome: () => [selfHosted("runner-group")(scope)],
+        onSome: () => [selfHosted(true)(scope)],
       });
     }
     if (pipe(value.labels, Arr.some(sameText("self-hosted")))) {
-      return [selfHosted("classic-sentinel")(scope)];
+      return [selfHosted(false)(scope)];
     }
-    return pipe(value.labels, Arr.map(evaluateRunner(scope)));
+    return pipe(value.labels, Arr.flatMap(deniedRunners(scope)));
   };

@@ -2,19 +2,21 @@ import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { fieldOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { BASH_NODE, assignmentNameOf, isAppending, targetOf } from "#/nodes/index.ts";
+import {
+  BASH_NODE,
+  SCOPED_BUILTINS,
+  assignmentNameOf,
+  flagsOf,
+  isAppending,
+  keywordOf,
+  targetOf,
+} from "#/nodes/index.ts";
 import type { Target } from "#/nodes/index.ts";
 
 import type { Analysis, Execute } from "./analysis.ts";
 import { STATUS, appendAll, integerKey, isInteger, setAll, setStatus, statusOf } from "./scope.ts";
 import type { Scope, Status } from "./scope.ts";
 import { valueStatus } from "./values.ts";
-
-/** @hime5 fu4-bash-checks.flow.local-keywords */
-const LOCAL_KEYWORDS = new Set(["local", "declare", "typeset"]);
-
-/** @hime5 fu4-bash-checks.flow.flag-prefix-length */
-const FLAG = 1;
 
 /** @hime5 fu4-bash-checks.flow.assignment */
 interface Assignment {
@@ -61,16 +63,6 @@ const assign = (
   );
 };
 
-const flagsOf =
-  (prefix: string) =>
-  (node: SyntaxNode): string =>
-    pipe(
-      node.namedChildren,
-      Arr.filter((child) => child.type === BASH_NODE.word && Str.startsWith(prefix)(child.text)),
-      Arr.map((child) => Str.slice(FLAG)(child.text)),
-      Arr.join(""),
-    );
-
 const declaredName = (child: SyntaxNode): Option.Option<string> => {
   if (child.type === BASH_NODE.variableName) {
     return Option.some(child.text);
@@ -86,23 +78,18 @@ interface Declaration {
 
 const declarationOf = (node: SyntaxNode): Declaration => {
   const flags = flagsOf("-")(node);
-  const keyword = pipe(
-    Arr.head(node.children),
-    Option.map((child) => child.text),
-    Option.getOrElse(() => ""),
-  );
   return {
     integer: Str.includes("i")(flags),
-    local: LOCAL_KEYWORDS.has(keyword) && !Str.includes("g")(flags),
+    local: SCOPED_BUILTINS.has(keywordOf(node)) && !Str.includes("g")(flags),
   };
 };
 
 const integerStatus = (node: SyntaxNode, integer: boolean): Option.Option<Status> => {
   if (integer) {
-    return Option.some("clean");
+    return Option.some(STATUS.clean);
   }
   if (Str.includes("i")(flagsOf("+")(node))) {
-    return Option.some("dirty");
+    return Option.some(STATUS.dirty);
   }
   return Option.none();
 };
@@ -112,10 +99,10 @@ const declaredStatus = (
   { integer, local }: Declaration,
 ): Option.Option<Status> => {
   if (integer) {
-    return Option.some("clean");
+    return Option.some(STATUS.clean);
   }
   if (local && analysis.inFunction()) {
-    return Option.some("empty");
+    return Option.some(STATUS.empty);
   }
   return Option.none();
 };

@@ -25,7 +25,7 @@ mod tests {
         let counts = |text: &str| {
             let bytes = encode_document(text);
             let (words, _) = bytes.as_chunks();
-            [1, 3, 6].map(|at| u32::from_le_bytes(words[at]) > 0)
+            [0, 2, 5].map(|at| u32::from_le_bytes(words[at]) > 0)
         };
         assert_eq!(counts("on: push\n"), [true, true, false]);
         assert_eq!(counts("on: [\n"), [false, true, true]);

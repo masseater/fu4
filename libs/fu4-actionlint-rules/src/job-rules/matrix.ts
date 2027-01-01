@@ -3,6 +3,7 @@ import type { Rule, YamlKind } from "@r_masseater/fu4-rule-kit/engine";
 import { quote, sortedQuotes } from "@r_masseater/fu4-rule-kit/text";
 import { describePosition } from "@r_masseater/fu4-rule-kit/yaml";
 import type {
+  Job,
   Matrix,
   MatrixAssign,
   MatrixCombinations,
@@ -10,7 +11,7 @@ import type {
   RawValue,
 } from "@r_masseater/fu4-workflow-model/model";
 import type { Place } from "@r_masseater/fu4-workflow-model/places";
-import { noop, workflowRule } from "@r_masseater/fu4-workflow-model/visiting";
+import { matrixOf, noop, workflowRule } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Fail, Visitor } from "@r_masseater/fu4-workflow-model/visiting";
 import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
 
@@ -56,13 +57,11 @@ const checkDuplicates =
     }
   };
 
-const isSet = (value: unknown): boolean => !Predicate.isUndefined(value);
-
 const hasExpression = (combinations: MatrixCombinations): boolean =>
-  isSet(combinations.expression) ||
+  Predicate.isNotUndefined(combinations.expression) ||
   pipe(
     combinations.combinations,
-    Arr.some((combination) => isSet(combination.expression)),
+    Arr.some((combination) => Predicate.isNotUndefined(combination.expression)),
   );
 
 const withValue = (rows: Rows, name: string, value: RawValue): Rows => {
@@ -122,7 +121,7 @@ const isSkipped = (matrix: Matrix, exclude: MatrixCombinations): boolean =>
 const ignoredOf = (matrix: Matrix): readonly string[] =>
   pipe(
     Rec.toEntries(matrix.rows),
-    Arr.filter(([, row]) => isSet(row.expression)),
+    Arr.filter(([, row]) => Predicate.isNotUndefined(row.expression)),
     Arr.map(([name]) => name),
   );
 
@@ -148,16 +147,12 @@ const checkExclude =
     }
   };
 
-const matrixOf = (strategy: { readonly matrix?: Matrix } | undefined): Option.Option<Matrix> =>
-  pipe(
-    Option.fromNullishOr(strategy),
-    Option.flatMap((found) => Option.fromNullishOr(found.matrix)),
-    Option.filter((found) => !isSet(found.expression)),
-  );
+const literalMatrixOf = (job: Job): Option.Option<Matrix> =>
+  Option.filter(matrixOf(job), (found) => Predicate.isUndefined(found.expression));
 
 const checkMatrix = (fail: Fail, found: Matrix): void => {
   for (const row of Rec.values(found.rows)) {
-    if (!isSet(row.expression)) {
+    if (!Predicate.isNotUndefined(row.expression)) {
       checkDuplicates(fail)(row);
     }
   }
@@ -173,7 +168,7 @@ export const matrix: Rule = workflowRule({
   visitor: (fail): Visitor => ({
     ...noop(),
     jobPre: (job): void => {
-      for (const found of Option.toArray(matrixOf(job.strategy))) {
+      for (const found of Option.toArray(literalMatrixOf(job))) {
         checkMatrix(fail, found);
       }
     },

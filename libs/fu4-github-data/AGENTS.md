@@ -4,4 +4,4 @@ This workspace holds the JSON that the official rules read, in `src/github` and 
 
 The keys that a workflow may use come from GitHub's own schema (`src/github/keys.json`), so keys newer than actionlint pass, and the steps under `parallel` are checked like the others.
 
-`src/action-metadata` holds the type that the generated list of popular actions shares with the workflow model.
+`src/action-metadata` and `src/availability` hold the types that the generated data shares with the code that reads it.

@@ -1,7 +1,7 @@
 import { describe } from "@r_masseater/fu4-expression-checker/types";
 import type { ExprType } from "@r_masseater/fu4-expression-checker/types";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { Bool, Float, Int } from "@r_masseater/fu4-workflow-model/model";
+import type { Bool, NumberValue } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { Array as Arr, Option, pipe } from "effect";
 
@@ -143,7 +143,7 @@ export const checkBool =
 
 export const checkNumber =
   (env: ExprEnv) =>
-  (value: Maybe<Float | Int>, what: string, key: Key): void => {
+  (value: Maybe<NumberValue>, what: string, key: Key): void => {
     for (const found of Option.toArray(Option.fromNullishOr(value))) {
       checkTyped(env, "number")(found.expression, what, key);
     }

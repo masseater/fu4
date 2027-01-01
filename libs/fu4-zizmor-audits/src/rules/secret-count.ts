@@ -1,5 +1,6 @@
+import { childrenOf } from "@r_masseater/fu4-expression-tree/contexts";
 import type { ContextExpr, Spanned } from "@r_masseater/fu4-expression-tree/model";
-import { Array as Arr, Boolean as Bool, Match, pipe } from "effect";
+import { Array as Arr, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
 import { parsedFenced, spanLocation, supportsTemplates } from "#/expressions/index.ts";
@@ -24,31 +25,22 @@ const NONE = 0;
 /** @hime5 fu4-zizmor-audits.rules.secret-count-one */
 const ONE = 1;
 
-const none = (): number => NONE;
-
 export const total =
   (count: Count) =>
   (items: readonly Spanned[]): number =>
     Arr.reduce(items, NONE, (sum, item) => sum + count(item));
 
 const counted = ({ func, hits, context }: SecretCounter): Count => {
-  const count: Count = (spanned) =>
-    Match.value(spanned.expr).pipe(
-      Match.discriminatorsExhaustive("type")({
-        literal: none,
-        star: none,
-        identifier: none,
-        call: (expr) =>
-          Bool.match(expr.func === func && pipe(expr.args, Arr.some(hits)), {
-            onTrue: () => ONE,
-            onFalse: () => total(count)(expr.args),
-          }),
-        index: (expr) => count(expr.inner),
-        not: (expr) => count(expr.inner),
-        context: context(count),
-        binary: (expr) => count(expr.lhs) + count(expr.rhs),
-      }),
-    );
+  const count: Count = (spanned) => {
+    const { expr } = spanned;
+    if (expr.type === "context") {
+      return context(count)(expr);
+    }
+    if (expr.type === "call" && expr.func === func && pipe(expr.args, Arr.some(hits))) {
+      return ONE;
+    }
+    return total(count)(childrenOf(expr));
+  };
   return count;
 };
 

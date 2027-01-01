@@ -35,7 +35,7 @@ const reported =
   (job: NormalJob) =>
   (runner: Runner): Drafts => {
     if (runner.type === "self-hosted") {
-      if (runner.evidence === "runner-group") {
+      if (runner.runnerGroup) {
         return [base(job, "runner group used here")];
       }
       return [
@@ -45,7 +45,7 @@ const reported =
         )(base(job, "self-hosted runner used here")),
       ];
     }
-    if (runner.type === "indeterminate" && runner.selfHostedEvidence) {
+    if (runner.selfHostedEvidence) {
       return [
         withMatrix(
           "matrix may use self-hosted runners",

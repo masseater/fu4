@@ -1,4 +1,5 @@
 import { childOf, contexts, singleTail } from "@r_masseater/fu4-expression-tree/contexts";
+import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
@@ -13,7 +14,7 @@ import {
   subfeatureLocation,
 } from "#/findings/index.ts";
 import { subfeatureOf } from "#/subfeature/index.ts";
-import { jobLocation, jobLocationWithGrip } from "#/views/index.ts";
+import { hasEvent, jobLocation, jobLocationWithGrip } from "#/views/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.secrets-outside-env-meta */
 const meta = {
@@ -33,7 +34,7 @@ const isSecret = childOf("secrets");
 export const secretsOutsideEnv: Audit = {
   ...meta,
   normalJob: (job) => {
-    if (Option.isSome(job.workflow.model.on.workflowCall) || Option.isSome(job.model.environment)) {
+    if (hasEvent(job.workflow)(EVENT.workflow_call) || Option.isSome(job.model.environment)) {
       return [];
     }
     const { document } = job.workflow;

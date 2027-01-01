@@ -1,5 +1,3 @@
-import type { Option } from "effect";
-
 import type { EnvValue } from "#/env/index.ts";
 import type { StepHead } from "#/field-decoding/index.ts";
 import type { LoE } from "#/literal-or-expression/index.ts";
@@ -16,7 +14,6 @@ export type ActionStepBody =
       readonly type: "run";
       readonly run: string;
       readonly shell: LoE<string>;
-      readonly workingDirectory: Option.Option<string>;
     };
 
 /** @hime5 fu4-zizmor-documents.action.action-step-model */
@@ -32,22 +29,11 @@ export type DockerImage =
 
 /** @hime5 fu4-zizmor-documents.action.runs */
 export type Runs =
-  | { readonly type: "javascript"; readonly using: string }
-  | {
-      readonly type: "composite";
-      readonly using: string;
-      readonly steps: readonly ActionStepModel[];
-    }
-  | {
-      readonly type: "docker";
-      readonly using: string;
-      readonly image: DockerImage;
-      readonly env: ReadonlyMap<string, EnvValue>;
-    };
+  | { readonly type: "javascript" }
+  | { readonly type: "composite"; readonly steps: readonly ActionStepModel[] }
+  | { readonly type: "docker"; readonly image: DockerImage };
 
 /** @hime5 fu4-zizmor-documents.action.action-model */
 export interface ActionModel {
-  readonly name: Option.Option<string>;
-  readonly inputs: readonly string[];
   readonly runs: Runs;
 }

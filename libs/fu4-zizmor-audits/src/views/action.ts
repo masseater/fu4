@@ -39,8 +39,6 @@ const compositeView = (action: ActionInput, model: ActionStepModel, index: numbe
     input: action,
     document: action.document,
     order: [index],
-    name: model.name,
-    id: model.id,
     if: model.if,
     env: model.env,
     body: bodyOf(model.body),

@@ -15,12 +15,6 @@ const HEADS = "refs/heads/";
 /** @hime5 fu4-github-client.repositories.tags-prefix */
 const TAGS = "refs/tags/";
 
-/** @hime5 fu4-github-client.repositories.peeled-suffix */
-const PEELED = "^{}";
-
-/** @hime5 fu4-github-client.repositories.slice-start */
-const START = 0;
-
 /** @hime5 fu4-github-client.repositories.ls-refs-request */
 const REQUEST = lsRefsRequest(AGENT, "sha1");
 
@@ -42,34 +36,9 @@ const named =
       Arr.map((ref) => ({ name: Str.slice(prefix.length)(ref.name), commit: ref.oid })),
     );
 
-const isPeeled = (tag: NamedRef): boolean => Str.endsWith(PEELED)(tag.name);
-
-const unpeeled = (tag: NamedRef): NamedRef => {
-  if (!isPeeled(tag)) {
-    return tag;
-  }
-  return { name: Str.slice(START, tag.name.length - PEELED.length)(tag.name), commit: tag.commit };
-};
-
-const tagsOf = (refs: readonly RemoteRef[]): readonly NamedRef[] => {
-  const all = named(TAGS)(refs);
-  const annotated = new Set(
-    pipe(
-      all,
-      Arr.filter(isPeeled),
-      Arr.map((tag) => unpeeled(tag).name),
-    ),
-  );
-  return pipe(
-    all,
-    Arr.filter((tag) => isPeeled(tag) || !annotated.has(tag.name)),
-    Arr.map(unpeeled),
-  );
-};
-
 const refsOf = (refs: readonly RemoteRef[]): RepoRefs => ({
   branches: named(HEADS)(refs),
-  tags: tagsOf(refs),
+  tags: named(TAGS)(refs),
 });
 
 /** @hime5 fu4-github-client.repositories.unauthorized */
