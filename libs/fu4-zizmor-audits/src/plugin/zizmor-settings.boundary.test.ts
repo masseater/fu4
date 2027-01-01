@@ -4,7 +4,7 @@ import type { Outcome } from "@r_masseater/fu4-upstream-cases/cases";
 import { Array as Arr, Effect, ManagedRuntime, Option, Schema, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
-import { zizmorWith } from "./index.ts";
+import { zizmorWith } from "./plugin.ts";
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-settings.id */
 const id = Schema.String;

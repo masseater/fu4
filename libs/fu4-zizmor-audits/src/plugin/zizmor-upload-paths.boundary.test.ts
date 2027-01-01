@@ -14,7 +14,7 @@ import {
 } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
-import { zizmorWith } from "./index.ts";
+import { zizmorWith } from "./plugin.ts";
 
 /** @hime5 fu4-zizmor-audits.test.upload-paths.split-case */
 const SplitCase = Schema.Struct({

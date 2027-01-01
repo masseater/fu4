@@ -3,7 +3,7 @@ import type { Observation } from "@tanstack/oracles";
 import { Array as Arr, String as Str, pipe } from "effect";
 import { array, constantFrom, record } from "fast-check";
 
-import { deprecatedCommandsIn } from "./index.ts";
+import { deprecatedCommandsIn } from "./deprecated-commands.ts";
 
 /** @hime5 fu4-actionlint-rules.test.deprecated-commands.runs */
 const RUNS = 400;
@@ -86,7 +86,7 @@ const line = record({
 
 oracleProperty<readonly Line[], readonly Observation[]>({
   id: "fu4-rules.deprecated-commands.commands",
-  owns: ["src/deprecated-commands/index.ts#deprecatedCommandsIn"],
+  owns: ["src/deprecated-commands/deprecated-commands.ts#deprecatedCommandsIn"],
   law: {
     statement: String.raw`deprecatedCommandsIn names every deprecated workflow command of a script in order: add-path with a value, and save-state, set-output and set-env with white space, a name of letters, underscores and hyphens that starts with a letter, and a value, and gives the line of each. White space is what \s means in Go, so a vertical tab and a no-break space are none.`,
     authority: "rule_deprecated_commands.go of actionlint",
