@@ -2,6 +2,7 @@ import { quoteChar } from "@r_masseater/fu4-rule-kit/text";
 import { Option, String as Str, pipe } from "effect";
 
 import { unexpected } from "./messages.ts";
+import { isChar } from "./scanner.ts";
 import type { Glob } from "./scanner.ts";
 
 /** @hime5 fu4-actionlint-rules.glob.single-weight */
@@ -18,9 +19,6 @@ const RANGE_PLACE = "character range in []";
 
 /** @hime5 fu4-actionlint-rules.glob.class-end */
 export type ClassEnd = Option.Option<Option.Option<string>>;
-
-const is = (char: Option.Option<string>, expected: string): boolean =>
-  Option.exists(char, (found) => found === expected);
 
 const codeOf = (char: string): number =>
   Option.getOrElse(Str.codePointAt(FIRST)(char), () => FIRST);
@@ -42,7 +40,7 @@ const reversed = (glob: Glob, start: string, end: Option.Option<string>): Option
 
 const rangeEnd = (glob: Glob, start: string): Option.Option<string> => {
   glob.next();
-  if (is(glob.peek(), "]")) {
+  if (isChar(glob.peek(), "]")) {
     const char = glob.next();
     unexpected(glob)(char, RANGE_PLACE, "end of range is missing");
     return char;
@@ -69,11 +67,11 @@ const member = (glob: Glob): Option.Option<Member> => {
   if (char.value === "]") {
     return Option.some({ last: char, count: FIRST, done: true });
   }
-  if (!is(glob.peek(), "-")) {
+  if (!isChar(glob.peek(), "-")) {
     return Option.some({ last: char, count: SINGLE, done: false });
   }
   const last = rangeEnd(glob, char.value);
-  return Option.some({ last, count: RANGE, done: is(last, "]") });
+  return Option.some({ last, count: RANGE, done: isChar(last, "]") });
 };
 
 const members = (glob: Glob): ClassEnd => {
@@ -98,7 +96,7 @@ const members = (glob: Glob): ClassEnd => {
 };
 
 export const validateClass = (glob: Glob): ClassEnd => {
-  if (is(glob.peek(), "]")) {
+  if (isChar(glob.peek(), "]")) {
     const char = glob.next();
     unexpected(glob)(char, "content of character match []", "character match must not be empty");
     return Option.some(char);

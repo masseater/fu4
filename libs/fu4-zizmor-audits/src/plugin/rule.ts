@@ -7,7 +7,7 @@ import { Effect, Option, Record as Rec, Result, pipe } from "effect";
 import { findingsOf } from "#/auditing/index.ts";
 import type { AnyAudit } from "#/auditing/index.ts";
 import type { ParsedSettings } from "#/config/index.ts";
-import { reportOf } from "#/findings/index.ts";
+import { auditUrl, reportOf } from "#/findings/index.ts";
 import type { Finding } from "#/findings/index.ts";
 import { outsideContext } from "#/online/index.ts";
 
@@ -50,7 +50,7 @@ export const auditRule =
     defineRule({
       meta: {
         description: audit.desc,
-        docs: `https://docs.zizmor.sh/audits/#${audit.ident}`,
+        docs: auditUrl(audit.ident),
         kinds: Rec.values(INPUT_KIND),
         readsOtherFiles: audit.readsOtherFiles ?? false,
       },

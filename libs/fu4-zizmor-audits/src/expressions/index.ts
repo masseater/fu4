@@ -9,5 +9,6 @@ export {
   fencedInRoute,
   parseBare,
 } from "./extract.ts";
+export { literalText } from "./literal.ts";
 export { parsedFenced, spanLocation, supportsTemplates } from "./raw.ts";
 export type { ParsedFenced } from "./raw.ts";

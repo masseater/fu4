@@ -1,4 +1,4 @@
-import { CACHE_MODE } from "@r_masseater/fu4-workflow-model/model";
+import { PERMISSION_LEVEL } from "@r_masseater/fu4-zizmor-documents/workflow";
 import type { BasePermission, Permissions } from "@r_masseater/fu4-zizmor-documents/workflow";
 import { Array as Arr, Option, pipe } from "effect";
 
@@ -33,7 +33,7 @@ const broadInWorkflow = (
   }
   return pipe(
     [...permissions.permissions],
-    Arr.filter(([, permission]) => permission === CACHE_MODE.write),
+    Arr.filter(([, permission]) => permission === PERMISSION_LEVEL.write),
     Arr.map(([name]) =>
       annotated(`${name}: write is overly broad at the workflow level`)(
         withKeys("permissions", name)(location),

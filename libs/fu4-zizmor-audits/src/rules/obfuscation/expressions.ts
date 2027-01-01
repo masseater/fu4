@@ -1,6 +1,7 @@
 import { computedIndices, constevalSubexprs } from "@r_masseater/fu4-expression-tree/contexts";
 import { consteval, display } from "@r_masseater/fu4-expression-tree/evaluation";
 import type { Evaluation, Origin, Spanned } from "@r_masseater/fu4-expression-tree/model";
+import { EXPRESSION_OPEN } from "@r_masseater/fu4-rule-kit/expression-fence";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { ParsedFenced } from "#/expressions/index.ts";
@@ -10,14 +11,11 @@ import { locateWithin, subfeatureOf } from "#/subfeature/index.ts";
 /** @hime5 fu4-zizmor-audits.obfuscation.annotation */
 export type Annotation = readonly [string, Origin];
 
-/** @hime5 fu4-zizmor-audits.obfuscation.template-open */
-const TEMPLATE_OPEN = "${{";
-
 /** @hime5 fu4-zizmor-audits.obfuscation.control-character */
 const CONTROL_CHARACTER = /\p{Cc}/u;
 
 const isWritable = (text: string): boolean =>
-  !Str.includes(TEMPLATE_OPEN)(text) && !CONTROL_CHARACTER.test(text);
+  !Str.includes(EXPRESSION_OPEN)(text) && !CONTROL_CHARACTER.test(text);
 
 const replaceable = (evaluation: Evaluation): boolean =>
   evaluation.type !== "array" &&

@@ -8,8 +8,8 @@ import type {
   Defaults,
   Environment,
   Event,
-  Float,
-  Int,
+  NamedText,
+  NumberValue,
   Permissions,
 } from "./types.ts";
 
@@ -22,17 +22,11 @@ export interface ExecRun {
   readonly runPosition?: Position;
 }
 
-/** @hime5 fu4-workflow-model.model.input */
-export interface Input {
-  readonly name: Text;
-  readonly value: Text;
-}
-
 /** @hime5 fu4-workflow-model.model.exec-action */
 export interface ExecAction {
   readonly type: "action";
   readonly uses?: Text;
-  readonly inputs?: Readonly<Record<string, Input>>;
+  readonly inputs?: Readonly<Record<string, NamedText>>;
   readonly entrypoint?: Text;
   readonly args?: Text;
 }
@@ -83,18 +77,12 @@ export interface Matrix extends Position {
 export interface Strategy {
   readonly matrix?: Matrix;
   readonly failFast?: Bool;
-  readonly maxParallel?: Int;
-}
-
-/** @hime5 fu4-workflow-model.model.env-var */
-export interface EnvVar {
-  readonly name: Text;
-  readonly value: Text;
+  readonly maxParallel?: NumberValue;
 }
 
 /** @hime5 fu4-workflow-model.model.env */
 export interface Env {
-  readonly vars: Readonly<Record<string, EnvVar>>;
+  readonly vars: Readonly<Record<string, NamedText>>;
   readonly expression?: Text;
 }
 
@@ -106,7 +94,7 @@ export interface Step {
   readonly exec?: Exec;
   readonly env?: Env;
   readonly continueOnError?: Bool;
-  readonly timeoutMinutes?: Float;
+  readonly timeoutMinutes?: NumberValue;
 }
 
 /** @hime5 fu4-workflow-model.model.credentials */
@@ -145,17 +133,11 @@ export interface Runner {
   readonly group?: Text;
 }
 
-/** @hime5 fu4-workflow-model.model.call-value */
-export interface CallValue {
-  readonly name: Text;
-  readonly value: Text;
-}
-
 /** @hime5 fu4-workflow-model.model.workflow-call */
 export interface WorkflowCall {
   readonly uses?: Text;
-  readonly inputs: Readonly<Record<string, CallValue>>;
-  readonly secrets: Readonly<Record<string, CallValue>>;
+  readonly inputs: Readonly<Record<string, NamedText>>;
+  readonly secrets: Readonly<Record<string, NamedText>>;
   readonly inheritSecrets: boolean;
 }
 
@@ -180,7 +162,7 @@ export interface Job extends Position {
   readonly defaults?: Defaults;
   readonly condition?: Text;
   readonly steps?: readonly Step[];
-  readonly timeoutMinutes?: Float;
+  readonly timeoutMinutes?: NumberValue;
   readonly strategy?: Strategy;
   readonly continueOnError?: Bool;
   readonly container?: Container;

@@ -84,6 +84,9 @@ const columnOf = (place: Place): number => {
   return place.column;
 };
 
+export const isChar = (char: Option.Option<string>, expected: string): boolean =>
+  Option.exists(char, (found) => found === expected);
+
 export const globOf = ({ pattern, isRef }: GlobInput): Glob => {
   const chars = codePoints(pattern);
   const errors: InvalidGlob[] = [];

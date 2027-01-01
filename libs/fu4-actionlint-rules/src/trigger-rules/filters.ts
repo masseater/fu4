@@ -1,5 +1,6 @@
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import type { EventFilter } from "@r_masseater/fu4-workflow-model/model";
+import { isBefore } from "@r_masseater/fu4-workflow-model/places";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
 import { Array as Arr, Option, pipe } from "effect";
@@ -16,9 +17,6 @@ const SINGLE = 1;
 
 /** @hime5 fu4-actionlint-rules.trigger-rules.event-noun */
 const NOUN: Readonly<Record<string, string>> = { true: "event", false: "events" };
-
-const isBefore = (left: Text, right: Text): boolean =>
-  left.line < right.line || (left.line === right.line && left.column < right.column);
 
 const laterOf = (left: Text, right: Text): Text => {
   if (isBefore(left, right)) {

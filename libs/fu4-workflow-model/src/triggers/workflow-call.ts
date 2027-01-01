@@ -18,20 +18,13 @@ import {
   setters,
 } from "#/decoding/index.ts";
 import type { Entry, Handler, Sink } from "#/decoding/index.ts";
-import { CALL_INPUT_TYPE, DISPATCH_INPUT_TYPE } from "#/model/index.ts";
+import { CALL_INPUT_TYPE, CALL_VALUE_TYPES } from "#/model/index.ts";
 import type {
   CallEventInput,
   CallEventOutput,
   CallEventSecret,
-  CallInputType,
   WorkflowCallEvent,
 } from "#/model/index.ts";
-
-const CALL_TYPES: Readonly<Record<string, CallInputType>> = {
-  [DISPATCH_INPUT_TYPE.boolean]: DISPATCH_INPUT_TYPE.boolean,
-  [DISPATCH_INPUT_TYPE.number]: DISPATCH_INPUT_TYPE.number,
-  [DISPATCH_INPUT_TYPE.string]: DISPATCH_INPUT_TYPE.string,
-};
 
 /** @hime5 fu4-workflow-model.triggers.input-state */
 interface InputState {
@@ -46,7 +39,7 @@ const inputType =
     if (!checkString(sink)(node)) {
       return { ...state, typed: true };
     }
-    return Option.match(Rec.get(CALL_TYPES, node.value), {
+    return Option.match(Rec.get(CALL_VALUE_TYPES, node.value), {
       onSome: (kind): InputState => ({ input: { ...state.input, kind }, typed: true }),
       onNone: (): InputState => {
         sink.error(

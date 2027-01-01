@@ -41,7 +41,7 @@ mod tests {
     use crate::transfer::NONE;
 
     fn header(bytes: &[u8]) -> Vec<u32> {
-        bytes[..32]
+        bytes[..28]
             .as_chunks::<4>()
             .0
             .iter()
@@ -53,9 +53,9 @@ mod tests {
     fn parses_bash_and_powershell_without_a_semantic_tree() {
         for language in [ScriptLanguage::Bash, ScriptLanguage::PowerShell] {
             let all = header(&encode_script(language, "echo hi\n"));
-            assert_eq!(all[2], NONE);
-            assert!(all[3] > 1);
-            assert_eq!(all[4], 0);
+            assert_eq!(all[1], NONE);
+            assert!(all[2] > 1);
+            assert_eq!(all[3], 0);
         }
     }
 

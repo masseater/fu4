@@ -6,8 +6,8 @@ import type {
   ReusableJob,
   WorkflowInput,
 } from "@r_masseater/fu4-zizmor-documents/input";
+import { PERMISSION_LEVEL, BARE_EVENT } from "@r_masseater/fu4-zizmor-documents/workflow";
 import type { Permissions } from "@r_masseater/fu4-zizmor-documents/workflow";
-import { BARE_EVENT } from "@r_masseater/fu4-zizmor-documents/workflow";
 import { Array as Arr, Boolean as Bool, Option, pipe } from "effect";
 
 import { keepsRunning } from "#/expressions/index.ts";
@@ -115,7 +115,7 @@ export const hasIdToken = (job: NormalJob): boolean => {
   if (permissions.type === "base") {
     return permissions.base === "write-all";
   }
-  return permissions.permissions.get("id-token") === "write";
+  return permissions.permissions.get("id-token") === PERMISSION_LEVEL.write;
 };
 
 export const matrixOf = (job: NormalJob): Option.Option<MatrixView> =>

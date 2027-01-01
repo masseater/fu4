@@ -137,9 +137,6 @@ const cooldownDrafts = (model: UpdateModel, configured: Configured): readonly Fi
 };
 
 const missingDrafts = (minimum: number, update: UpdateView): readonly FindingDraft[] => {
-  if (minimum <= DEFAULT_DAYS) {
-    return [];
-  }
   const { route } = updateLocation(update);
   const days = String(minimum);
   return [
@@ -156,15 +153,10 @@ const missingDrafts = (minimum: number, update: UpdateView): readonly FindingDra
 const draftsOf =
   (minimum: number) =>
   (update: UpdateView): readonly FindingDraft[] =>
-    pipe(
-      Option.toArray(Arr.get(update.input.model.updates, update.index)),
-      Arr.flatMap((model) =>
-        Option.match(model.cooldown, {
-          onNone: () => missingDrafts(minimum, update),
-          onSome: (cooldown) => cooldownDrafts(model, { minimum, update, cooldown }),
-        }),
-      ),
-    );
+    Option.match(update.model.cooldown, {
+      onNone: () => missingDrafts(minimum, update),
+      onSome: (cooldown) => cooldownDrafts(update.model, { minimum, update, cooldown }),
+    });
 
 /** @hime5 fu4-zizmor-audits.rules.dependabot-cooldown-audit */
 export const dependabotCooldown: Audit = {

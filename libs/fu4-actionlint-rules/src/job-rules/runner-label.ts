@@ -2,7 +2,7 @@ import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
 import { containsExpression } from "@r_masseater/fu4-workflow-model/expression-text";
 import type { Job, Matrix } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
-import { noop, workflowRule } from "@r_masseater/fu4-workflow-model/visiting";
+import { matrixOf, noop, workflowRule } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Fail, Visitor } from "@r_masseater/fu4-workflow-model/visiting";
 import { Array as Arr, Option, pipe } from "effect";
 
@@ -56,12 +56,6 @@ const checkLabel =
       checker.tracker.remember(compat, label);
     }
   };
-
-const matrixOf = (job: Job): Option.Option<Matrix> =>
-  pipe(
-    Option.fromNullishOr(job.strategy),
-    Option.flatMap((strategy) => Option.fromNullishOr(strategy.matrix)),
-  );
 
 const checkSingle = (checker: Checker, label: Text): void => {
   if (containsExpression(label.value)) {

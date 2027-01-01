@@ -47,13 +47,8 @@ const runBody: Decoder<ActionStepModel["body"]> = struct((fields) =>
   Result.gen(function* decode() {
     const run = yield* required("run")(string)(fields);
     const shell = yield* required("shell")(loe(string))(fields);
-    const workingDirectory = yield* optional("working-directory")(string)(fields);
-    return {
-      type: "run",
-      run,
-      shell,
-      workingDirectory,
-    };
+    yield* optional("working-directory")(string)(fields);
+    return { type: "run", run, shell };
   }),
 );
 
@@ -86,45 +81,45 @@ const dockerImage: Decoder<DockerImage> = untagged<DockerImage>(
 const runs: Decoder<Runs> = keyed<Runs>({
   main: struct((fields) =>
     Result.gen(function* decode() {
-      const using = yield* required("using")(string)(fields);
+      yield* required("using")(string)(fields);
       yield* required("main")(string)(fields);
       yield* optional("pre")(string)(fields);
       yield* optional("pre-if")(ifCondition)(fields);
       yield* optional("post")(string)(fields);
       yield* optional("post-if")(ifCondition)(fields);
-      return { type: RUNS_KIND.javascript, using };
+      return { type: RUNS_KIND.javascript };
     }),
   ),
   steps: struct((fields) =>
     Result.gen(function* decode() {
-      const using = yield* required("using")(string)(fields);
+      yield* required("using")(string)(fields);
       const steps = yield* required("steps")(sequence(step))(fields);
-      return { type: RUNS_KIND.composite, using, steps };
+      return { type: RUNS_KIND.composite, steps };
     }),
   ),
   image: struct((fields) =>
     Result.gen(function* decode() {
-      const using = yield* required("using")(string)(fields);
+      yield* required("using")(string)(fields);
       const image = yield* required("image")(dockerImage)(fields);
-      const dockerEnv = yield* defaulted("env")(env)(() => new Map())(fields);
+      yield* defaulted("env")(env)(() => new Map())(fields);
       yield* optional("entrypoint")(string)(fields);
       yield* optional("pre-entrypoint")(string)(fields);
       yield* optional("pre-if")(ifCondition)(fields);
       yield* optional("post-entrypoint")(string)(fields);
       yield* optional("post-if")(ifCondition)(fields);
-      return { type: RUNS_KIND.docker, using, image, env: dockerEnv };
+      return { type: RUNS_KIND.docker, image };
     }),
   ),
 });
 
 export const decodeAction: Decoder<ActionModel> = struct((fields) =>
   Result.gen(function* decode() {
-    const name = yield* optional("name")(anyScalar)(fields);
+    yield* optional("name")(anyScalar)(fields);
     yield* optional("author")(anyScalar)(fields);
     yield* optional("description")(anyScalar)(fields);
-    const inputs = yield* defaulted("inputs")(record(input))(() => new Map())(fields);
+    yield* defaulted("inputs")(record(input))(() => new Map())(fields);
     yield* defaulted("outputs")(record(output))(() => new Map())(fields);
     const each = yield* required("runs")(runs)(fields);
-    return { name, inputs: [...inputs.keys()], runs: each };
+    return { runs: each };
   }),
 );

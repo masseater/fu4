@@ -19,7 +19,7 @@ const START = 0;
 export const NONE = 4_294_967_295;
 
 /** @hime5 fu4.view.header-words */
-const HEADER_WORDS = 8;
+const HEADER_WORDS = 7;
 
 /** @hime5 fu4.view.semantic-words */
 const SEMANTIC_WORDS = 10;
@@ -32,14 +32,13 @@ const ERROR_WORDS = 3;
 
 /** @hime5 fu4.view.header */
 const HEADER = {
-  version: 0,
-  semanticCount: 1,
-  semanticRoot: 2,
-  concreteCount: 3,
-  concreteRoot: 4,
-  childCount: 5,
-  errorCount: 6,
-  stringCount: 7,
+  semanticCount: 0,
+  semanticRoot: 1,
+  concreteCount: 2,
+  concreteRoot: 3,
+  childCount: 4,
+  errorCount: 5,
+  stringCount: 6,
 } as const;
 
 /** @hime5 fu4.view.semantic */
@@ -76,9 +75,7 @@ export const FLAG = { named: 1, error: 2, missing: 4, extra: 8, hasError: 16 } a
 
 /** @hime5 fu4.view.source-view */
 export interface SourceView {
-  readonly semanticCount: number;
   readonly semanticRoot: Option.Option<number>;
-  readonly concreteCount: number;
   readonly concreteRoot: Option.Option<number>;
   readonly errorCount: number;
   readonly semantic: (id: number, field: number) => number;
@@ -92,13 +89,11 @@ export interface SourceView {
 /** @hime5 fu4.view.utf16 */
 const UTF16 = "utf-16le";
 
-const rootOf = (value: number): Option.Option<number> =>
-  Option.liftPredicate(value, (id) => id !== NONE);
+export const present = (index: number): Option.Option<number> =>
+  Option.liftPredicate(index, (value) => value !== NONE);
 
 /** @hime5 fu4.view.layout */
 interface Layout {
-  readonly semanticCount: number;
-  readonly concreteCount: number;
   readonly errorCount: number;
   readonly semanticAt: number;
   readonly concreteAt: number;
@@ -118,8 +113,6 @@ const layoutOf = (header: Uint32Array): Layout => {
   const spanAt = errorAt + errorCount * ERROR_WORDS;
   const blobAt = (spanAt + fields.stringCount * stringWords()) * wordBytes();
   return {
-    semanticCount,
-    concreteCount,
     errorCount,
     semanticAt,
     concreteAt,
@@ -140,10 +133,8 @@ export const sourceView = (raw: Uint8Array): SourceView => {
     stringWords(),
   );
   return {
-    semanticCount: layout.semanticCount,
-    semanticRoot: rootOf(wordAt(header)(HEADER.semanticRoot)),
-    concreteCount: layout.concreteCount,
-    concreteRoot: rootOf(wordAt(header)(HEADER.concreteRoot)),
+    semanticRoot: present(wordAt(header)(HEADER.semanticRoot)),
+    concreteRoot: present(wordAt(header)(HEADER.concreteRoot)),
     errorCount: layout.errorCount,
     semantic: (id, field) => wordAt(words)(layout.semanticAt + id * SEMANTIC_WORDS + field),
     concrete: (id, field) => wordAt(words)(layout.concreteAt + id * CONCRETE_WORDS + field),

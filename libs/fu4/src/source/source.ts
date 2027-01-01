@@ -4,7 +4,7 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { YAML_KIND, YAML_KINDS, YAML_STYLE, YAML_STYLES } from "#/config/index.ts";
 import type { ParseError, Position, Source, SyntaxNode, YamlNode } from "#/config/index.ts";
 
-import { CONCRETE, ERROR, FLAG, NONE, SEMANTIC, sourceView } from "./view.ts";
+import { CONCRETE, ERROR, FLAG, SEMANTIC, present, sourceView } from "./view.ts";
 import type { SourceView } from "./view.ts";
 
 /** @hime5 fu4.source.first */
@@ -70,9 +70,6 @@ const yamlTree = (view: SourceView): ((id: number) => YamlNode) => {
 };
 
 const hasFlag = (flags: number, flag: number): boolean => Math.floor(flags / flag) % BIT === SET;
-
-const present = (index: number): Option.Option<number> =>
-  Option.liftPredicate(index, (value) => value !== NONE);
 
 const syntaxNode =
   (view: SourceView, at: (id: number) => SyntaxNode) =>

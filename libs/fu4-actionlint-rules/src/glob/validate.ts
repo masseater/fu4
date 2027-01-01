@@ -2,7 +2,7 @@ import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect
 
 import { validateClass } from "./class.ts";
 import { invalidRefChar, unexpected } from "./messages.ts";
-import { globOf } from "./scanner.ts";
+import { globOf, isChar } from "./scanner.ts";
 import type { Glob, InvalidGlob } from "./scanner.ts";
 
 /** @hime5 fu4-actionlint-rules.glob.range-reason */
@@ -34,9 +34,6 @@ const PATH_ERRORS = {
 
 /** @hime5 fu4-actionlint-rules.glob.validate-start */
 const START = 0;
-
-const is = (char: Option.Option<string>, expected: string): boolean =>
-  Option.exists(char, (found) => found === expected);
 
 const within = (char: Option.Option<string>, set: readonly string[]): boolean =>
   Option.exists(char, (found) => Arr.contains(set, found));
@@ -149,13 +146,13 @@ const negated = (glob: Glob): boolean => {
 };
 
 const validateStart = (glob: Glob): boolean => {
-  if (glob.isRef && is(glob.peek(), "/")) {
+  if (glob.isRef && isChar(glob.peek(), "/")) {
     glob.next();
     invalidRefChar(glob)(Option.some("/"), "ref name must not start with /");
     glob.setPrec(true);
     return true;
   }
-  if (!is(glob.peek(), "!")) {
+  if (!isChar(glob.peek(), "!")) {
     return true;
   }
   return negated(glob);

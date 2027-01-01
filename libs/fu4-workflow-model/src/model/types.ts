@@ -1,4 +1,5 @@
 import type { Position } from "@r_masseater/fu4-rule-kit/engine";
+import { Record as Rec, Struct } from "effect";
 
 import type { Text } from "#/places/index.ts";
 
@@ -8,14 +9,8 @@ export interface Bool extends Position {
   readonly expression?: Text;
 }
 
-/** @hime5 fu4-workflow-model.model.int */
-export interface Int {
-  readonly value: number;
-  readonly expression?: Text;
-}
-
-/** @hime5 fu4-workflow-model.model.float */
-export interface Float {
+/** @hime5 fu4-workflow-model.model.number-value */
+export interface NumberValue {
   readonly value: number;
   readonly expression?: Text;
 }
@@ -102,6 +97,12 @@ export const CALL_INPUT_TYPE = {
 
 export type CallInputType = (typeof CALL_INPUT_TYPE)[keyof typeof CALL_INPUT_TYPE];
 
+/** @hime5 fu4-workflow-model.model.call-value-types */
+export const CALL_VALUE_TYPES: Readonly<Record<string, CallValueType>> = Struct.omit(
+  CALL_INPUT_TYPE,
+  ["invalid"],
+);
+
 /** @hime5 fu4-workflow-model.model.call-event-input */
 export interface CallEventInput extends TriggerParameter {
   readonly id: string;
@@ -143,8 +144,8 @@ export type Event =
   | WorkflowCallEvent
   | ImageVersionEvent;
 
-/** @hime5 fu4-workflow-model.model.permission-scope */
-export interface PermissionScope {
+/** @hime5 fu4-workflow-model.model.named-text */
+export interface NamedText {
   readonly name: Text;
   readonly value: Text;
 }
@@ -152,7 +153,7 @@ export interface PermissionScope {
 /** @hime5 fu4-workflow-model.model.permissions */
 export interface Permissions {
   readonly all?: Text;
-  readonly scopes: Readonly<Record<string, PermissionScope>>;
+  readonly scopes: Readonly<Record<string, NamedText>>;
 }
 
 /** @hime5 fu4-workflow-model.model.cache-mode-by-name */
@@ -163,14 +164,9 @@ export const CACHE_MODE = {
   none: "none",
 } as const;
 
-export const CACHE_MODES = [
-  CACHE_MODE.read,
-  CACHE_MODE.write,
-  CACHE_MODE.writeOnly,
-  CACHE_MODE.none,
-] as const;
+export type CacheMode = (typeof CACHE_MODE)[keyof typeof CACHE_MODE];
 
-export type CacheMode = (typeof CACHE_MODES)[number];
+export const CACHE_MODES: readonly CacheMode[] = Rec.values(CACHE_MODE);
 
 /** @hime5 fu4-workflow-model.model.defaults-run */
 export interface DefaultsRun {

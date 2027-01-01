@@ -11,11 +11,11 @@ import {
 import type { HttpClient } from "effect/http";
 import { parse as parseYaml } from "yaml";
 
-import type { ActionInput } from "#/action-metadata/index.ts";
+import type { ActionInput, PopularAction } from "#/action-metadata/index.ts";
 
 import { failedWith } from "./errors.ts";
 import type { GenerateDataError } from "./errors.ts";
-import { fetchText } from "./fetch.ts";
+import { fetchDecoded, fetchText } from "./fetch.ts";
 import { isRetiredRuntime } from "./runtime.ts";
 import { POPULAR_SEED, rawFile } from "./sources.ts";
 
@@ -50,7 +50,8 @@ const RegistryEntry = Schema.Struct({
   skip_outputs: Skip,
 });
 
-const decodeRegistry = Schema.decodeEffect(Schema.fromJsonString(Schema.Array(RegistryEntry)));
+/** @hime5 fu4-github-data.generate-data.registry */
+const Registry = Schema.Array(RegistryEntry);
 
 type Entry = typeof RegistryEntry.Type;
 
@@ -77,16 +78,6 @@ const ActionYaml = Schema.Struct({
 });
 
 const decodeAction = Schema.decodeUnknownEffect(ActionYaml);
-
-/** @hime5 fu4-github-data.generate-data.popular-action */
-export interface PopularAction {
-  readonly name: string;
-  readonly inputs: Readonly<Record<string, ActionInput>>;
-  readonly outputs: Readonly<Record<string, { readonly name: string }>>;
-  readonly skipInputs: boolean;
-  readonly skipOutputs: boolean;
-  readonly using: string;
-}
 
 /** @hime5 fu4-github-data.generate-data.popular-actions-type */
 export interface PopularActions {
@@ -168,10 +159,7 @@ export const popularActions: Effect.Effect<
   GenerateDataError,
   HttpClient.HttpClient
 > = Effect.gen(function* popularActions() {
-  const seed = yield* fetchText(POPULAR_SEED);
-  const registry = yield* decodeRegistry(seed).pipe(
-    Effect.mapError(failedWith("could not read the popular action list")),
-  );
+  const registry = yield* fetchDecoded(Registry, "the popular action list", POPULAR_SEED);
   const requests = pipe(
     registry,
     Arr.flatMap((entry) => pipe(entry.tags, Arr.map(fetchAction(entry)))),

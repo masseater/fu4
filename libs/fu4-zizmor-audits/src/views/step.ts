@@ -45,7 +45,7 @@ export interface MatrixView {
 }
 
 /** @hime5 fu4-zizmor-audits.views.step-view */
-export interface StepView extends Pick<StepModel, "id" | "if" | "name"> {
+export interface StepView extends Pick<StepModel, "if"> {
   readonly input: AuditInput;
   readonly document: Document;
   readonly order: readonly number[];

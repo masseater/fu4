@@ -1,6 +1,7 @@
 import type { YamlNode } from "@r_masseater/fu4-rule-kit/engine";
-import { DISPATCH_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/model";
-import type { CacheMode, CallValueType } from "@r_masseater/fu4-workflow-model/model";
+import { CACHE_MODE } from "@r_masseater/fu4-workflow-model/model";
+import type { CacheMode } from "@r_masseater/fu4-workflow-model/model";
+import { Struct } from "effect";
 import type { Option } from "effect";
 
 import type { EnvValue } from "#/env/index.ts";
@@ -8,32 +9,10 @@ import type { StepHead } from "#/field-decoding/index.ts";
 import type { If, LoE } from "#/literal-or-expression/index.ts";
 import type { DockerUses, Uses } from "#/uses/index.ts";
 
-export const DISPATCH_INPUT_TYPES = [
-  DISPATCH_INPUT_TYPE.boolean,
-  DISPATCH_INPUT_TYPE.choice,
-  DISPATCH_INPUT_TYPE.environment,
-  DISPATCH_INPUT_TYPE.number,
-  DISPATCH_INPUT_TYPE.string,
-] as const;
-
-export type DispatchInputType = (typeof DISPATCH_INPUT_TYPES)[number];
-
-/** @hime5 fu4-zizmor-documents.workflow.workflow-call-event */
-export interface WorkflowCallEvent {
-  readonly inputs: ReadonlyMap<string, CallValueType>;
-  readonly outputs: ReadonlyMap<string, string>;
-  readonly secrets: readonly string[];
-}
-
-/** @hime5 fu4-zizmor-documents.workflow.workflow-dispatch-event */
-export interface WorkflowDispatchEvent {
-  readonly inputs: ReadonlyMap<string, DispatchInputType>;
-}
-
 /** @hime5 fu4-zizmor-documents.workflow.event-body */
 export type EventBody =
   | { readonly type: "default" }
-  | { readonly type: "body"; readonly node: YamlNode; readonly types: readonly string[] };
+  | { readonly type: "body"; readonly node: YamlNode };
 
 /** @hime5 fu4-zizmor-documents.workflow.trigger-syntax */
 export type TriggerSyntax =
@@ -45,14 +24,11 @@ export type TriggerSyntax =
 export interface Trigger {
   readonly events: ReadonlyMap<string, EventBody>;
   readonly syntax: TriggerSyntax;
-  readonly workflowCall: Option.Option<WorkflowCallEvent>;
-  readonly workflowDispatch: Option.Option<WorkflowDispatchEvent>;
 }
 
 /** @hime5 fu4-zizmor-documents.workflow.run-defaults */
 export interface RunDefaults {
   readonly shell: Option.Option<LoE<string>>;
-  readonly workingDirectory: Option.Option<string>;
 }
 
 /** @hime5 fu4-zizmor-documents.workflow.defaults */
@@ -61,9 +37,9 @@ export interface Defaults {
 }
 
 /** @hime5 fu4-zizmor-documents.workflow.concurrency */
-export type Concurrency =
-  | { readonly type: "bare"; readonly group: string }
-  | { readonly type: "rich"; readonly group: string; readonly cancelInProgress: LoE<boolean> };
+export interface Concurrency {
+  readonly type: "bare" | "rich";
+}
 
 /** @hime5 fu4-zizmor-documents.workflow.runs-on */
 export type RunsOn =
@@ -73,11 +49,6 @@ export type RunsOn =
       readonly group: Option.Option<string>;
       readonly labels: readonly string[];
     };
-
-/** @hime5 fu4-zizmor-documents.workflow.deployment-environment */
-export type DeploymentEnvironment =
-  | { readonly type: "name"; readonly name: string }
-  | { readonly type: "name-url"; readonly name: string; readonly url: Option.Option<string> };
 
 /** @hime5 fu4-zizmor-documents.workflow.shared-step-fields */
 export interface SharedStepFields extends StepHead {
@@ -94,7 +65,6 @@ export type StepBody =
   | {
       readonly type: "run";
       readonly run: string;
-      readonly workingDirectory: Option.Option<string>;
       readonly shell: Option.Option<LoE<string>>;
     };
 
@@ -150,7 +120,9 @@ export type Container =
 /** @hime5 fu4-zizmor-documents.workflow.base-permission */
 export type BasePermission = "default" | "read-all" | "write-all";
 
-export type Permission = Exclude<CacheMode, "write-only">;
+export const PERMISSION_LEVEL = Struct.omit(CACHE_MODE, ["writeOnly"]);
+
+export type Permission = (typeof PERMISSION_LEVEL)[keyof typeof PERMISSION_LEVEL];
 
 /** @hime5 fu4-zizmor-documents.workflow.permissions */
 export type Permissions =
@@ -163,10 +135,9 @@ export interface NormalJobModel {
   readonly name: Option.Option<string>;
   readonly cacheMode: Option.Option<CacheMode>;
   readonly permissions: Permissions;
-  readonly needs: readonly string[];
   readonly if: Option.Option<If>;
   readonly runsOn: LoE<RunsOn>;
-  readonly environment: Option.Option<DeploymentEnvironment>;
+  readonly environment: Option.Option<true>;
   readonly concurrency: Option.Option<Concurrency>;
   readonly env: LoE<ReadonlyMap<string, EnvValue>>;
   readonly defaults: Option.Option<Defaults>;
@@ -177,9 +148,9 @@ export interface NormalJobModel {
 }
 
 /** @hime5 fu4-zizmor-documents.workflow.secrets */
-export type Secrets =
-  | { readonly type: "inherit" }
-  | { readonly type: "env"; readonly env: ReadonlyMap<string, EnvValue> };
+export interface Secrets {
+  readonly type: "inherit" | "env";
+}
 
 /** @hime5 fu4-zizmor-documents.workflow.reusable-job-model */
 export interface ReusableJobModel {
@@ -187,10 +158,8 @@ export interface ReusableJobModel {
   readonly name: Option.Option<string>;
   readonly cacheMode: Option.Option<CacheMode>;
   readonly permissions: Permissions;
-  readonly needs: readonly string[];
   readonly if: Option.Option<If>;
   readonly uses: Uses;
-  readonly with: LoE<ReadonlyMap<string, EnvValue>>;
   readonly secrets: Option.Option<Secrets>;
 }
 
@@ -200,7 +169,6 @@ export type JobModel = NormalJobModel | ReusableJobModel;
 /** @hime5 fu4-zizmor-documents.workflow.workflow-model */
 export interface WorkflowModel {
   readonly name: Option.Option<string>;
-  readonly runName: Option.Option<string>;
   readonly on: Trigger;
   readonly cacheMode: Option.Option<CacheMode>;
   readonly permissions: Permissions;

@@ -7,7 +7,7 @@ import { makeAnalysis } from "./analysis.ts";
 import type { Execute } from "./analysis.ts";
 import { ASSIGN_HANDLERS } from "./assign.ts";
 import { CALL_HANDLERS, callUncalled } from "./calls.ts";
-import { initialScope, setAll } from "./scope.ts";
+import { STATUS, initialScope, setAll } from "./scope.ts";
 import type { Scope } from "./scope.ts";
 import { STATEMENT_HANDLERS } from "./statements.ts";
 
@@ -19,7 +19,7 @@ const unset: Execute = (analysis, flow, node) => {
     pipe(
       node.namedChildren,
       Arr.filter((child) => child.type === BASH_NODE.variableName),
-      Arr.map((child) => ({ name: child.text, status: "dirty" as const })),
+      Arr.map((child) => ({ name: child.text, status: STATUS.dirty })),
     ),
   )(flow);
 };

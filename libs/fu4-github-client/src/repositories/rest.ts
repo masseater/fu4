@@ -20,8 +20,8 @@ export const inaccessible = (slug: string): GitHubError =>
 
 export const apiGet =
   ({ token, transport }: Session) =>
-  (path: string, query: Readonly<Record<string, string>>): GitHubEffect<Reply> =>
-    transport(apiRequest({ token, path, query, accept: "application/vnd.github+json" }));
+  (path: string): GitHubEffect<Reply> =>
+    transport(apiRequest({ token, path, query: {}, accept: "application/vnd.github+json" }));
 
 export const decoded =
   <Value>(decode: Decode<Value>) =>

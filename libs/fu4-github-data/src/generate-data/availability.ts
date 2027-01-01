@@ -1,8 +1,10 @@
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import type { HttpClient } from "effect/http";
 
-import { GenerateDataError, failedWith } from "./errors.ts";
-import { fetchText } from "./fetch.ts";
+import type { Availability } from "#/availability/index.ts";
+
+import { GenerateDataError } from "./errors.ts";
+import { fetchDecoded } from "./fetch.ts";
 import { renderDocs } from "./liquid.ts";
 import { bodyRows, cellsOf, listOf, parseMarkdown, sectionTitled, tablesOf } from "./markdown.ts";
 import { ACTION_PARSER_SCHEMA, CONTEXTS, WORKFLOW_PARSER_SCHEMA } from "./sources.ts";
@@ -30,12 +32,6 @@ const ACTION_ROOT = "action-root";
 
 /** @hime5 fu4-github-data.generate-data.separator */
 const SEPARATOR = ".";
-
-/** @hime5 fu4-github-data.generate-data.availability-type */
-export interface Availability {
-  readonly contexts: readonly string[];
-  readonly functions: readonly string[];
-}
 
 /** @hime5 fu4-github-data.generate-data.entry */
 type Entry = readonly [string, Availability];
@@ -238,13 +234,8 @@ const documentedKeys = (
     Effect.mapError(() => GenerateDataError.make({ message: "no Context availability table" })),
   );
 
-const decodeParserSchema = Schema.decodeEffect(Schema.fromJsonString(ParserSchema));
-
 const parserKeys = Effect.fnUntraced(function* parserKeys(url: string, root: string) {
-  const source = yield* fetchText(url);
-  const { definitions } = yield* decodeParserSchema(source).pipe(
-    Effect.mapError(failedWith(`could not read the parser schema at ${url}`)),
-  );
+  const { definitions } = yield* fetchDecoded(ParserSchema, `the parser schema at ${url}`, url);
   return schemaKeys(definitions)({ name: root, path: "", ancestors: [] });
 });
 

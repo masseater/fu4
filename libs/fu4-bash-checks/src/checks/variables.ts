@@ -12,9 +12,12 @@ import {
   BASH_NODE,
   ancestors,
   commandWrites,
+  SCOPED_BUILTINS,
   descriptorOf,
+  flagsOf,
   hasAllexport,
   isAppending,
+  isAssignmentOnly,
   keywordOf,
   sameNode,
   targetOf,
@@ -30,16 +33,8 @@ const NAMED = new Set<string>([BASH_NODE.variableAssignment, BASH_NODE.subscript
 /** @hime5 fu4-bash-checks.checks.flag-offset */
 const FLAG = 1;
 
-const declarationFlags = (node: SyntaxNode): string =>
-  pipe(
-    node.namedChildren,
-    Arr.filter((child) => child.type === BASH_NODE.word && Str.startsWith("-")(child.text)),
-    Arr.map((child) => Str.slice(FLAG)(child.text)),
-    Arr.join(""),
-  );
-
 const declaresAssociative = (node: SyntaxNode): boolean =>
-  node.type === BASH_NODE.declarationCommand && Str.includes("A")(declarationFlags(node));
+  node.type === BASH_NODE.declarationCommand && Str.includes("A")(flagsOf("-")(node));
 
 export const associativeNames = (root: SyntaxNode): ReadonlySet<string> => {
   const names = pipe(
@@ -51,16 +46,8 @@ export const associativeNames = (root: SyntaxNode): ReadonlySet<string> => {
   return new Set(names);
 };
 
-const isAssignmentOnly = (command: SyntaxNode): boolean =>
-  Option.exists(fieldOf("name")(command), (name) =>
-    pipe(
-      name.children,
-      Arr.some((child) => child.isMissing),
-    ),
-  );
-
 const isExportingDeclaration = (node: SyntaxNode): boolean =>
-  keywordOf(node) === "export" || Str.includes("x")(declarationFlags(node));
+  keywordOf(node) === "export" || Str.includes("x")(flagsOf("-")(node));
 
 const isExported = (node: SyntaxNode): boolean =>
   Option.exists(
@@ -136,23 +123,22 @@ export const checkName =
     state.use(node.text);
   };
 
+const isInFunction = (node: SyntaxNode): boolean =>
+  pipe(
+    ancestors(node),
+    Arr.some((parent) => parent.type === BASH_NODE.functionDefinition),
+  );
+
 export const checkDeclaration =
   (state: State) =>
   (node: SyntaxNode): void => {
-    const inFunction = pipe(
-      ancestors(node),
-      Arr.some((parent) => parent.type === BASH_NODE.functionDefinition),
-    );
-    if (Str.startsWith("local")(node.text) && !inFunction) {
+    if (Str.startsWith("local")(node.text) && !isInFunction(node)) {
       report({ state, code: "localOutsideFunction" })(node);
     }
   };
 
 /** @hime5 fu4-bash-checks.checks.declaring-builtins */
 const DECLARING = new Set(["local", "declare", "export", "readonly", "typeset"]);
-
-/** @hime5 fu4-bash-checks.checks.scoped-builtins */
-const SCOPED = new Set(["local", "declare", "typeset"]);
 
 /** @hime5 fu4-bash-checks.checks.substitution-kinds */
 const SUBSTITUTIONS = new Set<string>([BASH_NODE.commandSubstitution]);
@@ -164,16 +150,10 @@ const hasSubstitution = (node: SyntaxNode): boolean =>
   SUBSTITUTIONS.has(node.type) ||
   (WORDS.has(node.type) && pipe(node.namedChildren, Arr.some(hasSubstitution)));
 
-const isInFunction = (node: SyntaxNode): boolean =>
-  pipe(
-    ancestors(node),
-    Arr.some((parent) => parent.type === BASH_NODE.functionDefinition),
-  );
-
 const isLocalReadonly = (node: SyntaxNode, keyword: string): boolean => {
-  const flags = declarationFlags(node);
-  const local = !Str.includes("g")(flags) && SCOPED.has(keyword) && isInFunction(node);
-  return local && (keyword === "readonly" || Str.includes("r")(flags));
+  const flags = flagsOf("-")(node);
+  const local = !Str.includes("g")(flags) && SCOPED_BUILTINS.has(keyword) && isInFunction(node);
+  return local && Str.includes("r")(flags);
 };
 
 export const checkMaskedReturns =

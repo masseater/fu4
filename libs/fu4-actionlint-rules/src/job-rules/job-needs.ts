@@ -2,6 +2,7 @@ import type { Position, Rule } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import { describePosition } from "@r_masseater/fu4-rule-kit/yaml";
 import type { Job } from "@r_masseater/fu4-workflow-model/model";
+import { isBefore } from "@r_masseater/fu4-workflow-model/places";
 import { noop, workflowRule } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Fail, Visitor } from "@r_masseater/fu4-workflow-model/visiting";
 import { Array as Arr, Option, Order, String as Str, pipe } from "effect";
@@ -15,9 +16,6 @@ interface Node {
   readonly needs: readonly string[];
   readonly position: Position;
 }
-
-const isBefore = (left: Position, right: Position): boolean =>
-  left.line < right.line || (left.line === right.line && left.column < right.column);
 
 const uniqueNeeds = (fail: Fail, job: Job): readonly string[] => {
   const needs: string[] = [];

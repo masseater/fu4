@@ -18,10 +18,12 @@ export interface AuditMeta {
   readonly desc: string;
 }
 
+export const auditUrl = (ident: string): string => `https://docs.zizmor.sh/audits/#${ident}`;
+
 export const finding = (meta: AuditMeta): FindingDraft => ({
   ident: meta.ident,
   desc: meta.desc,
-  url: `https://docs.zizmor.sh/audits/#${meta.ident}`,
+  url: auditUrl(meta.ident),
   locations: [],
   rawLocations: [],
   tip: Option.none(),

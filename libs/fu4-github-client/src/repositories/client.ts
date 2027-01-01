@@ -6,7 +6,7 @@ import type { GitHubClient, RepoRefs } from "#/model/index.ts";
 
 import { advisoriesFor, vulnerabilitiesWith } from "./advisories.ts";
 import { impostorCheck } from "./impostor.ts";
-import type { FastPath } from "./impostor.ts";
+import type { Determination } from "./impostor.ts";
 import type { Reachability } from "./reachability.ts";
 import { listRefs } from "./refs.ts";
 import { WEB, apiGet, decoded, inaccessible, unlessMissing } from "./rest.ts";
@@ -19,9 +19,6 @@ type Lookup<Key, Value, Failure> = (key: Key) => Effect.Effect<Value, Failure>;
 
 /** @hime5 fu4-github-client.repositories.cache-capacity */
 const CAPACITY = Number.MAX_SAFE_INTEGER;
-
-/** @hime5 fu4-github-client.repositories.no-query */
-const NO_QUERY = {};
 
 /** @hime5 fu4-github-client.repositories.repo */
 const Repo = Schema.Struct({ default_branch: Schema.String });
@@ -68,7 +65,7 @@ const peelWith =
   (session: Session) =>
   ([slug, sha]: Pair): GitHubEffect<string> => {
     const step = (current: string): GitHubEffect<string> =>
-      apiGet(session)(`/repos/${slug}/git/tags/${current}`, NO_QUERY).pipe(
+      apiGet(session)(`/repos/${slug}/git/tags/${current}`).pipe(
         Effect.flatMap(readTag),
         Effect.flatMap(
           Option.match({
@@ -85,22 +82,22 @@ const peelWith =
     return step(sha);
   };
 
-const fastPathOf = (reply: Reply): Effect.Effect<FastPath> => {
+const determinationOf = (reply: Reply): Effect.Effect<Determination> => {
   if (!isOk(reply)) {
     return Effect.succeed("unknown");
   }
   return readBranchCommits(reply).pipe(
-    Effect.map((found): FastPath => {
+    Effect.map((found): Determination => {
       if (Arr.isReadonlyArrayEmpty(found.branches) && Arr.isReadonlyArrayEmpty(found.tags)) {
-        return "absent";
+        return "impostor";
       }
-      return "contained";
+      return "genuine";
     }),
-    Effect.orElseSucceed((): FastPath => "unknown"),
+    Effect.orElseSucceed((): Determination => "unknown"),
   );
 };
 
-const branchCommitsWith = (session: Session): Lookup<Pair, FastPath, never> => {
+const branchCommitsWith = (session: Session): Lookup<Pair, Determination, never> => {
   let isBlocked = false;
   return ([slug, sha]) => {
     if (isBlocked) {
@@ -114,8 +111,8 @@ const branchCommitsWith = (session: Session): Lookup<Pair, FastPath, never> => {
         body: Option.none(),
       })
       .pipe(
-        Effect.flatMap(fastPathOf),
-        Effect.orElseSucceed((): FastPath => "unknown"),
+        Effect.flatMap(determinationOf),
+        Effect.orElseSucceed((): Determination => "unknown"),
         Effect.tap((found) =>
           Effect.sync(() => {
             isBlocked ||= found === "unknown";
@@ -131,7 +128,7 @@ const isContained = (comparison: Option.Option<typeof Comparison.Type>): boolean
 const containsWith =
   (session: Session) =>
   ([slug, range]: Pair): GitHubEffect<boolean> =>
-    apiGet(session)(`/repos/${slug}/compare/${range}`, NO_QUERY).pipe(
+    apiGet(session)(`/repos/${slug}/compare/${range}`).pipe(
       Effect.flatMap(readComparison),
       Effect.map(isContained),
     );
@@ -139,7 +136,7 @@ const containsWith =
 const repoWith =
   (session: Session) =>
   (slug: string): GitHubEffect<typeof Repo.Type> =>
-    apiGet(session)(`/repos/${slug}`, NO_QUERY).pipe(Effect.flatMap(readRepo));
+    apiGet(session)(`/repos/${slug}`).pipe(Effect.flatMap(readRepo));
 
 const present =
   (slug: string) =>

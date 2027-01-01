@@ -1,12 +1,10 @@
 export type {
-  CallValue,
   Container,
   Credentials,
   Env,
   Exec,
   ExecAction,
   ExecRun,
-  Input,
   Job,
   Matrix,
   MatrixAssign,
@@ -23,7 +21,13 @@ export type {
   Workflow,
   WorkflowCall,
 } from "./job-types.ts";
-export { CACHE_MODE, CACHE_MODES, CALL_INPUT_TYPE, DISPATCH_INPUT_TYPE } from "./types.ts";
+export {
+  CACHE_MODE,
+  CACHE_MODES,
+  CALL_INPUT_TYPE,
+  CALL_VALUE_TYPES,
+  DISPATCH_INPUT_TYPE,
+} from "./types.ts";
 export type {
   Bool,
   CacheMode,
@@ -40,9 +44,9 @@ export type {
   Environment,
   Event,
   EventFilter,
-  Float,
   ImageVersionEvent,
-  Int,
+  NamedText,
+  NumberValue,
   Permissions,
   RepositoryDispatchEvent,
   ScheduleEntry,

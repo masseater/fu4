@@ -1,4 +1,14 @@
-export { at, atPath, atRaw, build, finding, reportOf, singleDraft, tip } from "./build.ts";
+export {
+  at,
+  atPath,
+  atRaw,
+  auditUrl,
+  build,
+  finding,
+  reportOf,
+  singleDraft,
+  tip,
+} from "./build.ts";
 export type { AuditMeta } from "./build.ts";
 export { addKeys, fixedBy, replaceValue, rewriteWithin, stripLastLineBreak } from "./fix.ts";
 export {
