@@ -1,6 +1,10 @@
 import type { Spanned } from "@r_masseater/fu4-expression-tree/model";
 import { parseExpression } from "@r_masseater/fu4-expression-tree/parser";
-import { EXPRESSION_CLOSE, EXPRESSION_OPEN } from "@r_masseater/fu4-rule-kit/expression-fence";
+import {
+  EXPRESSION_CLOSE,
+  EXPRESSION_OPEN,
+  isFenced,
+} from "@r_masseater/fu4-rule-kit/expression-fence";
 import { offsetInsideComment, queryPretty } from "@r_masseater/fu4-zizmor-documents/yamlpath";
 import type { Document, Route } from "@r_masseater/fu4-zizmor-documents/yamlpath";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
@@ -32,7 +36,7 @@ export interface FencedAt {
 
 export const extracted = (raw: string): Extracted => ({
   raw,
-  fenced: Str.startsWith(EXPRESSION_OPEN)(raw) && Str.endsWith(EXPRESSION_CLOSE)(raw),
+  fenced: isFenced(raw),
 });
 
 export const asBare = (expr: Extracted): string => {

@@ -1,8 +1,9 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { soleOf } from "@r_masseater/fu4-rule-kit/sole";
+import { Option, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
 import { configurable, field, usageOf } from "#/coordinates/index.ts";
-import type { ControlOrigin, Usage } from "#/coordinates/index.ts";
+import type { Usage } from "#/coordinates/index.ts";
 import { annotated, finding, withKeys } from "#/findings/index.ts";
 import { isRepositoryBody } from "#/views/index.ts";
 import type { StepView } from "#/views/index.ts";
@@ -21,22 +22,13 @@ const UNSAFE_CHECKOUT = configurable("actions/checkout")(
   field("opt-in")("allow-unsafe-pr-checkout")({ type: "boolean" })(false),
 );
 
-/** @hime5 fu4-zizmor-audits.rules.single-origin */
-const SINGLE = 1;
-
-const soleOrigin = (origins: readonly ControlOrigin[]): Option.Option<ControlOrigin> =>
-  pipe(
-    Arr.head(origins),
-    Option.filter(() => origins.length === SINGLE),
-  );
-
 const annotationOf = (usage: Usage): Option.Option<string> => {
   if (usage.type === "enabled") {
     return Option.some(ENABLES);
   }
   if (usage.type === "conditional") {
     return pipe(
-      soleOrigin(usage.origins),
+      soleOf(usage.origins),
       Option.filter((origin) => origin.type === "input"),
       Option.map(() => MAY_ENABLE),
     );

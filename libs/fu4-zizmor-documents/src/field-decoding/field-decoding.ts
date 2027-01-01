@@ -1,4 +1,4 @@
-import { EXPRESSION_CLOSE, EXPRESSION_OPEN } from "@r_masseater/fu4-rule-kit/expression-fence";
+import { isFenced } from "@r_masseater/fu4-rule-kit/expression-fence";
 import { Result, String as Str } from "effect";
 import type { Option } from "effect";
 
@@ -22,9 +22,6 @@ import type { Uses } from "#/uses/index.ts";
 
 /** @hime5 fu4-zizmor-documents.field-decoding.falsy */
 const FALSY = 0;
-
-const isFenced = (raw: string): boolean =>
-  Str.startsWith(EXPRESSION_OPEN)(raw) && Str.endsWith(EXPRESSION_CLOSE)(raw);
 
 export const loe =
   <Value>(inner: Decoder<Value>): Decoder<LoE<Value>> =>

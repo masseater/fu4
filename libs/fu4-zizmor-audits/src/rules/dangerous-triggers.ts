@@ -1,3 +1,4 @@
+import { soleOf } from "@r_masseater/fu4-rule-kit/sole";
 import type { Job, WorkflowInput } from "@r_masseater/fu4-zizmor-documents/input";
 import { Array as Arr, Option, pipe } from "effect";
 
@@ -15,21 +16,14 @@ const meta = {
 /** @hime5 fu4-zizmor-audits.rules.labeler */
 const LABELER = fixed("actions/labeler");
 
-const onlyOne = <Value>(items: readonly Value[]): Option.Option<Value> =>
-  Arr.match(items, {
-    onEmpty: () => Option.none(),
-    onNonEmpty: ([first, ...rest]) =>
-      Option.liftPredicate(first, () => Arr.isReadonlyArrayEmpty(rest)),
-  });
-
 const isNormal = (job: Job): job is Extract<Job, { readonly type: "normal" }> =>
   job.type === "normal";
 
 const isLabelerOnly = (workflow: WorkflowInput): boolean =>
   pipe(
-    onlyOne(jobsOf(workflow)),
+    soleOf(jobsOf(workflow)),
     Option.filter(isNormal),
-    Option.flatMap((job) => onlyOne(stepsOf(job.job))),
+    Option.flatMap((job) => soleOf(stepsOf(job.job))),
     Option.exists((step) => Option.isSome(usageOf(LABELER)(stepView(step)))),
   );
 
