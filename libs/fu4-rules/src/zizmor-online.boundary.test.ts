@@ -21,13 +21,13 @@ import { zizmor } from "./configs.ts";
 
 type Repository = Effect.Success<ReturnType<typeof testRepository<ReturnType<typeof zizmor>>>>;
 
-/** @hime5 fu4-rules.zizmor-online-boundary-test.diagnostic */
+/** @hime5 fu4-rules.test.zizmor-online.diagnostic */
 type Diagnostic = Effect.Success<ReturnType<Repository["lint"]>>[number];
 
-/** @hime5 fu4-rules.zizmor-online-boundary-test.failure */
+/** @hime5 fu4-rules.test.zizmor-online.failure */
 type Failure = Effect.Error<ReturnType<Repository["lint"]>>;
 
-/** @hime5 fu4-rules.zizmor-online-boundary-test.tool-services */
+/** @hime5 fu4-rules.test.zizmor-online.tool-services */
 type ToolServices = Effect.Services<ReturnType<Repository["lint"]>>;
 
 type ZizmorOptions = NonNullable<Parameters<typeof zizmor>[0]>;

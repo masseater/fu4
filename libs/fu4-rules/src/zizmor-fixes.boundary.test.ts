@@ -4,8 +4,7 @@ import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Array as Arr, Effect, ManagedRuntime, Option, String as Str, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
-import { zizmorPlugin } from "./audit-workflows/index.ts";
-import { actionlintPlugin } from "./check-workflows/index.ts";
+import { zizmor } from "./configs.ts";
 
 /** @hime5 fu4-rules.test.zizmor-fixes.services */
 const services = ManagedRuntime.make(nodeServices);
@@ -34,7 +33,7 @@ const lintedBy =
     lintFiles(fu4(), {
       files: { [path]: text },
       settings: {
-        plugins: { actionlint: actionlintPlugin, zizmor: zizmorPlugin },
+        ...zizmor(),
         rules: { [rule]: "error" },
       },
     }).pipe(Effect.map(Arr.filter((found) => found.rule === rule)));

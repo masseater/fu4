@@ -1,0 +1,65 @@
+import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { AS_RECORDED, verdictOf, zizmorUnits } from "@r_masseater/fu4-upstream-cases/cases";
+import type { Outcome } from "@r_masseater/fu4-upstream-cases/cases";
+import { Array as Arr, Effect, ManagedRuntime, Schema, Result, pipe } from "effect";
+import { afterAll, expect, test } from "vite-plus/test";
+
+import { settingsOf } from "#/config/index.ts";
+
+import { AUDITS } from "./audits.ts";
+
+/** @hime5 fu4-zizmor-audits.test.zizmor-settings.id */
+const id = Schema.String;
+
+/** @hime5 fu4-zizmor-audits.test.zizmor-settings.instance */
+const Instance = Schema.Struct({ rules: Schema.Unknown });
+
+/** @hime5 fu4-zizmor-audits.test.zizmor-settings.sets-what-zizmor-hides */
+const SETS_WHAT_ZIZMOR_HIDES = [
+  "configSchema#1",
+  "configSchema#5",
+  "configSchema#8",
+  "configSchema#9",
+  "configSchema#10",
+  "configSchema#11",
+  "configSchema#12",
+];
+
+/** @hime5 fu4-zizmor-audits.test.zizmor-settings.config-case */
+const ConfigCase = Schema.Struct({ id, instance: Instance, valid: Schema.Boolean });
+
+/** @hime5 fu4-zizmor-audits.test.zizmor-settings.recorded */
+const recorded = zizmorUnits(
+  Schema.Struct({
+    configSchema: Schema.Array(ConfigCase),
+  }),
+);
+
+type Units = Effect.Success<typeof recorded>;
+
+type Case<Kind extends keyof Units> = Units[Kind][number];
+
+/** @hime5 fu4-zizmor-audits.test.zizmor-settings.known-audits */
+const KNOWN_AUDITS = pipe(
+  AUDITS,
+  Arr.map((audit) => audit.ident),
+);
+
+const configLoaded = (found: Case<"configSchema">): Outcome => ({
+  id: found.id,
+  want: found.valid,
+  have: Result.isSuccess(settingsOf(KNOWN_AUDITS)({ zizmor: found.instance })),
+});
+
+/** @hime5 fu4-zizmor-audits.test.zizmor-settings.services */
+const services = ManagedRuntime.make(nodeServices);
+
+afterAll(() => services.dispose());
+
+test("reads every config that zizmor's schema accepts, apart from disable, ignore and remap", () =>
+  Effect.gen(function* matchesZizmorConfig() {
+    const units = yield* recorded;
+    const outcomes = pipe(units.configSchema, Arr.map(configLoaded));
+
+    expect(verdictOf(SETS_WHAT_ZIZMOR_HIDES)(outcomes)).toStrictEqual(AS_RECORDED);
+  }).pipe(services.runPromise));

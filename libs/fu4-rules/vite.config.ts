@@ -3,7 +3,6 @@ import { lockedCache } from "@r_masseater/msch/locked-inputs";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-  msch: { oracles: true },
   pack: await library({ directory: import.meta.dirname }),
   test: {
     include: ["src/**/*.test.ts"],
@@ -12,7 +11,6 @@ export default defineConfig({
   },
   run: {
     tasks: {
-      "generate-data": { command: "node bin/generate-data.ts", cache: false },
       build: { command: "vp pack", cache: lockedCache() },
       test: {
         command: "vp test run",

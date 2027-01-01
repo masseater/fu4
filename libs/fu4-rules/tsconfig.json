@@ -1,6 +1,6 @@
 {
   "extends": "../../tsconfig.json",
-  "include": ["bin", "src", "*.ts"],
+  "include": ["src", "*.ts", "../fu4-*/src"],
   "compilerOptions": {
     "declaration": true
   }

@@ -1,10 +1,9 @@
-import { Array as Arr, Option, Record as Rec, pipe } from "effect";
+import { actionlintPlugin } from "@r_masseater/fu4-actionlint-rules/plugin";
+import type { Fu4Config, Plugin } from "@r_masseater/fu4-rule-kit/engine";
+import { zizmorWith } from "@r_masseater/fu4-zizmor-audits/plugin";
+import { Array as Arr, Record as Rec, pipe } from "effect";
 
-import { zizmorPlugin } from "#/audit-workflows/index.ts";
-import type { ZizmorOptions } from "#/audit-workflows/index.ts";
-import { practicesPlugin } from "#/check-practices/index.ts";
-import { actionlintPlugin } from "#/check-workflows/index.ts";
-import type { Fu4Config, Plugin } from "#/fu4.ts";
+import { practicesPlugin } from "#/practices/index.ts";
 
 /** @hime5 fu4-rules.configs.actionlint-options */
 interface ActionlintOptions {
@@ -34,18 +33,7 @@ export const actionlint = (settings: ActionlintOptions = {}): Fu4Config => ({
   settings: { actionlint: settings },
 });
 
-/** @hime5 fu4-rules.configs.asks-for-comments */
-const ASKS_FOR_COMMENTS = "undocumented-permissions";
-
-const reportingAudits = (settings: ZizmorOptions): readonly string[] =>
-  pipe(
-    zizmorPlugin.rules,
-    Rec.filter(
-      ({ needs = Option.none }, name) =>
-        name !== ASKS_FOR_COMMENTS && Option.isNone(needs({ zizmor: settings })),
-    ),
-    Rec.keys,
-  );
+type ZizmorOptions = Parameters<typeof zizmorWith>[0];
 
 const merged = <Value>(
   records: readonly (Readonly<Record<string, Value>> | undefined)[],
@@ -80,12 +68,14 @@ const layered = (...layers: readonly Fu4Config[]): Fu4Config => ({
 /** @hime5 fu4-rules.configs.reports-unread-files */
 const REPORTS_UNREAD_FILES = "syntax-check";
 
-export const zizmor = (settings: ZizmorOptions = {}): Fu4Config =>
-  layered(
+export const zizmor = (settings: ZizmorOptions = {}): Fu4Config => {
+  const { plugin, reporting } = zizmorWith(settings);
+  return layered(
     presetOf("actionlint", actionlintPlugin)([REPORTS_UNREAD_FILES]),
-    presetOf("zizmor", zizmorPlugin)(reportingAudits(settings)),
+    presetOf("zizmor", plugin)(reporting),
     { settings: { zizmor: settings } },
   );
+};
 
 export const practices = (): Fu4Config =>
   presetOf("practices", practicesPlugin)(Rec.keys(practicesPlugin.rules));

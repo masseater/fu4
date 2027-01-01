@@ -1,0 +1,24 @@
+{
+  "name": "@r_masseater/fu4-zizmor-documents",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Workflows, actions, Dependabot and pre-commit files decoded as strictly as zizmor decodes them.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./*": "./src/*/index.ts"
+  },
+  "dependencies": {
+    "@r_masseater/fu4-rule-kit": "workspace:*",
+    "@r_masseater/fu4-workflow-model": "workspace:*",
+    "@r_masseater/quinvaro": "catalog:",
+    "effect": "catalog:stack"
+  },
+  "devDependencies": {
+    "vite-plus": "catalog:stack"
+  }
+}

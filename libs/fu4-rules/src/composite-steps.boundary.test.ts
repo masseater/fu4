@@ -1,10 +1,9 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { fu4 } from "@r_masseater/fu4";
+import type { Fu4Config } from "@r_masseater/fu4-rule-kit/engine";
 import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Array as Arr, Effect, ManagedRuntime, String as Str, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
-
-import type { Fu4Config } from "#/fu4.ts";
 
 import { actionlint, practices, recommended } from "./configs.ts";
 import { DOCS } from "./messages.test.fixture.ts";

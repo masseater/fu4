@@ -1,5 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { fu4 } from "@r_masseater/fu4";
+import { actionlintPlugin } from "@r_masseater/fu4-actionlint-rules/plugin";
 import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
@@ -17,7 +18,6 @@ import { minimatch } from "minimatch";
 import { afterAll, expect, test } from "vite-plus/test";
 import { parse } from "yaml";
 
-import { actionlintPlugin } from "./check-workflows/index.ts";
 import { actionlint } from "./configs.ts";
 import { DOCS, UNREAD_BY_ZIZMOR } from "./messages.test.fixture.ts";
 
@@ -25,7 +25,7 @@ type Fu4Config = ReturnType<typeof fu4>["settings"]["Type"];
 
 type Repository = Effect.Success<ReturnType<typeof testRepository<Fu4Config>>>;
 
-/** @hime5 fu4-rules.actionlint-projects-boundary-test.diagnostic */
+/** @hime5 fu4-rules.test.actionlint-projects.diagnostic */
 type Diagnostic = Effect.Success<ReturnType<Repository["lint"]>>[number];
 
 /** @hime5 fu4-rules.test.actionlint-projects.backslash */

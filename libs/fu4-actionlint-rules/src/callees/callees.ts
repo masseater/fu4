@@ -1,0 +1,87 @@
+import type { GitHubEffect } from "@r_masseater/fu4-github-client/github";
+import type { Lookup } from "@r_masseater/fu4-github-client/model";
+import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
+import type { RuleContext } from "@r_masseater/fu4-rule-kit/engine";
+import type { Text } from "@r_masseater/fu4-rule-kit/yaml";
+import { findAction, pinnedActions, popular } from "@r_masseater/fu4-workflow-model/action";
+import type { ActionMetadata } from "@r_masseater/fu4-workflow-model/action";
+import { compositeOf, workflowOf } from "@r_masseater/fu4-workflow-model/documents";
+import type { Job, Step } from "@r_masseater/fu4-workflow-model/model";
+import { findReusable, pinnedWorkflows } from "@r_masseater/fu4-workflow-model/reusable";
+import type { ReusableMetadata } from "@r_masseater/fu4-workflow-model/reusable";
+import { actionOf } from "@r_masseater/fu4-workflow-model/visiting";
+import { Array as Arr, Effect, Option, Record as Rec, Result, pipe } from "effect";
+
+/** @hime5 fu4-actionlint-rules.callees.concurrent */
+const CONCURRENT = { concurrency: "unbounded" } as const;
+
+const jobsIn = ({ source }: RuleContext): readonly Job[] =>
+  pipe(
+    Option.fromNullishOr(workflowOf(source).value),
+    Option.flatMap(({ jobs }) => Option.fromNullishOr(jobs)),
+    Option.match({ onNone: () => [], onSome: Rec.values }),
+  );
+
+const stepsIn = (context: RuleContext): readonly Step[] => {
+  if (context.kind === INPUT_KIND.action) {
+    return pipe(
+      Option.fromNullishOr(compositeOf(context.source).value),
+      Option.match({ onNone: () => [], onSome: ({ steps }) => steps }),
+    );
+  }
+  return pipe(
+    jobsIn(context),
+    Arr.flatMap(({ steps }) => steps ?? []),
+  );
+};
+
+/** @hime5 fu4-actionlint-rules.callees.call */
+type Call = Readonly<{ uses?: Text | undefined }>;
+
+const specOf = ({ uses }: Call): readonly string[] =>
+  pipe(
+    Option.fromNullishOr(uses),
+    Option.map(({ value }) => value),
+    Option.toArray,
+  );
+
+export const remoteActions = (context: RuleContext): GitHubEffect<Lookup<ActionMetadata>> =>
+  pipe(
+    stepsIn(context),
+    Arr.flatMap((step) => Option.toArray(actionOf(step))),
+    Arr.flatMap(specOf),
+    pinnedActions(context.parseYaml),
+    Effect.map((pinned) => (spec) => Option.orElse(popular(spec), () => pinned(spec))),
+  );
+
+export const remoteWorkflows = (context: RuleContext): GitHubEffect<Lookup<ReusableMetadata>> =>
+  pipe(
+    jobsIn(context),
+    Arr.flatMap(({ workflowCall }) => Option.toArray(Option.fromNullishOr(workflowCall))),
+    Arr.flatMap(specOf),
+    pinnedWorkflows(context.parseYaml),
+  );
+
+/** @hime5 fu4-actionlint-rules.callees.callees */
+export interface Callees {
+  readonly action: Lookup<Result.Result<ActionMetadata, string>>;
+  readonly workflow: Lookup<Result.Result<ReusableMetadata, string>>;
+}
+
+export const calleesOf = (context: RuleContext): GitHubEffect<Callees> =>
+  Effect.map(
+    Effect.all([remoteActions(context), remoteWorkflows(context)], CONCURRENT),
+    ([actions, workflows]): Callees => ({
+      action: (spec) =>
+        pipe(
+          findAction(context.project)(spec),
+          Option.map(Result.map(({ metadata }) => metadata)),
+          Option.orElse(() => Option.map(actions(spec), Result.succeed)),
+        ),
+      workflow: (spec) =>
+        pipe(
+          findReusable(context.project)(spec),
+          Option.orElse(() => Option.map(workflows(spec), Result.succeed)),
+        ),
+    }),
+  );

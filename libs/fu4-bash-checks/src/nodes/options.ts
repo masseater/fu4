@@ -1,0 +1,60 @@
+import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
+import { descendants, fieldOf, fieldsOf } from "@r_masseater/fu4-rule-kit/syntax";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
+
+import { literalOf } from "./command-name.ts";
+
+/** @hime5 fu4-bash-checks.nodes.end-of-flags */
+const END_OF_FLAGS = "--";
+
+/** @hime5 fu4-bash-checks.nodes.long-prefix-length */
+const LONG_PREFIX = 2;
+
+/** @hime5 fu4-bash-checks.nodes.short-prefix-length */
+const SHORT_PREFIX = 1;
+
+/** @hime5 fu4-bash-checks.nodes.name-count */
+const NAME = 1;
+
+const wordsOf = (command: SyntaxNode): readonly string[] =>
+  pipe(
+    [...Option.toArray(fieldOf("name")(command)), ...fieldsOf("argument")(command)],
+    Arr.flatMap((word) => Option.toArray(literalOf(word))),
+  );
+
+const lettersOf = (flag: string): readonly string[] => {
+  if (Str.startsWith(END_OF_FLAGS)(flag)) {
+    return [Str.slice(LONG_PREFIX)(flag)];
+  }
+  return Str.split("")(Str.slice(SHORT_PREFIX)(flag));
+};
+
+const flagsOf = (words: readonly string[]): readonly string[] =>
+  pipe(
+    Arr.drop(words, NAME),
+    Arr.takeWhile((word) => word !== END_OF_FLAGS),
+    Arr.filter(Str.startsWith("-")),
+    Arr.flatMap(lettersOf),
+  );
+
+const setsOption =
+  (long: string, short: string) =>
+  (words: readonly string[]): boolean => {
+    const flags = flagsOf(words);
+    const named = Arr.contains(words, long);
+    const [name = ""] = words;
+    if (name === "set") {
+      return (named && Arr.contains(flags, "o")) || Arr.contains(flags, short);
+    }
+    if (name === "shopt") {
+      return named && Arr.contains(flags, "s");
+    }
+    return false;
+  };
+
+export const hasAllexport = (root: SyntaxNode): boolean =>
+  pipe(
+    descendants(root),
+    Arr.filter((node) => node.type === "command"),
+    Arr.some((command) => setsOption("allexport", "a")(wordsOf(command))),
+  );

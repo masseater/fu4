@@ -1,0 +1,27 @@
+{
+  "name": "@r_masseater/fu4-bash-checks",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The checks of shellcheck that fu4 runs on bash scripts.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./shell": "./src/shell/index.ts"
+  },
+  "dependencies": {
+    "@r_masseater/fu4-rule-kit": "workspace:*",
+    "@r_masseater/quinvaro": "catalog:",
+    "effect": "catalog:stack",
+    "unbash": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@r_masseater/fu4": "workspace:*",
+    "@r_masseater/vpa-lintframe": "catalog:",
+    "vite-plus": "catalog:stack"
+  }
+}

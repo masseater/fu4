@@ -1,0 +1,25 @@
+{
+  "name": "@r_masseater/fu4-workflow-model",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Workflows and actions decoded the way actionlint decodes them, and the visitors that run a rule over them.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./*": "./src/*/index.ts"
+  },
+  "dependencies": {
+    "@r_masseater/fu4": "workspace:*",
+    "@r_masseater/fu4-github-client": "workspace:*",
+    "@r_masseater/fu4-github-data": "workspace:*",
+    "@r_masseater/fu4-rule-kit": "workspace:*",
+    "effect": "catalog:stack"
+  },
+  "devDependencies": {
+    "vite-plus": "catalog:stack"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@r_masseater/fu4-expression-tree",
+  "version": "0.0.0",
+  "private": true,
+  "description": "zizmor's parser and evaluator of GitHub Actions expressions.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./*": "./src/*/index.ts"
+  },
+  "dependencies": {
+    "effect": "catalog:stack"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@r_masseater/fu4-upstream-cases": "workspace:*",
+    "vite-plus": "catalog:stack"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "@r_masseater/fu4-expression-checker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "actionlint's parser and type checker of GitHub Actions expressions.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./checker": "./src/checker/index.ts",
+    "./*": "./src/*/index.ts"
+  },
+  "dependencies": {
+    "@r_masseater/fu4-github-data": "workspace:*",
+    "@r_masseater/fu4-rule-kit": "workspace:*",
+    "effect": "catalog:stack"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@r_masseater/fu4-upstream-cases": "workspace:*",
+    "@tanstack/oracles": "catalog:",
+    "fast-check": "catalog:",
+    "vite-plus": "catalog:stack"
+  }
+}
