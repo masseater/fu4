@@ -1,0 +1,4 @@
+SC2086:info:1:4: Double quote to prevent globbing and word splitting
+SC2086:info:1:9: Double quote to prevent globbing and word splitting
+SC2086:info:1:12: Double quote to prevent globbing and word splitting
+SC2086:info:1:17: Double quote to prevent globbing and word splitting

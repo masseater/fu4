@@ -1,0 +1,3 @@
+SC2034:warning:3:5: j appears unused. Verify use (or export if used externally)
+SC2034:warning:3:9: k appears unused. Verify use (or export if used externally)
+SC2034:warning:3:18: a appears unused. Verify use (or export if used externally)

@@ -1,3 +1,4 @@
+export { arithmeticWrites, isOnlyWritten } from "./arithmetic.ts";
 export { isAppending, targetOf } from "./assignment.ts";
 export type { Target } from "./assignment.ts";
 export { BASH_NODE, COMPOUND_WORDS } from "./bash-node.ts";
@@ -22,6 +23,8 @@ export {
   keywordOf,
   sameNode,
 } from "./node.ts";
+export { letReads } from "./let.ts";
 export { hasAllexport } from "./options.ts";
 export { splitAtThen, statementsOf } from "./statements.ts";
-export { commandWrites, descriptorOf } from "./writes.ts";
+export type { Write } from "./write.ts";
+export { commandWrites } from "./writes.ts";

@@ -1,17 +1,25 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { Array as Arr, Option, pipe } from "effect";
 
-import { BASH_NODE } from "#/nodes/index.ts";
+import { BASH_NODE, arithmeticWrites, isArithmeticCommand } from "#/nodes/index.ts";
 
 import { makeAnalysis } from "./analysis.ts";
 import type { Execute } from "./analysis.ts";
 import { ASSIGN_HANDLERS } from "./assign.ts";
 import { CALL_HANDLERS, callUncalled } from "./calls.ts";
-import { STATUS, initialScope, setAll } from "./scope.ts";
+import { STATUS, initialScope, setAll, setWrites } from "./scope.ts";
 import type { Scope } from "./scope.ts";
 import { STATEMENT_HANDLERS } from "./statements.ts";
 
 const sequence: Execute = (analysis, flow, node) => analysis.block(flow, node.namedChildren);
+
+const compound: Execute = (analysis, flow, node) => {
+  if (!isArithmeticCommand(node)) {
+    return sequence(analysis, flow, node);
+  }
+  analysis.scan(flow, node);
+  return setWrites(arithmeticWrites(node.namedChildren))(flow);
+};
 
 const unset: Execute = (analysis, flow, node) => {
   analysis.scan(flow, node);
@@ -45,7 +53,7 @@ const scanOnly: Execute = (analysis, flow, node) => {
 const HANDLERS: ReadonlyMap<string, Execute> = new Map<string, Execute>([
   [BASH_NODE.comment, (_analysis, flow): Option.Option<Scope> => flow],
   [BASH_NODE.program, sequence],
-  [BASH_NODE.compoundStatement, sequence],
+  [BASH_NODE.compoundStatement, compound],
   [BASH_NODE.doGroup, sequence],
   [BASH_NODE.variableAssignments, sequence],
   [BASH_NODE.negatedCommand, sequence],

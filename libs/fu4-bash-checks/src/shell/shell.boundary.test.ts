@@ -183,3 +183,24 @@ test("reads the body of a branch the same with comments after then", () =>
     expect(plain).toStrictEqual(["SC2086", "SC2129"]);
     expect(withComments).toStrictEqual(plain);
   }).pipe(services.runPromise));
+
+/** @hime5 fu4-bash-checks.test.shell.comment-places */
+const COMMENT_PLACES: Readonly<Record<string, readonly string[]>> = {
+  "n=5\ntest -f a &&\n#\necho $n\n": [],
+  "n=5\ntest -f a &&\n#\nn='a b'\necho $n\n": ["SC2086"],
+  "n=5\ntest -f a ||\n#\nn='a b'\necho $n\n": ["SC2086"],
+  "rm $(\n#\nseq 1 2\n)\n": [],
+  'echo "$(\n#\ndate\n)"\n': ["SC2005"],
+};
+
+test.each(Rec.toEntries(COMMENT_PLACES))(
+  "a comment between commands changes no finding: %j",
+  (script, codes) =>
+    Effect.gen(function* commented() {
+      const plain = yield* messagesOf(Str.replace("#\n", "")(script));
+      const withComment = yield* messagesOf(script);
+
+      expect(plain).toStrictEqual(codes);
+      expect(withComment).toStrictEqual(codes);
+    }).pipe(services.runPromise),
+);

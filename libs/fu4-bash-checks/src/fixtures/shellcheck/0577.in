@@ -1,0 +1,3 @@
+if [ $a/$b.c = y ]; then
+	echo "$a"/$b.d $e
+fi

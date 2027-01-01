@@ -1,0 +1,2 @@
+SC2219:style:2:1: Instead of 'let expr', prefer (( expr )) 
+SC2034:warning:2:18: j appears unused. Verify use (or export if used externally)

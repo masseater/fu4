@@ -1,0 +1,2 @@
+((i=1)) || true
+while ((n++ < 5)); do echo $n $i; done

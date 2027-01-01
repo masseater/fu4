@@ -13,7 +13,7 @@ import {
 } from "#/nodes/index.ts";
 import type { Target } from "#/nodes/index.ts";
 
-import type { Analysis, Execute } from "./analysis.ts";
+import type { Analysis, Execute, Step } from "./analysis.ts";
 import { STATUS, appendAll, integerKey, isInteger, setAll, setStatus, statusOf } from "./scope.ts";
 import type { Scope, Status } from "./scope.ts";
 import { valueStatus } from "./values.ts";
@@ -106,9 +106,6 @@ const declaredStatus = (
   }
   return Option.none();
 };
-
-/** @hime5 fu4-bash-checks.flow.step */
-type Step = (flow: Option.Option<Scope>) => Option.Option<Scope>;
 
 const declareChild = (analysis: Analysis, declaration: Declaration, child: SyntaxNode): Step => {
   if (declaration.local) {

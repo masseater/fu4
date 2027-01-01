@@ -16,13 +16,11 @@ const rankOf = (finding: Finding): number =>
     Option.getOrElse(() => FIRST),
   );
 
-const byLine = Order.mapInput(Order.Number, (finding: Finding) => finding.line);
-
-const byColumn = Order.mapInput(Order.Number, (finding: Finding) => finding.column);
+const byStart = Order.mapInput(Order.Number, (finding: Finding) => finding.start);
 
 const byCode = Order.mapInput(Order.Number, rankOf);
 
-const byPosition = pipe(byLine, Order.combine(byColumn), Order.combine(byCode));
+const byPosition = pipe(byStart, Order.combine(byCode));
 
 export const sortedFindings = (findings: readonly Finding[]): readonly Finding[] =>
   Arr.sort(findings, byPosition);

@@ -11,12 +11,11 @@ import type { State } from "./state.ts";
 import { associativeNames, unusedReported } from "./variables.ts";
 import { visit } from "./visit.ts";
 
-export const findingsIn = (source: string, root: SyntaxNode): readonly Finding[] => {
+export const findingsIn = (root: SyntaxNode): readonly Finding[] => {
   const findings: Finding[] = [];
   const assigned = new Map<string, Finding>();
   const used = new Set<string>();
   const state: State = {
-    source,
     cleanReads: cleanReads(root),
     associative: associativeNames(root),
     add: (finding) => {

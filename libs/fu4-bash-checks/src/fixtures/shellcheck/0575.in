@@ -1,0 +1,4 @@
+V=1
+W=2
+F=x/$V/$W.zip
+echo "$F"

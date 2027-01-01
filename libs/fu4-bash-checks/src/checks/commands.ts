@@ -3,7 +3,7 @@ import { soleOf } from "@r_masseater/fu4-rule-kit/sole";
 import { fieldOf, fieldsOf, isType } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { BASH_NODE, firstNamed, literalOf } from "#/nodes/index.ts";
+import { BASH_NODE, firstNamed, literalOf, statementsOf } from "#/nodes/index.ts";
 
 import { report } from "./state.ts";
 import type { State } from "./state.ts";
@@ -85,10 +85,10 @@ const checkUselessEcho = (state: State, command: Command): void => {
     soleOf(command.arguments),
     Option.filter(() => nameText(command) === "echo"),
     Option.filter((node) =>
-      Option.exists(substitutionIn(node), ({ namedChildren }) =>
+      Option.exists(substitutionIn(node), ({ children }) =>
         Option.exists(
-          soleOf(namedChildren),
-          ({ type }) => type !== BASH_NODE.fileRedirect && type !== BASH_NODE.comment,
+          soleOf(statementsOf(children)),
+          ({ type }) => type !== BASH_NODE.fileRedirect,
         ),
       ),
     ),
