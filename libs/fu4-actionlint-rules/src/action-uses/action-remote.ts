@@ -1,6 +1,6 @@
 import type { Lookup } from "@r_masseater/fu4-github-client/model";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import { OUTDATED } from "@r_masseater/fu4-workflow-model/action";
+import { isOutdated } from "@r_masseater/fu4-workflow-model/action";
 import type { ActionMetadata } from "@r_masseater/fu4-workflow-model/action";
 import type { ExecAction } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
@@ -70,7 +70,7 @@ export const checkRepo =
     }
     const metadata = actions(uses.value);
     if (Option.isNone(metadata)) {
-      if (OUTDATED.has(uses.value)) {
+      if (isOutdated(uses.value)) {
         fail(
           uses,
           `the runner of ${quote(uses.value)} action is too old to run on GitHub Actions. update the action's version to fix this issue`,

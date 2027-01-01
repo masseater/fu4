@@ -7,7 +7,7 @@ import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
 import { floatError, isBoolean } from "./defaults.ts";
 
-/** @hime5 fu4-actionlint-rules.events.max-inputs */
+/** @hime5 fu4-actionlint-rules.trigger-rules.max-inputs */
 const MAX_INPUTS = 25;
 
 const checkDuplicates = (fail: Fail, name: string, input: DispatchInput): readonly string[] => {

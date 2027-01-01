@@ -6,10 +6,10 @@ import { Option, Result, String as Str } from "effect";
 
 import { intervalSeconds, parseCron } from "#/cron/index.ts";
 
-/** @hime5 fu4-actionlint-rules.events.min-interval */
+/** @hime5 fu4-actionlint-rules.trigger-rules.min-interval */
 const MIN_INTERVAL = 300;
 
-/** @hime5 fu4-actionlint-rules.events.reserved-zones */
+/** @hime5 fu4-actionlint-rules.trigger-rules.reserved-zones */
 const RESERVED = new Set(["utc", "local"]);
 
 const checkCron =
@@ -32,7 +32,7 @@ const checkCron =
     }
   };
 
-/** @hime5 fu4-actionlint-rules.events.unregistered-zones */
+/** @hime5 fu4-actionlint-rules.trigger-rules.unregistered-zones */
 const UNREGISTERED = new Set([
   "ACT",
   "AET",
@@ -61,7 +61,7 @@ const UNREGISTERED = new Set([
   "VST",
 ]);
 
-/** @hime5 fu4-actionlint-rules.events.zone-name */
+/** @hime5 fu4-actionlint-rules.trigger-rules.zone-name */
 const ZONE_NAME = /^[a-z]/iu;
 
 const isRegistered = (name: string): boolean =>

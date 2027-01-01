@@ -1,6 +1,5 @@
 import data from "@r_masseater/fu4-github-data/github/action.json" with { type: "json" };
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import { joinPath } from "@r_masseater/fu4-workflow-model/action";
 import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 
 import { DOCS, checkRuns } from "./action-runs.ts";
@@ -46,7 +45,7 @@ const checkDeprecations = (local: Local, name: string, path: string): void => {
 
 export const checkMetadata = (local: Local): void => {
   const { metadata } = local.action;
-  const path = quote(joinPath(local.action.shown)(local.action.file));
+  const path = quote(local.action.metadataPath);
   if (Str.isEmpty(metadata.name)) {
     local.fail(local.uses, `name is required in action metadata ${path}`);
   }

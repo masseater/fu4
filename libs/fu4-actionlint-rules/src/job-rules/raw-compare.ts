@@ -1,10 +1,9 @@
 import { quote } from "@r_masseater/fu4-rule-kit/text";
+import { containsExpression } from "@r_masseater/fu4-workflow-model/expression-text";
+import type { RawValue } from "@r_masseater/fu4-workflow-model/model";
 import { Array as Arr, Option, Order, Record as Rec, pipe } from "effect";
 
-import { containsExpression } from "#/expression-text/index.ts";
-import type { RawValue } from "#/model/index.ts";
-
-/** @hime5 fu4-workflow-model.jobs.compare */
+/** @hime5 fu4-actionlint-rules.job-rules.compare */
 export type Compare = (left: RawValue) => (right: RawValue) => boolean;
 
 const sameProps = (

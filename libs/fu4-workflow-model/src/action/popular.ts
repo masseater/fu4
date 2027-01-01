@@ -18,7 +18,7 @@ interface PopularAction {
 const ACTIONS: Readonly<Record<string, PopularAction>> = data.actions;
 
 /** @hime5 fu4-workflow-model.action.outdated */
-export const OUTDATED = new Set<string>(data.outdated);
+const OUTDATED = new Set<string>(data.outdated);
 
 const metadataOf = (action: PopularAction): ActionMetadata => ({
   ...EMPTY_ACTION,
@@ -69,6 +69,8 @@ export const namedFreely = (spec: string): Pick<ActionMetadata, "skipInputs" | "
       ),
   };
 };
+
+export const isOutdated = (spec: string): boolean => OUTDATED.has(spec);
 
 export const popular = (spec: string): Option.Option<ActionMetadata> =>
   Option.map(Rec.get(ACTIONS, spec), metadataOf);

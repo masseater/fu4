@@ -1,7 +1,6 @@
 import data from "@r_masseater/fu4-github-data/github/action.json" with { type: "json" };
-import type { Project } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import { RUNS_KIND, cleanJoin, joinPath } from "@r_masseater/fu4-workflow-model/action";
+import { RUNS_KIND } from "@r_masseater/fu4-workflow-model/action";
 import type { ActionRuns, LocalAction } from "@r_masseater/fu4-workflow-model/action";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
@@ -77,7 +76,6 @@ const JAVASCRIPT_INVALID: readonly string[] = [
 /** @hime5 fu4-actionlint-rules.action-uses.local */
 export interface Local {
   readonly fail: Fail;
-  readonly project: Project;
   readonly action: LocalAction;
   readonly uses: Text;
 }
@@ -119,7 +117,7 @@ const isSet = (runs: ActionRuns, prop: Prop): boolean => {
 
 const name = (local: Local): string => quote(local.action.metadata.name);
 
-const dir = (local: Local): string => quote(local.action.shown);
+const dir = (local: Local): string => quote(local.action.directory);
 
 const missingProp = (local: Local, prop: string, kind: string): void => {
   local.fail(
@@ -141,7 +139,7 @@ const invalidProps = (local: Local, kind: string, props: readonly string[]): voi
 };
 
 const fileExists = (local: Local, file: string, prop: string): void => {
-  if (Str.isEmpty(file) || local.project.exists(cleanJoin(joinPath(local.action.dir)(file)))) {
+  if (Str.isEmpty(file) || local.action.hasFile(file)) {
     return;
   }
   local.fail(

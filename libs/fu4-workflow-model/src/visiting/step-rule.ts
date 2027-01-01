@@ -41,8 +41,6 @@ export const stepRule = (rule: VisitorRule<StepVisitor>): Rule =>
       description: rule.description,
       docs: rule.docs,
       kinds: ["workflow", "action"],
-      phase: rule.phase,
-      readsOtherFiles: rule.readsOtherFiles ?? false,
     },
     check: (context) => {
       visitSteps(context)(rule.visitor(failIn(context), context));

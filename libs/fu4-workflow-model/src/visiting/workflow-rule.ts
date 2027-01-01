@@ -41,8 +41,6 @@ export const eachEvent =
 export interface VisitorRule<Visits extends Visitor> {
   readonly description: string;
   readonly docs?: string | undefined;
-  readonly phase?: number | undefined;
-  readonly readsOtherFiles?: boolean | undefined;
   readonly visitor: (fail: Fail, context: RuleContext) => Visits;
 }
 
@@ -83,8 +81,6 @@ export const workflowRule = (rule: VisitorRule<Visitor>): Rule =>
       description: rule.description,
       docs: rule.docs,
       kinds: ["workflow"],
-      phase: rule.phase,
-      readsOtherFiles: rule.readsOtherFiles ?? false,
     },
     check: (context) => {
       visitWorkflow(rule.visitor(failIn(context), context), context.source);

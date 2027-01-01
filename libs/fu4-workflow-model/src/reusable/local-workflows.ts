@@ -3,7 +3,7 @@ import { quote } from "@r_masseater/fu4-rule-kit/text";
 import { Option, Result, String as Str, pipe } from "effect";
 
 import { containsExpression } from "#/expression-text/index.ts";
-import { projectCache } from "#/project-cache/index.ts";
+import { projectLookup } from "#/project-lookup/index.ts";
 import { localPath } from "#/uses/index.ts";
 
 import type { ReusableMetadata } from "./reusable-model.ts";
@@ -11,9 +11,6 @@ import { reusableOf } from "./reusable.ts";
 
 /** @hime5 fu4-workflow-model.reusable.found */
 export type Found = Result.Result<ReusableMetadata, string>;
-
-/** @hime5 fu4-workflow-model.reusable.reusables */
-const reusables = projectCache<Option.Option<Found>>();
 
 const unreadable = (spec: string, relative: string): Found =>
   Result.fail(
@@ -31,30 +28,12 @@ const load = (project: Project, spec: string, relative: string): Found =>
       ),
   });
 
-export const findReusable =
-  (project: Project) =>
-  (spec: string): Option.Option<Found> => {
-    const relative = Option.filter(localPath(spec), () => !containsExpression(spec));
-    if (Option.isNone(relative)) {
-      return Option.none();
-    }
-    const hit = reusables.get(project)(spec);
-    if (Option.isSome(hit)) {
-      return hit.value;
-    }
-    const loaded = Option.some(load(project, spec, relative.value));
-    reusables.set(project)(
-      spec,
+export const findReusable = projectLookup(
+  (project) =>
+    (spec): Option.Option<Found> =>
       pipe(
-        loaded,
-        Option.filter((found) => Result.isSuccess(found)),
+        localPath(spec),
+        Option.filter(() => !containsExpression(spec)),
+        Option.map((relative) => load(project, spec, relative)),
       ),
-    );
-    return loaded;
-  };
-
-export const skipReusable =
-  (project: Project) =>
-  (spec: string): void => {
-    reusables.set(project)(spec, Option.none());
-  };
+);

@@ -2,7 +2,6 @@ import { YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule, YamlKind } from "@r_masseater/fu4-rule-kit/engine";
 import { quote, sortedQuotes } from "@r_masseater/fu4-rule-kit/text";
 import { describePosition } from "@r_masseater/fu4-rule-kit/yaml";
-import { isSubset, rawDescribe, rawEquals } from "@r_masseater/fu4-workflow-model/jobs";
 import type {
   Matrix,
   MatrixAssign,
@@ -16,6 +15,7 @@ import type { Fail, Visitor } from "@r_masseater/fu4-workflow-model/visiting";
 import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
 
 import { includedOf } from "./matrix-labels.ts";
+import { isSubset, rawDescribe, rawEquals } from "./raw-compare.ts";
 
 /** @hime5 fu4-actionlint-rules.job-rules.rows */
 type Rows = Readonly<Record<string, readonly RawValue[]>>;

@@ -1,9 +1,9 @@
 import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
-import { noop } from "@r_masseater/fu4-workflow-model/visiting";
+import { callingRule, noop } from "@r_masseater/fu4-workflow-model/visiting";
 
 import { checkAction } from "#/action-uses/index.ts";
-import { callingRule, remoteActions } from "#/callees/index.ts";
+import { oncePerSpec, remoteActions } from "#/callees/index.ts";
 
 /** @hime5 fu4-actionlint-rules.step-rules.rule */
 export const action: Rule = callingRule({
@@ -13,6 +13,6 @@ export const action: Rule = callingRule({
   reads: remoteActions,
   visitor: (fail, { project }, actions) => ({
     ...noop(),
-    step: checkAction({ fail, project, actions }),
+    step: checkAction({ fail, project, actions, once: oncePerSpec() }),
   }),
 });

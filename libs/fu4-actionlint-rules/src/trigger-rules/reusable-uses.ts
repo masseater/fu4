@@ -2,13 +2,13 @@ import type { Project } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import type { WorkflowCall } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
-import { findReusable, skipReusable } from "@r_masseater/fu4-workflow-model/reusable";
+import { findReusable } from "@r_masseater/fu4-workflow-model/reusable";
 import { localPath, selfReferenceProblem } from "@r_masseater/fu4-workflow-model/uses";
 import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
 import { Option, Result, String as Str } from "effect";
 import type { Effect } from "effect";
 
-import type { remoteWorkflows } from "#/callees/index.ts";
+import type { OncePerSpec, remoteWorkflows } from "#/callees/index.ts";
 
 import { checkReusableCall } from "./reusable-call.ts";
 
@@ -51,14 +51,17 @@ const isRepoFormat = (uses: string): boolean => {
 export interface CallEnv {
   readonly fail: Fail;
   readonly project: Project;
+  readonly once: OncePerSpec;
   readonly workflows: Effect.Success<ReturnType<typeof remoteWorkflows>>;
 }
 
-const checkLocal = ({ fail, project }: CallEnv, call: WorkflowCall, uses: Text): void => {
+const checkLocal = ({ fail, project, once }: CallEnv, call: WorkflowCall, uses: Text): void => {
   for (const found of Option.toArray(findReusable(project)(uses.value))) {
     Result.match(found, {
       onFailure: (message) => {
-        fail(uses, message);
+        once(uses.value)(() => {
+          fail(uses, message);
+        });
       },
       onSuccess: (metadata) => {
         checkReusableCall({ fail, uses })(call, metadata);
@@ -67,10 +70,7 @@ const checkLocal = ({ fail, project }: CallEnv, call: WorkflowCall, uses: Text):
   }
 };
 
-const failMalformed = ({ fail, project }: CallEnv, uses: Text): void => {
-  if (Str.startsWith("./")(uses.value)) {
-    skipReusable(project)(uses.value);
-  }
+const failMalformed = ({ fail }: CallEnv, uses: Text): void => {
   fail(
     uses,
     `reusable workflow call ${quote(uses.value)} at "uses" is not following the format "owner/repo/path/to/workflow.yml@ref" nor "./path/to/workflow.yml". see https://docs.github.com/en/actions/learn-github-actions/reusing-workflows for more details`,

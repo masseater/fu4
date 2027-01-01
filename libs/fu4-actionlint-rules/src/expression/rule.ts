@@ -1,16 +1,14 @@
 import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
+import { callingRule } from "@r_masseater/fu4-workflow-model/visiting";
 
-import { calleesOf, callingRule } from "#/callees/index.ts";
-import { expressionVisitor } from "#/expression/index.ts";
+import { calleesOf } from "#/callees/index.ts";
 
-/** @hime5 fu4-actionlint-rules.expression-rule.after-calls */
-const AFTER_CALLS = 1;
+import { expressionVisitor } from "./visitor.ts";
 
-/** @hime5 fu4-actionlint-rules.expression-rule.rule */
+/** @hime5 fu4-actionlint-rules.expression.rule */
 export const expression: Rule = callingRule({
   kinds: [INPUT_KIND.workflow, INPUT_KIND.action],
-  phase: AFTER_CALLS,
   description: "Reports type errors, undefined properties and untrusted inputs in expressions",
   docs: "https://github.com/rhysd/actionlint/blob/main/docs/checks.md#check-type-check-expression",
   reads: calleesOf,

@@ -4,17 +4,17 @@ import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import type { Fail } from "@r_masseater/fu4-workflow-model/visiting";
 import { Array as Arr, Option, pipe } from "effect";
 
-/** @hime5 fu4-actionlint-rules.events.exclusive */
+/** @hime5 fu4-actionlint-rules.trigger-rules.exclusive */
 export interface Exclusive {
   readonly filter: EventFilter | undefined;
   readonly ignore: EventFilter | undefined;
   readonly available: readonly string[];
 }
 
-/** @hime5 fu4-actionlint-rules.events.single-count */
+/** @hime5 fu4-actionlint-rules.trigger-rules.single-count */
 const SINGLE = 1;
 
-/** @hime5 fu4-actionlint-rules.events.event-noun */
+/** @hime5 fu4-actionlint-rules.trigger-rules.event-noun */
 const NOUN: Readonly<Record<string, string>> = { true: "event", false: "events" };
 
 const isBefore = (left: Text, right: Text): boolean =>

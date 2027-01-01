@@ -7,10 +7,10 @@ import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
 import { checkExclusive } from "./filters.ts";
 
-/** @hime5 fu4-actionlint-rules.events.activity-types */
+/** @hime5 fu4-actionlint-rules.trigger-rules.activity-types */
 const WEBHOOKS: Readonly<Record<string, readonly string[] | string>> = webhooks;
 
-/** @hime5 fu4-actionlint-rules.events.unknown-docs */
+/** @hime5 fu4-actionlint-rules.trigger-rules.unknown-docs */
 const UNKNOWN_DOCS =
   "https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#webhook-events";
 

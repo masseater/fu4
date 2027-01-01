@@ -1,7 +1,7 @@
 import type { WorkflowCall } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import type { CallInput } from "@r_masseater/fu4-workflow-model/reusable";
-import { Option, Record as Rec, Result, pipe } from "effect";
+import { Option, Record as Rec, pipe } from "effect";
 
 import { checkCallInputs } from "./call-input.ts";
 import type { ExprEnv } from "./env.ts";
@@ -11,14 +11,7 @@ import type { Maybe } from "./strings.ts";
 const inputsOf = (env: ExprEnv, uses: Text): Readonly<Record<string, CallInput>> =>
   Option.match(env.callees.workflow(uses.value), {
     onNone: () => ({}),
-    onSome: (result) =>
-      Result.match(result, {
-        onFailure: (message) => {
-          env.fail(uses, message);
-          return {};
-        },
-        onSuccess: (metadata) => metadata.inputs,
-      }),
+    onSome: ({ inputs }) => inputs,
   });
 
 const usesOf = (call: WorkflowCall): Option.Option<readonly [WorkflowCall, Text]> =>
