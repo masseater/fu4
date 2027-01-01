@@ -1,9 +1,17 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
+import { soleOf } from "@r_masseater/fu4-rule-kit/sole";
 import { fieldTextOf, isType, parentOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { CodeName } from "#/codes/index.ts";
-import { BASH_NODE, ancestors, commandNameOf, effectiveWordOf, sameNode } from "#/nodes/index.ts";
+import {
+  BASH_NODE,
+  ancestors,
+  commandNameOf,
+  effectiveWordOf,
+  sameNode,
+  statementsOf,
+} from "#/nodes/index.ts";
 
 import { contextOf } from "./context.ts";
 import type { Context } from "./context.ts";
@@ -117,9 +125,8 @@ const isCommandName = (node: SyntaxNode): boolean =>
   usedAsCommandName(node) || isAssignmentLike(node) || isEscapedQuoted(node);
 
 const shouldBeSplit = (node: SyntaxNode): boolean =>
-  node.namedChildren.length === ONE &&
   pipe(
-    Arr.head(node.namedChildren),
+    soleOf(statementsOf(node.children)),
     Option.filter((child) => child.type === BASH_NODE.command),
     Option.flatMap(commandNameOf),
     Option.exists((name) => SPLIT_COMMANDS.has(name)),

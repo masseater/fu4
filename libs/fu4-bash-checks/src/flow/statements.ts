@@ -2,7 +2,7 @@ import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { fieldOf, fieldsOf, namedOfType } from "@r_masseater/fu4-rule-kit/syntax";
 import { Array as Arr, Option, pipe } from "effect";
 
-import { BASH_NODE, splitAtThen } from "#/nodes/index.ts";
+import { BASH_NODE, splitAtThen, statementsOf } from "#/nodes/index.ts";
 
 import type { Analysis, Execute } from "./analysis.ts";
 import { STATUS, joinAll, mergeAll, scopeOf, setStatus } from "./scope.ts";
@@ -147,7 +147,7 @@ const redirected: Execute = (analysis, flow, node) => {
 };
 
 const list: Execute = (analysis, flow, node) => {
-  const [left, right] = node.namedChildren;
+  const [left, right] = statementsOf(node.children);
   const first = Option.match(Option.fromNullishOr(left), {
     onNone: () => flow,
     onSome: (found) => analysis.exec(flow, found),
