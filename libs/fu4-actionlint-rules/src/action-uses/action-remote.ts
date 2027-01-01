@@ -1,5 +1,5 @@
 import type { Lookup } from "@r_masseater/fu4-github-client/model";
-import { quote } from "@r_masseater/fu4-rule-kit/text";
+import { quote, splitOnce } from "@r_masseater/fu4-rule-kit/text";
 import { isOutdated } from "@r_masseater/fu4-workflow-model/action";
 import type { ActionMetadata } from "@r_masseater/fu4-workflow-model/action";
 import type { ExecAction } from "@r_masseater/fu4-workflow-model/model";
@@ -12,26 +12,12 @@ import { checkInputs } from "./action-inputs.ts";
 /** @hime5 fu4-actionlint-rules.action-uses.docker-prefix */
 const DOCKER = "docker://";
 
-/** @hime5 fu4-actionlint-rules.action-uses.next */
-const NEXT = 1;
-
-/** @hime5 fu4-actionlint-rules.action-uses.start */
-const START = 0;
-
 const invalidFormat = (fail: Fail, uses: Text, why: string): void => {
   fail(
     uses,
     `specifying action ${quote(uses.value)} in invalid format because ${why}. available formats are "{owner}/{repo}@{ref}" or "{owner}/{repo}/{path}@{ref}"`,
   );
 };
-
-const splitOnce =
-  (separator: string) =>
-  (text: string): Option.Option<readonly [string, string]> =>
-    Option.map(Str.indexOf(separator)(text), (index) => [
-      Str.slice(START, index)(text),
-      Str.slice(index + NEXT)(text),
-    ]);
 
 const repoOf = (rest: string): string =>
   pipe(
@@ -41,7 +27,7 @@ const repoOf = (rest: string): string =>
   );
 
 const ownedProblem = (path: string, reference: string): Option.Option<string> =>
-  Option.match(splitOnce("/")(path), {
+  Option.match(splitOnce(path, "/"), {
     onNone: () => Option.some("owner is missing"),
     onSome: ([owner, rest]) =>
       Option.liftPredicate(
@@ -51,7 +37,7 @@ const ownedProblem = (path: string, reference: string): Option.Option<string> =>
   });
 
 const formatProblem = (spec: string): Option.Option<string> =>
-  Option.match(splitOnce("@")(spec), {
+  Option.match(splitOnce(spec, "@"), {
     onNone: () => Option.some("ref is missing"),
     onSome: ([path, reference]) => ownedProblem(path, reference),
   });
@@ -87,7 +73,7 @@ export const isDocker = (spec: string): boolean => Str.startsWith(DOCKER)(spec);
 
 export const checkDocker = ({ fail, uses }: Remote): void => {
   const rest = Str.slice(DOCKER.length)(uses.value);
-  const tagged = splitOnce(":")(rest);
+  const tagged = splitOnce(rest, ":");
   for (const [image, tag] of Option.toArray(tagged)) {
     if (Str.isEmpty(tag)) {
       fail(uses, `tag of Docker action should not be empty: ${quote(`${DOCKER}${image}`)}`);
