@@ -8,7 +8,7 @@ import {
   sortedRecord,
 } from "#/decoding/index.ts";
 import type { Entry, Handler, Section, Sink } from "#/decoding/index.ts";
-import type { ExecAction, ExecRun, Input } from "#/model/index.ts";
+import type { ExecAction, ExecRun, NamedText } from "#/model/index.ts";
 
 /** @hime5 fu4-workflow-model.steps.step-keys */
 export interface StepKeys {
@@ -45,7 +45,7 @@ export interface StepSyntax {
 /** @hime5 fu4-workflow-model.steps.with-state */
 interface WithState {
   readonly action: ExecAction;
-  readonly inputs: readonly (readonly [string, Input])[];
+  readonly inputs: readonly (readonly [string, NamedText])[];
 }
 
 const withInput =
@@ -57,7 +57,7 @@ const withInput =
     if (docker && item.id === "args") {
       return { ...state, action: { ...state.action, args: emptyableEntryText(sink)(item) } };
     }
-    const input: Input = { name: item.key, value: emptyableEntryText(sink)(item) };
+    const input: NamedText = { name: item.key, value: emptyableEntryText(sink)(item) };
     return { ...state, inputs: [...state.inputs, [item.id, input]] };
   };
 

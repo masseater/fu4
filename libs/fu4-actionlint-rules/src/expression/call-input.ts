@@ -9,7 +9,7 @@ import {
 import type { ExprType } from "@r_masseater/fu4-expression-checker/types";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import { isExpressionAssigned } from "@r_masseater/fu4-workflow-model/expression-text";
-import type { CallValue, WorkflowCall } from "@r_masseater/fu4-workflow-model/model";
+import type { NamedText, WorkflowCall } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { CALL_INPUT_KIND } from "@r_masseater/fu4-workflow-model/reusable";
 import type { CallInput, CallInputKind } from "@r_masseater/fu4-workflow-model/reusable";
@@ -50,7 +50,7 @@ export interface Call {
 
 const checkInput =
   ({ env, uses }: Call, spec: CallInput) =>
-  (input: CallValue, typed: readonly Typed[]): void => {
+  (input: NamedText, typed: readonly Typed[]): void => {
     const expected = CALL_TYPES[spec.kind];
     const given = givenType(typed, input.value);
     if (spec.kind !== CALL_INPUT_KIND.any && !assignable(expected)(given)) {

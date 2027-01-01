@@ -7,7 +7,7 @@ import { Array as Arr, Option, Predicate, pipe } from "effect";
 import { isExpressionAssigned } from "#/expression-text/index.ts";
 import { atoi, goFloat, parseGoFloat } from "#/go-numbers/index.ts";
 import { CACHE_MODES } from "#/model/index.ts";
-import type { Bool, Float, Int } from "#/model/index.ts";
+import type { Bool, NumberValue } from "#/model/index.ts";
 import { textOf } from "#/places/index.ts";
 import type { Text } from "#/places/index.ts";
 
@@ -113,15 +113,15 @@ export const parseBool =
     return Option.some({ ...at, value: node.value === "true" });
   };
 
-const fromExpression = (expression: Option.Option<Text>): Option.Option<Int> =>
+const fromExpression = (expression: Option.Option<Text>): Option.Option<NumberValue> =>
   pipe(
     expression,
-    Option.map((text): Int => ({ value: ZERO, expression: text })),
+    Option.map((text): NumberValue => ({ value: ZERO, expression: text })),
   );
 
 const integerLiteral =
   (sink: Sink) =>
-  (node: YamlNode): Option.Option<Int> => {
+  (node: YamlNode): Option.Option<NumberValue> => {
     const parsed = atoi(node.value);
     if (typeof parsed === "string") {
       const shown = quote(node.value);
@@ -136,7 +136,7 @@ const integerLiteral =
 
 export const parseInteger =
   (sink: Sink) =>
-  (node: YamlNode): Option.Option<Int> => {
+  (node: YamlNode): Option.Option<NumberValue> => {
     if (node.kind !== YAML_KIND.scalar || (node.tag !== "!!int" && node.tag !== "!!str")) {
       sink.error(node, `expected scalar node for integer value but found ${nodeShape(node)}`);
       return Option.none();
@@ -149,7 +149,7 @@ export const parseInteger =
 
 export const parseNumber =
   (sink: Sink) =>
-  (node: YamlNode): Option.Option<Float> => {
+  (node: YamlNode): Option.Option<NumberValue> => {
     if (node.kind !== YAML_KIND.scalar || !FLOAT_TAGS.has(node.tag)) {
       sink.error(node, `expected scalar node for float value but found ${nodeShape(node)}`);
       return Option.none();
@@ -170,13 +170,13 @@ export const parseNumber =
     }
     return pipe(
       parsed,
-      Option.map((value): Float => ({ value })),
+      Option.map((value): NumberValue => ({ value })),
     );
   };
 
 export const parseTimeoutMinutes =
   (sink: Sink) =>
-  (node: YamlNode): Option.Option<Float> => {
+  (node: YamlNode): Option.Option<NumberValue> => {
     const parsed = parseNumber(sink)(node);
     if (
       Option.isSome(parsed) &&

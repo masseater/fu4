@@ -15,7 +15,7 @@ import {
   typeError,
 } from "#/go-yaml/index.ts";
 import type { Complain } from "#/go-yaml/index.ts";
-import { DISPATCH_INPUT_TYPE } from "#/model/index.ts";
+import { CALL_VALUE_TYPES } from "#/model/index.ts";
 
 import { CALL_INPUT_KIND } from "./reusable-model.ts";
 import type { CallInput, CallInputKind, CallSecret } from "./reusable-model.ts";
@@ -25,12 +25,6 @@ export type Inputs = Readonly<Record<string, CallInput>>;
 
 /** @hime5 fu4-workflow-model.reusable.secrets */
 export type Secrets = Readonly<Record<string, CallSecret>>;
-
-const KINDS: Readonly<Record<string, CallInputKind>> = {
-  [DISPATCH_INPUT_TYPE.boolean]: DISPATCH_INPUT_TYPE.boolean,
-  [DISPATCH_INPUT_TYPE.number]: DISPATCH_INPUT_TYPE.number,
-  [DISPATCH_INPUT_TYPE.string]: DISPATCH_INPUT_TYPE.string,
-};
 
 /** @hime5 fu4-workflow-model.reusable.fields */
 interface Fields {
@@ -63,7 +57,7 @@ const inputOf =
         name,
         required: found.required && !found.defaulted,
         kind: Option.getOrElse(
-          Rec.get(KINDS, found.type),
+          Rec.get(CALL_VALUE_TYPES, found.type),
           (): CallInputKind => CALL_INPUT_KIND.any,
         ),
       })),

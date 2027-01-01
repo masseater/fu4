@@ -1,6 +1,8 @@
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import type { HttpClient } from "effect/http";
 
+import type { Availability } from "#/availability/index.ts";
+
 import { GenerateDataError, failedWith } from "./errors.ts";
 import { fetchText } from "./fetch.ts";
 import { renderDocs } from "./liquid.ts";
@@ -30,12 +32,6 @@ const ACTION_ROOT = "action-root";
 
 /** @hime5 fu4-github-data.generate-data.separator */
 const SEPARATOR = ".";
-
-/** @hime5 fu4-github-data.generate-data.availability-type */
-export interface Availability {
-  readonly contexts: readonly string[];
-  readonly functions: readonly string[];
-}
 
 /** @hime5 fu4-github-data.generate-data.entry */
 type Entry = readonly [string, Availability];
