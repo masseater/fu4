@@ -59,3 +59,15 @@ test("only the last of two jobs with one id is audited", () =>
 
     expect(found).toStrictEqual(["11 actionlint/syntax-check"]);
   }).pipe(services.runPromise));
+
+test.each([
+  ["{ branches: [main], tags: }", ["2 actionlint/syntax-check"]],
+  ["{ branches: [main], tags: [v1] }", ["10 zizmor/cache-poisoning"]],
+])("a push with %s publishes a release only when it names tags", (push, expected) =>
+  Effect.gen(function* pushed() {
+    const steps = `    steps:\n      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0\n        with: { sccache: true }\n`;
+    const found = yield* rulesIn(workflow(`{ push: ${push} }`, steps));
+
+    expect(found).toStrictEqual(expected);
+  }).pipe(services.runPromise),
+);
