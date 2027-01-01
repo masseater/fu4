@@ -36,7 +36,7 @@ export const queryExact =
     Result.map(resolveRoute(document)(route), ({ target }) =>
       pipe(
         Option.some(target),
-        Option.filter((node) => !isPair(node)),
+        Option.filter((node) => !(endsWithKey(route) && isPair(node))),
       ),
     );
 

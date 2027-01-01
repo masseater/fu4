@@ -59,9 +59,18 @@ const keyOf = (child: SyntaxNode): Option.Option<SyntaxNode> => {
   return Option.none();
 };
 
+const isLonePair = (node: SyntaxNode): boolean => node.type === "flow_pair";
+
+const entriesIn = (node: SyntaxNode): readonly SyntaxNode[] => {
+  if (isLonePair(node)) {
+    return [node];
+  }
+  return node.namedChildren;
+};
+
 const descendMapping = (node: SyntaxNode, expected: string): Result.Result<SyntaxNode, string> =>
   pipe(
-    node.namedChildren,
+    entriesIn(node),
     Arr.findFirst((child) => Option.exists(keyOf(child), (key) => keyText(key) === expected)),
     Option.map((child) => Option.getOrElse(fieldOf("value")(child), () => child)),
     Result.fromOption(() => `mapping has no key \`${expected}\``),
@@ -91,12 +100,6 @@ const descendSequence = (node: SyntaxNode, index: number): Result.Result<SyntaxN
   Result.flatMap(flattenSequence(node), (items) =>
     pipe(
       Arr.get(items, index),
-      Option.map((child) => {
-        if (child.type === "flow_pair") {
-          return Option.getOrElse(fieldOf("value")(child), () => child);
-        }
-        return child;
-      }),
       Result.fromOption(
         () => `index \`[${String(index)}]\` exceeds list size (${String(items.length)})`,
       ),
@@ -104,6 +107,9 @@ const descendSequence = (node: SyntaxNode, index: number): Result.Result<SyntaxN
   );
 
 const firstContent = (document: Document, node: SyntaxNode): Result.Result<SyntaxNode, string> => {
+  if (isLonePair(node)) {
+    return Result.succeed(node);
+  }
   const child = namedWhere(isContent)(node);
   if (Option.isNone(child)) {
     return Result.fail(`node of kind ${node.type} has no content`);
@@ -115,7 +121,7 @@ const firstContent = (document: Document, node: SyntaxNode): Result.Result<Synta
 };
 
 const step = (child: SyntaxNode, component: Component): Result.Result<SyntaxNode, string> => {
-  if (isMapping(child) && Predicate.isString(component)) {
+  if ((isMapping(child) || isLonePair(child)) && Predicate.isString(component)) {
     return descendMapping(child, component);
   }
   if (isSequence(child) && Predicate.isNumber(component)) {
