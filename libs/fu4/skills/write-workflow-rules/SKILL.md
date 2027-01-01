@@ -336,7 +336,7 @@ A rule that reports a problem "only once" with a variable outside `check` report
 
 ### MEDIUM: importing the workflow helpers from the linter
 
-`workflowRule`, `noop`, `runOf`, `actionOf`, `valueAt`, `pairsOf` and `keysOf` are exported by `@r_masseater/fu4-rules/rules`, not by `@r_masseater/fu4`; from the linter they are `undefined` and loading the config fails with `workflowRule is not a function`. Source: [index.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/index.ts).
+`workflowRule`, `noop`, `runOf`, `actionOf`, `valueAt`, `pairsOf` and `keysOf` are exported by `@r_masseater/fu4-rules/rules`, not by `@r_masseater/fu4`; the linter does not have them, and loading the config fails with `SyntaxError: … does not provide an export named 'workflowRule'`. Source: [index.ts](https://github.com/masseater/fu4/blob/86d9594955ed4cc0718f0104d043cde10fc370e8/libs/fu4/src/index.ts).
 
 ## Completion
 
