@@ -1,6 +1,6 @@
 import type { installAll, mergeOutcomes } from "@r_masseater/vpa";
 import { callAddon } from "@r_masseater/vpa-lintframe/addon";
-import { Array as Arr, Effect, Option, Result, pipe } from "effect";
+import { Array as Arr, Effect, Result, pipe } from "effect";
 
 import type { ReadFile } from "#/config/index.ts";
 import { native } from "#/native/index.ts";
@@ -31,18 +31,10 @@ const notUtf8 = (path: string): Finding => ({
   message: "The file is not valid UTF-8, so fu4 cannot read it",
 });
 
-const readFile = ({ path, source }: ParsedFile): readonly Result.Result<ReadFile, Finding>[] =>
+const readFile = ({ path, source }: ParsedFile): Result.Result<ReadFile, Finding> =>
   pipe(
-    Option.fromUndefinedOr(source),
-    Option.match({
-      onNone: () => [Result.fail(notUtf8(path))],
-      onSome: (bytes) =>
-        pipe(
-          kindOf(path),
-          Option.map((kind) => Result.succeed({ path, kind, source: sourceOf(bytes) })),
-          Option.toArray,
-        ),
-    }),
+    Result.fromNullishOr(source, () => notUtf8(path)),
+    Result.map((bytes) => ({ path, kind: kindOf(path), source: sourceOf(bytes) })),
   );
 
 /** @stability experimental */
@@ -57,7 +49,7 @@ export const readFiles = (
     call: (addon) => addon.parsePaths(root, paths),
   }).pipe(
     Effect.map((parsed) => {
-      const read = pipe(parsed, Arr.flatMap(readFile));
+      const read = pipe(parsed, Arr.map(readFile));
       return { files: Arr.getSuccesses(read), unreadable: Arr.getFailures(read) };
     }),
   );
