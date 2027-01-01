@@ -147,7 +147,7 @@ const FUNCTIONS: Partial<
   contains,
   startswith: affix(Str.startsWith),
   endswith: affix(Str.endsWith),
-  tojson: (args) => Option.map(Arr.head(args), (value) => stringOf(toJson(value))),
+  tojson: (args) => pipe(Arr.head(args), Option.flatMap(toJson), Option.map(stringOf)),
   fromjson: (args) =>
     pipe(
       Arr.head(args),
