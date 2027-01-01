@@ -1,7 +1,6 @@
 `start/` is a repository whose workflows are in `start/.github/workflows/`, with `@r_masseater/fu4` and `@r_masseater/fu4-rules` installed. Set it up in `start/vite.config.ts` so that `fu4`, run in `start/`, checks them like this:
 
 - Run every official check: actionlint's, zizmor's and the practices.
-- The jobs of `ci.yml` run on a self-hosted runner labelled `gpu`. That label is real and must not be reported.
 - The team is pinning its actions over the next weeks: do not report unpinned actions yet, so that they do not fail CI.
 - `release.yml` reads tags, so it must keep its full-history checkout. Do not report that in `release.yml`; keep reporting it everywhere else.
 - `vendored-sync.yml` is copied from another project. Do not lint it at all.

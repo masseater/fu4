@@ -19,7 +19,7 @@ import { afterAll, expect, test } from "vite-plus/test";
 import { parse } from "yaml";
 
 import { actionlint } from "./configs.ts";
-import { DOCS, UNREAD_BY_ZIZMOR } from "./messages.test.fixture.ts";
+import { DOCS, UNREAD_BY_ZIZMOR, withoutLabelHint } from "./messages.test.fixture.ts";
 
 type Fu4Config = ReturnType<typeof fu4>["settings"]["Type"];
 
@@ -215,7 +215,7 @@ const lines = (text: string): readonly string[] => Str.split("\n")(text);
 
 const expectedOf = (text: string): readonly string[] =>
   pipe(
-    lines(text),
+    lines(withoutLabelHint(text)),
     Arr.filter((line) => Option.exists(kindOf(line), isPorted(PORTED))),
   );
 
@@ -283,7 +283,6 @@ const normalize = (message: string): string =>
     message,
     Str.replaceAll(`variables in ${CONFIG_NAME} are`, "variables in actionlint.yaml are"),
     Str.replaceAll(`is empty in ${CONFIG_NAME}.`, "is empty in actionlint.yaml."),
-    Str.replaceAll(CONFIG_NAME, "actionlint.yaml config file"),
   );
 
 /** @hime5 fu4-rules.test.actionlint-projects.project-config */
@@ -324,8 +323,11 @@ const projectConfigOf = (text: Option.Option<string>): ProjectConfig => {
     Option.getOrUndefined,
     recordOf,
   );
-  const { paths, ...settings } = raw;
-  const patterns = patternsFor(recordOf(paths));
+  const settings = pipe(
+    raw,
+    Rec.filter((_value, name) => name === "config-variables"),
+  );
+  const patterns = patternsFor(recordOf(raw["paths"]));
   return {
     config: { ...actionlint(), settings: { actionlint: settings } },
     ignored: (file, message) =>

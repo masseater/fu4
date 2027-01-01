@@ -4,3 +4,4 @@ err/invalid_permissions permissions # permission scopes come from the current Sc
 examples/permissions permissions # same as err/invalid_permissions
 examples/webhook_checks events # activity types come from the current GitHub docs, which list types added after actionlint v1.7.12
 ok/issue-442-download-artifact-v3-workaround expression # actions/download-artifact@v3-node20 omits download-path from its action.yml; actionlint patches its data by hand, fu4 takes the action.yml as published
+projects/user_defined_runner_label runner-label # fu4 takes no labels of self-hosted runners, because a list of names would hide every misspelled label

@@ -16,7 +16,7 @@ import {
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { actionlint } from "./configs.ts";
-import { DOCS, UNREAD_BY_ZIZMOR } from "./messages.test.fixture.ts";
+import { DOCS, UNREAD_BY_ZIZMOR, withoutLabelHint } from "./messages.test.fixture.ts";
 
 type Repository = Effect.Success<ReturnType<typeof testRepository<ReturnType<typeof actionlint>>>>;
 
@@ -224,7 +224,7 @@ const withoutScriptPosition = (line: string): string => {
 
 const expectedOf = (text: string): readonly string[] =>
   pipe(
-    lines(text),
+    lines(withoutLabelHint(text)),
     Arr.filter((line) => Option.exists(kindOf(line), isPorted(PORTED))),
     Arr.map(withoutScriptPosition),
   );
@@ -310,7 +310,6 @@ const normalize = (message: string): string =>
     message,
     Str.replaceAll(`variables in ${CONFIG_NAME} are`, "variables in actionlint.yaml are"),
     Str.replaceAll(`is empty in ${CONFIG_NAME}.`, "is empty in actionlint.yaml."),
-    Str.replaceAll(CONFIG_NAME, "actionlint.yaml config file"),
     withoutNewerKeys,
   );
 

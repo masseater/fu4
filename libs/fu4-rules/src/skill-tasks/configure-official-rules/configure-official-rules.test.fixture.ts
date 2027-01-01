@@ -7,10 +7,10 @@ export default defineConfig({
   fu4: {
     extends: [
       recommended({
-        actionlint: { "self-hosted-runner": { labels: ["gpu"] } },
+        actionlint: { "config-variables": ["DEPLOY_ENV", "REGION"] },
         zizmor: {
           rules: {
-            "unpinned-uses": { config: { policies: { "actions/*": "ref-pin", "*": "hash-pin" } } },
+            "forbidden-uses": { config: { deny: ["ci-tools/*"] } },
           },
         },
       }),
@@ -28,10 +28,10 @@ import { actionlint, zizmor } from "@r_masseater/fu4-rules";
 export default defineConfig({
   fu4: {
     extends: [
-      actionlint({ "self-hosted-runner": { labels: ["gpu"] } }),
+      actionlint({ "config-variables": ["DEPLOY_ENV", "REGION"] }),
       zizmor({
         rules: {
-          "unpinned-uses": { config: { policies: { "actions/*": "ref-pin", "*": "hash-pin" } } },
+          "forbidden-uses": { config: { deny: ["ci-tools/*"] } },
         },
       }),
     ],
@@ -49,14 +49,14 @@ export default defineConfig({
   fu4: {
     extends: [
       recommended({
-        actionlint: { "self-hosted-runner": { labels: ["gpu"] } },
+        actionlint: { "config-variables": ["DEPLOY_ENV", "REGION"] },
         zizmor: {
           rules: {
-            "unpinned-uses": { config: { policies: { "actions/*": "ref-pin", "*": "hash-pin" } } },
+            "forbidden-uses": { config: { deny: ["ci-tools/*"] } },
           },
         },
       }),
-      actionlint({ "self-hosted-runner": { labels: ["linux-arm"] } }),
+      actionlint({ "config-variables": ["REGION"] }),
     ],
   },
   run: { tasks: { fu4: fu4().task } },

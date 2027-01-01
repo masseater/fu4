@@ -17,7 +17,7 @@ import {
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { actionlint } from "./configs.ts";
-import { DOCS } from "./messages.test.fixture.ts";
+import { DOCS, withoutLabelHint } from "./messages.test.fixture.ts";
 
 type Repository = Effect.Success<ReturnType<typeof testRepository<ReturnType<typeof actionlint>>>>;
 
@@ -210,7 +210,6 @@ const normalize = (message: string): string =>
     message,
     Str.replaceAll(`variables in ${CONFIG_NAME} are`, "variables in actionlint.yaml are"),
     Str.replaceAll(`is empty in ${CONFIG_NAME}.`, "is empty in actionlint.yaml."),
-    Str.replaceAll(CONFIG_NAME, "actionlint.yaml config file"),
   );
 
 /** @hime5 fu4-rules.test.actionlint-lint-calls.calls-fixture */
@@ -259,7 +258,7 @@ const wantOf = (call: Call): readonly string[] =>
     call.errors,
     Arr.map(
       ({ line, column, message, rule }) =>
-        `${String(line)}:${String(column)}: ${message} [${rule}]`,
+        `${String(line)}:${String(column)}: ${withoutLabelHint(message)} [${rule}]`,
     ),
   );
 
