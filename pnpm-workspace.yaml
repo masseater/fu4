@@ -21,7 +21,7 @@ catalog:
   "@tanstack/oracles": 0.0.11
   "@types/hast": 3.0.5
   "@types/mdast": 4.0.4
-  fast-check: 4.11.1
+  fast-check: 5.0.1
   hast-util-from-html: 2.1.0
   hast-util-select: 7.0.0
   liquidjs: 10.31.2
@@ -51,6 +51,7 @@ overrides:
   vite@*: "catalog:" # exit: unused
   glob@>=9.2.0 <15.0.14: ^15.0.14 # exit: unused
 patchedDependencies:
+  "@tanstack/oracles@>=0.0.11 <1": patches/tanstack-oracles.patch # exit: npm:@tanstack/oracles@>0.0.11
   "@effect/tsgo@>=0.81.1 <1": patches/effect-tsgo.patch # exit: npm:@effect/tsgo@>0.81.1
   "effect@^4.2.2": patches/effect.patch # exit: npm:effect@>=4.3.0
 permissions:

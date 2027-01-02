@@ -223,8 +223,8 @@ catalogs:
       specifier: 26.6.12
       version: 26.6.12
     fast-check:
-      specifier: 4.11.1
-      version: 4.11.1
+      specifier: 5.0.1
+      version: 5.0.1
     hast-util-from-html:
       specifier: 2.1.0
       version: 2.1.0
@@ -296,6 +296,7 @@ overrides:
 
 patchedDependencies:
   '@effect/tsgo@>=0.81.1 <1': 28995f7b120c2c9337f962a43e6a4637629948e5a2bf626bb4bccc05a26c02bd
+  '@tanstack/oracles@>=0.0.11 <1': 58f99d0cd47e7c0ed324daf4715d650d035994786dbe0656dcbe0faf3deefbe6
   effect@^4.2.2: 9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1
 
 importers:
@@ -413,10 +414,10 @@ importers:
         version: link:../fu4-upstream-cases
       '@tanstack/oracles':
         specifier: 'catalog:'
-        version: 0.0.11(fast-check@4.11.1)(vitest@5.1.2)
+        version: 0.0.11(patch_hash=58f99d0cd47e7c0ed324daf4715d650d035994786dbe0656dcbe0faf3deefbe6)(fast-check@5.0.1)(vitest@5.1.2)
       fast-check:
         specifier: 'catalog:'
-        version: 4.11.1
+        version: 5.0.1
       vite-plus:
         specifier: catalog:stack
         version: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
@@ -472,10 +473,10 @@ importers:
         version: link:../fu4-upstream-cases
       '@tanstack/oracles':
         specifier: 'catalog:'
-        version: 0.0.11(fast-check@4.11.1)(vitest@5.1.2)
+        version: 0.0.11(patch_hash=58f99d0cd47e7c0ed324daf4715d650d035994786dbe0656dcbe0faf3deefbe6)(fast-check@5.0.1)(vitest@5.1.2)
       fast-check:
         specifier: 'catalog:'
-        version: 4.11.1
+        version: 5.0.1
       vite-plus:
         specifier: catalog:stack
         version: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
@@ -525,10 +526,10 @@ importers:
         version: link:../fu4-upstream-cases
       '@tanstack/oracles':
         specifier: 'catalog:'
-        version: 0.0.11(fast-check@4.11.1)(vitest@5.1.2)
+        version: 0.0.11(patch_hash=58f99d0cd47e7c0ed324daf4715d650d035994786dbe0656dcbe0faf3deefbe6)(fast-check@5.0.1)(vitest@5.1.2)
       fast-check:
         specifier: 'catalog:'
-        version: 4.11.1
+        version: 5.0.1
       vite-plus:
         specifier: catalog:stack
         version: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
@@ -749,10 +750,10 @@ importers:
         version: 0.18.0(0c1e241666b7e7be374a0df2928c58ad)
       '@tanstack/oracles':
         specifier: 'catalog:'
-        version: 0.0.11(fast-check@4.11.1)(vitest@5.1.2)
+        version: 0.0.11(patch_hash=58f99d0cd47e7c0ed324daf4715d650d035994786dbe0656dcbe0faf3deefbe6)(fast-check@5.0.1)(vitest@5.1.2)
       fast-check:
         specifier: 'catalog:'
-        version: 4.11.1
+        version: 5.0.1
       vite-plus:
         specifier: catalog:stack
         version: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
@@ -3523,9 +3524,9 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  fast-check@4.11.1:
-    resolution: {integrity: sha512-Kj5b8mS4aSm19XLX0jMewF+uixh57G8Uw2kE5vhjXETUuJzAQ6r3j3c3intUplKjbw4q8nq9UkBHeSHw4gw5tA==}
-    engines: {node: '>=12.17.0'}
+  fast-check@5.0.1:
+    resolution: {integrity: sha512-QhqzI5HwDBlYie0+RelgFvb/M8vadSaq23nAGsVU8KDYrVAog+2xMJ7OOLLhQEsCR4hjQ+UMSNMXaBBnKjZ7fA==}
+    engines: {node: '>=22.12.0'}
 
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
@@ -6832,9 +6833,9 @@ snapshots:
 
   '@tanstack/intent@0.5.7': {}
 
-  '@tanstack/oracles@0.0.11(fast-check@4.11.1)(vitest@5.1.2)':
+  '@tanstack/oracles@0.0.11(patch_hash=58f99d0cd47e7c0ed324daf4715d650d035994786dbe0656dcbe0faf3deefbe6)(fast-check@5.0.1)(vitest@5.1.2)':
     dependencies:
-      fast-check: 4.11.1
+      fast-check: 5.0.1
       vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
 
   '@testing-library/dom@10.4.2':
@@ -7939,7 +7940,7 @@ snapshots:
       '@fallow-cli/win32-arm64-msvc': 4.2.0
       '@fallow-cli/win32-x64-msvc': 4.2.0
 
-  fast-check@4.11.1:
+  fast-check@5.0.1:
     dependencies:
       pure-rand: 8.4.2
 
