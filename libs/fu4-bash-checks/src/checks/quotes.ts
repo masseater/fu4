@@ -35,7 +35,6 @@ const SED_CONTRA =
 /** @hime5 fu4-bash-checks.checks.exec-flags */
 const EXEC_FLAGS = new Set(["-exec", "-execdir", "-ok", "-okdir"]);
 
-/** @hime5 fu4-bash-checks.checks.statements */
 const STATEMENTS = new Set<string>([
   BASH_NODE.variableAssignment,
   BASH_NODE.testCommand,
@@ -100,8 +99,14 @@ const DASH_C = /^-[a-zA-Z]*c[a-zA-Z]*$/u;
 /** @hime5 fu4-bash-checks.checks.valued-flags */
 const VALUED_FLAGS = new Set(["-o", "+o", "-O", "+O"]);
 
-/** @hime5 fu4-bash-checks.checks.value-step */
-const VALUE = 1;
+/** @hime5 fu4-bash-checks.checks.option-argument */
+const OPTION_ARGUMENT = 1;
+
+/** @hime5 fu4-bash-checks.checks.shell-name */
+const SHELL_NAME = 1;
+
+/** @hime5 fu4-bash-checks.checks.leading-word */
+const LEADING_WORD = 1;
 
 const isListed = (names: readonly string[], name: string): boolean => Arr.contains(names, name);
 
@@ -206,7 +211,7 @@ const endsWithDashC = (options: readonly string[]): boolean => {
     return DASH_C.test(flag);
   }
   if (VALUED_FLAGS.has(flag)) {
-    return endsWithDashC(Arr.drop(rest, VALUE));
+    return endsWithDashC(Arr.drop(rest, OPTION_ARGUMENT));
   }
   if (Str.startsWith("-")(flag) || Str.startsWith("+")(flag)) {
     return endsWithDashC(rest);
@@ -217,12 +222,12 @@ const endsWithDashC = (options: readonly string[]): boolean => {
 const isShellInvocation = (words: readonly string[]): boolean =>
   Option.exists(
     Arr.head(words),
-    (first) => isListed(SHELLS, baseName(first)) && endsWithDashC(Arr.drop(words, VALUE)),
+    (first) => isListed(SHELLS, baseName(first)) && endsWithDashC(Arr.drop(words, SHELL_NAME)),
   );
 
 const anyTail = (words: readonly string[]): boolean =>
   Arr.isReadonlyArrayNonEmpty(words) &&
-  (isShellInvocation(words) || anyTail(Arr.drop(words, VALUE)));
+  (isShellInvocation(words) || anyTail(Arr.drop(words, LEADING_WORD)));
 
 const isShellScriptArgument = (node: SyntaxNode, command: SyntaxNode): boolean => {
   if (command.type !== BASH_NODE.command) {

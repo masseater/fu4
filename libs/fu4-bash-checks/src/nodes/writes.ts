@@ -9,8 +9,14 @@ import { letWrites } from "./let.ts";
 import { IDENTIFIER } from "./write.ts";
 import type { Write } from "./write.ts";
 
-/** @hime5 fu4-bash-checks.nodes.next-offset */
-const NEXT = 1;
+/** @hime5 fu4-bash-checks.nodes.last-option */
+const LAST_OPTION = 1;
+
+/** @hime5 fu4-bash-checks.nodes.option-value */
+const OPTION_VALUE = 1;
+
+/** @hime5 fu4-bash-checks.nodes.variable-operand */
+const VARIABLE_OPERAND = 1;
 
 /** @hime5 fu4-bash-checks.nodes.descriptor */
 const DESCRIPTOR = /^\{(?<name>[A-Za-z_]\w*)\}$/u;
@@ -30,7 +36,7 @@ const isIdentifier = (node: SyntaxNode): boolean =>
 const takesNext =
   (withValue: ReadonlySet<string>) =>
   (text: string): boolean =>
-    CLUSTER.test(text) && withValue.has(`-${Str.takeRight(NEXT)(text)}`);
+    CLUSTER.test(text) && withValue.has(`-${Str.takeRight(LAST_OPTION)(text)}`);
 
 const operands = (args: readonly SyntaxNode[], withValue: ReadonlySet<string>): SyntaxNode[] => {
   const found: SyntaxNode[] = [];
@@ -53,7 +59,7 @@ const lastOperand = (args: readonly SyntaxNode[]): readonly SyntaxNode[] =>
 const after = (args: readonly SyntaxNode[], flag: string): readonly SyntaxNode[] =>
   pipe(
     Arr.findFirstIndex(args, (arg) => arg.text === flag),
-    Option.flatMap((index) => Arr.get(args, index + NEXT)),
+    Option.flatMap((index) => Arr.get(args, index + OPTION_VALUE)),
     Option.toArray,
   );
 
@@ -66,7 +72,7 @@ const WRITERS: Readonly<Record<string, (args: readonly SyntaxNode[]) => readonly
   wait: (args) => after(args, "-p"),
   getopts: (args) => {
     const found = operands(args, new Set());
-    return pipe(Arr.get(found, NEXT), Option.toArray);
+    return pipe(Arr.get(found, VARIABLE_OPERAND), Option.toArray);
   },
 };
 

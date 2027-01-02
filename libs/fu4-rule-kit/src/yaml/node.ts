@@ -4,16 +4,16 @@ import { YAML_KIND } from "#/engine/index.ts";
 import type { Position, YamlNode } from "#/engine/index.ts";
 
 /** @hime5 fu4-rule-kit.yaml.entry-width */
-const PAIR = 2;
+const ENTRY_WIDTH = 2;
 
 /** @hime5 fu4-rule-kit.yaml.key-offset */
 const KEY = 0;
 
 /** @hime5 fu4-rule-kit.yaml.value-offset */
-const VALUE = 1;
+const VALUE_OFFSET = 1;
 
-/** @hime5 fu4-rule-kit.yaml.pair */
-export interface Pair {
+/** @hime5 fu4-rule-kit.yaml.yaml-entry */
+export interface YamlEntry {
   readonly key: YamlNode;
   readonly value: YamlNode;
 }
@@ -21,16 +21,16 @@ export interface Pair {
 export const isNull = (node: YamlNode): boolean =>
   node.kind === YAML_KIND.scalar && node.tag === "!!null";
 
-export const pairsOf = (node: YamlNode): readonly Pair[] => {
+export const pairsOf = (node: YamlNode): readonly YamlEntry[] => {
   if (node.kind !== YAML_KIND.mapping) {
     return [];
   }
   return pipe(
-    Arr.chunksOf(node.children, PAIR),
+    Arr.chunksOf(node.children, ENTRY_WIDTH),
     Arr.flatMap((chunk) =>
       pipe(
-        Option.all([Arr.get(chunk, KEY), Arr.get(chunk, VALUE)]),
-        Option.map(([key, value]): Pair => ({ key, value })),
+        Option.all([Arr.get(chunk, KEY), Arr.get(chunk, VALUE_OFFSET)]),
+        Option.map(([key, value]): YamlEntry => ({ key, value })),
         Option.toArray,
       ),
     ),

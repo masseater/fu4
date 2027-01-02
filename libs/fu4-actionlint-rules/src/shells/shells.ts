@@ -1,5 +1,5 @@
-import type { Defaults } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
+import type { Defaults } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Option, String as Str, pipe } from "effect";
 
 export const defaultShell = (defaults: Defaults | undefined): Option.Option<Text> =>

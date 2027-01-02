@@ -69,8 +69,8 @@ const ADDED_LINE = "+";
 /** @hime5 fu4-zizmor-audits.test.zizmor-corpus.removed-line */
 const REMOVED_LINE = "-";
 
-/** @hime5 fu4-zizmor-audits.test.zizmor-corpus.next-step */
-const NEXT = 1;
+/** @hime5 fu4-zizmor-audits.test.zizmor-corpus.following-line */
+const FOLLOWING_LINE = 1;
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-corpus.zizmor-audit-dir */
 const ZIZMOR_TESTS = "../fixtures/zizmor-tests/audit";
@@ -127,8 +127,8 @@ const unhandledArgs = (args: readonly string[]): readonly string[] =>
     ),
   );
 
-/** @hime5 fu4-zizmor-audits.test.zizmor-corpus.first */
-const FIRST = 1;
+/** @hime5 fu4-zizmor-audits.test.zizmor-corpus.file-start */
+const FILE_START = 1;
 
 type Fu4Config = ReturnType<typeof fu4>["settings"]["Type"];
 
@@ -211,8 +211,8 @@ const reportedIn =
     );
     for (const [index, found] of shown.entries()) {
       context.report({
-        line: FIRST,
-        column: FIRST,
+        line: FILE_START,
+        column: FILE_START,
         message: messageOf(found, index),
         ...Option.match(found.fix, { onNone: () => ({}), onSome: (fix) => ({ fix }) }),
       });
@@ -406,9 +406,9 @@ const patchedBy =
       return { at, written: [...written, Str.slice(ADDED_LINE.length)(line)] };
     }
     if (Str.startsWith(REMOVED_LINE)(line)) {
-      return { at: at + NEXT, written };
+      return { at: at + FOLLOWING_LINE, written };
     }
-    return { at: at + NEXT, written: until(at + NEXT) };
+    return { at: at + FOLLOWING_LINE, written: until(at + FOLLOWING_LINE) };
   };
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-corpus.unpatched */

@@ -6,8 +6,11 @@ import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
 import { isAnchor, isComment, isContent } from "./nodes.ts";
 
-/** @hime5 fu4-zizmor-documents.yamlpath.first */
-const FIRST = 1;
+/** @hime5 fu4-zizmor-documents.yamlpath.character-width */
+const CHARACTER_WIDTH = 1;
+
+/** @hime5 fu4-zizmor-documents.yamlpath.counted-from-one */
+const COUNTED_FROM_ONE = 1;
 
 /** @hime5 fu4-zizmor-documents.yamlpath.name-start */
 const NAME_START = 1;
@@ -44,7 +47,7 @@ export interface Fault {
 }
 
 /** @hime5 fu4-zizmor-documents.yamlpath.file-start */
-const FILE_START: Position = { line: FIRST, column: FIRST };
+const FILE_START: Position = { line: COUNTED_FROM_ONE, column: COUNTED_FROM_ONE };
 
 /** @hime5 fu4-zizmor-documents.yamlpath.empty-file */
 export const EMPTY_FILE: Fault = { at: FILE_START, message: "the file is empty" };
@@ -119,8 +122,8 @@ export const pointOf =
   (document: Document) =>
   (offset: number): Point => {
     const { line, column } = document.positionOf(offset);
-    const before = Str.slice(offset - column + FIRST, offset)(document.text);
-    return { row: line - FIRST, column: encoder.encode(before).length };
+    const before = Str.slice(offset - column + COUNTED_FROM_ONE, offset)(document.text);
+    return { row: line - COUNTED_FROM_ONE, column: encoder.encode(before).length };
   };
 
 /** @hime5 fu4-zizmor-documents.yamlpath.stretch */
@@ -132,7 +135,7 @@ interface Stretch {
 export const wholeLines =
   ({ text, positionOf }: Document) =>
   ({ start, end }: Stretch): Stretch => ({
-    start: start - positionOf(start).column + FIRST,
+    start: start - positionOf(start).column + COUNTED_FROM_ONE,
     end: pipe(
       Str.slice(end)(text),
       Str.indexOf("\n"),
@@ -144,7 +147,9 @@ const isAfterHash =
   (document: Document) =>
   (offset: number): boolean => {
     const { column } = document.positionOf(offset);
-    return Str.includes("#")(Str.slice(offset - column + FIRST, offset + FIRST)(document.text));
+    return Str.includes("#")(
+      Str.slice(offset - column + COUNTED_FROM_ONE, offset + CHARACTER_WIDTH)(document.text),
+    );
   };
 
 /** @hime5 fu4-zizmor-documents.yamlpath.one-node */

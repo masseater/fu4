@@ -9,8 +9,8 @@ import {
 } from "@r_masseater/fu4-rule-kit/yamlpath";
 import { Array as Arr, Option, pipe } from "effect";
 
-/** @hime5 fu4-workflow-model.places.first */
-const FIRST = 1;
+/** @hime5 fu4-workflow-model.places.counted-from-one */
+const COUNTED_FROM_ONE = 1;
 
 /** @hime5 fu4-workflow-model.places.node-place */
 export interface NodePlace extends Position {
@@ -25,8 +25,8 @@ export const offsetOf =
   ({ line, column }: Position): Option.Option<number> =>
     pipe(
       lineStarts.getOrInsertComputed(source, ({ text }) => lineStartsOf(text)),
-      Arr.get(line - FIRST),
-      Option.map((start) => start + column - FIRST),
+      Arr.get(line - COUNTED_FROM_ONE),
+      Option.map((start) => start + column - COUNTED_FROM_ONE),
     );
 
 const holds =

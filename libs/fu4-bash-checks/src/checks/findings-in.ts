@@ -2,14 +2,14 @@ import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
 import { Array as Arr, pipe } from "effect";
 
 import type { Finding } from "#/findings/index.ts";
-import { cleanReads } from "#/flow/index.ts";
 import { hasError } from "#/nodes/index.ts";
 import { soundIn } from "#/reading/index.ts";
 
+import { cleanReads } from "./flow/index.ts";
 import { sortedFindings } from "./order.ts";
 import { findingAt } from "./state.ts";
 import type { State } from "./state.ts";
-import { associativeNames, unusedReported } from "./variables.ts";
+import { associativeNames, unusedReported } from "./variable-names.ts";
 import { visit } from "./visit.ts";
 
 export const findingsIn = (root: SyntaxNode): readonly Finding[] => {

@@ -1,6 +1,6 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import type { Evaluation } from "#/model/index.ts";
+import type { Evaluation } from "#/nodes/index.ts";
 
 import { display } from "./evaluation.ts";
 
@@ -19,11 +19,14 @@ interface Step {
 /** @hime5 fu4-expression-tree.evaluation.start */
 const START = 0;
 
-/** @hime5 fu4-expression-tree.evaluation.next */
-const NEXT = 1;
+/** @hime5 fu4-expression-tree.evaluation.brace-width */
+const BRACE_WIDTH = 1;
 
-/** @hime5 fu4-expression-tree.evaluation.format-pair */
-const PAIR = 2;
+/** @hime5 fu4-expression-tree.evaluation.format-string */
+const FORMAT_STRING = 1;
+
+/** @hime5 fu4-expression-tree.evaluation.doubled-brace */
+const DOUBLED_BRACE = 2;
 
 /** @hime5 fu4-expression-tree.evaluation.brace */
 const BRACE = /[{}]/u;
@@ -50,26 +53,29 @@ const nextBrace =
 const closeAfter =
   (text: string) =>
   (open: number): Option.Option<number> =>
-    pipe(Str.slice(open + NEXT)(text), Str.indexOf("}"), after(open + NEXT));
+    pipe(Str.slice(open + BRACE_WIDTH)(text), Str.indexOf("}"), after(open + BRACE_WIDTH));
 
 const escaped =
   (text: string) =>
   (at: number): Option.Option<Step> =>
     pipe(
-      Option.liftPredicate(Str.slice(at, at + PAIR)(text), (pair) => ESCAPES.has(pair)),
-      Option.map((pair) => ({ text: Str.slice(NEXT)(pair), next: at + PAIR })),
+      Option.liftPredicate(Str.slice(at, at + DOUBLED_BRACE)(text), (pair) => ESCAPES.has(pair)),
+      Option.map((pair) => ({ text: Str.slice(BRACE_WIDTH)(pair), next: at + DOUBLED_BRACE })),
     );
 
 const argumentAt =
   (template: Template) =>
   (open: number): Option.Option<Step> =>
     Option.gen(function* parse() {
-      const close = yield* Option.filter(closeAfter(template.text)(open), (at) => at > open + NEXT);
-      const [digits] = yield* Option.fromNullishOr(
-        DIGITS.exec(Str.slice(open + NEXT)(template.text)),
+      const close = yield* Option.filter(
+        closeAfter(template.text)(open),
+        (at) => at > open + BRACE_WIDTH,
       );
-      const value = yield* Arr.get(template.args, Number(digits) + NEXT);
-      return { text: display(value), next: close + NEXT };
+      const [digits] = yield* Option.fromNullishOr(
+        DIGITS.exec(Str.slice(open + BRACE_WIDTH)(template.text)),
+      );
+      const value = yield* Arr.get(template.args, Number(digits) + FORMAT_STRING);
+      return { text: display(value), next: close + BRACE_WIDTH };
     });
 
 const stepAt =

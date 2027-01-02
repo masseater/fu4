@@ -14,7 +14,8 @@
     "./*": "./src/*/index.ts",
     "./generate-data": null,
     "./github/*": "./src/github/*",
-    "./zizmor/*": "./src/zizmor/*"
+    "./zizmor/*": "./src/zizmor/*",
+    "./generate-data/*": null
   },
   "dependencies": {
     "@r_masseater/node-repo": "catalog:",

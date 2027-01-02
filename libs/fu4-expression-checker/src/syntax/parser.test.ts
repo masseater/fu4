@@ -28,11 +28,17 @@ import { parse } from "./index.ts";
 /** @hime5 fu4-expression-checker.test.parser.runs */
 const RUNS = 300;
 
-/** @hime5 fu4-expression-checker.test.parser.one */
-const ONE = 1;
+/** @hime5 fu4-expression-checker.test.parser.first-seed */
+const FIRST_SEED = 1;
+
+/** @hime5 fu4-expression-checker.test.parser.tighter */
+const TIGHTER = 1;
+
+/** @hime5 fu4-expression-checker.test.parser.columns-from-one */
+const COLUMNS_FROM_ONE = 1;
 
 /** @hime5 fu4-expression-checker.test.parser.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fu4-expression-checker.test.parser.int32-max */
 const INT32_MAX = 2_147_483_647;
@@ -63,8 +69,8 @@ const OPERATORS = Rec.keys(LEVELS);
 /** @hime5 fu4-expression-checker.test.parser.not-level */
 const NOT = 4;
 
-/** @hime5 fu4-expression-checker.test.parser.number-level */
-const NUMBER = 5;
+/** @hime5 fu4-expression-checker.test.parser.number-binding */
+const NUMBER_BINDING = 5;
 
 /** @hime5 fu4-expression-checker.test.parser.atom-level */
 const ATOM = 6;
@@ -105,7 +111,7 @@ const printed: (tree: Tree) => Printed = Match.type<Tree>().pipe(
   Match.discriminatorsExhaustive("kind")({
     name: ({ name }) => atom(name),
     text: ({ text }) => atom(`'${Str.replaceAll("'", "''")(text)}'`),
-    number: ({ value }) => ({ text: String(value), level: NUMBER }),
+    number: ({ value }) => ({ text: String(value), level: NUMBER_BINDING }),
     not: ({ of }) => ({ text: `!${within(NOT, printed(of))}`, level: NOT }),
     member: ({ of, name }) => atom(`${within(ATOM, printed(of))}.${name}`),
     every: ({ of }) => atom(`${within(ATOM, printed(of))}.*`),
@@ -119,7 +125,7 @@ const printed: (tree: Tree) => Printed = Match.type<Tree>().pipe(
     },
     pair: ({ operator, left, right }) => {
       const level = LEVELS[operator];
-      const first = within(level + ONE, printed(left));
+      const first = within(level + TIGHTER, printed(left));
       return { text: `${first} ${operator} ${within(level, printed(right))}`, level };
     },
   }),
@@ -313,7 +319,10 @@ oracleProperty<Fault, readonly Observation[]>({
     const mistakes = pipe(parse(source).result, Result.getFailure, Option.toArray);
     for (const { message, column, length } of mistakes) {
       observe("message", message);
-      observe("marked", Str.slice(column - ONE, column - ONE + length)(source));
+      observe(
+        "marked",
+        Str.slice(column - COLUMNS_FROM_ONE, column - COLUMNS_FROM_ONE + length)(source),
+      );
     }
   },
   check: (_fault, observations, expected) =>

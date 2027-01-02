@@ -28,10 +28,10 @@ const SHORT_DIGITS = 4;
 const LONG_DIGITS = 8;
 
 /** @hime5 fu4-rule-kit.text.hex-radix */
-const HEX = 16;
+const HEX_RADIX = 16;
 
-/** @hime5 fu4-rule-kit.text.first */
-const FIRST = 0;
+/** @hime5 fu4-rule-kit.text.code-point-start */
+const CODE_POINT_START = 0;
 
 /** @hime5 fu4-rule-kit.text.unprintable */
 const UNPRINTABLE = /[\p{C}\p{Z}]/u;
@@ -42,7 +42,8 @@ const SPACE = " ";
 /** @hime5 fu4-rule-kit.text.separator */
 const SEPARATOR = ", ";
 
-const hex = (code: number, digits: number): string => Str.padStart(digits, "0")(code.toString(HEX));
+const hex = (code: number, digits: number): string =>
+  Str.padStart(digits, "0")(code.toString(HEX_RADIX));
 
 const unicodeEscape = (code: number): string => {
   if (code < ASCII_END) {
@@ -62,8 +63,8 @@ const escapeChar =
         return `\\${character}`;
       }
       if (character !== SPACE && UNPRINTABLE.test(character)) {
-        return Str.codePointAt(FIRST)(character).pipe(
-          Option.getOrElse(() => FIRST),
+        return Str.codePointAt(CODE_POINT_START)(character).pipe(
+          Option.getOrElse(() => CODE_POINT_START),
           unicodeEscape,
         );
       }

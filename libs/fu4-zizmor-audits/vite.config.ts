@@ -2,7 +2,7 @@ import { lockedCache } from "@r_masseater/msch/locked-inputs";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-  msch: { oracles: true },
+  presets: { oracles: true },
   test: {
     include: ["src/**/*.test.ts"],
     isolate: false,

@@ -1,9 +1,9 @@
 import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
 import { containsExpression } from "@r_masseater/fu4-workflow-model/expression-text";
-import type { WorkflowCall } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { callingRule, given } from "@r_masseater/fu4-workflow-model/visiting";
+import type { WorkflowCall } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, pipe, String as Str } from "effect";
 
 import { oncePerSpec, remoteWorkflows } from "#/callees/index.ts";

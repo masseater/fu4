@@ -10,10 +10,12 @@ import type { State } from "./state.ts";
 /** @hime5 fu4-bash-checks.checks.minimum-appends */
 const MINIMUM_APPENDS = 3;
 
-/** @hime5 fu4-bash-checks.checks.next */
-const NEXT = 1;
+/** @hime5 fu4-bash-checks.checks.only-statement */
+const ONLY_STATEMENT = 1;
 
-/** @hime5 fu4-bash-checks.checks.blocks */
+/** @hime5 fu4-bash-checks.checks.following-element */
+const FOLLOWING_ELEMENT = 1;
+
 const BLOCKS = new Set<string>([
   BASH_NODE.program,
   BASH_NODE.compoundStatement,
@@ -100,7 +102,7 @@ const isInExpansion = (node: SyntaxNode): boolean =>
     Option.fromNullishOr(node.parent),
     (parent) =>
       parent.type === BASH_NODE.commandSubstitution &&
-      statementsOf(parent.children).length === NEXT,
+      statementsOf(parent.children).length === ONLY_STATEMENT,
   );
 
 export const checkRedirect =
@@ -151,7 +153,7 @@ export const checkPipeline =
   (node: SyntaxNode): void => {
     const elements = statementsOf(node.children);
     const words = pipe(elements, Arr.map(firstWordOf));
-    const pairs = Arr.zip(words, Arr.drop(words, NEXT));
+    const pairs = Arr.zip(words, Arr.drop(words, FOLLOWING_ELEMENT));
     const piped = pipe(
       pairs,
       Arr.some(([left, right]) => left === "ls" && LS_SINKS.has(right)),
@@ -160,7 +162,7 @@ export const checkPipeline =
       return;
     }
     const listed = pipe(
-      Arr.zip(elements, Arr.drop(words, NEXT)),
+      Arr.zip(elements, Arr.drop(words, FOLLOWING_ELEMENT)),
       Arr.filter(([element]) => firstWordOf(element) === "ls" && !hasNoSort(element)),
     );
     for (const [element] of listed) {

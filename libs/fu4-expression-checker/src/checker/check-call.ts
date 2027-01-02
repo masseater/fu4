@@ -4,8 +4,8 @@ import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect
 import { FUNCTIONS, describeSignature, signaturesOf } from "#/functions/index.ts";
 import type { Signature } from "#/functions/index.ts";
 import type { Expr } from "#/syntax/index.ts";
-import { ANY, assignable, describe } from "#/types/index.ts";
-import type { ExprType } from "#/types/index.ts";
+import { ANY, assignable, describe } from "#/value-types/index.ts";
+import type { ExprType } from "#/value-types/index.ts";
 
 import { checkBuiltin } from "./check-builtin.ts";
 import { ordinal } from "./ordinal.ts";
@@ -17,8 +17,8 @@ interface Failure {
   readonly message: string;
 }
 
-/** @hime5 fu4-expression-checker.checker.ordinal-offset */
-const NEXT = 1;
+/** @hime5 fu4-expression-checker.checker.counted-from-one */
+const COUNTED_FROM_ONE = 1;
 
 /** @hime5 fu4-expression-checker.checker.at-least-wording */
 const AT_LEAST: Readonly<Record<string, string>> = { true: "at least ", false: "" };
@@ -43,7 +43,7 @@ const mismatch =
     }
     return Option.some({
       at: call.args[index] ?? call.expr,
-      message: `${ordinal(index + NEXT)} argument of function call is not assignable. ${quote(describe(arg))} cannot be assigned to ${quote(describe(param))}. called function type is ${quote(describeSignature(sig))}`,
+      message: `${ordinal(index + COUNTED_FROM_ONE)} argument of function call is not assignable. ${quote(describe(arg))} cannot be assigned to ${quote(describe(param))}. called function type is ${quote(describeSignature(sig))}`,
     });
   };
 

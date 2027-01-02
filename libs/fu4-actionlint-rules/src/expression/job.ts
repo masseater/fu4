@@ -1,21 +1,29 @@
+import { given } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
 import type {
   Environment,
   Job,
   Services,
   Snapshot,
   Strategy,
-} from "@r_masseater/fu4-workflow-model/model";
-import { given } from "@r_masseater/fu4-workflow-model/visiting";
-import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+} from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, pipe, Record as Rec } from "effect";
 
 import { checkCall } from "./call.ts";
-import { checkIf } from "./condition.ts";
-import type { ExprEnv } from "./env.ts";
-import { checkBool, checkNumber, checkObjectExpr } from "./one-expression.ts";
+import {
+  checkBool,
+  checkConcurrency,
+  checkContainer,
+  checkDefaults,
+  checkEnv,
+  checkIf,
+  checkNumber,
+  checkObjectExpr,
+  checkString,
+  checkStrings,
+} from "./expression-text/index.ts";
+import type { ExprEnv } from "./expression-text/index.ts";
 import { checkRunner } from "./runs-on.ts";
-import { checkConcurrency, checkContainer, checkDefaults, checkEnv } from "./sections.ts";
-import { checkString, checkStrings } from "./strings.ts";
 
 const checkStrategy =
   (env: ExprEnv): Check<Strategy> =>

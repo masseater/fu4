@@ -78,8 +78,8 @@ const FLUSH = "0000";
 /** @hime5 fu4-rules.test.zizmor-online.packet-header-width */
 const HEADER = 4;
 
-/** @hime5 fu4-rules.test.zizmor-online.hex-radix */
-const HEX = 16;
+/** @hime5 fu4-rules.test.zizmor-online.length-radix */
+const LENGTH_RADIX = 16;
 
 /** @hime5 fu4-rules.test.zizmor-online.respond */
 type Respond = (request: Request) => Response | Promise<Response>;
@@ -126,7 +126,7 @@ const listedUnder = (branches: readonly string[], tags: readonly string[]): Resp
   });
 
 const pktLine = (data: string): string =>
-  `${Str.padStart(HEADER, "0")((data.length + HEADER).toString(HEX))}${data}`;
+  `${Str.padStart(HEADER, "0")((data.length + HEADER).toString(LENGTH_RADIX))}${data}`;
 
 const refLine = ([oid, name]: RefLine): string => pktLine(`${oid} ${name}\n`);
 

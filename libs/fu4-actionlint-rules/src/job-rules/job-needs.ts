@@ -2,11 +2,11 @@ import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import { describePosition } from "@r_masseater/fu4-rule-kit/yaml";
-import type { Job } from "@r_masseater/fu4-workflow-model/model";
 import { isBefore } from "@r_masseater/fu4-workflow-model/places";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { findingRule } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Job } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import {
   Array as Arr,
   Function as Fn,

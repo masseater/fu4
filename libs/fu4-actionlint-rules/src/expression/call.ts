@@ -1,13 +1,13 @@
-import type { WorkflowCall } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import type { CallInput } from "@r_masseater/fu4-workflow-model/reusable";
 import { given } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Check } from "@r_masseater/fu4-workflow-model/visiting";
+import type { WorkflowCall } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, pipe, Record as Rec } from "effect";
 
-import { checkCallInputs } from "./call-input.ts";
-import type { ExprEnv } from "./env.ts";
-import { checkString } from "./strings.ts";
+import { checkCallInputs } from "./event-inputs/index.ts";
+import type { ExprEnv } from "./expression-text/index.ts";
+import { checkString } from "./expression-text/index.ts";
 
 const inputsOf = (env: ExprEnv, uses: Text): Readonly<Record<string, CallInput>> =>
   Option.match(env.callees.workflow(uses.value), {

@@ -1,12 +1,12 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import type { ContextExpr, Expr } from "#/model/index.ts";
+import type { ContextExpr, Expr } from "#/nodes/index.ts";
 
 /** @hime5 fu4-expression-tree.contexts.pattern-syntax */
 const PATTERN = /^[A-Za-z0-9_-]+(?:\.(?:[A-Za-z0-9_-]+|\*))*$/u;
 
-/** @hime5 fu4-expression-tree.contexts.pair-length */
-const PAIR = 2;
+/** @hime5 fu4-expression-tree.contexts.head-and-tail */
+const HEAD_AND_TAIL = 2;
 
 /** @hime5 fu4-expression-tree.contexts.head-position */
 const HEAD = 0;
@@ -71,7 +71,7 @@ export const childOf =
     Option.isSome(compare(pattern, context));
 
 export const singleTail = (context: ContextExpr): Option.Option<string> => {
-  if (context.parts.length !== PAIR) {
+  if (context.parts.length !== HEAD_AND_TAIL) {
     return Option.none();
   }
   return pipe(

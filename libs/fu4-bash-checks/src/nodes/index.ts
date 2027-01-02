@@ -14,7 +14,6 @@ export {
   ancestors,
   assignmentNameOf,
   contains,
-  firstNamed,
   flagsOf,
   hasError,
   isArithmeticCommand,
@@ -23,6 +22,7 @@ export {
   keywordOf,
   sameNode,
 } from "./node.ts";
+export { firstNamed } from "./first-named.ts";
 export { letReads } from "./let.ts";
 export { hasAllexport } from "./options.ts";
 export { splitAtThen, statementsOf } from "./statements.ts";

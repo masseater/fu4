@@ -11,12 +11,9 @@
   },
   "exports": {
     "./*": "./src/*/index.ts",
-    "./decoding": null,
     "./go-yaml": null,
-    "./jobs": null,
     "./project-lookup": null,
-    "./steps": null,
-    "./triggers": null
+    "./documents/*": null
   },
   "dependencies": {
     "@r_masseater/fu4-github-client": "workspace:*",

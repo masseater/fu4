@@ -5,7 +5,7 @@ import { isNull, pairsOf, valueAt } from "@r_masseater/fu4-rule-kit/yaml";
 import { Array as Arr, Option, Record as Rec, Result, String as Str, pipe } from "effect";
 
 import { lowerKey, readYaml } from "#/go-yaml/index.ts";
-import type { Pair } from "#/go-yaml/index.ts";
+import type { YamlEntry } from "#/go-yaml/index.ts";
 
 import { EMPTY_ACTION, RUNS_KIND } from "./types.ts";
 import type { ActionInput, ActionMetadata } from "./types.ts";
@@ -17,7 +17,7 @@ const TRUE = "true";
 const CONTAINER_INPUTS: readonly string[] = ["args", "entrypoint"];
 
 /** @hime5 fu4-workflow-model.action.section */
-type Section = Result.Result<readonly Pair[], string>;
+type Section = Result.Result<readonly YamlEntry[], string>;
 
 const sectionAt =
   (root: YamlNode) =>
@@ -45,7 +45,7 @@ const optionalInput = (name: string): ActionInput => ({
   deprecationMessage: "",
 });
 
-const inputOf = ({ key, value }: Pair): readonly [string, ActionInput] => [
+const inputOf = ({ key, value }: YamlEntry): readonly [string, ActionInput] => [
   lowerKey(key),
   {
     ...optionalInput(key.value),
@@ -74,8 +74,8 @@ const alwaysTaken = (root: YamlNode): Readonly<Record<string, ActionInput>> =>
 /** @hime5 fu4-workflow-model.action.sections */
 interface Sections {
   readonly always: ActionMetadata["inputs"];
-  readonly inputs: readonly Pair[];
-  readonly outputs: readonly Pair[];
+  readonly inputs: readonly YamlEntry[];
+  readonly outputs: readonly YamlEntry[];
 }
 
 const metadataOf = ({ always, inputs, outputs }: Sections): ActionMetadata => ({

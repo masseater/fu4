@@ -1,6 +1,6 @@
 import type { YamlNode } from "@r_masseater/fu4-rule-kit/engine";
-import { CACHE_MODE } from "@r_masseater/fu4-workflow-model/model";
-import type { CacheMode } from "@r_masseater/fu4-workflow-model/model";
+import { CACHE_MODE } from "@r_masseater/fu4-workflow-model/workflow-tree";
+import type { CacheMode } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Struct } from "effect";
 import type { Option } from "effect";
 

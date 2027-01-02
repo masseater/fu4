@@ -1,6 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { fu4 } from "@r_masseater/fu4";
-import { actionlintPlugin } from "@r_masseater/fu4-actionlint-rules/plugin";
+import { actionlintPlugin } from "@r_masseater/fu4-actionlint-rules";
 import {
   asActionlintWrites,
   isFrom,

@@ -10,8 +10,6 @@ import type { SymbolicLocation } from "#/findings/index.ts";
 
 import type { StepView } from "./step.ts";
 
-export const dockerLocation: SymbolicLocation = withKeys("runs")(rootLocation("this action"));
-
 const compositeLocation = (index: number): SymbolicLocation =>
   withKeys("runs", "steps", index)(rootLocation("this step"));
 

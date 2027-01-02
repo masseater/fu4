@@ -26,7 +26,7 @@ import type {
   Literal,
   Origin,
   Spanned,
-} from "#/model/index.ts";
+} from "#/nodes/index.ts";
 import { parseExpression } from "#/parser/index.ts";
 
 import { asPattern, childOf, matchesPattern, singleTail } from "./context.ts";
@@ -256,16 +256,19 @@ const PARSE_FAILED = "parse failed";
 
 const byKey = Order.mapInput(Order.String, ([key]: readonly [string, unknown]) => key);
 
-/** @hime5 fu4-expression-tree.test.zizmor-expressions.zero */
-const ZERO = 0;
+/** @hime5 fu4-expression-tree.test.zizmor-expressions.without-sign */
+const WITHOUT_SIGN = 0;
 
-const unsigned = (value: number): number => value + ZERO;
+/** @hime5 fu4-expression-tree.test.zizmor-expressions.positive-above */
+const POSITIVE_ABOVE = 0;
+
+const unsigned = (value: number): number => value + WITHOUT_SIGN;
 
 const specialOf = (value: number): string => {
   if (Number.isNaN(value)) {
     return "NaN";
   }
-  if (value > ZERO) {
+  if (value > POSITIVE_ABOVE) {
     return "inf";
   }
   return "-inf";

@@ -1,5 +1,5 @@
 import { groupOf, groupsOf } from "@r_masseater/quinvaro";
-import { Option, Order, pipe } from "effect";
+import { Array as Arr, Option, Order, pipe } from "effect";
 
 import type { Comment } from "#/findings/index.ts";
 
@@ -15,12 +15,13 @@ const VERSION = /^v?(?<major>\d+)(?:\.(?<minor>\d+))?(?:\.(?<patch>\d+))?$/u;
 /** @hime5 fu4-zizmor-audits.uses.missing-part */
 const MISSING = 0;
 
-/** @hime5 fu4-zizmor-audits.uses.version */
-export interface Version {
-  readonly major: number;
-  readonly minor: number;
-  readonly patch: number;
-}
+/** @hime5 fu4-zizmor-audits.uses.version-parts */
+export const VERSION_PARTS = ["major", "minor", "patch"] as const;
+
+type VersionPart = (typeof VERSION_PARTS)[number];
+
+/** @hime5 fu4-zizmor-audits.uses.version.version */
+export type Version = Readonly<Record<VersionPart, number>>;
 
 const versionIn = (pattern: RegExp, text: string): Option.Option<string> =>
   groupOf("version")(pattern.exec(text));
@@ -40,21 +41,21 @@ const numberOf = (text: string | undefined): number =>
 export const parseVersion = (raw: string): Option.Option<Version> =>
   pipe(
     groupsOf(VERSION)(raw),
-    Option.map((groups) => ({
-      major: numberOf(groups["major"]),
-      minor: numberOf(groups["minor"]),
-      patch: numberOf(groups["patch"]),
+    Option.map(({ major, minor, patch }) => ({
+      major: numberOf(major),
+      minor: numberOf(minor),
+      patch: numberOf(patch),
     })),
   );
 
 export const versionOfComment = (comment: Comment): Option.Option<Version> =>
   pipe(rawVersionOf(comment), Option.flatMap(parseVersion));
 
-const versionOrder: Order.Order<Version> = Order.combineAll([
-  Order.mapInput(Order.Number, (version: Version) => version.major),
-  Order.mapInput(Order.Number, (version: Version) => version.minor),
-  Order.mapInput(Order.Number, (version: Version) => version.patch),
-]);
+const versionOrder: Order.Order<Version> = pipe(
+  VERSION_PARTS,
+  Arr.map((part) => Order.mapInput(Order.Number, (version: Version) => version[part])),
+  Order.combineAll,
+);
 
 export const isBefore =
   (limit: Version) =>

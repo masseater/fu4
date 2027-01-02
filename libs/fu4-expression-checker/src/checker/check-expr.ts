@@ -2,8 +2,8 @@ import { quote, quotes, sortedQuotes } from "@r_masseater/fu4-rule-kit/text";
 import { Array as Arr, Option, Record as Rec, String as Str } from "effect";
 
 import type { Expr } from "#/syntax/index.ts";
-import { ANY, BOOL, NULL, NUMBER, STRING } from "#/types/index.ts";
-import type { ExprType } from "#/types/index.ts";
+import { ANY, BOOL_EXPR, NULL, NUMBER_EXPR, STRING_EXPR } from "#/value-types/index.ts";
+import type { ExprType } from "#/value-types/index.ts";
 
 import { checkArrayDeref } from "./check-array-deref.ts";
 import { checkCall } from "./check-call.ts";
@@ -16,23 +16,20 @@ import type { Scope } from "./scope.ts";
 /** @hime5 fu4-expression-checker.checker.literal-types */
 const LITERALS: Readonly<Record<string, ExprType>> = {
   null: NULL,
-  bool: BOOL,
-  string: STRING,
-  int: NUMBER,
-  float: NUMBER,
+  bool: BOOL_EXPR,
+  string: STRING_EXPR,
+  int: NUMBER_EXPR,
+  float: NUMBER_EXPR,
 };
 
-/** @hime5 fu4-expression-checker.checker.no-contexts */
-const NONE = 0;
-
-/** @hime5 fu4-expression-checker.checker.one-context */
-const ONE = 1;
+/** @hime5 fu4-expression-checker.checker.only-context */
+const ONLY_CONTEXT = 1;
 
 const contextNote = (contexts: readonly string[]): string => {
-  if (contexts.length === NONE) {
+  if (Arr.isReadonlyArrayEmpty(contexts)) {
     return "no context is available here";
   }
-  if (contexts.length === ONE) {
+  if (contexts.length === ONLY_CONTEXT) {
     return `available context is ${quotes(contexts)}`;
   }
   return `available contexts are ${quotes(contexts)}`;

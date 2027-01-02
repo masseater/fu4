@@ -2,8 +2,16 @@ import { quote } from "@r_masseater/fu4-rule-kit/text";
 
 import { TOKEN } from "#/syntax/index.ts";
 import type { CompareOp, Expr, LogicalOp } from "#/syntax/index.ts";
-import { ANY, BOOL, NUMBER, STRING, assignable, describe, merge } from "#/types/index.ts";
-import type { ExprType } from "#/types/index.ts";
+import {
+  ANY,
+  BOOL_EXPR,
+  NUMBER_EXPR,
+  STRING_EXPR,
+  assignable,
+  describe,
+  merge,
+} from "#/value-types/index.ts";
+import type { ExprType } from "#/value-types/index.ts";
 
 import type { Scope } from "./scope.ts";
 
@@ -20,7 +28,7 @@ const SCALAR = new Set<ExprType["kind"]>(["number", "bool", "string"]);
 const CONTAINER = new Set(["object", "array"]);
 
 /** @hime5 fu4-expression-checker.checker.ordered-kinds */
-const ORDERED = new Set<ExprType["kind"]>([ANY.kind, NUMBER.kind, STRING.kind]);
+const ORDERED = new Set<ExprType["kind"]>([ANY.kind, NUMBER_EXPR.kind, STRING_EXPR.kind]);
 
 /** @hime5 fu4-expression-checker.checker.unordered-right-kinds */
 const UNORDERED_RIGHT = new Set(["null", "bool", "object", "array"]);
@@ -58,13 +66,13 @@ export const checkNot =
   (scope: Scope) =>
   (expr: Expr, operand: Expr): ExprType => {
     const type = scope.check(operand);
-    if (!assignable(BOOL)(type)) {
+    if (!assignable(BOOL_EXPR)(type)) {
       scope.fail(
         expr,
         `type of operand of ! operator ${quote(describe(type))} is not assignable to type "bool"`,
       );
     }
-    return BOOL;
+    return BOOL_EXPR;
   };
 
 export const checkCompare =
@@ -78,7 +86,7 @@ export const checkCompare =
         `${quote(describe(left))} value cannot be compared to ${quote(describe(right))} value with ${quote(compare.op)} operator`,
       );
     }
-    return BOOL;
+    return BOOL_EXPR;
   };
 
 const narrowed =

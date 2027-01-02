@@ -14,7 +14,7 @@ import {
 
 import { GitHubError, isOk } from "#/github/index.ts";
 import type { GitHubEffect, Reply } from "#/github/index.ts";
-import type { Advisory } from "#/model/index.ts";
+import type { Advisory } from "#/lookups/index.ts";
 
 import { decoded } from "./rest.ts";
 import type { Session } from "./rest.ts";

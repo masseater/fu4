@@ -9,8 +9,11 @@ import { BASH_NODE, firstNamed, literalOf, statementsOf } from "#/nodes/index.ts
 import { report } from "./state.ts";
 import type { State } from "./state.ts";
 
-/** @hime5 fu4-bash-checks.checks.single */
-const SINGLE = 1;
+/** @hime5 fu4-bash-checks.checks.dot-alone */
+const DOT_ALONE = 1;
+
+/** @hime5 fu4-bash-checks.checks.only-child */
+const ONLY_CHILD = 1;
 
 /** @hime5 fu4-bash-checks.checks.quotes */
 const QUOTES = 2;
@@ -21,7 +24,6 @@ const COMPARISONS = new Set(["test", "expr"]);
 /** @hime5 fu4-bash-checks.checks.assigned */
 const ASSIGNED = /^=(?!=)/u;
 
-/** @hime5 fu4-bash-checks.checks.unquoted-words */
 const UNQUOTED = new Set<string>([BASH_NODE.word, BASH_NODE.concatenation]);
 
 /** @hime5 fu4-bash-checks.checks.command */
@@ -38,7 +40,7 @@ const nameText = (command: Command): string =>
     Option.getOrElse(() => ""),
   );
 
-const isTrailingDot = (name: string): boolean => name.length > SINGLE && Str.endsWith(".")(name);
+const isTrailingDot = (name: string): boolean => name.length > DOT_ALONE && Str.endsWith(".")(name);
 
 const trailingDot = (command: Command): Option.Option<SyntaxNode> =>
   pipe(
@@ -58,7 +60,7 @@ const spacedAssignment = (command: Command): Option.Option<SyntaxNode> =>
 
 const isQuotedSubstitution = (node: SyntaxNode): boolean =>
   node.type === BASH_NODE.string &&
-  node.namedChildren.length === SINGLE &&
+  node.namedChildren.length === ONLY_CHILD &&
   Option.exists(
     firstNamed(node),
     (child) =>

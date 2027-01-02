@@ -12,8 +12,8 @@ const TEXTUAL = new Set(["!!str", "!!timestamp", "!!merge", "!!binary"]);
 /** @hime5 fu4-zizmor-documents.decoding.zero-led-digits */
 const ZERO_LED = /^[+-]?0\d+$/u;
 
-/** @hime5 fu4-zizmor-documents.decoding.decimal */
-const DECIMAL = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/u;
+/** @hime5 fu4-zizmor-documents.decoding.decimal-literal */
+const DECIMAL_LITERAL = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/u;
 
 /** @hime5 fu4-zizmor-documents.decoding.based */
 const BASED = /^(?<sign>[+-]?)(?<digits>0x[\da-fA-F]+|0o[0-7]+|0b[01]+)$/u;
@@ -26,7 +26,7 @@ const NOT_A_NUMBER = /^\.(?:nan|NaN|NAN)$/u;
 
 const decimal = (text: string): Option.Option<number> =>
   pipe(
-    Option.liftPredicate(text, (each) => DECIMAL.test(each) && !ZERO_LED.test(each)),
+    Option.liftPredicate(text, (each) => DECIMAL_LITERAL.test(each) && !ZERO_LED.test(each)),
     Option.map(Number),
     Option.filter(Number.isFinite),
   );

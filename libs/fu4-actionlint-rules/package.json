@@ -10,7 +10,7 @@
     "#/*": "./src/*"
   },
   "exports": {
-    "./plugin": "./src/plugin/index.ts"
+    ".": "./src/index.ts"
   },
   "dependencies": {
     "@r_masseater/fu4-bash-checks": "workspace:*",

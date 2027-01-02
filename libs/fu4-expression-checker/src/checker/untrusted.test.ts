@@ -10,11 +10,17 @@ import { check } from "./index.ts";
 /** @hime5 fu4-expression-checker.test.untrusted.runs */
 const RUNS = 500;
 
-/** @hime5 fu4-expression-checker.test.untrusted.one */
-const ONE = 1;
+/** @hime5 fu4-expression-checker.test.untrusted.first-seed */
+const FIRST_SEED = 1;
+
+/** @hime5 fu4-expression-checker.test.untrusted.last-segment */
+const LAST_SEGMENT = 1;
+
+/** @hime5 fu4-expression-checker.test.untrusted.only-path */
+const ONLY_PATH = 1;
 
 /** @hime5 fu4-expression-checker.test.untrusted.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fu4-expression-checker.test.untrusted.reported */
 const REPORTED = "reported";
@@ -80,7 +86,7 @@ const stepsOf = ({ path, names, items }: Access): readonly string[] => {
 const written = (access: Access): string => {
   const steps = stepsOf(access);
   if (access.filters) {
-    return `github${Arr.join(Arr.dropRight(steps, ONE), "")}.*`;
+    return `github${Arr.join(Arr.dropRight(steps, LAST_SEGMENT), "")}.*`;
   }
   return `github${Arr.join(steps, "")}`;
 };
@@ -96,7 +102,7 @@ const surrounded = (access: Access): string => {
 };
 
 const parentOf = (path: string): string =>
-  pipe(Str.split(".")(path), Arr.dropRight(ONE), Arr.join("."));
+  pipe(Str.split(".")(path), Arr.dropRight(LAST_SEGMENT), Arr.join("."));
 
 const isReached =
   ({ path, filters }: Access) =>
@@ -116,7 +122,7 @@ const reportOf = (access: Access): readonly string[] => {
   if (access.around === "contains" || Arr.isReadonlyArrayEmpty(quoted)) {
     return [];
   }
-  if (quoted.length === ONE) {
+  if (quoted.length === ONLY_PATH) {
     return [`${Arr.join(quoted, "")} is potentially untrusted`];
   }
   return [`object filter extracts potentially untrusted properties ${Arr.join(quoted, ", ")}`];

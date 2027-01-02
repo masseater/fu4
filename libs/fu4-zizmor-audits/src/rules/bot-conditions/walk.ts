@@ -1,5 +1,5 @@
 import { childrenOf, matchesPattern } from "@r_masseater/fu4-expression-tree/contexts";
-import type { ContextExpr, Expr, Literal, Spanned } from "@r_masseater/fu4-expression-tree/model";
+import type { ContextExpr, Expr, Literal, Spanned } from "@r_masseater/fu4-expression-tree/nodes";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { conditionBare, literalText, parseBare } from "#/expressions/index.ts";

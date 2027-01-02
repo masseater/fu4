@@ -1,6 +1,7 @@
 export { conditionBare } from "./bare.ts";
 export { keepsRunning } from "./conditions.ts";
-export { csharpBool, toolkitBool } from "./env.ts";
+export { csharpBool } from "./env.ts";
+export { toolkitBool } from "./toolkit-bool.ts";
 export {
   asBare,
   extractAllFenced,

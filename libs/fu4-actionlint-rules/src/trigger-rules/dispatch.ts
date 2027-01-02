@@ -1,9 +1,12 @@
 import { quote, quotes } from "@r_masseater/fu4-rule-kit/text";
-import { DISPATCH_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/model";
-import type { DispatchInput, WorkflowDispatchEvent } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { given, when } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import { DISPATCH_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/workflow-tree";
+import type {
+  DispatchInput,
+  WorkflowDispatchEvent,
+} from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, pipe, Record as Rec } from "effect";
 
 import { floatError, isBoolean } from "./defaults.ts";

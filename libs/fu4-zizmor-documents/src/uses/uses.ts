@@ -37,8 +37,8 @@ const SLUG_PARTS = 3;
 /** @hime5 fu4-zizmor-documents.uses.owner-repo */
 const OWNER_REPO = 2;
 
-/** @hime5 fu4-zizmor-documents.uses.next */
-const NEXT = 1;
+/** @hime5 fu4-zizmor-documents.uses.separator-width */
+const SEPARATOR_WIDTH = 1;
 
 /** @hime5 fu4-zizmor-documents.uses.start */
 const START = 0;
@@ -103,7 +103,9 @@ const parseRepository = (raw: string): Result.Result<RepositoryUses, string> => 
   return pipe(
     uses,
     Str.lastIndexOf("@"),
-    Option.map((at) => [Str.slice(START, at)(uses), Str.slice(at + NEXT)(uses)] as const),
+    Option.map(
+      (at) => [Str.slice(START, at)(uses), Str.slice(at + SEPARATOR_WIDTH)(uses)] as const,
+    ),
     Result.fromOption(() => `malformed \`uses\` ref: missing \`@<ref>\` in ${uses}`),
     Result.flatMap(repositoryOf(raw, uses)),
   );

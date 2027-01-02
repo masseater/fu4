@@ -1,7 +1,7 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { fu4 } from "@r_masseater/fu4";
 import type { Fu4Config } from "@r_masseater/fu4-rule-kit/engine";
-import { zizmorWith } from "@r_masseater/fu4-zizmor-audits/plugin";
+import { zizmorWith } from "@r_masseater/fu4-zizmor-audits";
 import type { defineTool, installAll } from "@r_masseater/vpa";
 import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import {

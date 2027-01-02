@@ -86,11 +86,14 @@ const bashTargets = (node: SyntaxNode): readonly SyntaxNode[] =>
 const bashDestinations = (nodes: readonly SyntaxNode[]): readonly SyntaxNode[] =>
   matching((text) => BASH_DESTINATIONS.has(text))(pipe(nodes, Arr.flatMap(bashTargets)));
 
-/** @hime5 fu4-zizmor-audits.scripts.single-child */
-const SINGLE = 1;
+/** @hime5 fu4-zizmor-audits.scripts.only-child */
+const ONLY_CHILD = 1;
 
-/** @hime5 fu4-zizmor-audits.scripts.next */
-const NEXT = 1;
+/** @hime5 fu4-zizmor-audits.scripts.found-child */
+const FOUND_CHILD = 1;
+
+/** @hime5 fu4-zizmor-audits.scripts.redirect-width */
+const REDIRECT_WIDTH = 1;
 
 /** @hime5 fu4-zizmor-audits.scripts.runner-variables */
 const RUNNER_VARIABLES = new Set([
@@ -122,7 +125,8 @@ const SAFE_ARGS: Readonly<Record<string, (arg: SyntaxNode) => boolean>> = {
 };
 
 const isSafeArg = (arg: SyntaxNode): boolean =>
-  (arg.namedChildren.length === SINGLE && pipe(arg.namedChildren, Arr.every(isStringContent))) ||
+  (arg.namedChildren.length === ONLY_CHILD &&
+    pipe(arg.namedChildren, Arr.every(isStringContent))) ||
   Option.exists(Rec.get(SAFE_ARGS, arg.type), (isSafe) => isSafe(arg));
 
 const isStaticEcho = (command: SyntaxNode): boolean =>
@@ -146,7 +150,7 @@ const bashRedirects = (statement: SyntaxNode): readonly SyntaxNode[] =>
         return [];
       }
       return pipe(
-        Arr.drop(statement.namedChildren, index + NEXT),
+        Arr.drop(statement.namedChildren, index + FOUND_CHILD),
         Arr.filter(isType("file_redirect")),
         Arr.flatMap((redirect) => bashDestinations(redirect.namedChildren)),
       );
@@ -253,10 +257,10 @@ const cmdDestinationAfterRedirect = (after: string): Option.Option<string> => {
 };
 
 const afterRedirect = (line: string, found: number): number => {
-  if (line[found + NEXT] === REDIRECT) {
-    return found + NEXT + NEXT;
+  if (line[found + REDIRECT_WIDTH] === REDIRECT) {
+    return found + REDIRECT_WIDTH + REDIRECT_WIDTH;
   }
-  return found + NEXT;
+  return found + REDIRECT_WIDTH;
 };
 
 const nextRedirect = (line: string, offset: number): Option.Option<number> =>
@@ -275,7 +279,8 @@ const cmdLineWriteFrom = (line: string, offset: number): Option.Option<string> =
     ),
   );
 
-const cmdLineWrite = (line: string): Option.Option<string> => cmdLineWriteFrom(line, NEXT);
+const cmdLineWrite = (line: string): Option.Option<string> =>
+  cmdLineWriteFrom(line, REDIRECT_WIDTH);
 
 const cmdWrites = (run: string): readonly string[] =>
   pipe(Str.split("\n")(run), Arr.map(cmdLineWrite), Arr.getSomes);

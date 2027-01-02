@@ -1,5 +1,5 @@
 import type { GitHubEffect } from "@r_masseater/fu4-github-client/github";
-import type { NamedRef, RepoRefs } from "@r_masseater/fu4-github-client/model";
+import type { NamedRef, RepoRefs } from "@r_masseater/fu4-github-client/lookups";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation } from "@tanstack/oracles";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
@@ -13,17 +13,17 @@ import { longestTag } from "./index.ts";
 /** @hime5 fu4-zizmor-audits.test.github-refs.runs */
 const RUNS = 400;
 
-/** @hime5 fu4-zizmor-audits.test.github-refs.one */
-const ONE = 1;
+/** @hime5 fu4-zizmor-audits.test.github-refs.first-seed */
+const FIRST_SEED = 1;
 
 /** @hime5 fu4-zizmor-audits.test.github-refs.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fu4-zizmor-audits.test.github-refs.tag */
 const TAG = "tag";
 
-/** @hime5 fu4-zizmor-audits.test.github-refs.none */
-const NONE = "none";
+/** @hime5 fu4-zizmor-audits.test.github-refs.no-name */
+const NO_NAME = "none";
 
 /** @hime5 fu4-zizmor-audits.test.github-refs.root */
 const ROOT = "";
@@ -61,7 +61,7 @@ const longest = (tags: readonly Named[]): string => {
         Arr.every((other) => other.length <= name.length),
       ),
     ),
-    Option.getOrElse(() => NONE),
+    Option.getOrElse(() => NO_NAME),
   );
 };
 
@@ -128,7 +128,7 @@ oracleProperty<Plan, readonly Observation[]>({
     const folder = pipe(Option.some(subpath), Option.filter(Str.isNonEmpty));
     return pipe(
       longestTag({ refs: answering(named) })(refIn(folder))(commit),
-      Effect.map(Option.match({ onNone: () => NONE, onSome: ({ name }) => name })),
+      Effect.map(Option.match({ onNone: () => NO_NAME, onSome: ({ name }) => name })),
       Effect.flatMap((name) =>
         Effect.sync(() => {
           observe(TAG, name);

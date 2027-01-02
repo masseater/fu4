@@ -1,6 +1,9 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { BACKSLASH, NEXT, SLASH } from "./marks.ts";
+import { BACKSLASH, MARK_WIDTH, SLASH } from "./marks.ts";
+
+/** @hime5 fu4-upstream-cases.actionlint-output.neighbor */
+const NEIGHBOR = 1;
 
 /** @hime5 fu4-upstream-cases.actionlint-output.digit */
 const DIGIT = /\d/u;
@@ -18,11 +21,11 @@ const escapeAt =
   (chars: readonly string[]) =>
   (char: string, index: number): string => {
     const previous = pipe(
-      Arr.get(chars, index - NEXT),
+      Arr.get(chars, index - NEIGHBOR),
       Option.getOrElse(() => ""),
     );
     const next = pipe(
-      Arr.get(chars, index + NEXT),
+      Arr.get(chars, index + NEIGHBOR),
       Option.getOrElse(() => ""),
     );
     const brace = char === "{" || char === "}";
@@ -55,14 +58,14 @@ const compile = (source: string): Option.Option<RegExp> =>
   );
 
 const isPattern = (want: string): boolean =>
-  want.length > NEXT && Str.startsWith(SLASH)(want) && Str.endsWith(SLASH)(want);
+  want.length > MARK_WIDTH && Str.startsWith(SLASH)(want) && Str.endsWith(SLASH)(want);
 
 const matches =
   (have: string) =>
   (want: string): boolean => {
     if (isPattern(want)) {
       return pipe(
-        compile(Str.slice(NEXT, -NEXT)(want)),
+        compile(Str.slice(MARK_WIDTH, -MARK_WIDTH)(want)),
         Option.exists((pattern) => pattern.test(have)),
       );
     }

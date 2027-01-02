@@ -2,7 +2,7 @@ import type { Option } from "effect";
 
 import type { SpecialFunctions } from "#/availability/index.ts";
 import type { Expr } from "#/syntax/index.ts";
-import type { ExprType } from "#/types/index.ts";
+import type { ExprType } from "#/value-types/index.ts";
 
 /** @hime5 fu4-expression-checker.checker.type-env */
 export interface TypeEnv {

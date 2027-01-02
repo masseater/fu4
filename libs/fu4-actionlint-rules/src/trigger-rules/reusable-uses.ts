@@ -1,10 +1,10 @@
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { WorkflowCall } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { findReusable } from "@r_masseater/fu4-workflow-model/reusable";
 import type { ReusableMetadata } from "@r_masseater/fu4-workflow-model/reusable";
 import { localPath, selfReferenceProblem } from "@r_masseater/fu4-workflow-model/uses";
 import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import type { WorkflowCall } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, pipe, Result, String as Str } from "effect";
 
 import type { CalleeEnv } from "#/callees/index.ts";
@@ -14,11 +14,11 @@ import { checkReusableCall } from "./reusable-call.ts";
 /** @hime5 fu4-actionlint-rules.trigger-rules.separators */
 const SEPARATORS: readonly string[] = ["/", "/", "@"];
 
-/** @hime5 fu4-actionlint-rules.trigger-rules.none */
-const NONE = 0;
+/** @hime5 fu4-actionlint-rules.trigger-rules.nothing-before */
+const NOTHING_BEFORE = 0;
 
-/** @hime5 fu4-actionlint-rules.trigger-rules.next */
-const NEXT = 1;
+/** @hime5 fu4-actionlint-rules.trigger-rules.separator-width */
+const SEPARATOR_WIDTH = 1;
 
 const isLocalFormat = (uses: string): boolean =>
   Option.exists(
@@ -27,7 +27,7 @@ const isLocalFormat = (uses: string): boolean =>
       Str.isNonEmpty(rest) &&
       Option.match(Str.indexOf("@")(rest), {
         onNone: () => true,
-        onSome: (index) => index === NONE,
+        onSome: (index) => index === NOTHING_BEFORE,
       }),
   );
 
@@ -38,10 +38,10 @@ const isRepoFormat = (uses: string): boolean => {
   let rest = uses;
   for (const separator of SEPARATORS) {
     const index = Str.indexOf(separator)(rest);
-    if (Option.isNone(index) || index.value === NONE) {
+    if (Option.isNone(index) || index.value === NOTHING_BEFORE) {
       return false;
     }
-    rest = Str.slice(index.value + NEXT)(rest);
+    rest = Str.slice(index.value + SEPARATOR_WIDTH)(rest);
   }
   return Str.isNonEmpty(rest);
 };

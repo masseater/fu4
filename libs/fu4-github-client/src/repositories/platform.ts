@@ -2,7 +2,7 @@ import { Effect, FileSystem, Path } from "effect";
 import type { Redacted } from "effect";
 
 import { transport, withServices } from "#/github/index.ts";
-import type { GitHubClient } from "#/model/index.ts";
+import type { GitHubClient } from "#/lookups/index.ts";
 
 import { makeClient } from "./client.ts";
 import { REACHABLE_FILE, reachabilityOf } from "./reachability.ts";

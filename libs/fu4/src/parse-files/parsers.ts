@@ -1,9 +1,10 @@
 import { Effect, Option } from "effect";
 
 import type { Project, RuleContext, Source, ToolError } from "#/config/index.ts";
-import { native } from "#/native/index.ts";
-import type { Native } from "#/native/index.ts";
 import { sourceOf } from "#/source/index.ts";
+
+import { native } from "./native/index.ts";
+import type { Native } from "./native/index.ts";
 
 /** @hime5 fu4.parsers.parsers */
 type Parsers = () => Pick<RuleContext, "project" | "parseScript" | "parseYaml">;

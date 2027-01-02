@@ -1,5 +1,5 @@
 import type { GitHubEffect } from "@r_masseater/fu4-github-client/github";
-import type { GitHubClient, NamedRef, ResolvedRef } from "@r_masseater/fu4-github-client/model";
+import type { GitHubClient, NamedRef, ResolvedRef } from "@r_masseater/fu4-github-client/lookups";
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 
 import { commitRef, refSlug, symbolicRef } from "#/uses/index.ts";

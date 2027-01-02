@@ -25,8 +25,8 @@ const QUOTE_WIDTH = 1;
 /** @hime5 fu4-zizmor-documents.yamlpath.query-name-start */
 const NAME_START = 1;
 
-/** @hime5 fu4-zizmor-documents.yamlpath.query-first */
-const FIRST = 0;
+/** @hime5 fu4-zizmor-documents.yamlpath.leading-child */
+const LEADING_CHILD = 0;
 
 const resolved = (
   document: Document,
@@ -76,14 +76,14 @@ const descendMapping = (node: SyntaxNode, expected: string): Result.Result<Synta
     Result.fromOption(() => `mapping has no key \`${expected}\``),
   );
 
-/** @hime5 fu4-zizmor-documents.yamlpath.sequence-items */
-const ITEMS = new Set(["block_sequence_item", "flow_node", "flow_pair"]);
+/** @hime5 fu4-zizmor-documents.yamlpath.sequence-entry-types */
+const SEQUENCE_ENTRY_TYPES = new Set(["block_sequence_item", "flow_node", "flow_pair"]);
 
 export const flattenSequence = (node: SyntaxNode): Result.Result<readonly SyntaxNode[], string> =>
   Result.all(
     pipe(
       node.namedChildren,
-      Arr.filter((child) => ITEMS.has(child.type)),
+      Arr.filter((child) => SEQUENCE_ENTRY_TYPES.has(child.type)),
       Arr.map((child) => {
         if (child.type !== "block_sequence_item") {
           return Result.succeed(child);
@@ -151,7 +151,7 @@ export const walk =
 export const resolveTarget =
   (document: Document) =>
   (node: SyntaxNode): Result.Result<SyntaxNode, string> => {
-    const first = childAt(FIRST)(node);
+    const first = childAt(LEADING_CHILD)(node);
     if (Option.exists(first, isAlias)) {
       return resolved(document, Option.getOrThrow(first), Option.getOrThrow(first).start);
     }

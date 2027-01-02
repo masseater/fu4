@@ -1,7 +1,7 @@
 import { Array as Arr, Equal, Match, Option, String as Str, pipe } from "effect";
 
 import { consteval } from "#/evaluation/index.ts";
-import type { ContextExpr, Evaluation, Expr, Spanned } from "#/model/index.ts";
+import type { ContextExpr, Evaluation, Expr, Spanned } from "#/nodes/index.ts";
 
 /** @hime5 fu4-expression-tree.contexts.context-at */
 export interface ContextAt {
@@ -20,11 +20,11 @@ const COMMUTATIVE = new Set(["and", "or", "eq", "neq"]);
 /** @hime5 fu4-expression-tree.contexts.dataflow-calls */
 const DATAFLOW_CALLS = new Set(["tojson", "fromjson", "format", "join"]);
 
-/** @hime5 fu4-expression-tree.contexts.case-pair-size */
-const PAIR = 2;
+/** @hime5 fu4-expression-tree.contexts.predicate-and-result */
+const PREDICATE_AND_RESULT = 2;
 
-/** @hime5 fu4-expression-tree.contexts.case-value-position */
-const VALUE = 1;
+/** @hime5 fu4-expression-tree.contexts.case-result */
+const CASE_RESULT = 1;
 
 const noSpanned = (): readonly Spanned[] => [];
 
@@ -51,10 +51,10 @@ export const contexts = (spanned: Spanned): readonly ContextAt[] => {
 };
 
 const valueOf = (chunk: readonly Spanned[]): readonly Spanned[] =>
-  Option.toArray(Arr.get(chunk, VALUE));
+  Option.toArray(Arr.get(chunk, CASE_RESULT));
 
 const caseValues = (args: readonly Spanned[]): readonly Spanned[] => [
-  ...pipe(args, Arr.chunksOf(PAIR), Arr.flatMap(valueOf)),
+  ...pipe(args, Arr.chunksOf(PREDICATE_AND_RESULT), Arr.flatMap(valueOf)),
   ...Option.toArray(Arr.last(args)),
 ];
 

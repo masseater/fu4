@@ -1,7 +1,7 @@
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-  msch: { oracles: true },
+  presets: { oracles: true },
   test: {
     testTimeout: 600_000,
   },

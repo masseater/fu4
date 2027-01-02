@@ -37,11 +37,11 @@ const SAFE = new Set(["contains", "startswith", "endswith"]);
 /** @hime5 fu4-expression-checker.checker.depth-step */
 const STEP = 1;
 
-/** @hime5 fu4-expression-checker.checker.no-safe-calls */
-const NONE = 0;
+/** @hime5 fu4-expression-checker.checker.outside-safe-calls */
+const OUTSIDE_SAFE_CALLS = 0;
 
-/** @hime5 fu4-expression-checker.checker.single-input */
-const SINGLE = 1;
+/** @hime5 fu4-expression-checker.checker.only-input */
+const ONLY_INPUT = 1;
 
 /** @hime5 fu4-expression-checker.checker.idle-walk */
 const IDLE: Walk = { filtering: false, cur: [], walked: Option.none() };
@@ -50,7 +50,7 @@ const isSafeCall = (expr: Expr): boolean =>
   expr.type === "call" && SAFE.has(Str.toLowerCase(expr.callee));
 
 const messageOf = (inputs: readonly string[]): string => {
-  if (inputs.length === SINGLE) {
+  if (inputs.length === ONLY_INPUT) {
     return `${quote(Arr.join(inputs, ""))} is potentially untrusted. avoid using it directly in inline scripts. instead, pass it through an environment variable. ${ADVICE}`;
   }
   return `object filter extracts potentially untrusted properties ${sortedQuotes(inputs)}. avoid using the value directly in inline scripts. instead, pass the value through an environment variable. ${ADVICE}`;
@@ -131,7 +131,7 @@ const step = (walk: Walk, expr: Expr): Stepped => {
 export const untrusted = (): Untrusted => {
   const errors: ExprError[] = [];
   let walk = IDLE;
-  let safeCalls = NONE;
+  let safeCalls = OUTSIDE_SAFE_CALLS;
   const record = (stepped: Stepped): void => {
     ({ walk } = stepped);
     errors.push(...Option.toArray(stepped.error));
@@ -143,7 +143,7 @@ export const untrusted = (): Untrusted => {
       }
     },
     leave: (expr): void => {
-      if (safeCalls === NONE) {
+      if (safeCalls === OUTSIDE_SAFE_CALLS) {
         record(step(walk, expr));
       } else if (isSafeCall(expr)) {
         safeCalls -= STEP;

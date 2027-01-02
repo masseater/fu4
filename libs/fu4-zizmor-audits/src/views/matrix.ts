@@ -1,11 +1,7 @@
-import { matchesPattern } from "@r_masseater/fu4-expression-tree/contexts";
-import type { ContextExpr } from "@r_masseater/fu4-expression-tree/model";
 import { literalItems } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
 import type { LoE } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
 import type { Matrix, MatrixRow, MatrixValue } from "@r_masseater/fu4-zizmor-documents/workflow";
 import { Array as Arr, Match, pipe } from "effect";
-
-import { extractAllFenced } from "#/expressions/index.ts";
 
 import type { Expansion, MatrixView } from "./step.ts";
 
@@ -84,23 +80,3 @@ export const matrixView = (matrix: LoE<Matrix>): MatrixView => {
   }
   return literalMatrix(matrix.value);
 };
-
-export const isStaticExpansion = (expansion: Expansion): boolean =>
-  Arr.isReadonlyArrayEmpty(extractAllFenced(expansion.value));
-
-export const hasIndirectExpansions = (matrix: MatrixView): boolean =>
-  matrix.indirectlyExpanded || matrix.indirectInclusions;
-
-export const expandsToStaticValues =
-  (matrix: MatrixView) =>
-  (context: ContextExpr): boolean => {
-    if (matrix.indirectlyExpanded) {
-      return false;
-    }
-    return !pipe(
-      matrix.expansions,
-      Arr.some(
-        (expansion) => matchesPattern(expansion.path)(context) && !isStaticExpansion(expansion),
-      ),
-    );
-  };

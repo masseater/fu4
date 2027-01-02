@@ -8,11 +8,11 @@ import { formatPlaceholders } from "./format-placeholders.ts";
 /** @hime5 fu4-expression-checker.test.format-placeholders.runs */
 const RUNS = 300;
 
-/** @hime5 fu4-expression-checker.test.format-placeholders.one */
-const ONE = 1;
+/** @hime5 fu4-expression-checker.test.format-placeholders.first-seed */
+const FIRST_SEED = 1;
 
 /** @hime5 fu4-expression-checker.test.format-placeholders.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fu4-expression-checker.test.format-placeholders.holders */
 const HOLDERS = "holders";

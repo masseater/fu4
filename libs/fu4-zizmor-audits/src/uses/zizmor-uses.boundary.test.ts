@@ -7,7 +7,13 @@ import { afterAll, expect, test } from "vite-plus/test";
 
 import { parsePattern, patternMatches, urlRef, usesRef } from "./reference.ts";
 import type { UsesPattern } from "./reference.ts";
-import { commentVersionOf, isBefore, parseVersion, ratchetVersionOf } from "./version.ts";
+import {
+  VERSION_PARTS,
+  commentVersionOf,
+  isBefore,
+  parseVersion,
+  ratchetVersionOf,
+} from "./version.ts";
 import type { Version } from "./version.ts";
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-uses.id */
@@ -61,7 +67,7 @@ const UsesCase = Schema.Struct({
 });
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-uses.parsed-version */
-const ParsedVersion = Schema.Struct({ major: Schema.Int, minor: Schema.Int, patch: Schema.Int });
+const ParsedVersion = Schema.Record(Schema.Literals(VERSION_PARTS), Schema.Int);
 
 /** @hime5 fu4-zizmor-audits.test.zizmor-uses.capture */
 const Capture = Schema.Struct({

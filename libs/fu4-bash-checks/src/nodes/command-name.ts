@@ -16,8 +16,8 @@ const QUOTE = 1;
 /** @hime5 fu4-bash-checks.nodes.ansi-quote-length */
 const ANSI_QUOTE = 2;
 
-/** @hime5 fu4-bash-checks.nodes.one */
-const ONE = 1;
+/** @hime5 fu4-bash-checks.nodes.subcommand */
+const SUBCOMMAND = 1;
 
 /** @hime5 fu4-bash-checks.nodes.exec-options-with-value */
 const EXEC_OPTIONS_WITH_VALUE = new Set(["-a"]);
@@ -140,7 +140,7 @@ export const argumentsOf = (node: SyntaxNode): readonly SyntaxNode[] => {
     targetOf(node),
     Option.flatMap(({ wrapped }) => wrapped),
     Option.flatMap((word) => Arr.findFirstIndex(args, ({ id }) => id === word.id)),
-    Option.match({ onNone: () => args, onSome: (index) => Arr.drop(args, index + ONE) }),
+    Option.match({ onNone: () => args, onSome: (index) => Arr.drop(args, index + SUBCOMMAND) }),
   );
 };
 

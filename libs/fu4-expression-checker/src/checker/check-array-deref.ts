@@ -2,8 +2,8 @@ import { quote } from "@r_masseater/fu4-rule-kit/text";
 import { Array as Arr, Option, Record as Rec } from "effect";
 
 import type { Expr } from "#/syntax/index.ts";
-import { ANY, describe, filteredOf } from "#/types/index.ts";
-import type { ExprType, ObjectType } from "#/types/index.ts";
+import { ANY, describe, filteredOf } from "#/value-types/index.ts";
+import type { ExprType, ObjectType } from "#/value-types/index.ts";
 
 import type { Scope } from "./scope.ts";
 

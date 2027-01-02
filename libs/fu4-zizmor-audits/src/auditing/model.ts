@@ -1,5 +1,5 @@
 import type { GitHubEffect } from "@r_masseater/fu4-github-client/github";
-import type { GitHubClient } from "@r_masseater/fu4-github-client/model";
+import type { GitHubClient } from "@r_masseater/fu4-github-client/lookups";
 import type { Project } from "@r_masseater/fu4-rule-kit/engine";
 import type {
   ActionInput,

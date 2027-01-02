@@ -1,6 +1,6 @@
 import { Array as Arr, Match, Option, pipe } from "effect";
 
-import type { BinaryOp, Evaluation, Expr, Literal } from "#/model/index.ts";
+import type { BinaryOp, Evaluation, Expr, Literal } from "#/nodes/index.ts";
 
 import { evaluateCall } from "./call.ts";
 import { asBoolean, booleanOf, semaCompare, semaEquals } from "./evaluation.ts";

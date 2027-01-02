@@ -4,7 +4,7 @@ import { Array as Arr, Cause, Effect, Option, Result, pipe } from "effect";
 
 import { GitHubError, withServices } from "#/github/index.ts";
 import type { GitHubEffect } from "#/github/index.ts";
-import type { Lookup } from "#/model/index.ts";
+import type { Lookup } from "#/lookups/index.ts";
 
 import { fetched } from "./fetch.ts";
 import type { Files } from "./fetch.ts";

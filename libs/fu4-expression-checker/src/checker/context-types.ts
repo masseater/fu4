@@ -1,7 +1,7 @@
 import { Option, Record as Rec, pipe } from "effect";
 
-import { STRING, isStrict, mapOf, merge, objectOf, strict } from "#/types/index.ts";
-import type { ExprType, ObjectType } from "#/types/index.ts";
+import { STRING_EXPR, isStrict, mapOf, merge, objectOf, strict } from "#/value-types/index.ts";
+import type { ExprType, ObjectType } from "#/value-types/index.ts";
 
 import { documented } from "./contexts.ts";
 
@@ -28,9 +28,9 @@ const GLOBALS: Vars = {
   job: documented("job"),
   runner: documented("runner"),
   strategy: documented("strategy"),
-  env: mapOf(STRING),
-  secrets: mapOf(STRING),
-  vars: mapOf(STRING),
+  env: mapOf(STRING_EXPR),
+  secrets: mapOf(STRING_EXPR),
+  vars: mapOf(STRING_EXPR),
   steps: strict(),
   matrix: strict(),
   needs: strict(),
@@ -39,9 +39,9 @@ const GLOBALS: Vars = {
 
 /** @hime5 fu4-expression-checker.checker.default-secrets */
 const DEFAULT_SECRETS: Readonly<Record<string, ExprType>> = {
-  github_token: STRING,
-  actions_step_debug: STRING,
-  actions_runner_debug: STRING,
+  github_token: STRING_EXPR,
+  actions_step_debug: STRING_EXPR,
+  actions_runner_debug: STRING_EXPR,
 };
 
 const mergedInputs = (current: Option.Option<ExprType>, type: ObjectType): ExprType =>
@@ -64,7 +64,7 @@ const withEventInputs = (github: ExprType, type: ObjectType): ExprType => {
   const inputs = strict(
     pipe(
       type.props,
-      Rec.map(() => STRING),
+      Rec.map(() => STRING_EXPR),
     ),
   );
   const updated = objectOf({ ...event.value.props, inputs })(event.value.mapped);

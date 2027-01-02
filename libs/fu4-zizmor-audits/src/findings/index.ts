@@ -1,5 +1,6 @@
-export { auditUrl, build, finding, reportOf, tip } from "./build.ts";
-export type { AuditMeta } from "./build.ts";
+export { build } from "./build.ts";
+export { auditUrl, finding, reportOf, tip } from "./report.ts";
+export type { AuditMeta } from "./report.ts";
 export { addKeys, fixedBy, replaceValue, rewriteWithin, stripLastLineBreak } from "./fix.ts";
 export {
   annotated,

@@ -1,14 +1,13 @@
 import { Array as Arr, Option, Result, pipe } from "effect";
 
 import { checkArity, functionOf } from "#/evaluation/index.ts";
-import type { BinaryOp, Expr, FunctionName, Literal, Spanned } from "#/model/index.ts";
+import type { BinaryOp, Expr, FunctionName, Literal, Spanned } from "#/nodes/index.ts";
 
 import {
-  BINARY,
+  BINARY_OPERATORS,
   BUDGET,
   LITERALS,
   LOWEST,
-  NEXT,
   START,
   advanced,
   cursorOf,
@@ -20,6 +19,9 @@ import type { At, Context, Parsed, Step } from "./core.ts";
 import { lex } from "./lexer.ts";
 import type { ParseError, Token } from "./lexer.ts";
 import { postfixOf } from "./parts.ts";
+
+/** @hime5 fu4-expression-tree.parser.tighter */
+const TIGHTER = 1;
 
 /** @hime5 fu4-expression-tree.parser.args */
 interface Args {
@@ -179,7 +181,7 @@ const binaryAt = (
 ): Option.Option<readonly [BinaryOp, number]> =>
   pipe(
     context.peek(at),
-    Option.flatMap((token) => Option.fromNullishOr(BINARY[token.tok])),
+    Option.flatMap((token) => Option.fromNullishOr(BINARY_OPERATORS[token.tok])),
     Option.filter(([, power]) => power >= minimum),
   );
 
@@ -190,7 +192,7 @@ const climb =
       onNone: () => Result.succeed(lhs),
       onSome: ([op, power]) =>
         pipe(
-          nested(advanced(lhs.at), (inner) => context.expr(inner, power + NEXT)),
+          nested(advanced(lhs.at), (inner) => context.expr(inner, power + TIGHTER)),
           Result.flatMap((rhs) => {
             const expr: Expr = { type: "binary", lhs: lhs.value, op, rhs: rhs.value };
             const joined = context.spanned(lhs.value.origin.start, rhs.value.origin.end, expr);

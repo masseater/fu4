@@ -10,11 +10,11 @@ const services = ManagedRuntime.make(nodeServices);
 
 afterAll(() => services.dispose());
 
-/** @hime5 fu4-rules.test.same-findings.first */
-const FIRST = ".github/workflows/a.yml";
+/** @hime5 fu4-rules.test.same-findings.linted-before */
+const LINTED_BEFORE = ".github/workflows/a.yml";
 
-/** @hime5 fu4-rules.test.same-findings.second */
-const SECOND = ".github/workflows/b.yml";
+/** @hime5 fu4-rules.test.same-findings.linted-alone */
+const LINTED_ALONE = ".github/workflows/b.yml";
 
 /** @hime5 fu4-rules.test.same-findings.caller */
 const CALLER = `name: caller
@@ -45,8 +45,8 @@ const REPORTED = ["could not read reusable workflow", 'is required in "runs"'];
 
 /** @hime5 fu4-rules.test.same-findings.files */
 const FILES = {
-  [FIRST]: CALLER,
-  [SECOND]: CALLER,
+  [LINTED_BEFORE]: CALLER,
+  [LINTED_ALONE]: CALLER,
   "actions/broken/action.yml": "name: broken\ndescription: broken\nruns:\n  using: node24\n",
 };
 
@@ -60,12 +60,12 @@ test("reports for a file what a check of that file alone reports", () =>
   Effect.gen(function* narrowed() {
     const { root } = yield* testRepository(fu4(), { ...FILES, "vite.config.ts": CONFIG });
     const { findings: whole } = yield* checkTool(fu4(), root);
-    const { findings: alone } = yield* checkTool(fu4(), root, [SECOND]);
+    const { findings: alone } = yield* checkTool(fu4(), root, [LINTED_ALONE]);
 
     expect(
       pipe(
         whole,
-        Arr.filter(({ file }) => file === SECOND),
+        Arr.filter(({ file }) => file === LINTED_ALONE),
       ),
     ).toStrictEqual(alone);
     expect(

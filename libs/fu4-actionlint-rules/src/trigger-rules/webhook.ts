@@ -1,9 +1,9 @@
 import webhooks from "@r_masseater/fu4-github-data/github/webhooks.json" with { type: "json" };
 import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import { quote, sortedQuotes } from "@r_masseater/fu4-rule-kit/text";
-import type { WebhookEvent } from "@r_masseater/fu4-workflow-model/model";
 import { when } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import type { WebhookEvent } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, pipe, Record as Rec } from "effect";
 
 import { checkExclusive } from "./filters.ts";

@@ -7,14 +7,14 @@ const INT32_MIN = BigInt("-2147483648");
 /** @hime5 fu4-expression-checker.syntax.int32-max */
 const INT32_MAX = 2_147_483_647n;
 
-/** @hime5 fu4-expression-checker.syntax.hex */
-const HEX = /^0x[\dA-Fa-f]+$/u;
+/** @hime5 fu4-expression-checker.syntax.hex-literal */
+const HEX_LITERAL = /^0x[\dA-Fa-f]+$/u;
 
-/** @hime5 fu4-expression-checker.syntax.octal */
-const OCTAL = /^0[0-7]+$/u;
+/** @hime5 fu4-expression-checker.syntax.octal-literal */
+const OCTAL_LITERAL = /^0[0-7]+$/u;
 
-/** @hime5 fu4-expression-checker.syntax.decimal */
-const DECIMAL = /^(?:0|[1-9]\d*)$/u;
+/** @hime5 fu4-expression-checker.syntax.decimal-literal */
+const DECIMAL_LITERAL = /^(?:0|[1-9]\d*)$/u;
 
 /** @hime5 fu4-expression-checker.syntax.i128-max */
 const I128_MAX = 170_141_183_460_469_231_731_687_303_715_884_105_727n;
@@ -25,17 +25,17 @@ const NEGATIVE = "-";
 /** @hime5 fu4-expression-checker.syntax.octal-prefix */
 const OCTAL_PREFIX = "0o";
 
-/** @hime5 fu4-expression-checker.syntax.octal-zero */
-const OCTAL_ZERO = "0";
+/** @hime5 fu4-expression-checker.syntax.octal-mark */
+const OCTAL_MARK = "0";
 
 const magnitudeOf = (body: string): Option.Option<bigint> => {
-  if (HEX.test(body)) {
+  if (HEX_LITERAL.test(body)) {
     return Option.some(BigInt(body));
   }
-  if (OCTAL.test(body)) {
-    return Option.some(BigInt(`${OCTAL_PREFIX}${Str.slice(OCTAL_ZERO.length)(body)}`));
+  if (OCTAL_LITERAL.test(body)) {
+    return Option.some(BigInt(`${OCTAL_PREFIX}${Str.slice(OCTAL_MARK.length)(body)}`));
   }
-  if (DECIMAL.test(body)) {
+  if (DECIMAL_LITERAL.test(body)) {
     return Option.some(BigInt(body));
   }
   return Option.none();

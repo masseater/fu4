@@ -10,7 +10,6 @@ import type { Write } from "./write.ts";
 /** @hime5 fu4-bash-checks.nodes.assign-operator */
 const ASSIGN = "=";
 
-/** @hime5 fu4-bash-checks.nodes.write-operators */
 const isWriteOperator = isType(
   ASSIGN,
   "+=",
@@ -27,7 +26,6 @@ const isWriteOperator = isType(
   "--",
 );
 
-/** @hime5 fu4-bash-checks.nodes.writing-expressions */
 const isWritingExpression = isType(
   BASH_NODE.binaryExpression,
   BASH_NODE.postfixExpression,
@@ -35,7 +33,6 @@ const isWritingExpression = isType(
   BASH_NODE.variableAssignment,
 );
 
-/** @hime5 fu4-bash-checks.nodes.other-scope */
 const isOtherScope = isType(
   BASH_NODE.arithmeticExpansion,
   BASH_NODE.commandSubstitution,

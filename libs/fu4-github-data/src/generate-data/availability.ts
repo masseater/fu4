@@ -3,10 +3,17 @@ import type { HttpClient } from "effect/http";
 
 import type { Availability } from "#/availability/index.ts";
 
+import {
+  bodyRows,
+  cellsOf,
+  listOf,
+  parseMarkdown,
+  renderDocs,
+  sectionTitled,
+  tablesOf,
+} from "./docs-text/index.ts";
 import { GenerateDataError } from "./errors.ts";
 import { fetchDecoded } from "./fetch.ts";
-import { renderDocs } from "./liquid.ts";
-import { bodyRows, cellsOf, listOf, parseMarkdown, sectionTitled, tablesOf } from "./markdown.ts";
 import { ACTION_PARSER_SCHEMA, CONTEXTS, WORKFLOW_PARSER_SCHEMA } from "./sources.ts";
 
 /** @hime5 fu4-github-data.generate-data.open-placeholder */

@@ -1,11 +1,5 @@
 import type { SyntaxNode } from "@r_masseater/fu4-rule-kit/engine";
-import {
-  descendants,
-  descendantsOfType,
-  fieldOf,
-  isType,
-  parentOf,
-} from "@r_masseater/fu4-rule-kit/syntax";
+import { fieldOf, isType, parentOf } from "@r_masseater/fu4-rule-kit/syntax";
 import { groupOf } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
@@ -16,7 +10,6 @@ import {
   commandWrites,
   SCOPED_BUILTINS,
   flagsOf,
-  hasAllexport,
   isAppending,
   isArithmeticCommand,
   isAssignmentOnly,
@@ -27,28 +20,13 @@ import {
   COMPOUND_WORDS,
 } from "#/nodes/index.ts";
 
-import { INTERNAL_VARIABLES } from "./internal-variables.ts";
 import { findingAt, report } from "./state.ts";
 import type { State } from "./state.ts";
 
-/** @hime5 fu4-bash-checks.checks.named-kinds */
 const NAMED = new Set<string>([BASH_NODE.variableAssignment, BASH_NODE.subscript]);
 
-/** @hime5 fu4-bash-checks.checks.flag-offset */
-const FLAG = 1;
-
-const declaresAssociative = (node: SyntaxNode): boolean =>
-  node.type === BASH_NODE.declarationCommand && Str.includes("A")(flagsOf("-")(node));
-
-export const associativeNames = (root: SyntaxNode): ReadonlySet<string> => {
-  const names = pipe(
-    descendants(root),
-    Arr.filter(declaresAssociative),
-    Arr.flatMap(descendantsOfType(BASH_NODE.variableName)),
-    Arr.map(({ text }) => text),
-  );
-  return new Set(names);
-};
+/** @hime5 fu4-bash-checks.checks.test-flag */
+const TEST_FLAG = 1;
 
 const isExportingDeclaration = (node: SyntaxNode): boolean =>
   keywordOf(node) === "export" || Str.includes("x")(flagsOf("-")(node));
@@ -226,20 +204,10 @@ export const checkTestUse =
     if (!tested) {
       return;
     }
-    for (const operand of Arr.drop(node.namedChildren, FLAG)) {
+    for (const operand of Arr.drop(node.namedChildren, TEST_FLAG)) {
       const name = pipe(SUBSCRIPT.exec(operand.text), groupOf("name"));
       for (const found of Option.toArray(name)) {
         state.use(found);
       }
     }
   };
-
-const isReportedUnused = (name: string): boolean =>
-  !INTERNAL_VARIABLES.has(name) && !Str.startsWith("_")(name);
-
-export const unusedReported = (root: SyntaxNode): ((name: string) => boolean) => {
-  if (hasAllexport(root)) {
-    return () => false;
-  }
-  return isReportedUnused;
-};

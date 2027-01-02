@@ -5,10 +5,9 @@ import type { RuleContext } from "@r_masseater/fu4-rule-kit/engine";
 import type { Callees } from "#/callees/index.ts";
 import { settingsOf } from "#/settings/index.ts";
 
-import { locateIn } from "./locate.ts";
-import type { StepScope } from "./step-exec.ts";
-import { COMPOSITE_STEP, JOB_STEP } from "./step-keys.ts";
-import type { StepKeys } from "./step-keys.ts";
+import { locateIn } from "./expression-text/index.ts";
+import type { StepKeys, StepScope } from "./step-checks/index.ts";
+import { COMPOSITE_STEP, JOB_STEP } from "./step-checks/index.ts";
 
 /** @hime5 fu4-actionlint-rules.expression.target */
 export interface Target {

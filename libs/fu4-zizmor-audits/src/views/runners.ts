@@ -3,13 +3,13 @@ import {
   leafExpressions,
   matchesPattern,
 } from "@r_masseater/fu4-expression-tree/contexts";
-import type { ContextExpr, Spanned } from "@r_masseater/fu4-expression-tree/model";
+import type { ContextExpr, Spanned } from "@r_masseater/fu4-expression-tree/nodes";
 import type { NormalJob } from "@r_masseater/fu4-zizmor-documents/input";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { asBare, extracted, literalText, parseBare } from "#/expressions/index.ts";
 
-import { isStaticExpansion } from "./matrix.ts";
+import { isStaticExpansion } from "./expansion.ts";
 import { matrixOf } from "./workflow.ts";
 
 /** @hime5 fu4-zizmor-audits.views.runner */

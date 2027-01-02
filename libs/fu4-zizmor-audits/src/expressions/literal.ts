@@ -1,4 +1,4 @@
-import type { Literal } from "@r_masseater/fu4-expression-tree/model";
+import type { Literal } from "@r_masseater/fu4-expression-tree/nodes";
 import { Match } from "effect";
 
 export const literalText: (literal: Literal) => string = Match.type<Literal>().pipe(

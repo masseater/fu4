@@ -1,9 +1,9 @@
 import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
 import { EVENT } from "@r_masseater/fu4-rule-kit/events";
-import type { Bool, Concurrency } from "@r_masseater/fu4-workflow-model/model";
 import { findingRule, given, when } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import type { BoolOrExpression, Concurrency } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, pipe } from "effect";
 
 /**
@@ -22,7 +22,7 @@ export const workflowCancel: Rule = findingRule({
         Arr.some((event) => event.type === "webhook" && event.hook.value === EVENT.push),
       );
       return given(({ cancelInProgress }: Concurrency) =>
-        given((cancels: Bool) =>
+        given((cancels: BoolOrExpression) =>
           when(pushed && cancels.value, () => ({
             at: cancels,
             message:

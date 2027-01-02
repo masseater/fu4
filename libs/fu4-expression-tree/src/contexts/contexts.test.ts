@@ -1,7 +1,7 @@
 import { Option, Result, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import type { ContextExpr, Expr } from "#/model/index.ts";
+import type { ContextExpr, Expr } from "#/nodes/index.ts";
 import { parseExpression } from "#/parser/index.ts";
 
 import { childOf, commutativeMatches, matchesPattern } from "./index.ts";

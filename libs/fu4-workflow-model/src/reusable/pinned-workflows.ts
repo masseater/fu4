@@ -1,5 +1,5 @@
 import type { GitHubEffect } from "@r_masseater/fu4-github-client/github";
-import type { Lookup } from "@r_masseater/fu4-github-client/model";
+import type { Lookup } from "@r_masseater/fu4-github-client/lookups";
 import { declarations, pinnedOf } from "@r_masseater/fu4-github-client/pinned";
 import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { RuleContext } from "@r_masseater/fu4-rule-kit/engine";

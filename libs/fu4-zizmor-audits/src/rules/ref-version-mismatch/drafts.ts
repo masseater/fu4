@@ -1,5 +1,5 @@
 import type { GitHubEffect } from "@r_masseater/fu4-github-client/github";
-import type { NamedRef, ResolvedRef } from "@r_masseater/fu4-github-client/model";
+import type { NamedRef, ResolvedRef } from "@r_masseater/fu4-github-client/lookups";
 import { Effect, Option, pipe } from "effect";
 
 import type { Drafts } from "#/auditing/index.ts";

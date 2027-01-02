@@ -1,6 +1,6 @@
 import { Option, pipe } from "effect";
 
-import type { ExecAction, ExecRun, Step } from "#/model/index.ts";
+import type { ExecAction, ExecRun, Step } from "#/workflow-tree/index.ts";
 
 export const runOf = (step: Step): Option.Option<ExecRun> =>
   pipe(

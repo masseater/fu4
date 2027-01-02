@@ -1,4 +1,5 @@
 import { fu4 } from "@r_masseater/fu4";
+import { NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
 import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import { Config, Effect, FileSystem, Option, Path } from "effect";
 
@@ -18,13 +19,13 @@ const linkPackages = Effect.fn(function* linkPackages(root: string, rules: strin
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const link = Effect.fn(function* link(name: string, target: string) {
-    const place = path.join(root, "node_modules", name);
+    const place = path.join(root, NODE_MODULES_DIRECTORY, name);
     yield* fileSystem.makeDirectory(path.dirname(place), { recursive: true });
     yield* fileSystem.symlink(target, place);
   });
   yield* link("@r_masseater/fu4-rules", rules);
   for (const name of LINKED) {
-    yield* link(name, path.join(rules, "node_modules", name));
+    yield* link(name, path.join(rules, NODE_MODULES_DIRECTORY, name));
   }
 });
 

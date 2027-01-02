@@ -1,7 +1,8 @@
 import { Array as Arr, Function as Fn, Option, Result, String as Str, pipe } from "effect";
 
-import type { BinaryOp, Expr, Literal, Spanned } from "#/model/index.ts";
+import type { BinaryOp, Expr, Literal, Spanned } from "#/nodes/index.ts";
 
+import { QUOTE_WIDTH } from "./lexer.ts";
 import type { ParseError, Tok, Token } from "./lexer.ts";
 
 /** @hime5 fu4-expression-tree.parser.cursor */
@@ -36,19 +37,19 @@ export type Parsed<Value> = Result.Result<Step<Value>, ParseError>;
 export const BUDGET = 50;
 
 /** @hime5 fu4-expression-tree.parser.dual-arity */
-const DATA_FIRST = 2;
+const DUAL_ARITY = 2;
 
-/** @hime5 fu4-expression-tree.parser.core-next */
-export const NEXT = 1;
+/** @hime5 fu4-expression-tree.parser.nesting-level */
+const NESTING_LEVEL = 1;
+
+/** @hime5 fu4-expression-tree.parser.token-width */
+const TOKEN_WIDTH = 1;
 
 /** @hime5 fu4-expression-tree.parser.start */
 export const START = 0;
 
 /** @hime5 fu4-expression-tree.parser.lowest */
 export const LOWEST = 0;
-
-/** @hime5 fu4-expression-tree.parser.quote-width */
-const QUOTE_WIDTH = 1;
 
 /** @hime5 fu4-expression-tree.parser.or-precedence */
 export const OR = 1;
@@ -63,7 +64,7 @@ export const EQUALITY = 3;
 export const COMPARISON = 4;
 
 /** @hime5 fu4-expression-tree.parser.binary-operators */
-export const BINARY: Partial<Readonly<Record<Tok, readonly [BinaryOp, number]>>> = {
+export const BINARY_OPERATORS: Partial<Readonly<Record<Tok, readonly [BinaryOp, number]>>> = {
   "||": ["or", OR],
   "&&": ["and", AND],
   "==": ["eq", EQUALITY],
@@ -84,13 +85,13 @@ export const LITERALS: Partial<Readonly<Record<Tok, Literal>>> = {
 export const stepOf: {
   (at: At): <Value>(value: Value) => Step<Value>;
   <Value>(value: Value, at: At): Step<Value>;
-} = Fn.dual(DATA_FIRST, <Value>(value: Value, at: At): Step<Value> => ({ value, at }));
+} = Fn.dual(DUAL_ARITY, <Value>(value: Value, at: At): Step<Value> => ({ value, at }));
 
 const deeper = (at: At): Result.Result<At, ParseError> => {
   if (at.depth === LOWEST) {
     return Result.fail({ message: "expression exceeds maximum recursion depth" });
   }
-  return Result.succeed({ pos: at.pos, depth: at.depth - NEXT });
+  return Result.succeed({ pos: at.pos, depth: at.depth - NESTING_LEVEL });
 };
 
 const restored =
@@ -101,13 +102,13 @@ const restored =
 export const nested: {
   <Value>(parse: (inner: At) => Parsed<Value>): (at: At) => Parsed<Value>;
   <Value>(at: At, parse: (inner: At) => Parsed<Value>): Parsed<Value>;
-} = Fn.dual(DATA_FIRST, <Value>(at: At, parse: (inner: At) => Parsed<Value>): Parsed<Value> =>
+} = Fn.dual(DUAL_ARITY, <Value>(at: At, parse: (inner: At) => Parsed<Value>): Parsed<Value> =>
   pipe(deeper(at), Result.flatMap(parse), Result.map(restored(at.depth))),
 );
 
 export const failure = <Value>(message: string): Parsed<Value> => Result.fail({ message });
 
-export const advanced = (at: At): At => ({ pos: at.pos + NEXT, depth: at.depth });
+export const advanced = (at: At): At => ({ pos: at.pos + TOKEN_WIDTH, depth: at.depth });
 
 const spannedIn =
   (src: string) =>

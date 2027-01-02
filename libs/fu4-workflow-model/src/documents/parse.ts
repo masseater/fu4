@@ -1,6 +1,8 @@
 import type { Source, YamlNode } from "@r_masseater/fu4-rule-kit/engine";
 import { Array as Arr, Option } from "effect";
 
+import type { Workflow } from "#/workflow-tree/index.ts";
+
 import {
   caselessSection,
   checkCacheMode,
@@ -17,14 +19,13 @@ import {
   reportMissing,
   parseMapping,
   setters,
-} from "#/decoding/index.ts";
-import type { Sink } from "#/decoding/index.ts";
-import { parseJob } from "#/jobs/index.ts";
-import type { Workflow } from "#/model/index.ts";
-import { parseEvents } from "#/triggers/index.ts";
+} from "./decoding/index.ts";
+import type { Sink } from "./decoding/index.ts";
+import { parseJob } from "./jobs/index.ts";
+import { parseEvents } from "./triggers/index.ts";
 
-/** @hime5 fu4-workflow-model.documents.first */
-const FIRST = 1;
+/** @hime5 fu4-workflow-model.documents.file-start */
+const FILE_START = 1;
 
 /** @hime5 fu4-workflow-model.documents.root-place */
 const ROOT_PLACE = '"workflow" section';
@@ -85,6 +86,6 @@ export const parseWorkflow =
     if (Arr.isReadonlyArrayNonEmpty(source.errors)) {
       return Option.none();
     }
-    sink.error({ line: FIRST, column: FIRST }, "workflow is empty");
+    sink.error({ line: FILE_START, column: FILE_START }, "workflow is empty");
     return Option.some(EMPTY_WORKFLOW);
   };

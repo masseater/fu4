@@ -3,10 +3,10 @@ import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
 import { quote, sortedQuotes } from "@r_masseater/fu4-rule-kit/text";
 import { containsExpression } from "@r_masseater/fu4-workflow-model/expression-text";
-import type { Runner } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { findingRule, given, runOf, when } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Check, Checks, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Runner } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, Order, pipe, String as Str } from "effect";
 
 import { defaultShell, isWindows } from "#/shells/index.ts";

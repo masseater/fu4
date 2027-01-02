@@ -2,9 +2,9 @@ import { INPUT_KIND, defineRule } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule, RuleContext } from "@r_masseater/fu4-rule-kit/engine";
 import { Function as Fn } from "effect";
 
-import type { Job, Step, Workflow } from "#/model/index.ts";
 import { problemAt } from "#/places/index.ts";
 import type { Place } from "#/places/index.ts";
+import type { Job, Step, Workflow } from "#/workflow-tree/index.ts";
 
 import { findingsIn } from "./checks.ts";
 import type { Check } from "./finding.ts";

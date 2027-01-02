@@ -4,12 +4,12 @@ import { isNull, valueAt } from "@r_masseater/fu4-rule-kit/yaml";
 import type { NormalJob, WorkflowInput } from "@r_masseater/fu4-zizmor-documents/input";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { usageOf } from "#/coordinates/index.ts";
+import { usageOf } from "#/rules/coordinates/index.ts";
 import { hasEvent } from "#/views/index.ts";
 import type { StepView } from "#/views/index.ts";
 
 import type { ReleaseTrigger, Scenario } from "./control.ts";
-import { PUBLISHERS } from "./coordinates.ts";
+import { PUBLISHERS } from "./publishers.ts";
 
 /** @hime5 fu4-zizmor-audits.cache-poisoning.release-branch */
 const RELEASE_BRANCH_MARK = "release" as const;

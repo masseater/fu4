@@ -44,11 +44,17 @@ export interface ParseError {
 /** @hime5 fu4-expression-tree.parser.lexed */
 type Lexed = Result.Result<Token, ParseError>;
 
-/** @hime5 fu4-expression-tree.parser.next */
-const NEXT = 1;
+/** @hime5 fu4-expression-tree.parser.character-width */
+const CHARACTER_WIDTH = 1;
 
-/** @hime5 fu4-expression-tree.parser.pair-width */
-const PAIR = 2;
+/** @hime5 fu4-expression-tree.parser.quote-width */
+export const QUOTE_WIDTH = 1;
+
+/** @hime5 fu4-expression-tree.parser.escaped-quote */
+const ESCAPED_QUOTE = 2;
+
+/** @hime5 fu4-expression-tree.parser.double-token-width */
+const DOUBLE_TOKEN_WIDTH = 2;
 
 /** @hime5 fu4-expression-tree.parser.no-value */
 const NO_VALUE = 0;
@@ -62,8 +68,8 @@ const WHITESPACE = new Set([" ", "\t", "\n", "\f", "\r"]);
 /** @hime5 fu4-expression-tree.parser.boundary */
 const BOUNDARY = new Set(["(", ")", "[", "]", ",", ".", "!", "<", ">", "=", "&", "|"]);
 
-/** @hime5 fu4-expression-tree.parser.single-tokens */
-const SINGLE: ReadonlyMap<string, Tok> = new Map<string, Tok>([
+/** @hime5 fu4-expression-tree.parser.one-character-tokens */
+const ONE_CHARACTER_TOKENS: ReadonlyMap<string, Tok> = new Map<string, Tok>([
   ["(", "("],
   [")", ")"],
   ["[", "["],
@@ -122,21 +128,21 @@ const simple = (tok: Tok, start: number, end: number): Token => ({
 const runEnd = (src: string, from: number, keep: (char: string) => boolean): number => {
   let end = from;
   while (end < src.length && keep(charAt(src)(end))) {
-    end += NEXT;
+    end += CHARACTER_WIDTH;
   }
   return end;
 };
 
 const stringEnd = (src: string, start: number): Option.Option<number> => {
   const at = charAt(src);
-  let index = start + NEXT;
+  let index = start + QUOTE_WIDTH;
   while (index < src.length) {
-    if (at(index) === QUOTE && at(index + NEXT) === QUOTE) {
-      index += PAIR;
+    if (at(index) === QUOTE && at(index + CHARACTER_WIDTH) === QUOTE) {
+      index += ESCAPED_QUOTE;
     } else if (at(index) === QUOTE) {
-      return Option.some(index + NEXT);
+      return Option.some(index + CHARACTER_WIDTH);
     } else {
-      index += NEXT;
+      index += CHARACTER_WIDTH;
     }
   }
   return Option.none();
@@ -185,12 +191,12 @@ const lexPaired = (src: string, start: number): Option.Option<Lexed> =>
   pipe(
     Option.fromNullishOr(PAIRED[charAt(src)(start)]),
     Option.map(([double, single, message]): Lexed => {
-      if (charAt(src)(start + NEXT) === charAt(double)(NEXT)) {
-        return Result.succeed(simple(double, start, start + PAIR));
+      if (charAt(src)(start + CHARACTER_WIDTH) === charAt(double)(CHARACTER_WIDTH)) {
+        return Result.succeed(simple(double, start, start + DOUBLE_TOKEN_WIDTH));
       }
       return Option.match(single, {
         onNone: () => Result.fail({ message }),
-        onSome: (token) => Result.succeed(simple(token, start, start + NEXT)),
+        onSome: (token) => Result.succeed(simple(token, start, start + CHARACTER_WIDTH)),
       });
     }),
   );
@@ -201,7 +207,7 @@ const lexDot = (start: number, previous: Option.Option<Tok>): Option.Option<Lexe
       previous,
       Option.filter((tok) => DOT_AFTER.has(tok)),
     ),
-    () => Result.succeed(simple(".", start, start + NEXT)),
+    () => Result.succeed(simple(".", start, start + CHARACTER_WIDTH)),
   );
 
 const lexSymbol = (
@@ -211,8 +217,8 @@ const lexSymbol = (
 ): Option.Option<Lexed> => {
   const char = charAt(src)(start);
   return pipe(
-    Option.fromNullishOr(SINGLE.get(char)),
-    Option.map((tok) => Result.succeed(simple(tok, start, start + NEXT))),
+    Option.fromNullishOr(ONE_CHARACTER_TOKENS.get(char)),
+    Option.map((tok) => Result.succeed(simple(tok, start, start + CHARACTER_WIDTH))),
     Option.orElse(() => lexPaired(src, start)),
     Option.orElse(() =>
       Option.map(

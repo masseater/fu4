@@ -1,5 +1,5 @@
 import { ENVIRONMENT_KEY } from "@r_masseater/fu4-rule-kit/keys";
-import { CACHE_MODES } from "@r_masseater/fu4-workflow-model/model";
+import { CACHE_MODES } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, Result } from "effect";
 
 import {

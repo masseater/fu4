@@ -1,10 +1,13 @@
 import { Array as Arr, Option, Result, pipe } from "effect";
 
-import type { Expr, Spanned } from "#/model/index.ts";
+import type { Expr, Spanned } from "#/nodes/index.ts";
 
-import { LOWEST, NEXT, advanced, nested, stepOf } from "./core.ts";
+import { LOWEST, advanced, nested, stepOf } from "./core.ts";
 import type { At, Context, Parsed, Step } from "./core.ts";
 import type { Token } from "./lexer.ts";
+
+/** @hime5 fu4-expression-tree.parser.only-part */
+const ONLY_PART = 1;
 
 const tokenSpan =
   (context: Context, exprOf: (token: Token) => Expr) =>
@@ -71,7 +74,7 @@ const parseParts =
     });
 
 const contextOf = (context: Context, head: Spanned, parts: Parts): Spanned => {
-  if (parts.length === NEXT && head.expr.type !== "identifier") {
+  if (parts.length === ONLY_PART && head.expr.type !== "identifier") {
     return head;
   }
   const { end } = Arr.lastNonEmpty(parts).origin;

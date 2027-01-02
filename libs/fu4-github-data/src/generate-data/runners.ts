@@ -5,20 +5,20 @@ import { selectAll } from "hast-util-select";
 import type { ListItem, Root, RootContent } from "mdast";
 import { toString as textOf } from "mdast-util-to-string";
 
-import type { GenerateDataError } from "./errors.ts";
-import { renderDocs } from "./liquid.ts";
 import {
   bodyRows,
   htmlOf,
   inlineCodes,
   parseHtml,
   parseMarkdown,
-  sectionTitled,
+  renderDocs,
   sections,
+  sectionTitled,
   tablesOf,
   textOfHtml,
-} from "./markdown.ts";
-import type { Section } from "./markdown.ts";
+} from "./docs-text/index.ts";
+import type { Section } from "./docs-text/index.ts";
+import type { GenerateDataError } from "./errors.ts";
 import { LARGER_RUNNERS, SELF_HOSTED, STANDARD_RUNNERS } from "./sources.ts";
 
 /** @hime5 fu4-github-data.generate-data.available-prefix */

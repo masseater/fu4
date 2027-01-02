@@ -9,8 +9,8 @@ import { DIGITS, PUNCT, failedAt, finished, skipWhile, unexpected } from "./lexe
 import type { Lexed } from "./lexed.ts";
 import { lexNum } from "./number.ts";
 
-/** @hime5 fu4-expression-checker.syntax.pair */
-interface Pair {
+/** @hime5 fu4-expression-checker.syntax.two-character-token */
+interface TwoCharacterToken {
   readonly second: string;
   readonly double: TokenKind;
   readonly single?: TokenKind;
@@ -26,8 +26,8 @@ const WHITE = /^[\t\n\r ]$/u;
 /** @hime5 fu4-expression-checker.syntax.quote */
 const QUOTE = "'";
 
-/** @hime5 fu4-expression-checker.syntax.single */
-const SINGLE: Readonly<Record<string, TokenKind>> = {
+/** @hime5 fu4-expression-checker.syntax.one-character-tokens */
+const ONE_CHARACTER_TOKENS: Readonly<Record<string, TokenKind>> = {
   "(": TOKEN.openParen,
   ")": TOKEN.closeParen,
   "[": TOKEN.openBracket,
@@ -38,7 +38,7 @@ const SINGLE: Readonly<Record<string, TokenKind>> = {
 };
 
 /** @hime5 fu4-expression-checker.syntax.pairs */
-const PAIRS: Readonly<Record<string, Pair>> = {
+const PAIRS: Readonly<Record<string, TwoCharacterToken>> = {
   "}": { second: "}", double: TOKEN.end, place: "end marker }}" },
   "!": { second: "=", double: TOKEN.ne, single: TOKEN.not, place: "" },
   "<": { second: "=", double: TOKEN.le, single: TOKEN.lt, place: "" },
@@ -71,7 +71,7 @@ const lexString = (scan: Scan): Lexed => {
   }
 };
 
-const lexPair = (scan: Scan, pair: Pair): Lexed => {
+const lexPair = (scan: Scan, pair: TwoCharacterToken): Lexed => {
   const at = advance(scan.src)(scan.start);
   if (isChar(pair.second)(peek(scan.src)(at))) {
     return finished(scan)(pair.double, advance(scan.src)(at));
@@ -86,7 +86,7 @@ const lexPair = (scan: Scan, pair: Pair): Lexed => {
 };
 
 const lexPunct = (scan: Scan, char: string): Lexed => {
-  const single = Rec.get(SINGLE, char);
+  const single = Rec.get(ONE_CHARACTER_TOKENS, char);
   if (Option.isSome(single)) {
     return finished(scan)(single.value, advance(scan.src)(scan.start));
   }

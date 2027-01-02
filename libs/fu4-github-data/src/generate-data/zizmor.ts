@@ -1,7 +1,10 @@
 import { Array as Arr, Effect, Schema, String as Str, pipe } from "effect";
 
 import { fetchText } from "./fetch.ts";
-import { ZIZMOR_DATA } from "./sources.ts";
+
+/** @hime5 fu4-github-data.generate-data.zizmor-data */
+const ZIZMOR_DATA =
+  "https://raw.githubusercontent.com/zizmorcore/zizmor/v1.34.0/crates/zizmor/data";
 
 const lines = (text: string): readonly string[] =>
   pipe(Str.split("\n")(text), Arr.map(Str.trim), Arr.filter(Str.isNonEmpty));

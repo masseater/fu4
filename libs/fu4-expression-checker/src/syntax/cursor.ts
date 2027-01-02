@@ -14,14 +14,17 @@ export interface Scan {
   readonly start: Cursor;
 }
 
-/** @hime5 fu4-expression-checker.syntax.first */
-const FIRST = 1;
+/** @hime5 fu4-expression-checker.syntax.line-break */
+const LINE_BREAK = 1;
+
+/** @hime5 fu4-expression-checker.syntax.counted-from-one */
+const COUNTED_FROM_ONE = 1;
 
 /** @hime5 fu4-expression-checker.syntax.newline */
 const NEWLINE = "\n";
 
 /** @hime5 fu4-expression-checker.syntax.origin */
-export const ORIGIN: Cursor = { offset: 0, line: FIRST, column: FIRST };
+export const ORIGIN: Cursor = { offset: 0, line: COUNTED_FROM_ONE, column: COUNTED_FROM_ONE };
 
 export const peek =
   (src: string) =>
@@ -33,7 +36,11 @@ export const peek =
 
 const after = (at: Cursor, char: string): Cursor => {
   if (char === NEWLINE) {
-    return { offset: at.offset + char.length, line: at.line + FIRST, column: FIRST };
+    return {
+      offset: at.offset + char.length,
+      line: at.line + LINE_BREAK,
+      column: COUNTED_FROM_ONE,
+    };
   }
   return { offset: at.offset + char.length, line: at.line, column: at.column + char.length };
 };

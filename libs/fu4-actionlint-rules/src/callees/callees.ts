@@ -1,15 +1,15 @@
 import type { GitHubEffect } from "@r_masseater/fu4-github-client/github";
-import type { Lookup } from "@r_masseater/fu4-github-client/model";
+import type { Lookup } from "@r_masseater/fu4-github-client/lookups";
 import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { RuleContext } from "@r_masseater/fu4-rule-kit/engine";
 import { findAction, pinnedActions, popular } from "@r_masseater/fu4-workflow-model/action";
 import type { ActionMetadata } from "@r_masseater/fu4-workflow-model/action";
 import { compositeOf, workflowOf } from "@r_masseater/fu4-workflow-model/documents";
-import type { Job, Step } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { findReusable, pinnedWorkflows } from "@r_masseater/fu4-workflow-model/reusable";
 import type { ReusableMetadata } from "@r_masseater/fu4-workflow-model/reusable";
 import { actionOf } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Job, Step } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Effect, Option, Record as Rec, Result, pipe } from "effect";
 
 /** @hime5 fu4-actionlint-rules.callees.concurrent */

@@ -1,12 +1,13 @@
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
-import { configurable, field, usageOf } from "#/coordinates/index.ts";
-import type { ControlOrigin, Usage } from "#/coordinates/index.ts";
 import { annotated, finding, withKeys, withinText } from "#/findings/index.ts";
 import type { FindingDraft } from "#/findings/index.ts";
 import { isRepositoryBody } from "#/views/index.ts";
 import type { StepView } from "#/views/index.ts";
+
+import { FIELD_ORIGIN, TOGGLE, configurable, field, usageOf } from "./coordinates/index.ts";
+import type { ControlOrigin, FieldOrigin, Usage } from "./coordinates/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.unpinned-tools-meta */
 const meta = {
@@ -17,26 +18,25 @@ const meta = {
 /** @hime5 fu4-zizmor-audits.rules.coordinates */
 const COORDINATES = [
   ...Arr.map(["aquasecurity/setup-trivy", "1password/load-secrets-action"], (pattern) =>
-    configurable(pattern)(field("opt-in")("version")({ type: "exact", items: ["latest"] })(true)),
+    configurable(pattern)(
+      field(TOGGLE.optIn)("version")({ type: "exact", items: ["latest"] })(true),
+    ),
   ),
   configurable("extractions/setup-just")(
-    field("opt-in")("just-version")({ type: "exact", items: ["*"] })(true),
+    field(TOGGLE.optIn)("just-version")({ type: "exact", items: ["*"] })(true),
   ),
   configurable("extractions/setup-crate")(
-    field("opt-in")("version")({ type: "exact", items: ["*"] })(true),
+    field(TOGGLE.optIn)("version")({ type: "exact", items: ["*"] })(true),
   ),
   configurable("hashicorp/setup-terraform")(
-    field("opt-in")("terraform_version")({ type: "exact", items: ["latest"] })(true),
+    field(TOGGLE.optIn)("terraform_version")({ type: "exact", items: ["latest"] })(true),
   ),
   configurable("tailscale/github-action")(
-    field("opt-in")("version")({ type: "exact", items: ["latest"] })(false),
+    field(TOGGLE.optIn)("version")({ type: "exact", items: ["latest"] })(false),
   ),
 ];
 
-const fieldOf = (
-  origins: readonly ControlOrigin[],
-  type: "default" | "input",
-): Option.Option<string> =>
+const fieldOf = (origins: readonly ControlOrigin[], type: FieldOrigin): Option.Option<string> =>
   Arr.findFirst(origins, (origin) => {
     if (origin.type === type) {
       return Option.some(origin.field);
@@ -53,16 +53,22 @@ const draftOf = (view: StepView, raw: string, usage: Usage): Option.Option<Findi
     return Option.none();
   }
   if (usage.type === "conditional") {
-    return Option.map(fieldOf(usage.origins, "input"), viaInput("tool version may be unpinned"));
+    return Option.map(
+      fieldOf(usage.origins, FIELD_ORIGIN.input),
+      viaInput("tool version may be unpinned"),
+    );
   }
-  return Option.match(fieldOf(usage.origins, "default"), {
+  return Option.match(fieldOf(usage.origins, FIELD_ORIGIN.default), {
     onSome: (name) => {
       const omitted = annotated(`omitting \`${name}\` implicitly selects an unpinned tool version`);
       const located = pipe(view.location, withKeys("uses"), withinText(raw), omitted);
       return Option.some(finding(meta)(located));
     },
     onNone: () =>
-      Option.map(fieldOf(usage.origins, "input"), viaInput("selects an unpinned tool version")),
+      Option.map(
+        fieldOf(usage.origins, FIELD_ORIGIN.input),
+        viaInput("selects an unpinned tool version"),
+      ),
   });
 };
 

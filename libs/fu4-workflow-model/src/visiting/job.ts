@@ -1,6 +1,6 @@
 import { Option, pipe } from "effect";
 
-import type { Job, Matrix } from "#/model/index.ts";
+import type { Job, Matrix } from "#/workflow-tree/index.ts";
 
 export const matrixOf = (job: Job): Option.Option<Matrix> =>
   pipe(
