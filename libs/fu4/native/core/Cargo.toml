@@ -13,7 +13,7 @@ tree-sitter = "=0.27.3"
 tree-sitter-bash = "=0.25.1"
 tree-sitter-yaml = "=0.8.0"
 tree-sitter-powershell = { package = "woodruffw-trough-tree-sitter-powershell", version = "=0.1.6" }
-vpa-lintframe = { git = "https://github.com/masseater/vpa", tag = "vpa-lintframe-v0.18.3", features = [
+vpa-lintframe = { git = "https://github.com/masseater/vpa", tag = "vpa-lintframe-v0.18.4", features = [
   "yaml",
 ] }
 

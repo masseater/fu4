@@ -1,6 +1,6 @@
 export { actionConditions, compositeSteps } from "./action.ts";
 export { dockerLocation } from "./docker-action.ts";
-export { capabilityOf } from "./capabilities.ts";
+export { CAPABILITY, capabilityOf } from "./capabilities.ts";
 export { updateLocation, updateLocationWithGrip, updatesOf } from "./dependabot.ts";
 export type { UpdateView } from "./dependabot.ts";
 export { expandsToStaticValues, hasIndirectExpansions, isStaticExpansion } from "./expansion.ts";
