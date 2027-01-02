@@ -6,7 +6,7 @@ use vpa_lintframe::languages::yaml::{
 use super::nesting::may_nest_too_deep;
 use super::quote::quote;
 use super::resolve::resolve;
-use crate::transfer::Tables;
+use crate::transfer::{Tables, word};
 
 #[derive(Clone, Copy)]
 enum Kind {
@@ -69,7 +69,7 @@ impl<'t> Builder<'t, '_> {
     fn position(&self, mark: Mark) -> Position {
         let offset = self.tables.offset(mark.byte);
         Position {
-            line: mark.row as u32 + 1,
+            line: word(mark.row + 1),
             column: offset - self.tables.offset(mark.row_start) + 1,
             offset,
         }
@@ -118,7 +118,7 @@ impl<'t> Builder<'t, '_> {
     }
 
     fn close(&mut self, node: &Node<'t>, end: usize) {
-        let id = self.tables.semantic.len() as u32;
+        let id = word(self.tables.semantic.len());
         let tag = self.tables.strings.id(node.tag);
         let value = self.tables.strings.id(node.value);
         let [start, count] = self.tables.adopt(&mut self.siblings, node.from);
@@ -220,7 +220,7 @@ impl<'t> Builder<'t, '_> {
         let column = self.tables.offset(at.byte) - self.tables.offset(at.line_start);
         Problem {
             at: Position {
-                line: at.line as u32,
+                line: word(at.line),
                 column,
                 offset: self.tables.offset(at.byte),
             },
@@ -788,7 +788,7 @@ mod tests {
             let digits = [run / count.pow(2), run / count, run];
             let text = digits.map(|digit| parts[digit % count]).concat();
             read(&text, |tables| {
-                let nodes = tables.semantic.len() as u32;
+                let nodes = word(tables.semantic.len());
                 assert!(
                     tables.children.iter().all(|child| *child < nodes),
                     "{text:?}"
@@ -797,7 +797,7 @@ mod tests {
                     let end = (node[CHILDREN] + node[CHILD_COUNT]) as usize;
                     assert!(end <= tables.children.len(), "{text:?}");
                     assert!(node[LINE] > 0 && node[COLUMN] > 0, "{text:?}");
-                    let units = text.encode_utf16().count() as u32;
+                    let units = word(text.encode_utf16().count());
                     assert!(node[START] <= node[END] && node[END] <= units, "{text:?}");
                 }
             });

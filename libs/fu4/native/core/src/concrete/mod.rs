@@ -1,6 +1,6 @@
 use tree_sitter::{Language, Parser, TreeCursor};
 
-use crate::transfer::{NONE, Record, Tables};
+use crate::transfer::{NONE, Record, Tables, word};
 
 const NAMED: u32 = 1;
 const ERROR: u32 = 2;
@@ -84,11 +84,11 @@ impl Writer<'_, '_> {
             self.tables.offset(node.end_byte()),
             self.field(),
             parent,
-            self.tables.children.len() as u32,
+            word(self.tables.children.len()),
             0,
         ];
         self.tables.concrete.push(record);
-        (self.tables.concrete.len() - 1) as u32
+        word(self.tables.concrete.len() - 1)
     }
 
     fn close(&mut self, siblings: &mut Vec<u32>, Open { id, from }: &Open) {
