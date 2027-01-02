@@ -1,11 +1,11 @@
-use bumpalo::Bump;
+use vpa_lintframe::languages::yaml::{BYTE_ORDER_MARK, Bump};
 
 use crate::transfer::Tables;
-use crate::{concrete, semantic, yaml};
+use crate::{concrete, semantic};
 
 #[must_use]
 pub fn encode_document(text: &str) -> Vec<u8> {
-    let text = text.strip_prefix(yaml::BYTE_ORDER_MARK).unwrap_or(text);
+    let text = text.strip_prefix(BYTE_ORDER_MARK).unwrap_or(text);
     let language = tree_sitter_yaml::LANGUAGE.into();
     let arena = Bump::new();
     let mut tables = Tables::new(text);
@@ -17,8 +17,7 @@ pub fn encode_document(text: &str) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
-    use super::encode_document;
-    use crate::yaml::BYTE_ORDER_MARK;
+    use super::{BYTE_ORDER_MARK, encode_document};
 
     #[test]
     fn writes_both_trees_or_only_the_error() {
@@ -45,7 +44,7 @@ mod tests {
         for before in ["", "a: 1\n---\n", "- *unknown\n", "- !e!x a\n", "]\n"] {
             for open in ["- ", "? ", "[", "[a: "] {
                 let text = format!("{before}{}", open.repeat(20_000));
-                assert_ne!(encode_document(&text), Vec::new(), "{before}{open}");
+                assert!(!encode_document(&text).is_empty(), "{before}{open}");
             }
         }
     }

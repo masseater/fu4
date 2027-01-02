@@ -17,7 +17,7 @@ catalog:
   yaml: 2.9.1
   "@r_masseater/msch": 0.222.0
   "@r_masseater/vpa": 0.11.3
-  "@r_masseater/vpa-lintframe": 0.17.1
+  "@r_masseater/vpa-lintframe": 0.18.0
   "@tanstack/oracles": 0.0.11
   "@types/hast": 3.0.5
   "@types/mdast": 4.0.4

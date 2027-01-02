@@ -1,13 +1,13 @@
 mod quote;
 mod resolve;
 
-use bumpalo::Bump;
 use rustc_hash::FxHashMap;
-
-use crate::transfer::Tables;
-use crate::yaml::{
-    Event, MAX_DEPTH, Mark, Parser, Properties, ScanError, Style, TOO_DEEP, may_nest_too_deep,
+use vpa_lintframe::languages::yaml::{
+    Bump, Event, MAX_DEPTH, Mark, Parser, Properties, ScanError, Style, TOO_DEEP,
 };
+
+use crate::nesting::may_nest_too_deep;
+use crate::transfer::Tables;
 use quote::quote;
 use resolve::resolve;
 
