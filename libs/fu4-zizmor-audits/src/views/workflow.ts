@@ -1,13 +1,12 @@
 import { EVENT } from "@r_masseater/fu4-rule-kit/events";
-import { CACHE_MODE } from "@r_masseater/fu4-workflow-model/model";
+import { CACHE_MODE } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import type {
   Job,
   NormalJob,
   ReusableJob,
   WorkflowInput,
 } from "@r_masseater/fu4-zizmor-documents/input";
-import { PERMISSION_LEVEL, BARE_EVENT } from "@r_masseater/fu4-zizmor-documents/workflow";
-import type { Permissions } from "@r_masseater/fu4-zizmor-documents/workflow";
+import { BARE_EVENT } from "@r_masseater/fu4-zizmor-documents/workflow";
 import { Array as Arr, Boolean as Bool, Option, pipe } from "effect";
 
 import { keepsRunning } from "#/expressions/index.ts";
@@ -17,8 +16,8 @@ import type { SymbolicLocation } from "#/findings/index.ts";
 import { matrixView } from "./matrix.ts";
 import type { MatrixView } from "./step.ts";
 
-/** @hime5 fu4-zizmor-audits.views.single-trigger-count */
-const SINGLE = 1;
+/** @hime5 fu4-zizmor-audits.views.only-trigger */
+const ONLY_TRIGGER = 1;
 
 export const DANGEROUS_TRIGGERS = [
   BARE_EVENT.pull_request_target,
@@ -62,7 +61,7 @@ export const triggerAt =
     Option.liftPredicate(triggerLocation(workflow, event), () => hasEvent(workflow)(event));
 
 export const hasSingleTrigger = (workflow: WorkflowInput): boolean =>
-  workflow.model.on.events.size === SINGLE;
+  workflow.model.on.events.size === ONLY_TRIGGER;
 
 export const isReusableOnly = (workflow: WorkflowInput): boolean =>
   hasEvent(workflow)(EVENT.workflow_call) && hasSingleTrigger(workflow);
@@ -102,21 +101,6 @@ export const normalJobsOf = (workflow: WorkflowInput): readonly NormalJob[] =>
     }
     return [];
   });
-
-export const effectivePermissions = (job: NormalJob | ReusableJob): Permissions => {
-  if (job.model.permissions.type === "base" && job.model.permissions.base === "default") {
-    return job.workflow.model.permissions;
-  }
-  return job.model.permissions;
-};
-
-export const hasIdToken = (job: NormalJob): boolean => {
-  const permissions = effectivePermissions(job);
-  if (permissions.type === "base") {
-    return permissions.base === "write-all";
-  }
-  return permissions.permissions.get("id-token") === PERMISSION_LEVEL.write;
-};
 
 export const matrixOf = (job: NormalJob): Option.Option<MatrixView> =>
   pipe(

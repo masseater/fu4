@@ -2,9 +2,9 @@ import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import { isExpressionAssigned } from "@r_masseater/fu4-workflow-model/expression-text";
-import type { Container, Job, Service } from "@r_masseater/fu4-workflow-model/model";
 import { findingRule, given } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Check } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Container, Job, Service } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, pipe, Record as Rec } from "effect";
 
 const checkContainer =

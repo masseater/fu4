@@ -7,5 +7,5 @@ export const SLASH = "/";
 /** @hime5 fu4-upstream-cases.actionlint-output.start */
 export const START = 0;
 
-/** @hime5 fu4-upstream-cases.actionlint-output.next */
-export const NEXT = 1;
+/** @hime5 fu4-upstream-cases.actionlint-output.mark-width */
+export const MARK_WIDTH = 1;

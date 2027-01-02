@@ -1,5 +1,5 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import type { ContextExpr, Expr } from "@r_masseater/fu4-expression-tree/model";
+import type { ContextExpr, Expr } from "@r_masseater/fu4-expression-tree/nodes";
 import { parseExpression } from "@r_masseater/fu4-expression-tree/parser";
 import {
   AS_RECORDED,
@@ -12,7 +12,7 @@ import { inputOf } from "@r_masseater/fu4-zizmor-documents/input";
 import { Array as Arr, Effect, ManagedRuntime, Schema, Option, Result, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
-import { expandsToStaticValues } from "./matrix.ts";
+import { expandsToStaticValues } from "./expansion.ts";
 import type { MatrixView } from "./step.ts";
 import { matrixOf, normalJobsOf } from "./workflow.ts";
 

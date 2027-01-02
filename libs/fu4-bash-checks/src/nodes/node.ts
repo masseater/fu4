@@ -4,9 +4,6 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { BASH_NODE } from "./bash-node.ts";
 
-export const firstNamed = (node: SyntaxNode): Option.Option<SyntaxNode> =>
-  Arr.head(node.namedChildren);
-
 export const sameNode =
   (node: SyntaxNode) =>
   (other: SyntaxNode): boolean =>

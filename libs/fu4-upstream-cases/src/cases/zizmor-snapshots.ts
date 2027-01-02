@@ -58,8 +58,17 @@ const ESCAPE = /\\(?<char>.)/gsu;
 /** @hime5 fu4-upstream-cases.cases.snapshot-raw-prefix-length */
 const PREFIX = 1;
 
-/** @hime5 fu4-upstream-cases.cases.snapshot-next-step */
-const NEXT = 1;
+/** @hime5 fu4-upstream-cases.cases.character-width */
+const CHARACTER_WIDTH = 1;
+
+/** @hime5 fu4-upstream-cases.cases.following-line */
+const FOLLOWING_LINE = 1;
+
+/** @hime5 fu4-upstream-cases.cases.following-function */
+const FOLLOWING_FUNCTION = 1;
+
+/** @hime5 fu4-upstream-cases.cases.before-asserts */
+const BEFORE_ASSERTS = 1;
 
 /** @hime5 fu4-upstream-cases.cases.snapshot-invocation */
 export interface Invocation {
@@ -128,7 +137,7 @@ const invocationOf = (chain: string): Invocation => ({
 const quotedEnd = (text: string, start: number): number => {
   let at = start;
   while (at < text.length && text[at] !== '"') {
-    at += Number(text[at] === "\\") + NEXT;
+    at += Number(text[at] === "\\") + CHARACTER_WIDTH;
   }
   return at;
 };
@@ -178,7 +187,7 @@ const lineAt = (lines: readonly string[], index: number): string =>
 const findingAt = (lines: readonly string[], index: number): Option.Option<string> =>
   Option.gen(function* finding() {
     const header = yield* Option.fromNullishOr(HEADER.exec(lineAt(lines, index)));
-    const arrow = yield* Option.fromNullishOr(ARROW.exec(lineAt(lines, index + NEXT)));
+    const arrow = yield* Option.fromNullishOr(ARROW.exec(lineAt(lines, index + FOLLOWING_LINE)));
     const ident = yield* groupOf("ident")(header);
     const path = yield* groupOf("path")(arrow);
     const line = yield* groupOf("line")(arrow);
@@ -243,7 +252,7 @@ const functionsIn = (source: string): readonly (readonly [string, string])[] => 
     starts,
     Arr.map((match, index) => {
       const begin = match.index;
-      const end = Option.match(Arr.get(starts, index + NEXT), {
+      const end = Option.match(Arr.get(starts, index + FOLLOWING_FUNCTION), {
         onNone: () => source.length,
         onSome: (next) => next.index,
       });
@@ -257,7 +266,7 @@ const casesOfFunction =
   (file: string) =>
   ([name, body]: readonly [string, string]): readonly SnapshotCase[] =>
     pipe(
-      Arr.drop(Str.split(ASSERT)(body), NEXT),
+      Arr.drop(Str.split(ASSERT)(body), BEFORE_ASSERTS),
       Arr.flatMap((chunk) => Option.toArray(literalIn(chunk, SNAPSHOT))),
       Arr.map((literal, index) => ({
         id: `${file}::${name}#${String(index)}`,

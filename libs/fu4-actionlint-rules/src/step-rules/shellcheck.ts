@@ -1,11 +1,11 @@
-import { shellcheck as checkShell } from "@r_masseater/fu4-bash-checks/shell";
+import { shellcheck as checkShell } from "@r_masseater/fu4-bash-checks";
 import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Position, Rule, RuleContext, Source } from "@r_masseater/fu4-rule-kit/engine";
-import type { Step } from "@r_masseater/fu4-workflow-model/model";
 import { positionIn } from "@r_masseater/fu4-workflow-model/places";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { findingRule, runOf } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Check, Checks, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Step } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, pipe, Result } from "effect";
 
 import { maskExpressions, unmaskedOffset } from "./masking.ts";

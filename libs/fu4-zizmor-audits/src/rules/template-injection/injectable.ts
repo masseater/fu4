@@ -1,5 +1,5 @@
 import { asPattern, childOf, matchesPattern } from "@r_masseater/fu4-expression-tree/contexts";
-import type { ContextExpr } from "@r_masseater/fu4-expression-tree/model";
+import type { ContextExpr } from "@r_masseater/fu4-expression-tree/nodes";
 import { Array as Arr, Option, pipe } from "effect";
 
 import { capabilityOf, expandsToStaticValues } from "#/views/index.ts";

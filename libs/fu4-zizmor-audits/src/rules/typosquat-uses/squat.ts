@@ -55,20 +55,38 @@ const TYPOS: ReadonlyMap<string, readonly string[]> = new Map([
   ["/", ["-", "_"]],
 ]);
 
-/** @hime5 fu4-zizmor-audits.typosquat-uses.none */
-const NONE = 0;
+/** @hime5 fu4-zizmor-audits.typosquat-uses.name-start */
+const NAME_START = 0;
 
-/** @hime5 fu4-zizmor-audits.typosquat-uses.next */
-const NEXT = 1;
+/** @hime5 fu4-zizmor-audits.typosquat-uses.nothing-replaced */
+const NOTHING_REPLACED = 0;
 
-/** @hime5 fu4-zizmor-audits.typosquat-uses.pair-width */
-const PAIR = 2;
+/** @hime5 fu4-zizmor-audits.typosquat-uses.no-places-left */
+const NO_PLACES_LEFT = 0;
+
+/** @hime5 fu4-zizmor-audits.typosquat-uses.neighbor */
+const NEIGHBOR = 1;
+
+/** @hime5 fu4-zizmor-audits.typosquat-uses.taken-item */
+const TAKEN_ITEM = 1;
+
+/** @hime5 fu4-zizmor-audits.typosquat-uses.filled-place */
+const FILLED_PLACE = 1;
+
+/** @hime5 fu4-zizmor-audits.typosquat-uses.undelimited */
+const UNDELIMITED = 1;
+
+/** @hime5 fu4-zizmor-audits.typosquat-uses.typed-character */
+const TYPED_CHARACTER = 1;
+
+/** @hime5 fu4-zizmor-audits.typosquat-uses.both-neighbors */
+const BOTH_NEIGHBORS = 2;
 
 /** @hime5 fu4-zizmor-audits.typosquat-uses.ascii-limit */
 const ASCII_LIMIT = 127;
 
-/** @hime5 fu4-zizmor-audits.typosquat-uses.first-code-point */
-const FIRST = 0;
+/** @hime5 fu4-zizmor-audits.typosquat-uses.code-point-start */
+const CODE_POINT_START = 0;
 
 /** @hime5 fu4-zizmor-audits.typosquat-uses.version-suffix */
 const VERSION_SUFFIX = /[0-9]+$/u;
@@ -80,7 +98,7 @@ const DASH_SUFFIX = /-+$/u;
 const WORD_DELIMITER = /[-_/]/u;
 
 const isAscii = (char: string): boolean =>
-  Option.exists(pipe(char, Str.codePointAt(FIRST)), (code) => code <= ASCII_LIMIT);
+  Option.exists(pipe(char, Str.codePointAt(CODE_POINT_START)), (code) => code <= ASCII_LIMIT);
 
 const charsOf = (text: string): readonly string[] => Arr.fromIterable(text);
 
@@ -130,7 +148,7 @@ const replaced =
 
 const adjacentPairs = (chars: readonly string[]): readonly (readonly [number, string, string])[] =>
   pipe(
-    Arr.zip(chars, Arr.drop(chars, NEXT)),
+    Arr.zip(chars, Arr.drop(chars, NEIGHBOR)),
     Arr.map(([left, right], index) => [index, left, right] as const),
   );
 
@@ -139,7 +157,7 @@ const repeated = (name: string): readonly string[] => {
   return pipe(
     adjacentPairs(chars),
     Arr.filter(([, left, right]) => left === right && isAscii(left)),
-    Arr.map(([index, left]) => replaced(chars, index, PAIR)([left])),
+    Arr.map(([index, left]) => replaced(chars, index, BOTH_NEIGHBORS)([left])),
   );
 };
 
@@ -148,7 +166,7 @@ const swappedCharacters = (name: string): readonly string[] => {
   return pipe(
     adjacentPairs(chars),
     Arr.filter(([, left, right]) => left !== right),
-    Arr.map(([index, left, right]) => replaced(chars, index, PAIR)([right, left])),
+    Arr.map(([index, left, right]) => replaced(chars, index, BOTH_NEIGHBORS)([right, left])),
   );
 };
 
@@ -160,31 +178,31 @@ const version = (name: string): readonly string[] => {
 const omitted = (name: string): readonly string[] => {
   const chars = charsOf(name);
   return pipe(
-    Arr.range(NONE, chars.length),
+    Arr.range(NAME_START, chars.length),
     Arr.flatMap((index) =>
       pipe(
         ALPHABET,
-        Arr.map((letter) => replaced(chars, index, NONE)([letter])),
+        Arr.map((letter) => replaced(chars, index, NOTHING_REPLACED)([letter])),
       ),
     ),
   );
 };
 
 const without = <Value>(items: readonly Value[], index: number): readonly Value[] =>
-  Arr.appendAll(Arr.take(items, index), Arr.drop(items, index + NEXT));
+  Arr.appendAll(Arr.take(items, index), Arr.drop(items, index + TAKEN_ITEM));
 
 const permutations = <Value>(
   items: readonly Value[],
   size: number,
 ): readonly (readonly Value[])[] => {
-  if (size === NONE) {
+  if (size === NO_PLACES_LEFT) {
     return [[]];
   }
   return pipe(
     items,
     Arr.flatMap((item, index) =>
       pipe(
-        permutations(without(items, index), size - NEXT),
+        permutations(without(items, index), size - FILLED_PLACE),
         Arr.map((rest) => Arr.prepend(rest, item)),
       ),
     ),
@@ -193,7 +211,7 @@ const permutations = <Value>(
 
 const swappedWords = (name: string): readonly string[] => {
   const tokens = Str.split(WORD_DELIMITER)(name);
-  if (tokens.length === NEXT) {
+  if (tokens.length === UNDELIMITED) {
     return [];
   }
   return pipe(
@@ -217,7 +235,7 @@ const typos = (name: string): readonly string[] => {
     Arr.flatMap((char, index) =>
       pipe(
         typosOf(char),
-        Arr.map((typo) => replaced(chars, index, NEXT)([typo])),
+        Arr.map((typo) => replaced(chars, index, TYPED_CHARACTER)([typo])),
       ),
     ),
   );
@@ -253,5 +271,4 @@ const rememberedByName = (find: FindSquat): FindSquat => {
   return (name, owner) => known.getOrInsertComputed(name, () => find(name, owner));
 };
 
-/** @hime5 fu4-zizmor-audits.typosquat-uses.first-squat */
 export const firstSquat = rememberedByName(searched);

@@ -3,9 +3,8 @@ import type { HttpClient } from "effect/http";
 import type { TableRow } from "mdast";
 import { toString as textOf } from "mdast-util-to-string";
 
+import { bodyRows, codeAt, parseMarkdown, renderDocs } from "./docs-text/index.ts";
 import { GenerateDataError } from "./errors.ts";
-import { renderDocs } from "./liquid.ts";
-import { bodyRows, codeAt, parseMarkdown } from "./markdown.ts";
 import { SHELLS } from "./sources.ts";
 
 /** @hime5 fu4-github-data.generate-data.every-platform */

@@ -2,8 +2,9 @@ import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
 import { callingRule } from "@r_masseater/fu4-workflow-model/visiting";
 
-import { checkAction } from "#/action-uses/index.ts";
 import { oncePerSpec, remoteActions } from "#/callees/index.ts";
+
+import { checkAction } from "./action-uses/index.ts";
 
 /** @hime5 fu4-actionlint-rules.step-rules.rule */
 export const action: Rule = callingRule({

@@ -1,6 +1,6 @@
 import { computedIndices, constevalSubexprs } from "@r_masseater/fu4-expression-tree/contexts";
 import { consteval, display } from "@r_masseater/fu4-expression-tree/evaluation";
-import type { Evaluation, Origin, Spanned } from "@r_masseater/fu4-expression-tree/model";
+import type { Evaluation, Origin, Spanned } from "@r_masseater/fu4-expression-tree/nodes";
 import { EXPRESSION_OPEN } from "@r_masseater/fu4-rule-kit/expression-fence";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
@@ -44,8 +44,8 @@ export const exprAnnotations = (spanned: Spanned): readonly Annotation[] => [
   ]),
 ];
 
-/** @hime5 fu4-zizmor-audits.obfuscation.next */
-const NEXT = 1;
+/** @hime5 fu4-zizmor-audits.obfuscation.following-edit */
+const FOLLOWING_EDIT = 1;
 
 /** @hime5 fu4-zizmor-audits.obfuscation.plain-text */
 const PLAIN_TEXT = /^[a-z][\w./-]*$/iu;
@@ -98,7 +98,7 @@ const joined =
       Option.all([Arr.head(edits), Arr.last(edits)]),
       Option.filter(() =>
         pipe(
-          Arr.zip(edits, Arr.drop(edits, NEXT)),
+          Arr.zip(edits, Arr.drop(edits, FOLLOWING_EDIT)),
           Arr.every(([before, after]) => before.end <= after.start),
         ),
       ),

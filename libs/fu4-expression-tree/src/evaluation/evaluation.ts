@@ -11,7 +11,7 @@ import {
   pipe,
 } from "effect";
 
-import type { Evaluation } from "#/model/index.ts";
+import type { Evaluation } from "#/nodes/index.ts";
 import { parseNumber } from "#/numbers/index.ts";
 
 /** @hime5 fu4-expression-tree.evaluation.dotless-i */

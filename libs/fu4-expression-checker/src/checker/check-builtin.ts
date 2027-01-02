@@ -2,8 +2,8 @@ import { quote, quotes } from "@r_masseater/fu4-rule-kit/text";
 import { Array as Arr, Option, Order, Record as Rec, Schema, pipe } from "effect";
 
 import type { Expr } from "#/syntax/index.ts";
-import { ofJson } from "#/types/index.ts";
-import type { ExprType } from "#/types/index.ts";
+import { ofJson } from "#/value-types/index.ts";
+import type { ExprType } from "#/value-types/index.ts";
 
 import { formatPlaceholders } from "./format-placeholders.ts";
 import { checkJson } from "./json.ts";
@@ -16,11 +16,14 @@ export interface Builtin extends Call {
   readonly ret: ExprType;
 }
 
-/** @hime5 fu4-expression-checker.checker.next-step */
-const NEXT = 1;
+/** @hime5 fu4-expression-checker.checker.format-string */
+const FORMAT_STRING = 1;
 
-/** @hime5 fu4-expression-checker.checker.case-pair */
-const PAIR = 2;
+/** @hime5 fu4-expression-checker.checker.following-argument */
+const FOLLOWING_ARGUMENT = 1;
+
+/** @hime5 fu4-expression-checker.checker.predicate-and-result */
+const PREDICATE_AND_RESULT = 2;
 
 /** @hime5 fu4-expression-checker.checker.even-remainder */
 const EVEN = 0;
@@ -36,9 +39,9 @@ const specialError = ({ special, functions }: TypeEnv, call: Builtin): Option.Op
   );
 
 const checkFormat = (scope: Scope, call: Builtin, format: string): ExprType => {
-  const count = call.args.length - NEXT;
+  const count = call.args.length - FORMAT_STRING;
   const holders = new Set(formatPlaceholders(format));
-  for (let index = 0; index < count; index += NEXT) {
+  for (let index = 0; index < count; index += FOLLOWING_ARGUMENT) {
     if (!holders.delete(index)) {
       scope.fail(
         call.expr,
@@ -73,7 +76,7 @@ const checkFromJson = (scope: Scope, call: Builtin, { literal, text }: Literal):
   });
 
 const checkCase = (scope: Scope, call: Builtin): ExprType => {
-  if (call.args.length % PAIR === EVEN) {
+  if (call.args.length % PREDICATE_AND_RESULT === EVEN) {
     scope.fail(
       call.expr,
       `case() requires an odd number of arguments (pred/value pairs + default) but got ${String(call.args.length)}`,

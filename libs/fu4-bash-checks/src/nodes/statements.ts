@@ -3,7 +3,6 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import { BASH_NODE } from "./bash-node.ts";
 
-/** @hime5 fu4-bash-checks.nodes.branch-clauses */
 const CLAUSES = new Set<string>([BASH_NODE.elifClause, BASH_NODE.elseClause]);
 
 /** @hime5 fu4-bash-checks.nodes.split */

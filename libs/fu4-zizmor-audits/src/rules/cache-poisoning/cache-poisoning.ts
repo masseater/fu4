@@ -1,4 +1,4 @@
-import { CACHE_MODE } from "@r_masseater/fu4-workflow-model/model";
+import { CACHE_MODE } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import type { NormalJob, ReusableJob } from "@r_masseater/fu4-zizmor-documents/input";
 import { Array as Arr, Option, pipe } from "effect";
 

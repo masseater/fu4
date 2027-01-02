@@ -9,14 +9,14 @@ import {
 } from "@r_masseater/vpa-lintframe/addon";
 import { Option } from "effect";
 
-/** @hime5 fu4.view.source-text-index */
-const EMPTY = 0;
+/** @hime5 fu4.view.whole-text */
+const WHOLE_TEXT = 0;
 
 /** @hime5 fu4.view.buffer-start */
 const START = 0;
 
-/** @hime5 fu4.view.none */
-export const NONE = 4_294_967_295;
+/** @hime5 fu4.view.absent */
+export const ABSENT = 4_294_967_295;
 
 /** @hime5 fu4.view.header-words */
 const HEADER_WORDS = 7;
@@ -70,8 +70,8 @@ export const CONCRETE = {
 /** @hime5 fu4.view.error */
 export const ERROR = { line: 0, column: 1, message: 2 } as const;
 
-/** @hime5 fu4.view.flag */
-export const FLAG = { named: 1, error: 2, missing: 4, extra: 8, hasError: 16 } as const;
+/** @hime5 fu4.view.node-flag */
+export const NODE_FLAG = { named: 1, error: 2, missing: 4, extra: 8, hasError: 16 } as const;
 
 /** @hime5 fu4.view.source-view */
 export interface SourceView {
@@ -90,7 +90,7 @@ export interface SourceView {
 const UTF16 = "utf-16le";
 
 export const present = (index: number): Option.Option<number> =>
-  Option.liftPredicate(index, (value) => value !== NONE);
+  Option.liftPredicate(index, (value) => value !== ABSENT);
 
 /** @hime5 fu4.view.layout */
 interface Layout {
@@ -141,6 +141,6 @@ export const sourceView = (raw: Uint8Array): SourceView => {
     child: (index) => wordAt(words)(layout.childAt + index),
     error: (index, field) => wordAt(words)(layout.errorAt + index * ERROR_WORDS + field),
     stringAt,
-    text: stringAt(EMPTY),
+    text: stringAt(WHOLE_TEXT),
   };
 };

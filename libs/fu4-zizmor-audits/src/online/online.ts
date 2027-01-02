@@ -1,6 +1,6 @@
 import { GitHubError } from "@r_masseater/fu4-github-client/github";
 import type { GitHubEffect } from "@r_masseater/fu4-github-client/github";
-import type { GitHubClient } from "@r_masseater/fu4-github-client/model";
+import type { GitHubClient } from "@r_masseater/fu4-github-client/lookups";
 import { Effect, Option, pipe } from "effect";
 
 import type { AnyAudit, Drafts, OutsideContext, Produced } from "#/auditing/index.ts";

@@ -1,6 +1,6 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { BACKSLASH, NEXT, SLASH, START } from "./marks.ts";
+import { BACKSLASH, MARK_WIDTH, SLASH, START } from "./marks.ts";
 
 /** @hime5 fu4-upstream-cases.actionlint-output.closing-regex */
 const CLOSING_REGEX = `${BACKSLASH}]/`;
@@ -18,7 +18,7 @@ const labelled = (line: string): string => {
 const bracketed = (body: string): Option.Option<string> =>
   pipe(
     Str.lastIndexOf("[")(body),
-    Option.map((open) => Str.replace(TRAILING_BACKSLASHES, "")(Str.slice(open + NEXT)(body))),
+    Option.map((open) => Str.replace(TRAILING_BACKSLASHES, "")(Str.slice(open + MARK_WIDTH)(body))),
     Option.filter(Str.isNonEmpty),
   );
 
@@ -30,14 +30,14 @@ const kindOf = (line: string): Option.Option<string> => {
     return Option.some(labelled(line));
   }
   if (Str.endsWith("]")(line)) {
-    return bracketed(Str.slice(START, -NEXT)(line));
+    return bracketed(Str.slice(START, -MARK_WIDTH)(line));
   }
   return Option.none();
 };
 
 const stripOpenParen = (kind: string): string => {
   if (Str.startsWith("(")(kind)) {
-    return Str.slice(NEXT)(kind);
+    return Str.slice(MARK_WIDTH)(kind);
   }
   return kind;
 };
@@ -45,7 +45,7 @@ const stripOpenParen = (kind: string): string => {
 const stripParens = (kind: string): string => {
   const withoutOpen = stripOpenParen(kind);
   if (Str.endsWith(")")(withoutOpen)) {
-    return Str.slice(START, -NEXT)(withoutOpen);
+    return Str.slice(START, -MARK_WIDTH)(withoutOpen);
   }
   return withoutOpen;
 };

@@ -2,9 +2,10 @@ import { callAddon } from "@r_masseater/vpa-lintframe/addon";
 import { Array as Arr, Effect, Result, pipe } from "effect";
 
 import type { Finding, ReadFile, ToolError } from "#/config/index.ts";
-import { native } from "#/native/index.ts";
-import type { ParsedFile } from "#/native/index.ts";
 import { kindOf, sourceOf } from "#/source/index.ts";
+
+import { native } from "./native/index.ts";
+import type { ParsedFile } from "./native/index.ts";
 
 /** @hime5 fu4.read-files.read-files */
 interface ReadFiles {
@@ -15,14 +16,14 @@ interface ReadFiles {
 /** @hime5 fu4.read-files.not-utf8-rule */
 const NOT_UTF8 = "utf8";
 
-/** @hime5 fu4.read-files.first-position */
-const FIRST = 1;
+/** @hime5 fu4.read-files.file-start */
+const FILE_START = 1;
 
 const notUtf8 = (path: string): Finding => ({
   rule: NOT_UTF8,
   file: path,
-  line: FIRST,
-  column: FIRST,
+  line: FILE_START,
+  column: FILE_START,
   message: "The file is not valid UTF-8, so fu4 cannot read it",
 });
 

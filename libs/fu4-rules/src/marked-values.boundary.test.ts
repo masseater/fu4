@@ -16,8 +16,8 @@ afterAll(() => services.dispose());
 /** @hime5 fu4-rules.test.marked-values.start */
 const START = 0;
 
-/** @hime5 fu4-rules.test.marked-values.first */
-const FIRST = 1;
+/** @hime5 fu4-rules.test.marked-values.counted-from-one */
+const COUNTED_FROM_ONE = 1;
 
 /** @hime5 fu4-rules.test.marked-values.expression */
 const EXPRESSION = "actionlint/expression";
@@ -48,11 +48,11 @@ const branchesOf = (branches: string): string =>
 
 const markIn =
   (text: string) =>
-  ({ line = FIRST, column = FIRST, length }: Diagnostic): string => {
+  ({ line = COUNTED_FROM_ONE, column = COUNTED_FROM_ONE, length }: Diagnostic): string => {
     const rest = pipe(
-      Arr.get(Str.split("\n")(text), line - FIRST),
+      Arr.get(Str.split("\n")(text), line - COUNTED_FROM_ONE),
       Option.getOrElse(() => ""),
-      Str.slice(column - FIRST),
+      Str.slice(column - COUNTED_FROM_ONE),
     );
     return Str.slice(START, length)(rest);
   };

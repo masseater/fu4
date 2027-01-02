@@ -22,8 +22,8 @@ import { afterAll, expect, test } from "vite-plus/test";
 import { NOWHERE } from "#/availability/index.ts";
 import { parse } from "#/syntax/index.ts";
 import type { Expr, ExprError } from "#/syntax/index.ts";
-import { describe, objectOf } from "#/types/index.ts";
-import type { ExprType, ObjectType } from "#/types/index.ts";
+import { describe, objectOf } from "#/value-types/index.ts";
+import type { ExprType, ObjectType } from "#/value-types/index.ts";
 
 import { checkIn } from "./check-in.ts";
 import type { Checked } from "./check-in.ts";
@@ -42,8 +42,8 @@ const DISPATCH = "dispatchInputs";
 /** @hime5 fu4-expression-checker.test.actionlint-expressions.inputs-update */
 const INPUTS = "inputs";
 
-/** @hime5 fu4-expression-checker.test.actionlint-expressions.next */
-const NEXT = 1;
+/** @hime5 fu4-expression-checker.test.actionlint-expressions.preceding-update */
+const PRECEDING_UPDATE = 1;
 
 /** @hime5 fu4-expression-checker.test.actionlint-expressions.custom-functions */
 const CUSTOM_FUNCTIONS = "not run: custom function signatures";
@@ -62,11 +62,13 @@ interface RecordedArray {
   readonly deref: boolean;
 }
 
+/** @hime5 fu4-expression-checker.test.actionlint-expressions.primitive-schema */
+const PrimitiveSchema = Schema.Struct({
+  kind: Schema.Literals(["any", "null", "number", "bool", "string"]),
+});
+
 /** @hime5 fu4-expression-checker.test.actionlint-expressions.recorded-type */
-type RecordedType =
-  | { readonly kind: "any" | "null" | "number" | "bool" | "string" }
-  | RecordedObject
-  | RecordedArray;
+type RecordedType = typeof PrimitiveSchema.Type | RecordedObject | RecordedArray;
 
 /** @hime5 fu4-expression-checker.test.actionlint-expressions.lazy */
 type Lazy = () => Schema.Codec<RecordedType>;
@@ -84,11 +86,6 @@ const arrayMember = (lazy: Lazy): Schema.Codec<RecordedArray> =>
     elem: Schema.suspend(lazy),
     deref: Schema.Boolean,
   });
-
-/** @hime5 fu4-expression-checker.test.actionlint-expressions.primitive-schema */
-const PrimitiveSchema = Schema.Struct({
-  kind: Schema.Literals(["any", "null", "number", "bool", "string"]),
-});
 
 const TypeSchema: Schema.Codec<RecordedType> = Schema.Union([
   PrimitiveSchema,
@@ -169,7 +166,7 @@ const objectTypeOf = (recorded: RecordedType): ObjectType => {
 
 const followsDispatch = (updates: readonly Update[], index: number): boolean =>
   pipe(
-    Arr.get(updates, index - NEXT),
+    Arr.get(updates, index - PRECEDING_UPDATE),
     Option.exists((before) => before.name === DISPATCH),
   );
 

@@ -1,8 +1,8 @@
 import { quote, sortedQuotes } from "@r_masseater/fu4-rule-kit/text";
-import type { WorkflowCall } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import type { ReusableMetadata } from "@r_masseater/fu4-workflow-model/reusable";
 import type { Check } from "@r_masseater/fu4-workflow-model/visiting";
+import type { WorkflowCall } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, pipe, Record as Rec } from "effect";
 
 /** @hime5 fu4-actionlint-rules.trigger-rules.section */
@@ -12,14 +12,14 @@ interface Section {
   readonly given: WorkflowCall["inputs"];
 }
 
-/** @hime5 fu4-actionlint-rules.trigger-rules.single */
-const SINGLE = 1;
+/** @hime5 fu4-actionlint-rules.trigger-rules.only-event */
+const ONLY_EVENT = 1;
 
 const note = (kind: string, names: readonly string[]): string => {
   if (Arr.isReadonlyArrayEmpty(names)) {
     return `no ${kind} is defined`;
   }
-  if (names.length === SINGLE) {
+  if (names.length === ONLY_EVENT) {
     return `defined ${kind} is ${sortedQuotes(names)}`;
   }
   return `defined ${kind}s are ${sortedQuotes(names)}`;

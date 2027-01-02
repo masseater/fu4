@@ -15,18 +15,18 @@ import type { Arbitrary } from "fast-check";
 
 import type { AvailabilityKey } from "#/availability/index.ts";
 import { parse } from "#/syntax/index.ts";
-import { describe as describeType } from "#/types/index.ts";
+import { describe as describeType } from "#/value-types/index.ts";
 
 import { check } from "./index.ts";
 
 /** @hime5 fu4-expression-checker.test.checker.runs */
 const RUNS = 200;
 
-/** @hime5 fu4-expression-checker.test.checker.one */
-const ONE = 1;
+/** @hime5 fu4-expression-checker.test.checker.first-seed */
+const FIRST_SEED = 1;
 
 /** @hime5 fu4-expression-checker.test.checker.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fu4-expression-checker.test.checker.step-script */
 const STEP_SCRIPT = "jobs.<job_id>.steps.run";
@@ -128,7 +128,7 @@ const jsons: Arbitrary<Json> = letrec<{ readonly json: Json }>((tie) => {
 
 oracleProperty<Json, readonly Observation[]>({
   id: "fu4-rules.expression.json-types",
-  owns: ["src/types/of-json.ts#ofJson", "src/types/types.ts#describe"],
+  owns: ["src/value-types/of-json.ts#ofJson", "src/value-types/types.ts#describe"],
   law: {
     statement:
       "The type of fromJSON on a literal is the shape of the JSON value: scalars by their kind, a list by the type of its items, and an object by the types of its properties in the order of their names.",
@@ -299,8 +299,8 @@ const formatErrors = ({ holders, values }: Format): readonly string[] => {
 /** @hime5 fu4-expression-checker.test.checker.holder-arbitrary */
 const holder = nat({ max: 9 });
 
-/** @hime5 fu4-expression-checker.test.checker.value-arbitrary */
-const value = constantFrom("1", "'x'", "github.sha", "true");
+/** @hime5 fu4-expression-checker.test.checker.replacement */
+const replacement = constantFrom("1", "'x'", "github.sha", "true");
 
 oracleProperty<Format, readonly Observation[]>({
   id: "fu4-rules.expression.format-arguments",
@@ -314,7 +314,7 @@ oracleProperty<Format, readonly Observation[]>({
   histories: {
     arbitrary: record({
       holders: uniqueArray(holder, { minLength: 1, maxLength: 5 }),
-      values: uniqueArray(value, { minLength: 1, maxLength: 4 }),
+      values: uniqueArray(replacement, { minLength: 1, maxLength: 4 }),
     }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,

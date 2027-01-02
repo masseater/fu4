@@ -1,14 +1,13 @@
 import type { ContextTypes } from "@r_masseater/fu4-expression-checker/checker";
-import { strict } from "@r_masseater/fu4-expression-checker/types";
-import type { ObjectType } from "@r_masseater/fu4-expression-checker/types";
-import type { Job } from "@r_masseater/fu4-workflow-model/model";
+import { strict } from "@r_masseater/fu4-expression-checker/value-types";
+import type { ObjectType } from "@r_masseater/fu4-expression-checker/value-types";
 import { matrixOf } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Job } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, flow, Option, pipe } from "effect";
 
-import { allOf, mapChecked } from "./checked.ts";
-import type { Checked } from "./checked.ts";
-import type { ExprEnv } from "./env.ts";
-import { matrixType } from "./matrix-type.ts";
+import { allOf, mapChecked } from "./expression-text/index.ts";
+import type { Checked, ExprEnv } from "./expression-text/index.ts";
+import { matrixType } from "./matrix/index.ts";
 import { needsType } from "./outputs.ts";
 import type { JobInfo } from "./outputs.ts";
 

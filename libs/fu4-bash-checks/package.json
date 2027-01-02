@@ -10,7 +10,7 @@
     "#/*": "./src/*"
   },
   "exports": {
-    "./shell": "./src/shell/index.ts"
+    ".": "./src/index.ts"
   },
   "dependencies": {
     "@r_masseater/fu4-rule-kit": "workspace:*",

@@ -10,8 +10,8 @@ import { decodeBranding, decodeRuns } from "./decode-runs.ts";
 import { EMPTY_ACTION } from "./types.ts";
 import type { ActionMetadata } from "./types.ts";
 
-/** @hime5 fu4-workflow-model.action.single-error-count */
-const SINGLE = 1;
+/** @hime5 fu4-workflow-model.action.only-error */
+const ONLY_ERROR = 1;
 
 const metadataOf = (complain: Complain, node: YamlNode): ActionMetadata => {
   if (!isPresent(complain)(node, YAML_KIND.mapping, "actionlint.ActionMetadata")) {
@@ -30,7 +30,7 @@ const metadataOf = (complain: Complain, node: YamlNode): ActionMetadata => {
 };
 
 const failure = (errors: readonly string[]): string => {
-  if (errors.length === SINGLE) {
+  if (errors.length === ONLY_ERROR) {
     return Arr.join(errors, "");
   }
   return `yaml: unmarshal errors:  ${Arr.join(errors, "  ")}`;

@@ -1,4 +1,4 @@
-import { DISPATCH_INPUT_TYPE } from "#/model/index.ts";
+import { DISPATCH_INPUT_TYPE } from "#/workflow-tree/index.ts";
 
 /** @hime5 fu4-workflow-model.reusable.call-input-kind-by-name */
 export const CALL_INPUT_KIND = {

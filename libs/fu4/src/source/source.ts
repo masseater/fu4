@@ -4,17 +4,20 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { YAML_KIND, YAML_KINDS, YAML_STYLE, YAML_STYLES } from "#/config/index.ts";
 import type { ParseError, Position, Source, SyntaxNode, YamlNode } from "#/config/index.ts";
 
-import { CONCRETE, ERROR, FLAG, SEMANTIC, present, sourceView } from "./view.ts";
+import { CONCRETE, ERROR, NODE_FLAG, SEMANTIC, present, sourceView } from "./view.ts";
 import type { SourceView } from "./view.ts";
 
-/** @hime5 fu4.source.first */
-const FIRST = 1;
+/** @hime5 fu4.source.narrowed */
+const NARROWED = 1;
+
+/** @hime5 fu4.source.counted-from-one */
+const COUNTED_FROM_ONE = 1;
 
 /** @hime5 fu4.source.first-line */
 const FIRST_LINE = 0;
 
-/** @hime5 fu4.source.half */
-const HALF = 2;
+/** @hime5 fu4.source.search-halves */
+const SEARCH_HALVES = 2;
 
 /** @hime5 fu4.source.bit */
 const BIT = 2;
@@ -82,11 +85,11 @@ const syntaxNode =
     return {
       id,
       type: view.stringAt(field("kind")),
-      named: hasFlag(flags, FLAG.named),
-      isError: hasFlag(flags, FLAG.error),
-      hasError: hasFlag(flags, FLAG.hasError),
-      isMissing: hasFlag(flags, FLAG.missing),
-      isExtra: hasFlag(flags, FLAG.extra),
+      named: hasFlag(flags, NODE_FLAG.named),
+      isError: hasFlag(flags, NODE_FLAG.error),
+      hasError: hasFlag(flags, NODE_FLAG.hasError),
+      isMissing: hasFlag(flags, NODE_FLAG.missing),
+      isExtra: hasFlag(flags, NODE_FLAG.extra),
       start,
       end,
       field: pipe(present(field("field")), Option.map(view.stringAt), Option.getOrUndefined),
@@ -121,7 +124,7 @@ export const lineStartsOf = (text: string): readonly number[] => {
     if (Option.isNone(found)) {
       return starts;
     }
-    const next = offset + found.value + FIRST;
+    const next = offset + found.value + NEWLINE.length;
     starts.push(next);
     offset = next;
   }
@@ -129,13 +132,13 @@ export const lineStartsOf = (text: string): readonly number[] => {
 
 const lineAt = (starts: readonly number[], offset: number): number => {
   let low = FIRST_LINE;
-  let high = starts.length - FIRST;
+  let high = starts.length - NARROWED;
   while (low < high) {
-    const middle = Math.ceil((low + high) / HALF);
+    const middle = Math.ceil((low + high) / SEARCH_HALVES);
     if ((starts[middle] ?? FIRST_LINE) <= offset) {
       low = middle;
     } else {
-      high = middle - FIRST;
+      high = middle - NARROWED;
     }
   }
   return low;
@@ -145,7 +148,10 @@ const positionIn = (text: string): ((offset: number) => Position) => {
   const starts = once(() => lineStartsOf(text));
   return (offset) => {
     const line = lineAt(starts(), offset);
-    return { line: line + FIRST, column: offset - (starts()[line] ?? FIRST_LINE) + FIRST };
+    return {
+      line: line + COUNTED_FROM_ONE,
+      column: offset - (starts()[line] ?? FIRST_LINE) + COUNTED_FROM_ONE,
+    };
   };
 };
 

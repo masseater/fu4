@@ -1,12 +1,12 @@
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { ScheduleEntry, ScheduleEvent } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { given, when } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import type { ScheduleEntry, ScheduleEvent } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, pipe, Result, String as Str } from "effect";
 
-import { intervalSeconds, parseCron } from "#/cron/index.ts";
-import type { Schedule } from "#/cron/index.ts";
+import { intervalSeconds, parseCron } from "./cron/index.ts";
+import type { Schedule } from "./cron/index.ts";
 
 /** @hime5 fu4-actionlint-rules.trigger-rules.min-interval */
 const MIN_INTERVAL = 300;

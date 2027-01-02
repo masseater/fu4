@@ -1,6 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import type { GitHubEffect } from "@r_masseater/fu4-github-client/github";
-import type { NamedRef, RepoRefs } from "@r_masseater/fu4-github-client/model";
+import type { NamedRef, RepoRefs } from "@r_masseater/fu4-github-client/lookups";
 import { AS_RECORDED, verdictOf, zizmorUnits } from "@r_masseater/fu4-upstream-cases/cases";
 import type { Outcome } from "@r_masseater/fu4-upstream-cases/cases";
 import { Array as Arr, Effect, ManagedRuntime, Schema, Option, pipe } from "effect";

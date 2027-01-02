@@ -1,36 +1,39 @@
-export { adhocPackages } from "./adhoc-packages.ts";
+export {
+  adhocPackages,
+  githubEnv,
+  insecureCommands,
+  misfeature,
+  useTrustedPublishing,
+  weakKeygen,
+} from "./step-commands/index.ts";
 export { anonymousDefinition } from "./anonymous-definition.ts";
-export { archivedUses } from "./archived-uses.ts";
+export {
+  archivedUses,
+  forbiddenUses,
+  impostorCommit,
+  knownVulnerableActions,
+  refConfusion,
+  selfRepository,
+  staleActionRefs,
+  superfluousActions,
+  unpinnedUses,
+} from "./action-refs/index.ts";
 export { concurrencyLimits } from "./concurrency-limits.ts";
 export { dangerousCheckout } from "./dangerous-checkout.ts";
 export { dangerousTriggers } from "./dangerous-triggers.ts";
-export { dependabotCooldown } from "./dependabot-cooldown.ts";
-export { dependabotExecution } from "./dependabot-execution.ts";
+export { dependabotCooldown, dependabotExecution } from "./dependabot/index.ts";
 export { excessivePermissions } from "./excessive-permissions.ts";
-export { forbiddenUses } from "./forbidden-uses.ts";
-export { githubEnv } from "./github-env.ts";
-export { hardcodedContainerCredentials } from "./hardcoded-container-credentials.ts";
-export { impostorCommit } from "./impostor-commit.ts";
-export { insecureCommands } from "./insecure-commands.ts";
+export {
+  hardcodedContainerCredentials,
+  overprovisionedSecrets,
+  secretsInherit,
+  secretsOutsideEnv,
+  unredactedSecrets,
+} from "./secrets/index.ts";
 export { insecureUrlScheme } from "./insecure-url-scheme.ts";
-export { knownVulnerableActions } from "./known-vulnerable-actions.ts";
-export { misfeature } from "./misfeature.ts";
-export { overprovisionedSecrets } from "./overprovisioned-secrets.ts";
-export { refConfusion } from "./ref-confusion.ts";
-export { secretsInherit } from "./secrets-inherit.ts";
-export { secretsOutsideEnv } from "./secrets-outside-env.ts";
 export { selfHostedRunner } from "./self-hosted-runner.ts";
-export { selfRepository } from "./self-repository.ts";
-export { staleActionRefs } from "./stale-action-refs.ts";
-export { superfluousActions } from "./superfluous-actions.ts";
 export { unpinnedTools } from "./unpinned-tools.ts";
-export { unpinnedUses } from "./unpinned-uses.ts";
-export { unredactedSecrets } from "./unredacted-secrets.ts";
-export { unsoundCondition } from "./unsound-condition.ts";
-export { unsoundContains } from "./unsound-contains.ts";
-export { unsoundTernary } from "./unsound-ternary.ts";
-export { useTrustedPublishing } from "./use-trusted-publishing.ts";
-export { weakKeygen } from "./weak-keygen.ts";
+export { unsoundCondition, unsoundContains, unsoundTernary } from "./unsound-expressions/index.ts";
 export { artipacked } from "./artipacked/index.ts";
 export { botConditions } from "./bot-conditions/index.ts";
 export { cachePoisoning } from "./cache-poisoning/index.ts";

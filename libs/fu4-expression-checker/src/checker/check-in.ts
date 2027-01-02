@@ -2,7 +2,7 @@ import { Option } from "effect";
 
 import { errorOn } from "#/syntax/index.ts";
 import type { Expr, ExprError } from "#/syntax/index.ts";
-import type { ExprType } from "#/types/index.ts";
+import type { ExprType } from "#/value-types/index.ts";
 
 import { checkExpr } from "./check-expr.ts";
 import type { Scope, TypeEnv } from "./scope.ts";

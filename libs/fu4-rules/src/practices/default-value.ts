@@ -1,14 +1,14 @@
 import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
-import type {
-  Bool,
-  Concurrency,
-  Job,
-  NumberValue,
-  Strategy,
-} from "@r_masseater/fu4-workflow-model/model";
 import { findingRule, given, when } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import type {
+  BoolOrExpression,
+  Concurrency,
+  Job,
+  NumberOrExpression,
+  Strategy,
+} from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Predicate } from "effect";
 
 /** @hime5 fu4-rules.practices.job-timeout */
@@ -16,12 +16,11 @@ const JOB_TIMEOUT = 360;
 
 const isWritten =
   (expected: boolean) =>
-  ({ expression, value }: Bool): boolean =>
+  ({ expression, value }: BoolOrExpression): boolean =>
     Predicate.isUndefined(expression) && value === expected;
 
-/** @hime5 fu4-rules.practices.keeps-running */
 const keepsRunning = given(({ cancelInProgress }: Concurrency) =>
-  given((flag: Bool) =>
+  given((flag: BoolOrExpression) =>
     when(isWritten(false)(flag), () => ({
       at: flag,
       message: "sets `cancel-in-progress: false`, which is the default. Remove it.",
@@ -29,9 +28,8 @@ const keepsRunning = given(({ cancelInProgress }: Concurrency) =>
   )(cancelInProgress),
 );
 
-/** @hime5 fu4-rules.practices.fails-fast */
 const failsFast = given(({ failFast }: Strategy) =>
-  given((flag: Bool) =>
+  given((flag: BoolOrExpression) =>
     when(isWritten(true)(flag), () => ({
       at: flag,
       message: "sets `fail-fast: true`, which is the default. Remove it.",
@@ -40,7 +38,7 @@ const failsFast = given(({ failFast }: Strategy) =>
 );
 
 const waitsLong = ({ id, timeoutMinutes }: Job): readonly Finding[] =>
-  given(({ expression, value }: NumberValue) =>
+  given(({ expression, value }: NumberOrExpression) =>
     when(Predicate.isUndefined(expression) && value === JOB_TIMEOUT, () => ({
       at: id,
       message: "sets `timeout-minutes: 360`, which is the default for a job. Remove it.",

@@ -2,9 +2,9 @@ import scopes from "@r_masseater/fu4-github-data/github/permissions.json" with {
 import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
 import { quote, quotes, sortedQuotes } from "@r_masseater/fu4-rule-kit/text";
-import type { NamedText, Permissions } from "@r_masseater/fu4-workflow-model/model";
 import { findingRule, given, when } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import type { NamedText, Permissions } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, pipe, Predicate, Record as Rec } from "effect";
 
 /** @hime5 fu4-actionlint-rules.workflow-rules.scopes */
@@ -28,7 +28,6 @@ const checkScope = ({ name, value }: NamedText): readonly Finding[] =>
       })),
   });
 
-/** @hime5 fu4-actionlint-rules.workflow-rules.check-permissions */
 const check = given(({ all, scopes: each }: Permissions) => {
   if (Predicate.isUndefined(all)) {
     return pipe(Rec.values(each), Arr.flatMap(checkScope));

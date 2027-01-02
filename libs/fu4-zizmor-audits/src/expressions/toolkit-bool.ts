@@ -1,0 +1,25 @@
+import type { EnvValue } from "@r_masseater/fu4-zizmor-documents/env";
+import { Option, String as Str } from "effect";
+
+/** @hime5 fu4-zizmor-audits.expressions.toolkit-true-spellings */
+const TRUE = new Set(["true", "True", "TRUE"]);
+
+/** @hime5 fu4-zizmor-audits.expressions.toolkit-false-spellings */
+const FALSE = new Set(["false", "False", "FALSE"]);
+
+export const toolkitBool = (value: EnvValue): Option.Option<boolean> => {
+  if (value.type === "boolean") {
+    return Option.some(value.value);
+  }
+  if (value.type !== "string") {
+    return Option.none();
+  }
+  const trimmed = Str.trim(value.value);
+  if (TRUE.has(trimmed)) {
+    return Option.some(true);
+  }
+  if (FALSE.has(trimmed)) {
+    return Option.some(false);
+  }
+  return Option.none();
+};

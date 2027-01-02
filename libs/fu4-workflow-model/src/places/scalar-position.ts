@@ -22,17 +22,26 @@ const UNITS: Readonly<Record<string, RegExp>> = {
 /** @hime5 fu4-workflow-model.places.escaped-space */
 const ESCAPED_SPACE = /^\\[nrtvf_LP\s]/u;
 
-/** @hime5 fu4-workflow-model.places.one */
-const ONE = 1;
+/** @hime5 fu4-workflow-model.places.quote-width */
+const QUOTE_WIDTH = 1;
+
+/** @hime5 fu4-workflow-model.places.line-break */
+const LINE_BREAK = 1;
+
+/** @hime5 fu4-workflow-model.places.preceding-unit */
+const PRECEDING_UNIT = 1;
 
 const contentStart = (scalar: SyntaxNode): number => {
   if (isQuoted(scalar)) {
-    return scalar.start + ONE;
+    return scalar.start + QUOTE_WIDTH;
   }
   if (scalar.type === "block_scalar") {
     return pipe(
       Str.indexOf("\n")(scalar.text),
-      Option.match({ onNone: () => scalar.end, onSome: (header) => scalar.start + header + ONE }),
+      Option.match({
+        onNone: () => scalar.end,
+        onSome: (header) => scalar.start + header + LINE_BREAK,
+      }),
     );
   }
   return scalar.start;
@@ -61,7 +70,10 @@ const offsetIn =
     if (STARTS_VISIBLE.test(Str.slice(offset)(value))) {
       return Option.map(Arr.get(units, before), ({ index }) => index);
     }
-    return Option.map(Arr.get(units, before - ONE), ({ index, text }) => index + text.length);
+    return Option.map(
+      Arr.get(units, before - PRECEDING_UNIT),
+      ({ index, text }) => index + text.length,
+    );
   };
 
 const unitsOf = (scalar: SyntaxNode, content: string): readonly Unit[] =>

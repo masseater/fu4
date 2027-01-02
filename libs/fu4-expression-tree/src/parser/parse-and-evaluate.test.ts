@@ -43,8 +43,8 @@ test("leaves a search in an object unevaluated", () => {
 /** @hime5 fu4-expression-tree.test.parse-and-evaluate.nesting */
 const NESTING = 50;
 
-/** @hime5 fu4-expression-tree.test.parse-and-evaluate.one */
-const ONE = 1;
+/** @hime5 fu4-expression-tree.test.parse-and-evaluate.outermost */
+const OUTERMOST = 1;
 
 const messageOf = (text: string): Option.Option<string> =>
   parseExpression(text).pipe(
@@ -79,7 +79,7 @@ test.each(["success()", "always()", "cancelled()", "failure()", "hashFiles('a', 
 );
 
 test("reads an expression that is nested as deep as zizmor reads", () => {
-  expect(shown(`${Str.repeat(NESTING - ONE)("!")}true`)).toStrictEqual(Option.some("false"));
+  expect(shown(`${Str.repeat(NESTING - OUTERMOST)("!")}true`)).toStrictEqual(Option.some("false"));
 });
 
 test.each(["toJSON(NaN)", "toJSON(Infinity)", "toJSON(-Infinity)"])(

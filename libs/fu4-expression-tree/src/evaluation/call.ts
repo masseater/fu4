@@ -1,6 +1,6 @@
 import { Array as Arr, Number as Num, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import type { Evaluation, FunctionName } from "#/model/index.ts";
+import type { Evaluation, FunctionName } from "#/nodes/index.ts";
 
 import {
   booleanOf,
@@ -20,8 +20,14 @@ const NO_ARGS = 0;
 /** @hime5 fu4-expression-tree.evaluation.one-arg */
 const ONE_ARG = 1;
 
-/** @hime5 fu4-expression-tree.evaluation.pair */
-const PAIR = 2;
+/** @hime5 fu4-expression-tree.evaluation.text-and-search */
+const TEXT_AND_SEARCH = 2;
+
+/** @hime5 fu4-expression-tree.evaluation.with-separator */
+const WITH_SEPARATOR = 2;
+
+/** @hime5 fu4-expression-tree.evaluation.predicate-and-result */
+const PREDICATE_AND_RESULT = 2;
 
 /** @hime5 fu4-expression-tree.evaluation.case-minimum */
 const CASE_MINIMUM = 3;
@@ -34,14 +40,14 @@ const DEFAULT_ARM = 1;
 
 /** @hime5 fu4-expression-tree.evaluation.arity */
 const ARITY: Readonly<Record<FunctionName, (count: number) => boolean>> = {
-  contains: (count) => count === PAIR,
-  startswith: (count) => count === PAIR,
-  endswith: (count) => count === PAIR,
+  contains: (count) => count === TEXT_AND_SEARCH,
+  startswith: (count) => count === TEXT_AND_SEARCH,
+  endswith: (count) => count === TEXT_AND_SEARCH,
   tojson: (count) => count === ONE_ARG,
   fromjson: (count) => count === ONE_ARG,
-  join: (count) => Num.between(count, { minimum: ONE_ARG, maximum: PAIR }),
+  join: (count) => Num.between(count, { minimum: ONE_ARG, maximum: WITH_SEPARATOR }),
   hashfiles: (count) => count >= ONE_ARG,
-  case: (count) => count >= CASE_MINIMUM && count % PAIR === ODD,
+  case: (count) => count >= CASE_MINIMUM && count % PREDICATE_AND_RESULT === ODD,
   success: (count) => count === NO_ARGS,
   always: (count) => count === NO_ARGS,
   cancelled: (count) => count === NO_ARGS,
@@ -111,7 +117,10 @@ const join = (args: readonly Evaluation[]): Option.Option<Evaluation> =>
   });
 
 const caseOf = (args: readonly Evaluation[]): Option.Option<Evaluation> => {
-  for (const [predicate, value] of Arr.chunksOf(Arr.dropRight(args, DEFAULT_ARM), PAIR)) {
+  for (const [predicate, value] of Arr.chunksOf(
+    Arr.dropRight(args, DEFAULT_ARM),
+    PREDICATE_AND_RESULT,
+  )) {
     if (predicate.type !== "boolean") {
       return Option.none();
     }

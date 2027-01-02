@@ -14,7 +14,7 @@ import {
   section,
   typeError,
 } from "#/go-yaml/index.ts";
-import type { Pair, Complain } from "#/go-yaml/index.ts";
+import type { YamlEntry, Complain } from "#/go-yaml/index.ts";
 
 import type { ActionInput } from "./types.ts";
 
@@ -85,7 +85,7 @@ const INITIAL: Progress = { inputs: {}, unexpected: Option.none(), done: false }
 
 const advance =
   (complain: Complain, node: YamlNode) =>
-  (progress: Progress, pair: Pair): Progress => {
+  (progress: Progress, pair: YamlEntry): Progress => {
     const fields = fieldsFor(complain, pair.value);
     if (Option.isNone(fields)) {
       return { ...progress, done: true };

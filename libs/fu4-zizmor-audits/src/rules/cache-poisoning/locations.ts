@@ -1,9 +1,9 @@
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Drafts } from "#/auditing/index.ts";
-import type { ControlOrigin, Usage } from "#/coordinates/index.ts";
 import { annotated, finding, withKeys } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
+import type { ControlOrigin, Usage } from "#/rules/coordinates/index.ts";
 import type { StepView } from "#/views/index.ts";
 
 import { cacheUsage } from "./control.ts";

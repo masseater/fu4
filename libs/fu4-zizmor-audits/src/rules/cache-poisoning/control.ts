@@ -1,12 +1,12 @@
 import { commutativeMatches, matchesPattern } from "@r_masseater/fu4-expression-tree/contexts";
-import type { Expr, Spanned } from "@r_masseater/fu4-expression-tree/model";
+import type { Expr, Spanned } from "@r_masseater/fu4-expression-tree/nodes";
 import { parseExpression } from "@r_masseater/fu4-expression-tree/parser";
 import { displayEnv } from "@r_masseater/fu4-zizmor-documents/env";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
-import { usageOf } from "#/coordinates/index.ts";
-import type { Coordinate, Toggle, Usage } from "#/coordinates/index.ts";
 import { extracted, parseBare } from "#/expressions/index.ts";
+import { TOGGLE, usageOf } from "#/rules/coordinates/index.ts";
+import type { Coordinate, Toggle, Usage } from "#/rules/coordinates/index.ts";
 import type { StepView } from "#/views/index.ts";
 
 import { CACHE_AWARE } from "./coordinates.ts";
@@ -141,7 +141,7 @@ const applyControl =
   ([toggle, control]: readonly [Toggle, Control]): Option.Option<Usage> =>
     Option.liftPredicate(
       enabledUsage(usage),
-      () => evalForTagPush(control) === (toggle === "opt-in"),
+      () => evalForTagPush(control) === (toggle === TOGGLE.optIn),
     );
 
 const heuristics =

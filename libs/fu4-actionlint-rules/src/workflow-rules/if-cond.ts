@@ -4,17 +4,17 @@ import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
 import { EXPRESSION_CLOSE, EXPRESSION_OPEN } from "@r_masseater/fu4-rule-kit/expression-fence";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { Snapshot } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { findingRule, given, when } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Snapshot } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Option, pipe, Result, String as Str } from "effect";
 
 /** @hime5 fu4-actionlint-rules.workflow-rules.if-cond-start */
 const START = 0;
 
-/** @hime5 fu4-actionlint-rules.workflow-rules.single */
-const SINGLE = 2;
+/** @hime5 fu4-actionlint-rules.workflow-rules.split-by-one-expression */
+const SPLIT_BY_ONE_EXPRESSION = 2;
 
 const checkExpression = (at: Text, input: string): readonly Finding[] => {
   const trimmed = Str.trim(input);
@@ -36,7 +36,7 @@ const checkPlaceholder =
     const extra =
       start > START ||
       end + EXPRESSION_CLOSE.length < value.length ||
-      Str.split(EXPRESSION_OPEN)(value).length > SINGLE;
+      Str.split(EXPRESSION_OPEN)(value).length > SPLIT_BY_ONE_EXPRESSION;
     if (extra) {
       return [
         {
@@ -48,7 +48,6 @@ const checkPlaceholder =
     return checkExpression(condition, Str.slice(start + EXPRESSION_OPEN.length, end)(value));
   };
 
-/** @hime5 fu4-actionlint-rules.workflow-rules.check-condition */
 const checkCondition = given((condition: Text) =>
   pipe(
     Option.all([

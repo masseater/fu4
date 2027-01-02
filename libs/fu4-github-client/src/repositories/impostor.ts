@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, Schema, pipe } from "effect";
 
 import type { GitHubEffect } from "#/github/index.ts";
-import type { GitHubClient, RepoRefs } from "#/model/index.ts";
+import type { GitHubClient, RepoRefs } from "#/lookups/index.ts";
 
 import type { Reachability } from "./reachability.ts";
 

@@ -1,16 +1,14 @@
-import { describe } from "@r_masseater/fu4-expression-checker/types";
-import type { ExprType } from "@r_masseater/fu4-expression-checker/types";
+import { describe } from "@r_masseater/fu4-expression-checker/value-types";
+import type { ExprType } from "@r_masseater/fu4-expression-checker/value-types";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { Runner } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { when } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Runner } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Option, pipe } from "effect";
 
-import { expecting } from "./checked.ts";
-import type { ExprEnv } from "./env.ts";
-import { checkOne } from "./one-expression.ts";
-import { checkString, checkStrings } from "./strings.ts";
+import { checkOne, checkString, checkStrings, expecting } from "./expression-text/index.ts";
+import type { ExprEnv } from "./expression-text/index.ts";
 
 /** @hime5 fu4-actionlint-rules.expression.runs-on-section */
 const RUNS_ON = "jobs.<job_id>.runs-on";

@@ -1,10 +1,10 @@
 import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
 import { containsExpression } from "@r_masseater/fu4-workflow-model/expression-text";
-import type { Job, Matrix, Runner } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { findingRule, given, matrixOf } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Check } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Job, Matrix, Runner } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, pipe } from "effect";
 
 import { conflictsIn } from "./label-conflicts.ts";

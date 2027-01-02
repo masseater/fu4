@@ -13,4 +13,4 @@ export {
 } from "./decoder.ts";
 export type { Complain } from "./decoder.ts";
 export { readYaml } from "./document.ts";
-export type { Pair } from "./document.ts";
+export type { YamlEntry } from "./document.ts";

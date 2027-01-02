@@ -24,8 +24,8 @@ const NUMERIC = new Set(["$#", "$?", "$$", "$!", "$-"]);
 const isNumeric = (expansion: string): boolean =>
   NUMERIC.has(expansion) || Str.startsWith("${#")(expansion);
 
-/** @hime5 fu4-bash-checks.checks.array */
-const ARRAY = /^\$(?:@$|\{(?:!?\w+\[@\]|@)(?!:?\+))/u;
+/** @hime5 fu4-bash-checks.checks.unquoted-array */
+const UNQUOTED_ARRAY = /^\$(?:@$|\{(?:!?\w+\[@\]|@)(?!:?\+))/u;
 
 /** @hime5 fu4-bash-checks.checks.arithmetic-variable */
 const ARITHMETIC_VARIABLE = /^\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*(?:\[[^\]/.:#%?*@$!+=^,-]*\])?\})$/u;
@@ -48,14 +48,17 @@ const ESCAPED_QUOTE = String.raw`\"`;
 /** @hime5 fu4-bash-checks.checks.split-commands */
 const SPLIT_COMMANDS = new Set(["seq", "pgrep"]);
 
-/** @hime5 fu4-bash-checks.checks.words-one */
-const ONE = 1;
+/** @hime5 fu4-bash-checks.checks.whole-string */
+const WHOLE_STRING = 1;
+
+/** @hime5 fu4-bash-checks.checks.neighbor */
+const NEIGHBOR = 1;
 
 const wordOf = (node: SyntaxNode): SyntaxNode =>
   pipe(
     parentOf(node),
     Option.filter(
-      (parent) => parent.type === BASH_NODE.string && parent.namedChildren.length === ONE,
+      (parent) => parent.type === BASH_NODE.string && parent.namedChildren.length === WHOLE_STRING,
     ),
     Option.getOrElse(() => node),
   );
@@ -111,8 +114,8 @@ const isEscapedQuoted = (node: SyntaxNode): boolean =>
       const siblings = parent.namedChildren;
       const index = Arr.findFirstIndex(siblings, sameNode(node));
       return Option.exists(index, (found) => {
-        const before = Arr.get(siblings, found - ONE);
-        const after = Arr.get(siblings, found + ONE);
+        const before = Arr.get(siblings, found - NEIGHBOR);
+        const after = Arr.get(siblings, found + NEIGHBOR);
         return (
           Option.exists(before, (sibling) => Str.endsWith(ESCAPED_QUOTE)(sibling.text)) &&
           Option.exists(after, (sibling) => Str.startsWith(ESCAPED_QUOTE)(sibling.text))
@@ -151,7 +154,7 @@ const wordCode = (
   state: State,
   node: SyntaxNode,
 ): Option.Option<Extract<ExpansionCode, "unquotedArray" | "unquotedExpansion">> => {
-  if (ARRAY.test(node.text)) {
+  if (UNQUOTED_ARRAY.test(node.text)) {
     return Option.some("unquotedArray");
   }
   return pipe(
@@ -174,7 +177,7 @@ const arrayCode = (node: SyntaxNode): Option.Option<ExpansionCode> => {
 };
 
 const listCode = (node: SyntaxNode): Option.Option<ExpansionCode> =>
-  Option.liftPredicate("unquotedArray" as const, () => ARRAY.test(node.text));
+  Option.liftPredicate("unquotedArray" as const, () => UNQUOTED_ARRAY.test(node.text));
 
 const arithmeticCode = (node: SyntaxNode): Option.Option<ExpansionCode> => {
   const based = Option.exists(parentOf(node), isType(BASH_NODE.number));

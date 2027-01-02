@@ -9,7 +9,7 @@ import { callOutputsJobs, jobInfos } from "./outputs.ts";
 import type { JobInfo } from "./outputs.ts";
 import { scopeOf } from "./scope.ts";
 import type { Target } from "./scope.ts";
-import { checkStep } from "./step.ts";
+import { checkStep } from "./step-checks/index.ts";
 import { checkCallOutputs, checkWorkflow } from "./workflow.ts";
 
 /** @hime5 fu4-actionlint-rules.expression.empty-vars */

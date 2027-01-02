@@ -3,7 +3,7 @@ import {
   leafExpressions,
   matchesPattern,
 } from "@r_masseater/fu4-expression-tree/contexts";
-import type { ContextExpr, Spanned } from "@r_masseater/fu4-expression-tree/model";
+import type { ContextExpr, Spanned } from "@r_masseater/fu4-expression-tree/nodes";
 import type { LoE } from "@r_masseater/fu4-zizmor-documents/literal-or-expression";
 import { parseDocker } from "@r_masseater/fu4-zizmor-documents/uses";
 import type { DockerUses } from "@r_masseater/fu4-zizmor-documents/uses";
@@ -15,8 +15,8 @@ import type { SymbolicLocation } from "#/findings/index.ts";
 import { hasIndirectExpansions, isStaticExpansion } from "#/views/index.ts";
 import type { MatrixView } from "#/views/index.ts";
 
-/** @hime5 fu4-zizmor-audits.unpinned-images.single */
-const SINGLE = 1;
+/** @hime5 fu4-zizmor-audits.unpinned-images.only-leaf */
+const ONLY_LEAF = 1;
 
 /** @hime5 fu4-zizmor-audits.unpinned-images.candidate */
 export interface Candidate {
@@ -108,7 +108,7 @@ export const candidatesOf =
       onNone: () => [opaque(location)],
       onSome: (parsed) => {
         const leaves = leafExpressions(parsed);
-        const single = leaves.length === SINGLE;
+        const single = leaves.length === ONLY_LEAF;
         return pipe(
           leaves,
           Arr.flatMap((leaf) => forLeaf(leaf, leafLocation(single, location)(leaf), matrix)),

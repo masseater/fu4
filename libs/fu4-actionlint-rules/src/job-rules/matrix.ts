@@ -2,6 +2,9 @@ import { INPUT_KIND, YAML_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule, YamlKind } from "@r_masseater/fu4-rule-kit/engine";
 import { quote, sortedQuotes } from "@r_masseater/fu4-rule-kit/text";
 import { describePosition } from "@r_masseater/fu4-rule-kit/yaml";
+import type { Place } from "@r_masseater/fu4-workflow-model/places";
+import { findingRule, given, matrixOf, when } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
 import type {
   Job,
   Matrix,
@@ -9,10 +12,7 @@ import type {
   MatrixCombinations,
   MatrixRow,
   RawValue,
-} from "@r_masseater/fu4-workflow-model/model";
-import type { Place } from "@r_masseater/fu4-workflow-model/places";
-import { findingRule, given, matrixOf, when } from "@r_masseater/fu4-workflow-model/visiting";
-import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+} from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, pipe, Predicate, Record as Rec } from "effect";
 
 import { includedOf } from "./matrix-labels.ts";
@@ -27,9 +27,6 @@ const KINDS: Readonly<Record<RawValue["type"], YamlKind>> = {
   array: YAML_KIND.sequence,
   string: YAML_KIND.scalar,
 };
-
-/** @hime5 fu4-actionlint-rules.job-rules.no-combinations */
-const NONE = 0;
 
 const placeOf = ({ line, column, type }: RawValue): Place => ({ line, column, kind: KINDS[type] });
 
@@ -117,7 +114,7 @@ const isEmptyMatrix = (matrix: Matrix): boolean =>
   Rec.isEmptyRecord(matrix.rows) && Arr.isReadonlyArrayEmpty(includedOf(matrix));
 
 const isSkipped = (matrix: Matrix, exclude: MatrixCombinations): boolean =>
-  exclude.combinations.length === NONE ||
+  Arr.isReadonlyArrayEmpty(exclude.combinations) ||
   Option.exists(Option.fromNullishOr(matrix.include), hasExpression);
 
 const ignoredOf = (matrix: Matrix): readonly string[] =>

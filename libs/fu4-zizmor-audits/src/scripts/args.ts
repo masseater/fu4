@@ -12,8 +12,8 @@ export interface Taken {
   readonly rest: readonly string[];
 }
 
-/** @hime5 fu4-zizmor-audits.scripts.next-offset */
-const NEXT = 1;
+/** @hime5 fu4-zizmor-audits.scripts.found-argument */
+const FOUND_ARGUMENT = 1;
 
 export const is =
   (...values: readonly string[]): Predicate =>
@@ -40,7 +40,7 @@ export const take =
     pipe(
       args,
       Arr.findFirstWithIndex(predicate),
-      Option.map(([value, index]) => ({ value, rest: Arr.drop(args, index + NEXT) })),
+      Option.map(([value, index]) => ({ value, rest: Arr.drop(args, index + FOUND_ARGUMENT) })),
     );
 
 export const next = (args: readonly string[]): Option.Option<Taken> => take(() => true)(args);

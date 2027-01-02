@@ -1,4 +1,4 @@
-import type { Spanned } from "@r_masseater/fu4-expression-tree/model";
+import type { Spanned } from "@r_masseater/fu4-expression-tree/nodes";
 import { parseExpression } from "@r_masseater/fu4-expression-tree/parser";
 import {
   EXPRESSION_CLOSE,
@@ -18,8 +18,11 @@ const BRACE = "}";
 /** @hime5 fu4-zizmor-audits.expressions.scan-start */
 const START = 0;
 
-/** @hime5 fu4-zizmor-audits.expressions.scan-step */
-const NEXT = 1;
+/** @hime5 fu4-zizmor-audits.expressions.character-width */
+const CHARACTER_WIDTH = 1;
+
+/** @hime5 fu4-zizmor-audits.expressions.past-start */
+const PAST_START = 1;
 
 /** @hime5 fu4-zizmor-audits.expressions.extracted */
 export interface Extracted {
@@ -54,7 +57,7 @@ export const parseBare = (raw: string): Option.Option<Spanned> => {
 const charAt =
   (view: string) =>
   (index: number): string =>
-    Str.slice(index, index + NEXT)(view);
+    Str.slice(index, index + CHARACTER_WIDTH)(view);
 
 const closingOf =
   (view: string) =>
@@ -64,12 +67,12 @@ const closingOf =
     }
     const char = charAt(view)(index);
     if (char === QUOTE) {
-      return closingOf(view)(index + NEXT, !inString);
+      return closingOf(view)(index + CHARACTER_WIDTH, !inString);
     }
-    if (!inString && char === BRACE && charAt(view)(index - NEXT) === BRACE) {
+    if (!inString && char === BRACE && charAt(view)(index - CHARACTER_WIDTH) === BRACE) {
       return Option.some(index);
     }
-    return closingOf(view)(index + NEXT, inString);
+    return closingOf(view)(index + CHARACTER_WIDTH, inString);
   };
 
 const fencedAt =
@@ -78,9 +81,9 @@ const fencedAt =
     pipe(
       closingOf(view)(start, false),
       Option.map((end) => ({
-        expr: { raw: Str.slice(start, end + NEXT)(view), fenced: true },
+        expr: { raw: Str.slice(start, end + BRACE.length)(view), fenced: true },
         start: start + offset,
-        end: end + offset + NEXT,
+        end: end + offset + BRACE.length,
       })),
     );
 
@@ -128,7 +131,7 @@ const fencedInFeature =
       onSome: (next) => {
         const found = shifted(feature.start)(next);
         if (offsetInsideComment(document)(found.start)) {
-          return fencedInFeature(document, feature)(next.start + NEXT);
+          return fencedInFeature(document, feature)(next.start + PAST_START);
         }
         if (found.end >= feature.end) {
           return [found];

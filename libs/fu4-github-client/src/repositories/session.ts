@@ -2,7 +2,7 @@ import { Array as Arr, Deferred, Effect, Option, Redacted, pipe } from "effect";
 
 import { GitHubError, githubToken } from "#/github/index.ts";
 import type { GitHubEffect } from "#/github/index.ts";
-import type { GitHubClient } from "#/model/index.ts";
+import type { GitHubClient } from "#/lookups/index.ts";
 
 import { startClient } from "./platform.ts";
 

@@ -8,8 +8,8 @@ import type { Cursor, Scan } from "./cursor.ts";
 import { PUNCT, digitsFrom, finished, hexDigitsFrom, optionally, unexpected } from "./lexed.ts";
 import type { Lexed } from "./lexed.ts";
 
-/** @hime5 fu4-expression-checker.syntax.num */
-interface Num {
+/** @hime5 fu4-expression-checker.syntax.scanned-number */
+interface ScannedNumber {
   readonly at: Cursor;
   readonly float: boolean;
 }
@@ -26,14 +26,14 @@ interface FloatPart {
 const floatPart =
   ({ starts, digits }: FloatPart) =>
   (scan: Scan) =>
-  (num: Num): Result.Result<Num, Lexed> => {
+  (num: ScannedNumber): Result.Result<ScannedNumber, Lexed> => {
     if (!starts(peek(scan.src)(num.at))) {
       return Result.succeed(num);
     }
     return pipe(
       advance(scan.src)(num.at),
       digits(scan),
-      Result.map((at): Num => ({ at, float: true })),
+      Result.map((at): ScannedNumber => ({ at, float: true })),
     );
   };
 
@@ -91,15 +91,15 @@ const lexHex = (scan: Scan, from: Cursor): Lexed => {
   });
 };
 
-const integerOf = (scan: Scan, at: Cursor): Result.Result<Num, Lexed> => {
+const integerOf = (scan: Scan, at: Cursor): Result.Result<ScannedNumber, Lexed> => {
   const digits = digitsFrom("integer part of number")(scan);
   return pipe(
     zeroOr(scan, digits)(at),
-    Result.map((end): Num => ({ at: end, float: false })),
+    Result.map((end): ScannedNumber => ({ at: end, float: false })),
   );
 };
 
-const kindOf = (num: Num): TokenKind => {
+const kindOf = (num: ScannedNumber): TokenKind => {
   if (num.float) {
     return TOKEN.float;
   }
@@ -114,7 +114,7 @@ const lexDecimal = (scan: Scan, at: Cursor): Lexed => {
     Result.flatMap((num) =>
       pipe(
         trailing(scan, "number")(num.at),
-        Result.map((end): Num => ({ at: end, float: num.float })),
+        Result.map((end): ScannedNumber => ({ at: end, float: num.float })),
       ),
     ),
   );

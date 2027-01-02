@@ -1,4 +1,4 @@
-import type { GitHubClient, ResolvedRef } from "@r_masseater/fu4-github-client/model";
+import type { GitHubClient, ResolvedRef } from "@r_masseater/fu4-github-client/lookups";
 import { Array as Arr, Option, Result, String as Str, pipe } from "effect";
 
 import {

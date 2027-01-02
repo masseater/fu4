@@ -2,11 +2,12 @@ import { soleOf } from "@r_masseater/fu4-rule-kit/sole";
 import { Option, pipe } from "effect";
 
 import type { Audit, Drafts } from "#/auditing/index.ts";
-import { configurable, field, usageOf } from "#/coordinates/index.ts";
-import type { Usage } from "#/coordinates/index.ts";
 import { annotated, finding, withKeys } from "#/findings/index.ts";
 import { isRepositoryBody } from "#/views/index.ts";
 import type { StepView } from "#/views/index.ts";
+
+import { TOGGLE, configurable, field, usageOf } from "./coordinates/index.ts";
+import type { Usage } from "./coordinates/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.dangerous-checkout-meta */
 const meta = { ident: "dangerous-checkout", desc: "unsafe Git checkout" } as const;
@@ -19,7 +20,7 @@ const MAY_ENABLE = "may enable unsafe checkouts here";
 
 /** @hime5 fu4-zizmor-audits.rules.unsafe-checkout-input */
 const UNSAFE_CHECKOUT = configurable("actions/checkout")(
-  field("opt-in")("allow-unsafe-pr-checkout")({ type: "boolean" })(false),
+  field(TOGGLE.optIn)("allow-unsafe-pr-checkout")({ type: "boolean" })(false),
 );
 
 const annotationOf = (usage: Usage): Option.Option<string> => {

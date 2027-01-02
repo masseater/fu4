@@ -1,11 +1,11 @@
 import { Array as Arr, Effect, Option, Redacted, Result, String as Str, pipe } from "effect";
 
-import { lsRefsRequest, parseLsRefs } from "#/git-protocol/index.ts";
-import type { RemoteRef } from "#/git-protocol/index.ts";
 import { AGENT, GitHubError, NOT_FOUND, isOk, unexpected } from "#/github/index.ts";
 import type { GitHubEffect, Reply } from "#/github/index.ts";
-import type { NamedRef, RepoRefs } from "#/model/index.ts";
+import type { NamedRef, RepoRefs } from "#/lookups/index.ts";
 
+import { lsRefsRequest, parseLsRefs } from "./git-protocol/index.ts";
+import type { RemoteRef } from "./git-protocol/index.ts";
 import { WEB, inaccessible } from "./rest.ts";
 import type { Session } from "./rest.ts";
 
@@ -21,8 +21,8 @@ const REQUEST = lsRefsRequest(AGENT, "sha1");
 /** @hime5 fu4-github-client.repositories.sha-256-request */
 const SHA_256_REQUEST = lsRefsRequest(AGENT, "sha256");
 
-/** @hime5 fu4-github-client.repositories.empty */
-const EMPTY = 0;
+/** @hime5 fu4-github-client.repositories.no-bytes */
+const NO_BYTES = 0;
 
 const basic = (token: Redacted.Redacted): string =>
   `Basic ${Buffer.from(`x-access-token:${Redacted.value(token)}`).toString("base64")}`;
@@ -85,7 +85,7 @@ const authorized = (session: Session, url: string, bytes: Uint8Array): GitHubEff
   );
 };
 
-const refusesFormat = (reply: Reply): boolean => isOk(reply) && reply.bytes.length === EMPTY;
+const refusesFormat = (reply: Reply): boolean => isOk(reply) && reply.bytes.length === NO_BYTES;
 
 export const listRefs =
   (session: Session) =>

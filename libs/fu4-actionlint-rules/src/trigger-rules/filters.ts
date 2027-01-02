@@ -1,8 +1,8 @@
 import { quote } from "@r_masseater/fu4-rule-kit/text";
-import type { EventFilter } from "@r_masseater/fu4-workflow-model/model";
 import { isBefore } from "@r_masseater/fu4-workflow-model/places";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import type { EventFilter } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, pipe } from "effect";
 
 /** @hime5 fu4-actionlint-rules.trigger-rules.exclusive */
@@ -12,8 +12,8 @@ export interface Exclusive {
   readonly available: readonly string[];
 }
 
-/** @hime5 fu4-actionlint-rules.trigger-rules.single-count */
-const SINGLE = 1;
+/** @hime5 fu4-actionlint-rules.trigger-rules.named-alone */
+const NAMED_ALONE = 1;
 
 /** @hime5 fu4-actionlint-rules.trigger-rules.event-noun */
 const NOUN: Readonly<Record<string, string>> = { true: "event", false: "events" };
@@ -44,7 +44,7 @@ export const checkExclusive =
     if (Arr.contains(exclusive.available, hook)) {
       return checkBoth(hook, exclusive);
     }
-    const noun = NOUN[String(exclusive.available.length <= SINGLE)];
+    const noun = NOUN[String(exclusive.available.length <= NAMED_ALONE)];
     return pipe(
       [filled(exclusive.filter), filled(exclusive.ignore)],
       Arr.getSomes,

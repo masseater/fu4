@@ -3,7 +3,6 @@ import { descendants, isType, parentOf } from "@r_masseater/fu4-rule-kit/syntax"
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import type { Finding } from "#/findings/index.ts";
 import { BASH_NODE, hasError, isBroken, keywordOf } from "#/nodes/index.ts";
 
 import { refusedByBash } from "./refusal.ts";
@@ -80,8 +79,11 @@ const ENCLOSURES: Readonly<Record<string, string>> = {
 /** @hime5 fu4-bash-checks.reading.word */
 const WORD = /^(?:[a-z]+|[{}])$/u;
 
-/** @hime5 fu4-bash-checks.reading.one */
-const ONE = 1;
+/** @hime5 fu4-bash-checks.reading.innermost-frame */
+const INNERMOST_FRAME = 1;
+
+/** @hime5 fu4-bash-checks.reading.following-child */
+const FOLLOWING_CHILD = 1;
 
 const isKeyword = (text: string): boolean =>
   WORD.test(text) && (CLOSING.has(text) || Rec.has(CLOSERS, text));
@@ -163,7 +165,7 @@ const advance = (frames: readonly Frame[], token: Token): Option.Option<readonly
   pipe(
     Arr.last(frames),
     Option.flatMap((top) => continued(top, token)),
-    Option.map((kept) => [...Arr.dropRight(frames, ONE), ...kept]),
+    Option.map((kept) => [...Arr.dropRight(frames, INNERMOST_FRAME), ...kept]),
     Option.orElse(() =>
       pipe(
         opened(token),
@@ -226,10 +228,8 @@ const broken = (node: SyntaxNode): Unreadable => {
   );
 };
 
-/** @hime5 fu4-bash-checks.reading.starts-body */
 const startsBody = isType(THEN, ELSE, "do", "{", "(");
 
-/** @hime5 fu4-bash-checks.reading.ends-body */
 const endsBody = isType(BASH_NODE.elifClause, BASH_NODE.elseClause, FI, "done", "}", ")");
 
 const emptyBody = (node: SyntaxNode): Option.Option<Unreadable> => {
@@ -240,7 +240,10 @@ const emptyBody = (node: SyntaxNode): Option.Option<Unreadable> => {
   return pipe(
     Arr.findFirstIndex(children, startsBody),
     Option.filter((index) =>
-      pipe(Arr.get(children, index + ONE), Option.match({ onNone: () => true, onSome: endsBody })),
+      pipe(
+        Arr.get(children, index + FOLLOWING_CHILD),
+        Option.match({ onNone: () => true, onSome: endsBody }),
+      ),
     ),
     Option.flatMap((index) => Arr.get(children, index)),
     Option.map(({ start, text }) => ({
@@ -329,15 +332,3 @@ export const unreadableIn = (source: string, root: SyntaxNode): Option.Option<Un
     refusedByBash(source),
     Option.map((refused) => Option.getOrElse(describedIn(root), () => refused)),
   );
-
-export const soundIn = (root: SyntaxNode, findings: readonly Finding[]): readonly Finding[] => {
-  const cut = pipe(
-    root.children,
-    Arr.findFirst(hasError),
-    Option.match({ onNone: () => root.start, onSome: ({ start }) => start }),
-  );
-  return pipe(
-    findings,
-    Arr.filter(({ start }) => start < cut),
-  );
-};

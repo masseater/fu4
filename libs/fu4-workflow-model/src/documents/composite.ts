@@ -3,12 +3,13 @@ import { keysOf, pairsOf, valueAt } from "@r_masseater/fu4-rule-kit/yaml";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 
 import { RUNS_KIND } from "#/action/index.ts";
-import { reportMissing } from "#/decoding/index.ts";
-import type { Sink } from "#/decoding/index.ts";
-import type { Step } from "#/model/index.ts";
 import { textOf } from "#/places/index.ts";
 import type { Text } from "#/places/index.ts";
-import { COMPOSITE_STEP_KEYS, parseSteps } from "#/steps/index.ts";
+import type { Step } from "#/workflow-tree/index.ts";
+
+import { reportMissing } from "./decoding/index.ts";
+import type { Sink } from "./decoding/index.ts";
+import { COMPOSITE_STEP_KEYS, parseSteps } from "./steps/index.ts";
 
 /** @hime5 fu4-workflow-model.documents.composite */
 export interface Composite {

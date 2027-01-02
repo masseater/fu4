@@ -1,35 +1,35 @@
 import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
+import type { Text } from "@r_masseater/fu4-workflow-model/places";
+import { eachEvent, findingRule, given } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
 import type {
   Event,
   EventFilter,
   Snapshot,
   WebhookEvent,
-} from "@r_masseater/fu4-workflow-model/model";
-import type { Text } from "@r_masseater/fu4-workflow-model/places";
-import { eachEvent, findingRule, given } from "@r_masseater/fu4-workflow-model/visiting";
-import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+} from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, pipe, String as Str } from "effect";
 
-import { validatePath, validateRef } from "#/glob/index.ts";
-import type { InvalidGlob } from "#/glob/index.ts";
+import { validatePath, validateRef } from "./glob/index.ts";
+import type { InvalidGlob } from "./glob/index.ts";
 
 /** @hime5 fu4-actionlint-rules.workflow-rules.note */
 const NOTE =
   "note: filter pattern syntax is explained at https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#filter-pattern-cheat-sheet";
 
-/** @hime5 fu4-actionlint-rules.workflow-rules.next */
-const NEXT = 1;
+/** @hime5 fu4-actionlint-rules.workflow-rules.columns-from-one */
+const COLUMNS_FROM_ONE = 1;
 
-/** @hime5 fu4-actionlint-rules.workflow-rules.none */
-const NONE = 0;
+/** @hime5 fu4-actionlint-rules.workflow-rules.no-column */
+const NO_COLUMN = 0;
 
 const shiftOf = (text: Text, error: InvalidGlob): number => {
   const quote = Number(text.quoted);
-  if (error.column === NONE) {
+  if (error.column === NO_COLUMN) {
     return quote;
   }
-  return quote + error.column - NEXT;
+  return quote + error.column - COLUMNS_FROM_ONE;
 };
 
 const findingsOf = (text: Text, errors: readonly InvalidGlob[]): readonly Finding[] =>
@@ -45,7 +45,7 @@ const nonEmpty = (filter: EventFilter | undefined): readonly Text[] =>
   pipe(
     Option.fromNullishOr(filter),
     Option.match({ onNone: (): readonly Text[] => [], onSome: (found) => found.values }),
-    Arr.filter((value) => value.value.length > NONE),
+    Arr.filter((value) => Str.isNonEmpty(value.value)),
   );
 
 const checkRef: Check<Text> = (text) => {

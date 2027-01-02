@@ -17,13 +17,18 @@ import { failedWith } from "./errors.ts";
 import type { GenerateDataError } from "./errors.ts";
 import { fetchDecoded, fetchIfFound } from "./fetch.ts";
 import { isRetiredRuntime } from "./runtime.ts";
-import { POPULAR_SEED, rawFile } from "./sources.ts";
+
+/** @hime5 fu4-github-data.generate-data.popular-seed */
+const POPULAR_SEED =
+  "https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/generate-popular-actions/popular_actions.json";
+
+const rawFile = (path: string): string => `https://raw.githubusercontent.com/${path}`;
 
 /** @hime5 fu4-github-data.generate-data.fetch-concurrency */
 const FETCH_CONCURRENCY = 8;
 
-/** @hime5 fu4-github-data.generate-data.empty-default */
-const EMPTY = Effect.succeed("");
+/** @hime5 fu4-github-data.generate-data.missing-text */
+const MISSING_TEXT = Effect.succeed("");
 
 /** @hime5 fu4-github-data.generate-data.not-skipped */
 const NOT_SKIPPED = Effect.succeed(false);
@@ -35,7 +40,7 @@ const YML = Effect.succeed("yml");
 const NO_FIELDS = Effect.succeed({});
 
 /** @hime5 fu4-github-data.generate-data.text */
-const Text = Schema.String.pipe(Schema.withDecodingDefaultKey(EMPTY));
+const Text = Schema.String.pipe(Schema.withDecodingDefaultKey(MISSING_TEXT));
 
 /** @hime5 fu4-github-data.generate-data.skip */
 const Skip = Schema.Boolean.pipe(Schema.withDecodingDefaultKey(NOT_SKIPPED));

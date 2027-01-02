@@ -2,8 +2,8 @@ import { INPUT_KIND } from "@r_masseater/fu4-rule-kit/engine";
 import type { Rule } from "@r_masseater/fu4-rule-kit/engine";
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import { containsExpression } from "@r_masseater/fu4-workflow-model/expression-text";
-import type { Container, Env } from "@r_masseater/fu4-workflow-model/model";
 import { findingRule, given } from "@r_masseater/fu4-workflow-model/visiting";
+import type { Container, Env } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, pipe, Predicate, Record as Rec } from "effect";
 
 import { servicesOf } from "#/job-rules/index.ts";
@@ -11,7 +11,6 @@ import { servicesOf } from "#/job-rules/index.ts";
 /** @hime5 fu4-actionlint-rules.workflow-rules.invalid */
 const INVALID = /[\t &=]/u;
 
-/** @hime5 fu4-actionlint-rules.workflow-rules.check-env */
 const checkEnv = given((env: Env) => {
   if (Predicate.isNotUndefined(env.expression)) {
     return [];
@@ -26,7 +25,6 @@ const checkEnv = given((env: Env) => {
   );
 });
 
-/** @hime5 fu4-actionlint-rules.workflow-rules.check-container */
 const checkContainer = given(({ env }: Container) => checkEnv(env));
 
 /** @hime5 fu4-actionlint-rules.workflow-rules.env-var-rule */

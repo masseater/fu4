@@ -29,8 +29,8 @@ const CONTEXTS: Readonly<Record<string, Context>> = {
   [BASH_NODE.herestringRedirect]: "word",
 };
 
-/** @hime5 fu4-bash-checks.checks.one */
-const ONE = 1;
+/** @hime5 fu4-bash-checks.checks.following-word */
+const FOLLOWING_WORD = 1;
 
 const testContext = (node: SyntaxNode): Context => {
   if (Str.startsWith("[[")(node.text)) {
@@ -70,7 +70,7 @@ const VARYING: Readonly<Record<string, (node: SyntaxNode) => Context>> = {
 
 const splitFromAssignment = (declaration: SyntaxNode, node: SyntaxNode): boolean =>
   pipe(
-    Arr.zip(declaration.children, Arr.drop(declaration.children, ONE)),
+    Arr.zip(declaration.children, Arr.drop(declaration.children, FOLLOWING_WORD)),
     Arr.some(([before, word]) => contains(node)(word) && before.end === word.start),
   );
 

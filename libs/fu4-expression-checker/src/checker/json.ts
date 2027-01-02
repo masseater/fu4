@@ -22,11 +22,23 @@ type Step = Option.Option<JsonError>;
 /** @hime5 fu4-expression-checker.checker.ok */
 const OK: Step = Option.none();
 
-/** @hime5 fu4-expression-checker.checker.json-next */
-const NEXT = 1;
+/** @hime5 fu4-expression-checker.checker.offsets-from-one */
+const OFFSETS_FROM_ONE = 1;
 
-/** @hime5 fu4-expression-checker.checker.json-first */
-const FIRST = 0;
+/** @hime5 fu4-expression-checker.checker.matched-letter */
+const MATCHED_LETTER = 1;
+
+/** @hime5 fu4-expression-checker.checker.following-digit */
+const FOLLOWING_DIGIT = 1;
+
+/** @hime5 fu4-expression-checker.checker.read-character */
+const READ_CHARACTER = 1;
+
+/** @hime5 fu4-expression-checker.checker.code-point-start */
+const CODE_POINT_START = 0;
+
+/** @hime5 fu4-expression-checker.checker.text-start */
+const TEXT_START = 0;
 
 /** @hime5 fu4-expression-checker.checker.hex-digits */
 const HEX_DIGITS = 4;
@@ -43,8 +55,8 @@ const ESCAPES = new Set(["b", "f", "n", "r", "t", "\\", "/", '"']);
 /** @hime5 fu4-expression-checker.checker.json-digit */
 const DIGIT = /^\d$/u;
 
-/** @hime5 fu4-expression-checker.checker.hex */
-const HEX = /^[\dA-Fa-f]$/u;
+/** @hime5 fu4-expression-checker.checker.hex-digit */
+const HEX_DIGIT = /^[\dA-Fa-f]$/u;
 
 /** @hime5 fu4-expression-checker.checker.number-start */
 const NUMBER_START = /^[-\d]$/u;
@@ -63,7 +75,7 @@ const invalid = (scan: Scanner, context: string): Step =>
     Option.match({
       onNone: () => ({ offset: scan.size, message: "unexpected end of JSON input" }),
       onSome: (char) => ({
-        offset: scan.position() + NEXT,
+        offset: scan.position() + OFFSETS_FROM_ONE,
         message: `invalid character ${quoteChar(char)} ${context}`,
       }),
     }),
@@ -74,7 +86,7 @@ const literal =
   (word: string) =>
   (scan: Scanner): Step => {
     scan.skip();
-    for (const expected of Str.slice(NEXT)(word)) {
+    for (const expected of Str.slice(MATCHED_LETTER)(word)) {
       if (!at(scan, expected)) {
         return invalid(scan, `in literal ${word} (expecting ${quoteChar(expected)})`);
       }
@@ -129,8 +141,8 @@ const number = (scan: Scanner): Step => {
 
 const unicode = (scan: Scanner): Step => {
   scan.skip();
-  for (let index = 0; index < HEX_DIGITS; index += NEXT) {
-    if (!matching(scan, HEX)) {
+  for (let index = 0; index < HEX_DIGITS; index += FOLLOWING_DIGIT) {
+    if (!matching(scan, HEX_DIGIT)) {
       return invalid(scan, String.raw`in \u hexadecimal character escape`);
     }
     scan.skip();
@@ -152,7 +164,7 @@ const escape = (scan: Scanner): Step => {
 
 const isControl = (scan: Scanner): boolean =>
   scan.peek().pipe(
-    Option.flatMap(Str.codePointAt(FIRST)),
+    Option.flatMap(Str.codePointAt(CODE_POINT_START)),
     Option.exists((code) => code < CONTROL_END),
   );
 
@@ -180,11 +192,11 @@ const string = (scan: Scanner): Step => {
   return done.value;
 };
 
-/** @hime5 fu4-expression-checker.checker.value */
-type Value = (scan: Scanner) => Step;
+/** @hime5 fu4-expression-checker.checker.read-value */
+type ReadValue = (scan: Scanner) => Step;
 
 const member =
-  (value: Value) =>
+  (value: ReadValue) =>
   (scan: Scanner): Step => {
     if (!at(scan, '"')) {
       return invalid(scan, "looking for beginning of object key string");
@@ -218,7 +230,7 @@ const closes =
   };
 
 const items =
-  (item: Value, after: (scan: Scanner) => Option.Option<Step>) =>
+  (item: ReadValue, after: (scan: Scanner) => Option.Option<Step>) =>
   (scan: Scanner): Step => {
     for (;;) {
       const failed = item(scan);
@@ -233,7 +245,7 @@ const items =
   };
 
 const sequence =
-  (close: string, item: Value, after: (scan: Scanner) => Option.Option<Step>) =>
+  (close: string, item: ReadValue, after: (scan: Scanner) => Option.Option<Step>) =>
   (scan: Scanner): Step => {
     scan.skip();
     scan.skipAll(SPACE);
@@ -254,19 +266,19 @@ const objectAfter = (scan: Scanner): Option.Option<Step> =>
   );
 
 /** @hime5 fu4-expression-checker.checker.starts */
-const STARTS: ReadonlyMap<string, (value: Value) => Value> = new Map<
+const STARTS: ReadonlyMap<string, (value: ReadValue) => ReadValue> = new Map<
   string,
-  (value: Value) => Value
+  (value: ReadValue) => ReadValue
 >([
-  ["{", (value): Value => sequence("}", member(value), objectAfter)],
-  ["[", (value): Value => sequence("]", value, closes("]", "after array element"))],
-  ['"', (): Value => string],
-  ["t", (): Value => literal("true")],
-  ["f", (): Value => literal("false")],
-  ["n", (): Value => literal("null")],
+  ["{", (value): ReadValue => sequence("}", member(value), objectAfter)],
+  ["[", (value): ReadValue => sequence("]", value, closes("]", "after array element"))],
+  ['"', (): ReadValue => string],
+  ["t", (): ReadValue => literal("true")],
+  ["f", (): ReadValue => literal("false")],
+  ["n", (): ReadValue => literal("null")],
 ]);
 
-const value: Value = (scan) => {
+const value: ReadValue = (scan) => {
   scan.skipAll(SPACE);
   if (matching(scan, NUMBER_START)) {
     return number(scan);
@@ -282,14 +294,14 @@ const value: Value = (scan) => {
 
 const scannerOf = (text: string): Scanner => {
   const bytes = new TextEncoder().encode(text);
-  let position = FIRST;
+  let position = TEXT_START;
   const peek = (): Option.Option<string> =>
     pipe(
       Option.fromNullishOr(bytes[position]),
       Option.map((byte) => String.fromCodePoint(byte)),
     );
   const skip = (): void => {
-    position += NEXT;
+    position += READ_CHARACTER;
   };
   return {
     peek,

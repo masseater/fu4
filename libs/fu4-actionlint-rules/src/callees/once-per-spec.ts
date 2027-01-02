@@ -1,4 +1,4 @@
-import type { Lookup } from "@r_masseater/fu4-github-client/model";
+import type { Lookup } from "@r_masseater/fu4-github-client/lookups";
 import type { Project } from "@r_masseater/fu4-rule-kit/engine";
 import type { Finding } from "@r_masseater/fu4-workflow-model/visiting";
 

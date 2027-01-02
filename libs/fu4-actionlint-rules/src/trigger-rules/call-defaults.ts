@@ -1,10 +1,13 @@
 import { quote } from "@r_masseater/fu4-rule-kit/text";
 import { containsExpression } from "@r_masseater/fu4-workflow-model/expression-text";
-import { CALL_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/model";
-import type { CallEventInput, WorkflowCallEvent } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
 import { given, when } from "@r_masseater/fu4-workflow-model/visiting";
 import type { Check, Finding } from "@r_masseater/fu4-workflow-model/visiting";
+import { CALL_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/workflow-tree";
+import type {
+  CallEventInput,
+  WorkflowCallEvent,
+} from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, pipe, Predicate } from "effect";
 
 import { floatError, isBoolean } from "./defaults.ts";

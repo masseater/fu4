@@ -2,10 +2,16 @@ import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from
 import type { HttpClient } from "effect/http";
 import { toString as textOf } from "mdast-util-to-string";
 
+import {
+  bodyRows,
+  parseHtml,
+  parseMarkdown,
+  renderDocs,
+  sections,
+  tablesOf,
+} from "./docs-text/index.ts";
+import type { Section } from "./docs-text/index.ts";
 import type { GenerateDataError } from "./errors.ts";
-import { renderDocs } from "./liquid.ts";
-import { bodyRows, parseHtml, parseMarkdown, sections, tablesOf } from "./markdown.ts";
-import type { Section } from "./markdown.ts";
 import { EVENTS } from "./sources.ts";
 
 /** @hime5 fu4-github-data.generate-data.introduction-heading */

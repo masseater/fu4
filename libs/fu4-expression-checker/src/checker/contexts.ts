@@ -1,8 +1,8 @@
 import contexts from "@r_masseater/fu4-github-data/github/contexts.json" with { type: "json" };
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import { BOOL, NUMBER, STRING, loose, mapOf, strict } from "#/types/index.ts";
-import type { ExprType } from "#/types/index.ts";
+import { BOOL_EXPR, NUMBER_EXPR, STRING_EXPR, loose, mapOf, strict } from "#/value-types/index.ts";
+import type { ExprType } from "#/value-types/index.ts";
 
 /** @hime5 fu4-expression-checker.checker.doc */
 type Doc = string | { readonly [key: string]: Doc };
@@ -15,9 +15,9 @@ const PLACEHOLDER = "<";
 
 /** @hime5 fu4-expression-checker.checker.scalar-types */
 const SCALARS: Readonly<Record<string, ExprType>> = {
-  string: STRING,
-  number: NUMBER,
-  boolean: BOOL,
+  string: STRING_EXPR,
+  number: NUMBER_EXPR,
+  boolean: BOOL_EXPR,
 };
 
 const typeOf = (doc: Doc): ExprType => {

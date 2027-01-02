@@ -3,9 +3,10 @@ import type { Job, WorkflowInput } from "@r_masseater/fu4-zizmor-documents/input
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Audit } from "#/auditing/index.ts";
-import { fixed, usageOf } from "#/coordinates/index.ts";
 import { annotated, finding } from "#/findings/index.ts";
 import { DANGEROUS_TRIGGERS, jobsOf, stepView, stepsOf, triggerAt } from "#/views/index.ts";
+
+import { fixed, usageOf } from "./coordinates/index.ts";
 
 /** @hime5 fu4-zizmor-audits.rules.dangerous-triggers-meta */
 const meta = {

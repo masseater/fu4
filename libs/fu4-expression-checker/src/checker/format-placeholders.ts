@@ -1,11 +1,17 @@
 import { codePoints } from "@r_masseater/fu4-rule-kit/text";
 import { Array as Arr, Option } from "effect";
 
-/** @hime5 fu4-expression-checker.checker.next */
-const NEXT = 1;
+/** @hime5 fu4-expression-checker.checker.brace-width */
+const BRACE_WIDTH = 1;
 
-/** @hime5 fu4-expression-checker.checker.first */
-const FIRST = 0;
+/** @hime5 fu4-expression-checker.checker.unpaired */
+const UNPAIRED = 1;
+
+/** @hime5 fu4-expression-checker.checker.following-character */
+const FOLLOWING_CHARACTER = 1;
+
+/** @hime5 fu4-expression-checker.checker.format-start */
+const FORMAT_START = 0;
 
 /** @hime5 fu4-expression-checker.checker.odd */
 const ODD = 2;
@@ -13,8 +19,8 @@ const ODD = 2;
 /** @hime5 fu4-expression-checker.checker.digit */
 const DIGIT = /^\d$/u;
 
-/** @hime5 fu4-expression-checker.checker.number */
-const NUMBER = /^\d+$/u;
+/** @hime5 fu4-expression-checker.checker.placeholder-index */
+const PLACEHOLDER_INDEX = /^\d+$/u;
 
 /** @hime5 fu4-expression-checker.checker.scan */
 interface Scan {
@@ -27,7 +33,7 @@ const IDLE: Scan = { start: Option.none(), end: Option.none() };
 
 const opened = (char: string, index: number): Scan => {
   if (char === "{") {
-    return { start: Option.some(index + NEXT), end: Option.none() };
+    return { start: Option.some(index + BRACE_WIDTH), end: Option.none() };
   }
   return IDLE;
 };
@@ -61,8 +67,8 @@ const placeholder = (
 ): Option.Option<number> => {
   const digits = Arr.join(chars.slice(span.start, span.end), "");
   if (
-    (after - span.end) % ODD === NEXT &&
-    NUMBER.test(digits) &&
+    (after - span.end) % ODD === UNPAIRED &&
+    PLACEHOLDER_INDEX.test(digits) &&
     Number.isSafeInteger(Number(digits))
   ) {
     return Option.some(Number(digits));
@@ -101,7 +107,7 @@ export const formatPlaceholders = (format: string): ReadonlySet<number> => {
   const chars = codePoints(format);
   const found = new Set<number>();
   let scan = IDLE;
-  for (let index = FIRST; index <= chars.length; index += NEXT) {
+  for (let index = FORMAT_START; index <= chars.length; index += FOLLOWING_CHARACTER) {
     const next = step(chars, scan, index);
     for (const value of Option.toArray(next.found)) {
       found.add(value);

@@ -4,8 +4,8 @@ import {
   containsExpression,
   isExpressionAssigned,
 } from "@r_masseater/fu4-workflow-model/expression-text";
-import type { Matrix, MatrixAssign, RawValue } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
+import type { Matrix, MatrixAssign, RawValue } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, Record as Rec, Result, String as Str, pipe } from "effect";
 
 const matrixProperty = (label: Text): Option.Option<string> => {

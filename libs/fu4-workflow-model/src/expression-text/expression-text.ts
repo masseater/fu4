@@ -1,8 +1,8 @@
 import { EXPRESSION_CLOSE, EXPRESSION_OPEN } from "@r_masseater/fu4-rule-kit/expression-fence";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-/** @hime5 fu4-workflow-model.expression-text.single */
-const SINGLE = 2;
+/** @hime5 fu4-workflow-model.expression-text.split-by-one-expression */
+const SPLIT_BY_ONE_EXPRESSION = 2;
 
 /** @hime5 fu4-workflow-model.expression-text.start */
 const START = 0;
@@ -27,7 +27,7 @@ export const isExpressionAssigned = (text: string): boolean => {
   return (
     Str.startsWith(EXPRESSION_OPEN)(trimmed) &&
     Str.endsWith(EXPRESSION_CLOSE)(trimmed) &&
-    Str.split(EXPRESSION_OPEN)(trimmed).length === SINGLE
+    Str.split(EXPRESSION_OPEN)(trimmed).length === SPLIT_BY_ONE_EXPRESSION
   );
 };
 

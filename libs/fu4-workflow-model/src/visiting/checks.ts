@@ -4,7 +4,7 @@ import { Array as Arr, Record as Rec, pipe } from "effect";
 
 import { compositeOf, workflowOf } from "#/documents/index.ts";
 import type { Composite } from "#/documents/index.ts";
-import type { Event, Job, Step, Workflow } from "#/model/index.ts";
+import type { Event, Job, Step, Workflow } from "#/workflow-tree/index.ts";
 
 import { given } from "./finding.ts";
 import type { Check, Finding } from "./finding.ts";

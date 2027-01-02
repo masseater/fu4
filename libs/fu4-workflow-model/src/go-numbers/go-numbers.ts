@@ -1,7 +1,13 @@
 import { Option, String as Str, pipe } from "effect";
 
-/** @hime5 fu4-workflow-model.go-numbers.zero */
-const ZERO = 0;
+/** @hime5 fu4-workflow-model.go-numbers.negative-below */
+const NEGATIVE_BELOW = 0;
+
+/** @hime5 fu4-workflow-model.go-numbers.no-fraction */
+const NO_FRACTION = 0;
+
+/** @hime5 fu4-workflow-model.go-numbers.never-exponent */
+const NEVER_EXPONENT = 0;
 
 /** @hime5 fu4-workflow-model.go-numbers.exponent-above */
 const EXPONENT_ABOVE = 1e21;
@@ -34,7 +40,7 @@ const nonFinite = (value: number): string => {
   if (Number.isNaN(value)) {
     return "NaN";
   }
-  if (value < ZERO) {
+  if (value < NEGATIVE_BELOW) {
     return "-inf";
   }
   return "inf";
@@ -45,9 +51,12 @@ export const goFloat = (value: number): string => {
     return nonFinite(value);
   }
   if (Number.isInteger(value) && Math.abs(value) < EXPONENT_ABOVE) {
-    return value.toFixed(ZERO);
+    return value.toFixed(NO_FRACTION);
   }
-  if (Math.abs(value) >= EXPONENT_ABOVE || (value !== ZERO && Math.abs(value) < EXPONENT_BELOW)) {
+  if (
+    Math.abs(value) >= EXPONENT_ABOVE ||
+    (value !== NEVER_EXPONENT && Math.abs(value) < EXPONENT_BELOW)
+  ) {
     return value.toExponential();
   }
   return String(value);

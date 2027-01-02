@@ -1,10 +1,9 @@
 import { SHELL } from "@r_masseater/fu4-rule-kit/commands";
-import type { Defaults, ExecRun, Job } from "@r_masseater/fu4-workflow-model/model";
+import type { Defaults, ExecRun, Job } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { defaultShell, isWindows } from "#/shells/index.ts";
 
-/** @hime5 fu4-actionlint-rules.step-rules.checked-shells */
 const CHECKED = new Set<string>([SHELL.bash, SHELL.sh]);
 
 const isChecked = (shell: string): boolean =>

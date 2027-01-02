@@ -1,4 +1,4 @@
-import type { Spanned } from "@r_masseater/fu4-expression-tree/model";
+import type { Spanned } from "@r_masseater/fu4-expression-tree/nodes";
 import type { AuditInput } from "@r_masseater/fu4-zizmor-documents/input";
 import { Array as Arr, Option, pipe } from "effect";
 

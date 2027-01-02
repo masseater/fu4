@@ -15,7 +15,7 @@ import {
   typeError,
 } from "#/go-yaml/index.ts";
 import type { Complain } from "#/go-yaml/index.ts";
-import { CALL_VALUE_TYPES } from "#/model/index.ts";
+import { CALL_VALUE_TYPES } from "#/workflow-tree/index.ts";
 
 import { CALL_INPUT_KIND } from "./reusable-model.ts";
 import type { CallInput, CallInputKind, CallSecret } from "./reusable-model.ts";

@@ -1,6 +1,6 @@
-import { actionlintPlugin } from "@r_masseater/fu4-actionlint-rules/plugin";
+import { actionlintPlugin } from "@r_masseater/fu4-actionlint-rules";
 import type { Fu4Config, Plugin } from "@r_masseater/fu4-rule-kit/engine";
-import { zizmorWith } from "@r_masseater/fu4-zizmor-audits/plugin";
+import { zizmorWith } from "@r_masseater/fu4-zizmor-audits";
 import { Array as Arr, Record as Rec, pipe } from "effect";
 
 import { practicesPlugin } from "#/practices/index.ts";

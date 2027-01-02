@@ -1,18 +1,22 @@
-import { loose, mapOf, strict, STRING } from "@r_masseater/fu4-expression-checker/types";
-import type { ObjectType } from "@r_masseater/fu4-expression-checker/types";
+import { loose, mapOf, strict, STRING_EXPR } from "@r_masseater/fu4-expression-checker/value-types";
+import type { ObjectType } from "@r_masseater/fu4-expression-checker/value-types";
 import type { ActionMetadata } from "@r_masseater/fu4-workflow-model/action";
-import type { Job, Workflow, WorkflowCallEvent } from "@r_masseater/fu4-workflow-model/model";
 import type { Text } from "@r_masseater/fu4-workflow-model/places";
+import type {
+  Job,
+  Workflow,
+  WorkflowCallEvent,
+} from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, pipe, Record as Rec, String as Str } from "effect";
 
-import type { ExprEnv } from "./env.ts";
+import type { ExprEnv } from "./expression-text/index.ts";
 
 /** @hime5 fu4-actionlint-rules.expression.github-script-uses */
 export const GITHUB_SCRIPT = "actions/github-script@";
 
-const stringMap = (): ObjectType => mapOf(STRING);
+const stringMap = (): ObjectType => mapOf(STRING_EXPR);
 
-const stringEntry = (name: string): readonly [string, typeof STRING] => [name, STRING];
+const stringEntry = (name: string): readonly [string, typeof STRING_EXPR] => [name, STRING_EXPR];
 
 export const stringProps = (names: readonly string[]): ObjectType => {
   const entries = pipe(names, Arr.map(stringEntry));
@@ -78,7 +82,7 @@ export const needsType =
       const info = Rec.get(infos, id);
       if (id !== job.id.value && !Rec.has(props, id) && Option.isSome(info)) {
         const outputs = outputsOf(env, info.value);
-        props = Rec.set(props, id, strict({ outputs, result: STRING }));
+        props = Rec.set(props, id, strict({ outputs, result: STRING_EXPR }));
       }
     }
     return strict(props);

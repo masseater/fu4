@@ -1,7 +1,7 @@
 import { EVENT } from "@r_masseater/fu4-rule-kit/events";
 import { SCHEDULE_KEY } from "@r_masseater/fu4-rule-kit/keys";
 import { isNull } from "@r_masseater/fu4-rule-kit/yaml";
-import { DISPATCH_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/model";
+import { DISPATCH_INPUT_TYPE } from "@r_masseater/fu4-workflow-model/workflow-tree";
 import { Array as Arr, Option, Record as Rec, Result, Struct, pipe } from "effect";
 
 import {
@@ -30,7 +30,6 @@ export const BARE_EVENT = Struct.omit(EVENT, ["schedule"]);
 
 const BARE_EVENTS = Rec.values(BARE_EVENT);
 
-/** @hime5 fu4-zizmor-documents.workflow.events */
 const EVENTS = new Set<string>([...BARE_EVENTS, EVENT.schedule]);
 
 const typesOf = struct((fields) => checked("types")(strings)(fields));

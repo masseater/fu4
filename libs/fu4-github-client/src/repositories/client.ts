@@ -2,7 +2,7 @@ import { Array as Arr, Cache, Effect, Option, Schema } from "effect";
 
 import { isOk } from "#/github/index.ts";
 import type { GitHubEffect, Reply } from "#/github/index.ts";
-import type { GitHubClient, RepoRefs } from "#/model/index.ts";
+import type { GitHubClient, RepoRefs } from "#/lookups/index.ts";
 
 import { advisoriesFor, vulnerabilitiesWith } from "./advisories.ts";
 import { impostorCheck } from "./impostor.ts";
@@ -12,8 +12,8 @@ import { listRefs } from "./refs.ts";
 import { WEB, apiGet, decoded, inaccessible, unlessMissing } from "./rest.ts";
 import type { Session } from "./rest.ts";
 
-/** @hime5 fu4-github-client.repositories.pair */
-type Pair = readonly [string, string];
+/** @hime5 fu4-github-client.repositories.slug-and-ref */
+type SlugAndRef = readonly [string, string];
 
 type Lookup<Key, Value, Failure> = (key: Key) => Effect.Effect<Value, Failure>;
 
@@ -63,7 +63,7 @@ const cached = <Key, Value, Failure>(
 
 const peelWith =
   (session: Session) =>
-  ([slug, sha]: Pair): GitHubEffect<string> => {
+  ([slug, sha]: SlugAndRef): GitHubEffect<string> => {
     const step = (current: string): GitHubEffect<string> =>
       apiGet(session)(`/repos/${slug}/git/tags/${current}`).pipe(
         Effect.flatMap(readTag),
@@ -97,7 +97,7 @@ const determinationOf = (reply: Reply): Effect.Effect<Determination> => {
   );
 };
 
-const branchCommitsWith = (session: Session): Lookup<Pair, Determination, never> => {
+const branchCommitsWith = (session: Session): Lookup<SlugAndRef, Determination, never> => {
   let isBlocked = false;
   return ([slug, sha]) => {
     if (isBlocked) {
@@ -127,7 +127,7 @@ const isContained = (comparison: Option.Option<typeof Comparison.Type>): boolean
 
 const containsWith =
   (session: Session) =>
-  ([slug, range]: Pair): GitHubEffect<boolean> =>
+  ([slug, range]: SlugAndRef): GitHubEffect<boolean> =>
     apiGet(session)(`/repos/${slug}/compare/${range}`).pipe(
       Effect.flatMap(readComparison),
       Effect.map(isContained),

@@ -2,13 +2,13 @@ import type { Source } from "@r_masseater/fu4-rule-kit/engine";
 import { optional } from "@r_masseater/fu4-rule-kit/record";
 import type { Option } from "effect";
 
-import type { Sink } from "#/decoding/index.ts";
-import type { Workflow } from "#/model/index.ts";
 import { problemAt } from "#/places/index.ts";
 import type { Problem } from "#/places/index.ts";
+import type { Workflow } from "#/workflow-tree/index.ts";
 
 import { parseComposite } from "./composite.ts";
 import type { Composite } from "./composite.ts";
+import type { Sink } from "./decoding/index.ts";
 import { parseWorkflow } from "./parse.ts";
 
 export interface Parsed<Value> {
