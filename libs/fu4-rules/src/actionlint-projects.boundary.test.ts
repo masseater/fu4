@@ -12,6 +12,7 @@ import type {
   ActionlintConfig,
   OutputOutcome,
 } from "@r_masseater/fu4-upstream-cases/actionlint-output";
+import { fixtureText, knownIds } from "@r_masseater/fu4-upstream-cases/cases";
 import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
@@ -27,26 +28,26 @@ import {
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { actionlint } from "./configs.ts";
-import { DOCS, UNREAD_BY_ZIZMOR } from "./messages.test.fixture.ts";
+import { UNREAD_BY_ZIZMOR } from "./messages.test.fixture.ts";
 
 type Fu4Config = ReturnType<typeof fu4>["settings"]["Type"];
 
 type Repository = Effect.Success<ReturnType<typeof testRepository<Fu4Config>>>;
 
-/** @hime5 fu4-rules.test.actionlint-projects.diagnostic */
-type Diagnostic = Effect.Success<ReturnType<Repository["lint"]>>[number];
-
 /** @hime5 fu4-rules.test.actionlint-projects.fixtures */
 const FIXTURES = "fixtures/actionlint";
-
-/** @hime5 fu4-rules.test.actionlint-projects.prefix */
-const PREFIX = "actionlint/";
 
 /** @hime5 fu4-rules.test.actionlint-projects.ported */
 const PORTED = Rec.keys(actionlintPlugin.rules);
 
+/** @hime5 fu4-rules.test.actionlint-projects.diagnostic */
+type Diagnostic = Effect.Success<ReturnType<Repository["lint"]>>[number];
+
 const expectedOf = (text: string): readonly string[] =>
   pipe(Str.split("\n")(withoutLabelHint(text)), Arr.filter(isFrom(PORTED)));
+
+/** @hime5 fu4-rules.test.actionlint-projects.projects */
+const PROJECTS = `${FIXTURES}/projects`;
 
 /** @hime5 fu4-rules.test.actionlint-projects.known */
 const KNOWN = "fixtures/actionlint-known-failures.txt";
@@ -65,19 +66,6 @@ const CONFIG = "actionlint.yaml";
 /** @hime5 fu4-rules.test.actionlint-projects.sequential */
 const SEQUENTIAL = { concurrency: 1 } as const;
 
-/** @hime5 fu4-rules.test.actionlint-projects.here */
-const here = Effect.gen(function* here() {
-  const path = yield* Path.Path;
-  const file = yield* path.fromFileUrl(new URL(import.meta.url));
-  return path.dirname(file);
-});
-
-const readIn = Effect.fn(function* readIn(dir: string, name: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  return yield* fileSystem.readFileString(path.join(dir, name));
-});
-
 /** @hime5 fu4-rules.test.actionlint-projects.workflow */
 const WORKFLOW = ".github/workflows/test.yaml";
 
@@ -87,8 +75,8 @@ const shown =
     const message = Str.replaceAll(
       root,
       `testdata/projects/${name}`,
-    )(asActionlintWrites(Str.replace(DOCS, "")(diagnostic.message)));
-    return `${file}:${diagnostic.line}:${diagnostic.column}: ${message} [${Str.replace(PREFIX, "")(diagnostic.rule)}]`;
+    )(asActionlintWrites(diagnostic));
+    return `${file}:${diagnostic.line}:${diagnostic.column}: ${message}`;
   };
 
 /** @hime5 fu4-rules.test.actionlint-projects.checked-project */
@@ -101,7 +89,9 @@ const lintFile = Effect.fn(function* lintFile(
   { root, write, lint, name, project }: CheckedProject,
   file: string,
 ) {
-  const text = yield* readIn(root, file);
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const text = yield* fileSystem.readFileString(path.join(root, file));
   yield* write({ [WORKFLOW]: text });
   const found = yield* lint({ ...actionlint(), settings: { actionlint: project.settings } }, [
     WORKFLOW,
@@ -158,7 +148,7 @@ const compare = Effect.fn(function* compare(root: string, name: string) {
     (file) => lintFile({ ...repository, name, project }, file),
     SEQUENTIAL,
   );
-  const expected = yield* readIn(root, `${name}.out`);
+  const expected = yield* fixtureText(import.meta.url, `${PROJECTS}/${name}.out`);
   return {
     id: `projects/${name}`,
     want: expectedOf(expected),
@@ -169,9 +159,7 @@ const compare = Effect.fn(function* compare(root: string, name: string) {
 test("matches actionlint on its project fixtures", () =>
   Effect.gen(function* projects() {
     const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const dir = yield* here;
-    const root = path.join(dir, FIXTURES, "projects");
+    const root = new URL(PROJECTS, import.meta.url).pathname;
     const entries = yield* fileSystem.readDirectory(root);
     const names = Arr.sort(
       pipe(
@@ -187,9 +175,9 @@ test("matches actionlint on its project fixtures", () =>
       Str.Order,
     );
     const outcomes = yield* Effect.forEach(names, (name) => compare(root, name), SEQUENTIAL);
-    const known = yield* readIn(dir, KNOWN);
+    const known = yield* fixtureText(import.meta.url, KNOWN);
 
-    expect(outputVerdict({ rules: PORTED, known })(outcomes)).toStrictEqual({
+    expect(outputVerdict(knownIds(known))(outcomes)).toStrictEqual({
       unexpected: [],
       fixed: [],
     });

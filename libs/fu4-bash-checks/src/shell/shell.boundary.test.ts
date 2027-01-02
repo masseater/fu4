@@ -1,6 +1,7 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { defineRule, fu4 } from "@r_masseater/fu4";
 import type { Fu4Config } from "@r_masseater/fu4-rule-kit/engine";
+import { AS_RECORDED, fixtureText, verdictOf } from "@r_masseater/fu4-upstream-cases/cases";
 import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
@@ -102,63 +103,48 @@ const wanted = (line: string): Option.Option<string> => {
 const recorded = (text: string): readonly string[] =>
   sortedLines(pipe(Str.split("\n")(text), Arr.map(wanted), Arr.getSomes));
 
-/** @hime5 fu4-bash-checks.test.shell.here */
-const here = Effect.gen(function* here() {
-  const path = yield* Path.Path;
-  const file = yield* path.fromFileUrl(new URL(import.meta.url));
-  return path.dirname(file);
-});
-
-const compare = Effect.fn(function* compare({ lint }: Repository, dir: string, name: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const script = yield* fileSystem.readFileString(path.join(dir, name));
-  const out = `${path.basename(name, SCRIPT)}.out`;
-  const expected = yield* fileSystem.readFileString(path.join(dir, out));
+const compare = Effect.fn(function* compare({ lint }: Repository, directory: string, name: string) {
+  const script = yield* fixtureText(import.meta.url, `${directory}/${name}${SCRIPT}`);
+  const expected = yield* fixtureText(import.meta.url, `${directory}/${name}.out`);
   const found = yield* lint(configOf(script));
   const have = pipe(
     found,
     Arr.map((diagnostic) => diagnostic.message),
   );
-  return { name, want: recorded(expected), have: sortedLines(have) };
+  return { id: name, want: recorded(expected), have: sortedLines(have) };
 });
-
-const differs = (outcome: {
-  readonly want: readonly string[];
-  readonly have: readonly string[];
-}): boolean => !Arr.makeEquivalence(Str.Equivalence)(outcome.want, outcome.have);
 
 const corpusOutcomes = Effect.fn(function* corpusOutcomes(directory: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const base = yield* here;
-  const dir = path.join(base, directory);
-  const entries = yield* fileSystem.readDirectory(dir);
-  const isScript = Str.endsWith(".in");
-  const scripts = sortedLines(pipe(entries, Arr.filter(isScript)));
+  const entries = yield* fileSystem.readDirectory(new URL(directory, import.meta.url).pathname);
+  const scripts = pipe(
+    entries,
+    Arr.filter(Str.endsWith(SCRIPT)),
+    Arr.map((entry) => path.basename(entry, SCRIPT)),
+  );
   const repository = yield* testRepository(fu4(), { ".github/workflows/test.yaml": "" });
-  const outcomes = yield* Effect.forEach(
-    scripts,
-    (name) => compare(repository, dir, name),
+  return yield* Effect.forEach(
+    sortedLines(scripts),
+    (name) => compare(repository, directory, name),
     SEQUENTIAL,
   );
-  return { scripts: scripts.length, differing: pipe(outcomes, Arr.filter(differs)) };
 }, Effect.scoped);
 
 test("matches shellcheck on its recorded corpus", () =>
   Effect.gen(function* recordedCorpus() {
-    const { scripts, differing } = yield* corpusOutcomes(CORPUS);
+    const outcomes = yield* corpusOutcomes(CORPUS);
 
-    expect(scripts).toBeGreaterThan(MINIMUM_SCRIPTS);
-    expect(differing).toStrictEqual([]);
+    expect(outcomes.length).toBeGreaterThan(MINIMUM_SCRIPTS);
+    expect(verdictOf([])(outcomes)).toStrictEqual(AS_RECORDED);
   }).pipe(services.runPromise));
 
 test("matches shellcheck on the scripts of its own unit tests", () =>
   Effect.gen(function* upstream() {
-    const { scripts, differing } = yield* corpusOutcomes(UPSTREAM);
+    const outcomes = yield* corpusOutcomes(UPSTREAM);
 
-    expect(scripts).toBeGreaterThan(MINIMUM_UPSTREAM);
-    expect(differing).toStrictEqual([]);
+    expect(outcomes.length).toBeGreaterThan(MINIMUM_UPSTREAM);
+    expect(verdictOf([])(outcomes)).toStrictEqual(AS_RECORDED);
   }).pipe(services.runPromise));
 
 const branches = (comment: string): string =>

@@ -15,10 +15,22 @@ export const withoutLabelHint = (expected: string): string =>
 /** @hime5 fu4-upstream-cases.actionlint-output.config-name */
 const CONFIG_NAME = "the fu4 section of vite.config.ts";
 
+/** @hime5 fu4-upstream-cases.actionlint-output.docs */
+const DOCS = / \(https:\/\/[^\s)]+\)$/u;
+
+/** @hime5 fu4-upstream-cases.actionlint-output.diagnostic */
+interface Diagnostic {
+  readonly message: string;
+  readonly rule: string;
+}
+
+export const withoutDocs: (message: string) => string = Str.replace(DOCS, "");
+
 /** @internal */
-export const asActionlintWrites = (message: string): string =>
+export const asActionlintWrites = ({ message, rule }: Diagnostic): string =>
   pipe(
-    message,
+    withoutDocs(message),
     Str.replaceAll(`variables in ${CONFIG_NAME} are`, "variables in actionlint.yaml are"),
     Str.replaceAll(`is empty in ${CONFIG_NAME}.`, "is empty in actionlint.yaml."),
+    (written) => `${written} [${Str.replace("actionlint/", "")(rule)}]`,
   );

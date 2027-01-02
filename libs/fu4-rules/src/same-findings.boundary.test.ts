@@ -1,17 +1,8 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { fu4 } from "@r_masseater/fu4";
+import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import { checkTool } from "@r_masseater/vpa/run";
-import {
-  Array as Arr,
-  Effect,
-  FileSystem,
-  ManagedRuntime,
-  Path,
-  Record as Rec,
-  String as Str,
-  pipe,
-} from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { Array as Arr, Effect, ManagedRuntime, String as Str, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
 /** @hime5 fu4-rules.test.same-findings.services */
@@ -65,29 +56,9 @@ const isReported = (message: string): boolean =>
     Arr.some((part) => Str.includes(part)(message)),
   );
 
-const written = Effect.fn(function* written(root: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  for (const [name, text] of Rec.toEntries(FILES)) {
-    const file = path.join(root, name);
-    yield* fileSystem.makeDirectory(path.dirname(file), { recursive: true });
-    yield* fileSystem.writeFileString(file, text);
-  }
-  yield* fileSystem.writeFileString(path.join(root, "vite.config.ts"), CONFIG);
-});
-
-const repositoryOf = Effect.fn(function* repositoryOf() {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: "fu4-same-findings-" });
-  yield* written(root);
-  yield* spawner.exitCode(ChildProcess.make("git", ["init", "-q"], { cwd: root }));
-  return root;
-});
-
 test("reports for a file what a check of that file alone reports", () =>
   Effect.gen(function* narrowed() {
-    const root = yield* repositoryOf();
+    const { root } = yield* testRepository(fu4(), { ...FILES, "vite.config.ts": CONFIG });
     const { findings: whole } = yield* checkTool(fu4(), root);
     const { findings: alone } = yield* checkTool(fu4(), root, [SECOND]);
 

@@ -1,11 +1,11 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { fu4 } from "@r_masseater/fu4";
+import { withoutDocs } from "@r_masseater/fu4-upstream-cases/actionlint-output";
 import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Array as Arr, Effect, ManagedRuntime, String as Str, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { actionlint } from "./configs.ts";
-import { DOCS } from "./messages.test.fixture.ts";
 
 /** @hime5 fu4-rules.test.unreadable-scripts.services */
 const services = ManagedRuntime.make(nodeServices);
@@ -22,8 +22,7 @@ const found = Effect.fn(function* found(step: string) {
   return pipe(
     findings,
     Arr.map(
-      ({ line, column, message }) =>
-        `${String(line)}:${String(column)} ${Str.replace(DOCS, "")(message)}`,
+      ({ line, column, message }) => `${String(line)}:${String(column)} ${withoutDocs(message)}`,
     ),
   );
 });

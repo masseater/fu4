@@ -1,4 +1,4 @@
-/** @hime5 fu4.test.skill-rule.config */
+/** @hime5 fu4-rules.test.skill-rule.config */
 export const CONFIG = `import { defineConfig } from "@r_masseater/vpa";
 import { fu4 } from "@r_masseater/fu4";
 import { recommended } from "@r_masseater/fu4-rules";
@@ -15,7 +15,7 @@ export default defineConfig({
 });
 `;
 
-/** @hime5 fu4.test.skill-rule.expected-rules */
+/** @hime5 fu4-rules.test.skill-rule.expected-rules */
 export const EXPECTED_RULES = `import { defineRule, definePlugin } from "@r_masseater/fu4";
 import { noop, valueAt, workflowRule } from "@r_masseater/fu4-rules/rules";
 import { Option, pipe } from "effect";
@@ -51,7 +51,7 @@ export const ci = definePlugin({
 });
 `;
 
-/** @hime5 fu4.test.skill-rule.mistake-rules */
+/** @hime5 fu4-rules.test.skill-rule.mistake-rules */
 export const MISTAKE_RULES = `import { defineRule, definePlugin } from "@r_masseater/fu4";
 import { noop, valueAt, workflowRule } from "@r_masseater/fu4-rules/rules";
 import { Option, pipe } from "effect";

@@ -1,12 +1,12 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { fu4 } from "@r_masseater/fu4";
 import type { Fu4Config } from "@r_masseater/fu4-rule-kit/engine";
+import { withoutDocs } from "@r_masseater/fu4-upstream-cases/actionlint-output";
 import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Array as Arr, Effect, ManagedRuntime, String as Str, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { actionlint, practices, recommended } from "./configs.ts";
-import { DOCS } from "./messages.test.fixture.ts";
 
 /** @hime5 fu4-rules.test.composite-steps.services */
 const services = ManagedRuntime.make(nodeServices);
@@ -87,7 +87,7 @@ ${listed("      ", steps)}
 const said = (findings: Effect.Success<ReturnType<typeof found>>): readonly string[] =>
   pipe(
     findings,
-    Arr.map(({ rule, message }) => `${rule} ${Str.replace(DOCS, "")(message)}`),
+    Arr.map(({ rule, message }) => `${rule} ${withoutDocs(message)}`),
     Arr.sortBy(Str.Order),
   );
 
@@ -366,7 +366,7 @@ test.each([
           reported,
           Arr.map(
             ({ line, column, message }) =>
-              `${String(line)}:${String(column)} ${Str.replace(DOCS, "")(message)}`,
+              `${String(line)}:${String(column)} ${withoutDocs(message)}`,
           ),
         ),
       ).toStrictEqual(findings);
