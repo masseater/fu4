@@ -471,9 +471,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.157"
+version = "1.0.158"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+checksum = "32677bed4724cf5acfc0a6e253be59bdf934239bd35e0e5f7c67966db69bf39a"
 dependencies = [
  "itoa",
  "memchr",
@@ -620,8 +620,8 @@ checksum = "8d309bcbf7a8c8c9b320728bfe9b8c49c0f177e26fd5bff47528db4cb7df8ddc"
 
 [[package]]
 name = "vpa-lintframe"
-version = "0.18.2"
-source = "git+https://github.com/masseater/vpa?tag=vpa-lintframe-v0.18.2#46776baf302c4d6583193e2af0d5f456a940ae55"
+version = "0.18.3"
+source = "git+https://github.com/masseater/vpa?tag=vpa-lintframe-v0.18.3#e34af4f07e44fb7102e1e99f3d3c9616965b44aa"
 dependencies = [
  "bumpalo",
  "memchr",
