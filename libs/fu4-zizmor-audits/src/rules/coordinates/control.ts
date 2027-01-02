@@ -28,11 +28,7 @@ type Combine = (left: ControlEvaluation, right: ControlEvaluation) => ControlEva
 const USES_REF: readonly ControlOrigin[] = [{ type: "uses-ref" }];
 
 const sameOrigin = (left: ControlOrigin, right: ControlOrigin): boolean => {
-  if (
-    left.type === right.type &&
-    (left.type === "default" || left.type === "input") &&
-    (right.type === "default" || right.type === "input")
-  ) {
+  if (left.type === right.type && "field" in left && "field" in right) {
     return left.field === right.field;
   }
   return left.type === right.type;

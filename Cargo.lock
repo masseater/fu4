@@ -620,8 +620,8 @@ checksum = "8d309bcbf7a8c8c9b320728bfe9b8c49c0f177e26fd5bff47528db4cb7df8ddc"
 
 [[package]]
 name = "vpa-lintframe"
-version = "0.18.3"
-source = "git+https://github.com/masseater/vpa?tag=vpa-lintframe-v0.18.3#e34af4f07e44fb7102e1e99f3d3c9616965b44aa"
+version = "0.18.4"
+source = "git+https://github.com/masseater/vpa?tag=vpa-lintframe-v0.18.4#0b386085fd2f5538cdaf31f4055861268789904b"
 dependencies = [
  "bumpalo",
  "memchr",

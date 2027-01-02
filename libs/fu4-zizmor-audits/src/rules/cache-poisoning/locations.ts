@@ -3,6 +3,7 @@ import { Array as Arr, Option, pipe } from "effect";
 import type { Drafts } from "#/auditing/index.ts";
 import { annotated, finding, withKeys } from "#/findings/index.ts";
 import type { SymbolicLocation } from "#/findings/index.ts";
+import { FIELD_ORIGIN } from "#/rules/coordinates/index.ts";
 import type { ControlOrigin, Usage } from "#/rules/coordinates/index.ts";
 import type { StepView } from "#/views/index.ts";
 
@@ -38,14 +39,14 @@ const qualifierOf = (origins: readonly ControlOrigin[]): string => {
 };
 
 const defaultField = (origin: ControlOrigin): readonly string[] => {
-  if (origin.type === "default") {
+  if (origin.type === FIELD_ORIGIN.default) {
     return [`\`${origin.field}\``];
   }
   return [];
 };
 
 const isExplicit = (origin: ControlOrigin): boolean =>
-  origin.type === "input" || origin.type === "with-expression";
+  origin.type === FIELD_ORIGIN.input || origin.type === "with-expression";
 
 const enabledNote = (origins: readonly ControlOrigin[]): Option.Option<string> => {
   const defaults = pipe(origins, Arr.flatMap(defaultField));
