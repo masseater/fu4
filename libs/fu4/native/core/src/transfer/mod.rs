@@ -7,6 +7,10 @@ const RECORD_WORDS: usize = 8;
 const SEMANTIC_WORDS: usize = 10;
 pub const NONE: u32 = u32::MAX;
 
+pub fn word(count: usize) -> u32 {
+    u32::try_from(count).unwrap_or(NONE)
+}
+
 pub type Record = [u32; RECORD_WORDS];
 pub type SemanticRecord = [u32; SEMANTIC_WORDS];
 
@@ -24,8 +28,8 @@ fn append(spans: &mut Vec<[u32; SPAN_WORDS]>, blob: &mut Vec<u16>, value: &str) 
     } else {
         blob.extend(value.encode_utf16());
     }
-    spans.push([start as u32, (blob.len() - start) as u32]);
-    (spans.len() - 1) as u32
+    spans.push([word(start), word(blob.len() - start)]);
+    word(spans.len() - 1)
 }
 
 impl<'t> Strings<'t> {
@@ -70,14 +74,14 @@ impl Offsets {
         let mut units = 0;
         for character in text.chars() {
             offsets.extend(std::iter::repeat_n(units, character.len_utf8()));
-            units += character.len_utf16() as u32;
+            units += word(character.len_utf16());
         }
         offsets.push(units);
         Self(offsets)
     }
 
     fn at(&self, byte: usize) -> u32 {
-        self.0.get(byte).copied().unwrap_or(byte as u32)
+        self.0.get(byte).copied().unwrap_or_else(|| word(byte))
     }
 }
 
@@ -114,7 +118,7 @@ impl<'t> Tables<'t> {
     pub fn adopt(&mut self, siblings: &mut Vec<u32>, from: usize) -> [u32; 2] {
         let start = self.children.len();
         self.children.extend(siblings.drain(from..));
-        [start as u32, (self.children.len() - start) as u32]
+        [word(start), word(self.children.len() - start)]
     }
 
     pub fn error(&mut self, line: u32, column: u32, message: &'t str) {
@@ -125,13 +129,13 @@ impl<'t> Tables<'t> {
     #[must_use]
     pub fn encode(&self) -> Vec<u8> {
         let header: [u32; HEADER_WORDS] = [
-            self.semantic.len() as u32,
+            word(self.semantic.len()),
             self.semantic_root,
-            self.concrete.len() as u32,
+            word(self.concrete.len()),
             self.concrete_root,
-            self.children.len() as u32,
-            self.errors.len() as u32,
-            self.strings.spans.len() as u32,
+            word(self.children.len()),
+            word(self.errors.len()),
+            word(self.strings.spans.len()),
         ];
         let words = [
             &header,
