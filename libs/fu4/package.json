@@ -89,12 +89,5 @@
       "linux-x64-gnu",
       "win32-x64-msvc"
     ]
-  },
-  "upstream": {
-    "crate:saphyr-parser": {
-      "reviewed": "0.5.0",
-      "verdict": "adopted",
-      "reason": "native/core/src/yaml reads YAML as a run of events, which native/core/src/semantic writes straight into the tables. It decodes tag escapes and non-ASCII directives as 0.5.0 does, keeps the error positions and texts of 0.4.1, and also reads flow collections and quoted scalars that go on left of their key."
-    }
   }
 }

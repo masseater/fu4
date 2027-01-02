@@ -1,5 +1,4 @@
-pub const MAX_DEPTH: usize = 250;
-pub const TOO_DEEP: &str = "recursion limit exceeded";
+use vpa_lintframe::languages::yaml::MAX_DEPTH;
 
 const fn is_blank(character: char) -> bool {
     matches!(character, ' ' | '\t')

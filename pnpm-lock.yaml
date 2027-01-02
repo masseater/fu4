@@ -208,8 +208,8 @@ catalogs:
       specifier: 0.11.3
       version: 0.11.3
     '@r_masseater/vpa-lintframe':
-      specifier: 0.17.1
-      version: 0.17.1
+      specifier: 0.18.0
+      version: 0.18.0
     '@tanstack/oracles':
       specifier: 0.0.11
       version: 0.0.11
@@ -351,7 +351,7 @@ importers:
         version: 0.11.3(c7bd444d5440eaec7e8ce407e711126e)
       '@r_masseater/vpa-lintframe':
         specifier: 'catalog:'
-        version: 0.17.1(d2d39c763568ae1b75435c18a0df92fd)
+        version: 0.18.0(d2d39c763568ae1b75435c18a0df92fd)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -443,7 +443,7 @@ importers:
         version: link:../fu4-upstream-cases
       '@r_masseater/vpa-lintframe':
         specifier: 'catalog:'
-        version: 0.17.1(d2d39c763568ae1b75435c18a0df92fd)
+        version: 0.18.0(d2d39c763568ae1b75435c18a0df92fd)
       vite-plus:
         specifier: catalog:stack
         version: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
@@ -637,7 +637,7 @@ importers:
         version: 0.11.3(c7bd444d5440eaec7e8ce407e711126e)
       '@r_masseater/vpa-lintframe':
         specifier: 'catalog:'
-        version: 0.17.1(d2d39c763568ae1b75435c18a0df92fd)
+        version: 0.18.0(d2d39c763568ae1b75435c18a0df92fd)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -667,7 +667,7 @@ importers:
         version: 0.11.3(c7bd444d5440eaec7e8ce407e711126e)
       '@r_masseater/vpa-lintframe':
         specifier: 'catalog:'
-        version: 0.17.1(d2d39c763568ae1b75435c18a0df92fd)
+        version: 0.18.0(d2d39c763568ae1b75435c18a0df92fd)
       effect:
         specifier: catalog:stack
         version: 4.2.3
@@ -742,7 +742,7 @@ importers:
         version: link:../fu4-upstream-cases
       '@r_masseater/vpa-lintframe':
         specifier: 'catalog:'
-        version: 0.17.1(d2d39c763568ae1b75435c18a0df92fd)
+        version: 0.18.0(d2d39c763568ae1b75435c18a0df92fd)
       '@tanstack/oracles':
         specifier: 'catalog:'
         version: 0.0.11(fast-check@4.11.1)(vitest@5.1.2)
@@ -1957,8 +1957,8 @@ packages:
       vite: '*'
       vite-plus: '>=1.10.0'
 
-  '@r_masseater/vpa-lintframe@0.17.1':
-    resolution: {integrity: sha512-qYJin8oRCFpCTKjZ/s2LeeNmfSSOTXfEH7XcqhZ+wK+bDljx/yN8lAY7MZE+DYVYKDBtc69n2HoUzko9CJbS3w==}
+  '@r_masseater/vpa-lintframe@0.18.0':
+    resolution: {integrity: sha512-760muoN9RmUFHCvrei04AiG8wJAFNWZ1Q8cbyetQvor7XsEKKljz57aCRcRB2WfkO+/+McDfoZ5u0sbF2AuC5w==}
     engines: {node: '>=26.13.1'}
     hasBin: true
     peerDependencies:
@@ -6453,7 +6453,7 @@ snapshots:
       vite: '@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)'
       vite-plus: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
 
-  '@r_masseater/vpa-lintframe@0.17.1(d2d39c763568ae1b75435c18a0df92fd)':
+  '@r_masseater/vpa-lintframe@0.18.0(d2d39c763568ae1b75435c18a0df92fd)':
     dependencies:
       '@effect/platform-node-shared': 4.2.3(effect@4.2.3)
       '@effect/sql-sqlite-node': 4.2.3(effect@4.2.3)
@@ -6463,6 +6463,7 @@ snapshots:
       '@r_masseater/quinvaro': 0.5.6(@r_masseater/glossary@0.3.1)(effect@4.2.3)(minimatch@11.0.31)
       '@r_masseater/vpa': 0.11.3(c7bd444d5440eaec7e8ce407e711126e)
       effect: 4.2.3
+      semver: 7.8.6
       string-width: 9.0.0
       vite: '@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)'
       vite-plus: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
