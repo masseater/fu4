@@ -8,6 +8,9 @@ license = "MIT"
 repository = "https://github.com/masseater/fu4"
 rust-version = "1.100"
 
+[workspace.dependencies]
+mimalloc = "=3.7.3"
+
 [workspace.lints.rust]
 unsafe_code = "deny"
 ambiguous_negative_literals = "deny"
