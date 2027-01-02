@@ -1,23 +1,14 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { fu4 } from "@r_masseater/fu4";
-import { actionlintPlugin } from "@r_masseater/fu4-actionlint-rules/plugin";
 import {
   asActionlintWrites,
   outputVerdict,
   withoutLabelHint,
 } from "@r_masseater/fu4-upstream-cases/actionlint-output";
 import type { OutputOutcome } from "@r_masseater/fu4-upstream-cases/actionlint-output";
-import { fixtureText } from "@r_masseater/fu4-upstream-cases/cases";
+import { fixtureText, knownIds } from "@r_masseater/fu4-upstream-cases/cases";
 import { testRepository } from "@r_masseater/vpa-lintframe/testing";
-import {
-  Array as Arr,
-  Effect,
-  ManagedRuntime,
-  Schema,
-  Record as Rec,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Effect, ManagedRuntime, Schema, String as Str, pipe } from "effect";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { actionlint } from "./configs.ts";
@@ -26,9 +17,6 @@ type Repository = Effect.Success<ReturnType<typeof testRepository<ReturnType<typ
 
 /** @hime5 fu4-rules.test.actionlint-lint-calls.fixtures */
 const FIXTURES = "fixtures/actionlint";
-
-/** @hime5 fu4-rules.test.actionlint-lint-calls.ported */
-const PORTED = Rec.keys(actionlintPlugin.rules);
 
 /** @hime5 fu4-rules.test.actionlint-lint-calls.diagnostic */
 type Diagnostic = Effect.Success<ReturnType<Repository["lint"]>>[number];
@@ -113,7 +101,7 @@ test("matches actionlint on the workflows its Go tests lint outside testdata", (
     );
     const known = yield* fixtureText(import.meta.url, KNOWN);
 
-    expect(outputVerdict({ rules: PORTED, known })(outcomes)).toStrictEqual({
+    expect(outputVerdict(knownIds(known))(outcomes)).toStrictEqual({
       unexpected: [],
       fixed: [],
     });

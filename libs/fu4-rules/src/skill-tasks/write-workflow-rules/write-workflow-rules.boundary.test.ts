@@ -21,12 +21,14 @@ const EXPECTED = [
 interface Outcome {
   readonly team: readonly string[];
   readonly officialRulesRan: boolean;
+  readonly queried: readonly string[];
 }
 
 const isOfficial = (rule: string): boolean =>
   Str.startsWith("zizmor/")(rule) || Str.startsWith("actionlint/")(rule);
 
-const outcomeOf = ({ found }: Linted): Outcome => ({
+const outcomeOf = ({ found, queried }: Linted): Outcome => ({
+  queried,
   team: pipe(
     found,
     Arr.filter(({ rule }) => Str.startsWith("ci/")(rule)),
@@ -48,14 +50,18 @@ const TASK = {
 };
 
 describe("skill task: write-workflow-rules", () => {
-  test("the expected rules, or those of the repository named by FU4_TASK_DIR, report the job and the action", () =>
+  test("the expected rules, or those of the repository named by FU4_TASK_DIR, report the job and the action without querying GitHub", () =>
     Effect.gen(function* expected() {
       const root = yield* solutionOr(
         taskRepository(TASK, { "vite.config.ts": CONFIG, "rules.ts": EXPECTED_RULES }),
       );
       const linted = yield* lintedIn(root);
 
-      expect(outcomeOf(linted)).toStrictEqual({ team: EXPECTED, officialRulesRan: true });
+      expect(outcomeOf(linted)).toStrictEqual({
+        team: EXPECTED,
+        officialRulesRan: true,
+        queried: [],
+      });
     }).pipe(Effect.scoped, services.runPromise));
 
   test("a rule without kinds fails before any file is read", () =>

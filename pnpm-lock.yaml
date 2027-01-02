@@ -438,6 +438,9 @@ importers:
       '@r_masseater/fu4':
         specifier: workspace:*
         version: link:../fu4
+      '@r_masseater/fu4-upstream-cases':
+        specifier: workspace:*
+        version: link:../fu4-upstream-cases
       '@r_masseater/vpa-lintframe':
         specifier: 'catalog:'
         version: 0.17.1(d2d39c763568ae1b75435c18a0df92fd)

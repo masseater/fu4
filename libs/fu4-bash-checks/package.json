@@ -21,6 +21,7 @@
   "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@r_masseater/fu4": "workspace:*",
+    "@r_masseater/fu4-upstream-cases": "workspace:*",
     "@r_masseater/vpa-lintframe": "catalog:",
     "vite-plus": "catalog:stack"
   }

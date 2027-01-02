@@ -12,7 +12,7 @@ import type {
   ActionlintConfig,
   OutputOutcome,
 } from "@r_masseater/fu4-upstream-cases/actionlint-output";
-import { fixtureText } from "@r_masseater/fu4-upstream-cases/cases";
+import { fixtureText, knownIds } from "@r_masseater/fu4-upstream-cases/cases";
 import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
@@ -177,7 +177,7 @@ test("matches actionlint on its project fixtures", () =>
     const outcomes = yield* Effect.forEach(names, (name) => compare(root, name), SEQUENTIAL);
     const known = yield* fixtureText(import.meta.url, KNOWN);
 
-    expect(outputVerdict({ rules: PORTED, known })(outcomes)).toStrictEqual({
+    expect(outputVerdict(knownIds(known))(outcomes)).toStrictEqual({
       unexpected: [],
       fixed: [],
     });

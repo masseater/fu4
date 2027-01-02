@@ -8,7 +8,7 @@ import {
   withoutLabelHint,
 } from "@r_masseater/fu4-upstream-cases/actionlint-output";
 import type { OutputOutcome } from "@r_masseater/fu4-upstream-cases/actionlint-output";
-import { fixtureText } from "@r_masseater/fu4-upstream-cases/cases";
+import { fixtureText, knownIds } from "@r_masseater/fu4-upstream-cases/cases";
 import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
@@ -159,7 +159,7 @@ test("matches actionlint on its workflow fixtures", () =>
   Effect.gen(function* conformance() {
     const groups = yield* Effect.forEach(GROUPS, groupOutcomes, SEQUENTIAL);
     const known = yield* fixtureText(import.meta.url, KNOWN);
-    const verdict = outputVerdict({ rules: PORTED, known })(Arr.flatten(groups));
+    const verdict = outputVerdict(knownIds(known))(Arr.flatten(groups));
 
     expect(verdict).toStrictEqual({ unexpected: [], fixed: [] });
   }).pipe(services.runPromise));

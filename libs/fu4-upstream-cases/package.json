@@ -2,7 +2,7 @@
   "name": "@r_masseater/fu4-upstream-cases",
   "version": "0.0.0",
   "private": true,
-  "description": "What the unit tests of actionlint and zizmor pass and get back, read and compared for the tests of fu4's official rules.",
+  "description": "What the unit tests of actionlint and zizmor pass and get back, read and compared for the tests of fu4's official rules, with the repositories of the skills' tasks and a clock that moves while a test waits.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,

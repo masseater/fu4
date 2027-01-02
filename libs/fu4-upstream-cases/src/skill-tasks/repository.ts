@@ -1,5 +1,6 @@
-import { Config, Effect, FileSystem, Option, Path, Record as Rec } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { fu4 } from "@r_masseater/fu4";
+import { testRepository } from "@r_masseater/vpa-lintframe/testing";
+import { Config, Effect, FileSystem, Option, Path } from "effect";
 
 /** @hime5 fu4-upstream-cases.skill-tasks.solution-under-test */
 const SOLUTION_UNDER_TEST = Config.option(Config.String("FU4_TASK_DIR"));
@@ -33,15 +34,9 @@ export const taskRepository = Effect.fn(function* taskRepository(
   files: Readonly<Record<string, string>>,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: "fu4-skill-task-" });
+  const { root } = yield* testRepository(fu4(), files);
   yield* fileSystem.copy(start, root);
-  for (const [name, text] of Rec.toEntries(files)) {
-    yield* fileSystem.writeFileString(path.join(root, name), text);
-  }
   yield* linkPackages(root, rules);
-  yield* spawner.exitCode(ChildProcess.make("git", ["init", "-q"], { cwd: root }));
   return root;
 });
 
